@@ -362,12 +362,23 @@ async def resend_verification(
             status_code=HTTP_303_SEE_OTHER
         )
 
+def oauth_redirect_uri(request: Request, provider_id: str) -> str:
+    """Callback URL registered at the identity provider.
+
+    Behind a TLS-terminating ingress ``request.base_url`` is ``http://``, which
+    the provider rejects. When LEAGUELEDGER_BASE_URL is set, it is the public
+    origin and wins; otherwise (local development) the request URL is used.
+    """
+    configured = os.getenv("LEAGUELEDGER_BASE_URL", "").strip().rstrip("/")
+    base = configured or str(request.base_url).rstrip("/")
+    return f"{base}/auth/oauth-callback/{provider_id}"
+
+
 @router.get("/oauth-login/{provider_id}")
 async def oauth_login(request: Request, provider_id: str):
     """Start the OAuth login flow for the specified provider"""
     # Generate the redirect URI
-    base_url = str(request.base_url)
-    redirect_uri = f"{base_url}auth/oauth-callback/{provider_id}"
+    redirect_uri = oauth_redirect_uri(request, provider_id)
     
     # Request a login URL from the provider
     try:
@@ -418,8 +429,7 @@ async def oauth_callback(
         )
 
     # Generate the redirect URI that matches the one used in the initial request
-    base_url = str(request.base_url)
-    redirect_uri = f"{base_url}auth/oauth-callback/{provider_id}"
+    redirect_uri = oauth_redirect_uri(request, provider_id)
     
     try:
         # Get normalized user info from the provider
