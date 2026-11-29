@@ -1,0 +1,127 @@
+{% extends "base.html" %}
+{% block content %}
+<div class="max-w-3xl mx-auto">
+    <div class="bg-white rounded-lg shadow-md p-6">
+        <h1 class="text-2xl font-bold text-irish-green mb-6">
+            {% if is_new %}Create League{% else %}Edit League{% endif %}
+        </h1>
+
+        {% if errors %}
+            <div role="alert" class="mb-6 px-4 py-3 rounded-md bg-red-100 text-red-800">
+                Please correct the highlighted fields.
+            </div>
+        {% endif %}
+
+        {% if not is_new %}
+            <div class="mb-6 text-sm text-gray-600">
+                Status:
+                {% if league.is_active %}
+                    <span class="bg-green-100 text-green-800 px-2 py-1 rounded-full text-xs">Active</span>
+                {% else %}
+                    <span class="bg-gray-200 text-gray-700 px-2 py-1 rounded-full text-xs">Archived</span>
+                {% endif %}
+                &middot; {{ usage.teams }} teams &middot; {{ usage.events }} events &middot; {{ usage.qr_sets }} QR sets &middot; {{ usage.qr_codes }} QR codes
+            </div>
+        {% endif %}
+
+        <form method="post" action="/admin/leagues/{% if is_new %}new{% else %}{{ league.id }}{% endif %}" class="space-y-6" novalidate>
+            <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+
+            {% macro field_error(name) %}
+                {% if errors[name] %}<p class="text-sm text-red-700 mt-1" id="{{ name }}-error">{{ errors[name] }}</p>{% endif %}
+            {% endmacro %}
+
+            <div class="grid grid-cols-1 md:grid-cols-3 gap-4 items-start">
+                <label for="name" class="block text-sm font-medium text-gray-700">Name</label>
+                <div class="md:col-span-2">
+                    <input type="text" id="name" name="name" value="{{ values.name }}" required
+                           minlength="{{ limits.name_min }}" maxlength="{{ limits.name_max }}"
+                           class="border {% if errors.name %}border-red-500{% else %}border-gray-300{% endif %} rounded-md px-3 py-2 w-full focus:outline-none focus:ring-2 focus:ring-irish-green">
+                    {{ field_error('name') }}
+                </div>
+            </div>
+
+            <div class="grid grid-cols-1 md:grid-cols-3 gap-4 items-start">
+                <label for="slug" class="block text-sm font-medium text-gray-700">Slug</label>
+                <div class="md:col-span-2">
+                    <input type="text" id="slug" name="slug" value="{{ values.slug }}" maxlength="{{ limits.slug_max }}"
+                           pattern="[a-z0-9]+(-[a-z0-9]+)*" {% if is_default %}readonly{% endif %}
+                           class="border {% if errors.slug %}border-red-500{% else %}border-gray-300{% endif %} rounded-md px-3 py-2 w-full focus:outline-none focus:ring-2 focus:ring-irish-green {% if is_default %}bg-gray-100{% endif %}">
+                    <p class="text-xs text-gray-500 mt-1">
+                        {% if is_default %}The default league's slug is fixed.{% else %}Lower-case letters, digits and hyphens. Leave empty to derive it from the name.{% endif %}
+                    </p>
+                    {{ field_error('slug') }}
+                </div>
+            </div>
+
+            <div class="grid grid-cols-1 md:grid-cols-3 gap-4 items-start">
+                <label for="publisher_name" class="block text-sm font-medium text-gray-700">Publisher</label>
+                <div class="md:col-span-2">
+                    <input type="text" id="publisher_name" name="publisher_name" value="{{ values.publisher_name }}" maxlength="{{ limits.publisher_max }}"
+                           class="border {% if errors.publisher_name %}border-red-500{% else %}border-gray-300{% endif %} rounded-md px-3 py-2 w-full focus:outline-none focus:ring-2 focus:ring-irish-green">
+                    <p class="text-xs text-gray-500 mt-1">Optional, e.g. the venue or quizmaster running this league.</p>
+                    {{ field_error('publisher_name') }}
+                </div>
+            </div>
+
+            <div class="grid grid-cols-1 md:grid-cols-3 gap-4 items-start">
+                <label for="description" class="block text-sm font-medium text-gray-700">Description</label>
+                <div class="md:col-span-2">
+                    <textarea id="description" name="description" rows="4" maxlength="{{ limits.description_max }}"
+                              class="border {% if errors.description %}border-red-500{% else %}border-gray-300{% endif %} rounded-md px-3 py-2 w-full focus:outline-none focus:ring-2 focus:ring-irish-green">{{ values.description }}</textarea>
+                    <p class="text-xs text-gray-500 mt-1">Optional field</p>
+                    {{ field_error('description') }}
+                </div>
+            </div>
+
+            <div class="flex justify-end space-x-4 pt-6 border-t">
+                <a href="/admin/leagues" class="px-4 py-2 border border-gray-300 rounded-md hover:bg-gray-50 transition">Cancel</a>
+                <button type="submit" class="px-4 py-2 bg-irish-green text-white rounded-md hover:bg-opacity-90 transition">
+                    {% if is_new %}Create{% else %}Update{% endif %}
+                </button>
+            </div>
+        </form>
+
+        {% if not is_new and not is_default %}
+            <div class="mt-8 pt-6 border-t flex flex-wrap gap-4 items-center">
+                {% if league.is_active %}
+                    <form method="post" action="/admin/leagues/{{ league.id }}/archive"
+                          onsubmit="return confirm('Archive this league? It will be hidden from league selection; all data is kept.');">
+                        <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+                        <button type="submit" class="px-4 py-2 bg-golden-ale text-black-stout rounded-md hover:bg-opacity-90 transition">
+                            <i class="fas fa-archive mr-1"></i> Archive league
+                        </button>
+                    </form>
+                {% else %}
+                    <form method="post" action="/admin/leagues/{{ league.id }}/restore">
+                        <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+                        <button type="submit" class="px-4 py-2 bg-irish-green text-white rounded-md hover:bg-opacity-90 transition">
+                            <i class="fas fa-undo mr-1"></i> Restore league
+                        </button>
+                    </form>
+                {% endif %}
+                {% if not (usage.teams or usage.events or usage.qr_sets or usage.qr_codes) %}
+                    <form method="post" action="/admin/leagues/{{ league.id }}/delete"
+                          onsubmit="return confirm('Permanently delete this empty league?');">
+                        <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+                        <button type="submit" class="px-4 py-2 border border-guinness-red text-guinness-red rounded-md hover:bg-red-50 transition">
+                            <i class="fas fa-trash mr-1"></i> Delete league
+                        </button>
+                    </form>
+                {% else %}
+                    <p class="text-sm text-gray-600">This league has data and can only be archived, not deleted.</p>
+                {% endif %}
+            </div>
+        {% endif %}
+    </div>
+
+    <div class="mt-6 text-center">
+        <a href="/admin/leagues" class="text-irish-green hover:underline mr-4">
+            <i class="fas fa-list mr-1"></i> Back to Leagues
+        </a>
+        <a href="/admin/" class="text-irish-green hover:underline">
+            <i class="fas fa-tachometer-alt mr-1"></i> Back to Admin Dashboard
+        </a>
+    </div>
+</div>
+{% endblock %}

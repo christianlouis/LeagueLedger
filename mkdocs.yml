@@ -101,6 +101,7 @@ nav:
   - Administration:
     - Admin Panel: administration/admin-panel.md
     - User Management: administration/user-management.md
+    - League Management: administration/league-management.md
     - Team Management: administration/team-management.md
     - QR Code Management: administration/qr-code-management.md
     - Event Management: administration/event-management.md
