@@ -4,7 +4,8 @@ from sqlalchemy import func, inspect
 from datetime import datetime, timedelta
 import random
 
-from ...models import Team, TeamMembership, User, QRCode
+from ...models import Team, TeamMembership, User, QRCode, QRRedemption
+from ...redemptions import counted_redemption_join, team_points
 
 def get_team_members_with_details(db: Session, team_id: int):
     """Get team members with additional details"""
@@ -64,11 +65,7 @@ def check_user_permissions(db: Session, user, team_id: int, team):
 
 def get_team_total_points(db: Session, team_id: int):
     """Get total points for a team"""
-    total_points = db.query(func.sum(QRCode.points)).filter(
-        QRCode.redeemed_at_team == team_id
-    ).scalar() or 0
-    
-    return total_points
+    return team_points(db, team_id)
 
 def calculate_team_rank(db: Session, team_id: int):
     """Calculate team rank based on points"""
@@ -80,10 +77,10 @@ def calculate_team_rank(db: Session, team_id: int):
         # First, get the aggregated points for teams in the same league
         team_points = db.query(
             Team.id.label("team_id"),
-            func.sum(QRCode.points).label('total')
+            func.sum(QRRedemption.points).label('total')
         ).outerjoin(
-            QRCode,
-            QRCode.redeemed_at_team == Team.id
+            QRRedemption,
+            counted_redemption_join()
         ).filter(
             Team.league_id == team.league_id
         ).group_by(Team.id).all()
@@ -115,17 +112,7 @@ def get_team_points_history(db: Session, team_id: int):
         now = datetime.now()
         first_day_of_month = datetime(now.year, now.month, 1)
         
-        # Use raw SQL to check if column exists and get points
-        has_redeemed_at = False
-        inspector = inspect(db.bind)
-        if 'redeemed_at' in [col['name'] for col in inspector.get_columns('qr_codes')]:
-            has_redeemed_at = True
-            
-        if has_redeemed_at:
-            points_this_month = db.query(func.sum(QRCode.points)).filter(
-                QRCode.redeemed_at_team == team_id,
-                QRCode.redeemed_at >= first_day_of_month
-            ).scalar() or points_this_month
+        points_this_month = team_points(db, team_id, since=first_day_of_month)
     except Exception as e:
         print(f"Error calculating monthly points: {e}")
     

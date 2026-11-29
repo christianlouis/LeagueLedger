@@ -48,10 +48,24 @@ async def init_db():
     # Demo data only on explicit request (never in production)
     if demo_seed_enabled():
         await asyncio.to_thread(seed_db)
+    # Audit rows for QR codes redeemed before qr_redemptions existed
+    await asyncio.to_thread(backfill_qr_redemptions)
     # Initialize system settings if needed
     await asyncio.to_thread(init_system_settings)
     # Make sure there is exactly the admin the operator configured
     await asyncio.to_thread(bootstrap_admin)
+
+
+def backfill_qr_redemptions():
+    from .redemptions import backfill_redemptions
+    db = SessionLocal()
+    try:
+        backfill_redemptions(db)
+    except Exception:
+        db.rollback()
+        logger.exception("Backfilling QR redemptions failed")
+    finally:
+        db.close()
 
 
 def _env_flag(name: str) -> bool:

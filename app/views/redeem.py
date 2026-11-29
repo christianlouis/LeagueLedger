@@ -6,7 +6,6 @@ import os
 from urllib.parse import quote
 from fastapi import APIRouter, Depends, Request, Form, HTTPException
 from fastapi.responses import HTMLResponse, RedirectResponse
-from sqlalchemy import or_
 from sqlalchemy.orm import Session
 from datetime import datetime
 from ..db import SessionLocal
@@ -14,6 +13,7 @@ from ..models import QRCode, User, Team, TeamMembership, TeamAchievement
 from ..templates_config import templates
 from ..league_context import get_default_league, qr_code_league_id
 from ..utils.rate_limit import RateLimiter, client_key
+from ..redemptions import RedemptionRefused, code_exhausted, redeem
 
 router = APIRouter()
 
@@ -36,20 +36,6 @@ def rate_limited_response(request: Request, user=None):
         },
         status_code=429,
     )
-
-
-def claim_single_use_code(db: Session, qr_code_id: int, values: dict) -> bool:
-    """Atomically mark a single-use code as redeemed.
-
-    The ``used = false`` condition is evaluated by the database, so of two
-    concurrent requests only one UPDATE matches a row.
-    """
-    claimed = (
-        db.query(QRCode)
-        .filter(QRCode.id == qr_code_id, or_(QRCode.used == False, QRCode.used.is_(None)))  # noqa: E712
-        .update(values, synchronize_session=False)
-    )
-    return claimed == 1
 
 
 def get_db():
@@ -106,7 +92,7 @@ def redeem_code(code: str, request: Request, db: Session = Depends(get_db)):
             }
         )
     
-    if qr_code.used and (not qr_code.max_uses or qr_code.max_uses <= 1):
+    if code_exhausted(qr_code):
         return templates.TemplateResponse(
             "error.html", 
             {
@@ -238,18 +224,6 @@ async def apply_code(
             }
         )
     
-    # Check if the code is already used (for single-use codes)
-    if qr_code.used and (not qr_code.max_uses or qr_code.max_uses <= 1):
-        return templates.TemplateResponse(
-            "error.html",
-            {
-                "request": request,
-                "error_title": "Code Already Used",
-                "error_message": "This QR code has already been redeemed.",
-                "user": user  # Add user to the context
-            }
-        )
-    
     # Check expiration if applicable
     if qr_code.expires_at and qr_code.expires_at < datetime.now():
         return templates.TemplateResponse(
@@ -307,30 +281,28 @@ async def apply_code(
             }
         )
 
-    # Mark the QR code as redeemed. Single-use codes are claimed with a
-    # conditional UPDATE so two simultaneous scans cannot both succeed.
-    redemption = {
-        QRCode.league_id: effective_league_id,
-        QRCode.redeemed_by: user.id,
-        QRCode.redeemed_at_team: team.id,
-        QRCode.redeemed_at: datetime.now(),
-        QRCode.used: True,
-    }
-    if not qr_code.max_uses or qr_code.max_uses <= 1:
-        if not claim_single_use_code(db, qr_code.id, redemption):
-            db.rollback()
-            return templates.TemplateResponse(
-                "error.html",
-                {
-                    "request": request,
-                    "error_title": "Code Already Used",
-                    "error_message": "This QR code has already been redeemed.",
-                    "user": user
-                },
-                status_code=409,
-            )
-    else:
-        db.query(QRCode).filter(QRCode.id == qr_code.id).update(redemption, synchronize_session=False)
+    # Claim one use atomically and write the audit row (app/redemptions.py):
+    # single-use once, multi-use up to max_uses, every code once per team/user.
+    try:
+        redeem(
+            db,
+            qr_code,
+            user_id=user.id,
+            team_id=team.id,
+            league_id=effective_league_id,
+            client_ip=request.client.host if request.client else None,
+        )
+    except RedemptionRefused as refused:
+        return templates.TemplateResponse(
+            "error.html",
+            {
+                "request": request,
+                "error_title": refused.title,
+                "error_message": refused.message,
+                "user": user
+            },
+            status_code=refused.status_code,
+        )
     
     # Handle achievements if present
     if qr_code.achievement_name:
@@ -394,7 +366,7 @@ async def manual_code_entry(
         )
     
     # Check if already used (for single-use codes)
-    if qr_code.used and (not qr_code.max_uses or qr_code.max_uses <= 1):
+    if code_exhausted(qr_code):
         return templates.TemplateResponse(
             "error.html",
             {

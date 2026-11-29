@@ -8,6 +8,7 @@ from pathlib import Path
 import os
 from starlette.middleware.sessions import SessionMiddleware
 from starlette.middleware.authentication import AuthenticationMiddleware
+from starlette.middleware.base import BaseHTTPMiddleware
 from dotenv import load_dotenv
 import logging
 import contextlib
@@ -19,6 +20,7 @@ from sqlalchemy import text
 
 from .db import engine, get_db
 from . import models
+from .views import admin_leagues
 from .templates_config import templates
 from .views import qr, redeem, teams, admin, leaderboard, dashboard, static, pages, auth, convenience, setup, quiz_results, quizmaster
 from .db_init import init_db
@@ -40,8 +42,22 @@ app = FastAPI(title="LeagueLedger")
 SECRET_KEY = get_secret_key()
 ALLOWED_ORIGINS = get_allowed_origins()
 
+async def add_template_globals(request: Request, call_next):
+    """Expose the logged-in user to templates as ``request.state.user``.
+
+    Registered *inside* Session and Authentication middleware (see below), so
+    the session is available and ``AuthenticationMiddleware`` has already
+    loaded the user - no second DB query per request.
+    """
+    user = request.scope.get("user")
+    request.state.user = user if getattr(user, "is_authenticated", False) else None
+    return await call_next(request)
+
+
 # Important: Order of middleware matters! (last added = first executed)
-# Request flow: CORS -> CSRF origin check -> Session -> Authentication -> app
+# Request flow: CORS -> CSRF origin check -> Session -> Authentication -> template globals -> app
+app.add_middleware(BaseHTTPMiddleware, dispatch=add_template_globals)
+
 app.add_middleware(
     AuthenticationMiddleware,
     backend=SessionAuthBackend(),
@@ -155,43 +171,6 @@ static.configure_static_files(app)
 # Setup Jinja2 templates
 templates = Jinja2Templates(directory="app/templates")
 
-# User context middleware
-@app.middleware("http")
-async def add_template_globals(request: Request, call_next):
-    """Add global variables to all templates."""
-    try:
-        # Set user in request state for templates
-        if hasattr(request, "session"):
-            user_id = request.session.get("user_id")
-            if user_id:
-                # Get a database session
-                from sqlalchemy.orm import Session
-                from .db import SessionLocal
-                from .models import User
-                
-                db = SessionLocal()
-                try:
-                    # Fetch actual user from database
-                    user = db.query(User).filter(User.id == user_id).first()
-                    if user:
-                        request.state.user = user
-                    else:
-                        request.state.user = None
-                finally:
-                    db.close()
-            else:
-                request.state.user = None
-        else:
-            request.state.user = None
-    except Exception as e:
-        # Log error but continue processing
-        logger.error(f"Error setting template globals: {str(e)}")
-        request.state.user = None
-        
-    # Continue with request
-    response = await call_next(request)
-    return response
-
 # Handle exceptions
 @app.exception_handler(404)
 async def not_found_exception_handler(request: Request, exc):
@@ -210,6 +189,7 @@ app.include_router(qr.router, prefix="/qr", tags=["QR"])  # admin-only
 app.include_router(qr.public_router, prefix="/qr", tags=["QR"])
 app.include_router(redeem.router, prefix="/redeem", tags=["Redeem"])
 app.include_router(teams.router, prefix="/teams", tags=["teams"])
+app.include_router(admin_leagues.router, prefix="/admin/leagues", tags=["Admin"])  # before admin.router: its /{model_name} would shadow /admin/leagues
 app.include_router(admin.router, prefix="/admin", tags=["Admin"])
 app.include_router(leaderboard.router, prefix="/leaderboard", tags=["leaderboard"])
 app.include_router(dashboard.router, prefix="/dashboard", tags=["Dashboard"])

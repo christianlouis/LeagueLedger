@@ -16,7 +16,7 @@ from typing import Dict, Iterable, List, Optional, Sequence
 from sqlalchemy import func
 from sqlalchemy.orm import Session
 
-from .models import Event, EventResult, League, LeagueQuizmaster, QRCode, Team, User
+from .models import Event, EventResult, League, LeagueQuizmaster, QRCode, QRRedemption, Team, User
 
 SIGNATURE_HEADER = "X-LeagueLedger-Signature"
 TIMESTAMP_HEADER = "X-LeagueLedger-Timestamp"
@@ -408,20 +408,24 @@ def league_standings(
             stats["wins"] += 1 if placement == 1 else 0
             stats["nights"] += 1
 
+    # QR points come from the redemption audit table, so every use of a
+    # multi-use code counts; redemptions of deleted codes no longer count.
     qr_query = (
-        db.query(QRCode.redeemed_at_team, func.coalesce(func.sum(QRCode.points), 0))
-        .join(Team, Team.id == QRCode.redeemed_at_team)
-        .filter(Team.league_id == league_id)
+        db.query(QRRedemption.team_id, func.coalesce(func.sum(QRRedemption.points), 0))
+        .join(Team, Team.id == QRRedemption.team_id)
+        .filter(Team.league_id == league_id, QRRedemption.qr_code_id.isnot(None))
     )
     if cutoff:
-        qr_query = qr_query.filter(QRCode.redeemed_at >= cutoff)
+        qr_query = qr_query.filter(QRRedemption.redeemed_at >= cutoff)
     if venue_key:
-        qr_query = qr_query.join(Event, Event.id == QRCode.event_id).filter(
-            func.lower(func.trim(Event.location)) == venue.strip().lower()
+        qr_query = (
+            qr_query.join(QRCode, QRCode.id == QRRedemption.qr_code_id)
+            .join(Event, Event.id == QRCode.event_id)
+            .filter(func.lower(func.trim(Event.location)) == venue.strip().lower())
         )
     qr_points = {
         team_id: float(points or 0)
-        for team_id, points in qr_query.group_by(QRCode.redeemed_at_team).all()
+        for team_id, points in qr_query.group_by(QRRedemption.team_id).all()
     }
 
     teams = db.query(Team).filter(Team.league_id == league_id).all()

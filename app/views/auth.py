@@ -2,12 +2,14 @@ from fastapi import APIRouter, Request, Depends, Form, HTTPException, status, Ba
 from fastapi.responses import HTMLResponse, RedirectResponse, JSONResponse
 from fastapi.templating import Jinja2Templates
 from typing import Optional, List, Dict, Any
+import logging
 import secrets
 import os
 import uuid
 import re
 import shutil
 from pathlib import Path
+from urllib.parse import quote_plus
 from starlette.status import HTTP_303_SEE_OTHER, HTTP_302_FOUND
 from sqlalchemy.orm import Session
 from datetime import datetime, timedelta
@@ -15,12 +17,34 @@ from datetime import datetime, timedelta
 from ..db import get_db
 from ..models import User
 from ..auth.oauth import oauth_manager
+from ..auth.linking import OAuthLinkError, resolve_oauth_user
 from ..templates_config import templates
 from ..security import verify_password, get_password_hash
 from ..security_config import safe_next_url
 from ..utils.mail import send_password_reset_email
+from ..utils.rate_limit import RateLimiter
+from ..utils.uploads import (
+    MAX_UPLOAD_BYTES,
+    UploadRejected,
+    delete_profile_picture_file,
+    store_profile_picture,
+)
+
+logger = logging.getLogger(__name__)
 
 router = APIRouter(tags=["Auth"])
+
+# Brute-force protection (#68): per targeted account (main defence) and a
+# looser per-client-IP cap. Behind a reverse proxy the IP is only meaningful
+# with uvicorn --proxy-headers and FORWARDED_ALLOW_IPS set (see Dockerfile).
+login_ip_limiter = RateLimiter(max_requests=60, window_seconds=300)
+login_account_limiter = RateLimiter(max_requests=5, window_seconds=300)
+# Mail-sending endpoints (password reset) per client IP.
+mail_limiter = RateLimiter(max_requests=5, window_seconds=900)
+
+
+def _client_ip(request: Request) -> str:
+    return request.client.host if request.client else "unknown"
 
 @router.get("/login", response_class=HTMLResponse)
 async def login_page(request: Request, error: Optional[str] = None, message: Optional[str] = None, db: Session = Depends(get_db)):
@@ -58,6 +82,21 @@ async def login_post(
 ):
     """Handle login form submission"""
     error = None
+
+    account_key = (username or "").strip().lower()
+    ip_allowed = login_ip_limiter.allow(f"ip:{_client_ip(request)}")
+    account_allowed = login_account_limiter.allow(f"account:{account_key}")
+    if not (ip_allowed and account_allowed):
+        logger.warning("Login rate limit hit for %r from %s", account_key, _client_ip(request))
+        return templates.TemplateResponse(
+            "auth/login.html",
+            {
+                "request": request,
+                "error": "Too many login attempts. Please wait a few minutes and try again.",
+                "oauth_providers": oauth_manager.get_available_providers()
+            },
+            status_code=429,
+        )
     
     # Look up the user by username or email
     user = db.query(User).filter(
@@ -65,12 +104,9 @@ async def login_post(
     ).first()
     
     # Check if user exists and password is correct
-    if not user:
-        error = "Invalid username or email"
-    elif user.is_oauth_user and not user.hashed_password:
-        error = "This account uses OAuth for login. Please use the OAuth login option."
-    elif not verify_password(password, user.hashed_password):
-        error = "Invalid password"
+    # One generic message so the form does not reveal which accounts exist.
+    if not user or not user.hashed_password or not verify_password(password, user.hashed_password):
+        error = "Invalid username/email or password"
     elif not user.is_active:
         error = "This account has been deactivated"
     elif not user.is_verified and not user.is_oauth_user:
@@ -102,7 +138,8 @@ async def login_post(
     user.last_login = datetime.utcnow()
     db.commit()
     
-    # Set session data
+    # Set session data (fresh session: drop the pre-login state)
+    request.session.clear()
     request.session["user_id"] = user.id
     request.session["username"] = user.username
     request.session["is_authenticated"] = True
@@ -362,7 +399,7 @@ async def oauth_callback(
     """Handle the OAuth callback for the specified provider"""
     if error:
         return RedirectResponse(
-            f"/auth/login?error=OAuth+login+failed:+{error}",
+            f"/auth/login?error={quote_plus('OAuth login failed: ' + error[:100])}",
             status_code=HTTP_303_SEE_OTHER
         )
     
@@ -372,6 +409,14 @@ async def oauth_callback(
             status_code=HTTP_303_SEE_OTHER
         )
     
+    # The state we sent in oauth_login must come back unchanged (login CSRF).
+    expected_state = request.session.get("session_id")
+    if not expected_state or not state or not secrets.compare_digest(str(state), str(expected_state)):
+        return RedirectResponse(
+            "/auth/login?error=OAuth+login+failed:+invalid+state.+Please+try+again.",
+            status_code=HTTP_303_SEE_OTHER
+        )
+
     # Generate the redirect URI that matches the one used in the initial request
     base_url = str(request.base_url)
     redirect_uri = f"{base_url}auth/oauth-callback/{provider_id}"
@@ -386,80 +431,17 @@ async def oauth_callback(
                 status_code=HTTP_303_SEE_OTHER
             )
         
-        # Extract user details from the normalized OAuth info
-        provider_user_id = user_info.get("id")
-        email = user_info.get("email")
-        name = user_info.get("name") or (email.split("@")[0] if email else f"user_{provider_id}")
-        first_name = user_info.get("first_name")
-        last_name = user_info.get("last_name")
-        picture = user_info.get("picture")
-        
-        if not email:
+        try:
+            user = resolve_oauth_user(db, provider_id, user_info).user
+        except OAuthLinkError as link_error:
+            db.rollback()
             return RedirectResponse(
-                "/auth/login?error=Email+address+not+provided+by+the+OAuth+provider", 
+                f"/auth/login?error={quote_plus(str(link_error))}",
                 status_code=HTTP_303_SEE_OTHER
             )
-        
-        # Check if the user already exists with this email
-        user = db.query(User).filter(User.email == email).first()
-        
-        if not user:
-            # Set username to be unique if it already exists
-            username = name
-            base_username = username
-            counter = 1
-            
-            # Check if username already exists
-            while db.query(User).filter(User.username == username).first():
-                username = f"{base_username}{counter}"
-                counter += 1
-            
-            # Create a new user
-            user = User(
-                username=username,
-                email=email,
-                oauth_id=provider_user_id,
-                is_oauth_user=True,
-                oauth_provider=provider_id,
-                first_name=first_name,
-                last_name=last_name,
-                picture=picture,
-                is_verified=True  # OAuth users are considered verified
-            )
-            db.add(user)
-            db.commit()
-            db.refresh(user)
-        else:
-            # Update existing user's OAuth information
-            if not user.is_oauth_user:
-                user.is_oauth_user = True
-                user.oauth_id = provider_user_id
-                
-            # If user has a different OAuth provider, add this one as additional
-            if user.oauth_provider and user.oauth_provider != provider_id:
-                if not user.additional_oauth_providers:
-                    user.additional_oauth_providers = {}
-                user.additional_oauth_providers[provider_id] = provider_user_id
-            else:
-                user.oauth_provider = provider_id
-                
-            # Update profile info if not already set
-            if first_name and not user.first_name:
-                user.first_name = first_name
-            if last_name and not user.last_name:
-                user.last_name = last_name
-            
-            # Only update profile picture if one doesn't exist yet or if it was never manually deleted
-            # We track manual deletion by setting a flag in the database
-            if picture and (user.picture is None and not user.picture_manually_deleted):
-                user.picture = picture
-                
-            # Update last login time
-            user.last_login = datetime.utcnow()
-            
-            db.commit()
-        
-        # Set session data
+
+        # Set session data (fresh session: drop the pre-login state)
+        request.session.clear()
         request.session["user_id"] = user.id
         request.session["username"] = user.username
         request.session["is_authenticated"] = True
@@ -471,9 +453,9 @@ async def oauth_callback(
         return RedirectResponse(next_page, status_code=HTTP_303_SEE_OTHER)
         
     except Exception as e:
-        print(f"OAuth callback error: {str(e)}")
+        logger.exception("OAuth callback error for provider %s", provider_id)
         return RedirectResponse(
-            f"/auth/login?error=OAuth+login+failed:+{str(e)}", 
+            "/auth/login?error=OAuth+login+failed.+Please+try+again.", 
             status_code=HTTP_303_SEE_OTHER
         )
 
@@ -553,30 +535,35 @@ async def update_profile_picture(
         request.session.clear()
         return RedirectResponse("/auth/login", status_code=HTTP_303_SEE_OTHER)
     
-    # Validate file type
-    valid_extensions = [".jpg", ".jpeg", ".png"]
-    file_ext = os.path.splitext(file.filename)[1].lower()
-    
-    if file_ext not in valid_extensions:
+    def reject(message: str):
         return templates.TemplateResponse(
             "auth/profile.html",
-            {"request": request, "user": user, "error": "Invalid file type. Only JPG and PNG are allowed."}
+            {"request": request, "user": user, "error": message},
+            status_code=400,
         )
-    
-    # Create directory if it doesn't exist
-    upload_dir = Path("app/static/uploads/profile_pictures")
-    upload_dir.mkdir(parents=True, exist_ok=True)
-    
-    # Generate unique filename
-    unique_filename = f"{uuid.uuid4()}{file_ext}"
-    file_path = upload_dir / unique_filename
-    
-    # Save the file
-    with open(file_path, "wb") as buffer:
-        shutil.copyfileobj(file.file, buffer)
-    
+
+    # Reject by declared length first (allowance for multipart overhead)
+    try:
+        declared = int(request.headers.get("content-length") or 0)
+    except ValueError:
+        declared = 0
+    if declared > MAX_UPLOAD_BYTES + 64 * 1024:
+        return reject(f"File too large. The maximum size is {MAX_UPLOAD_BYTES // (1024 * 1024)} MB.")
+
+    try:
+        picture_url = store_profile_picture(file.file)
+    except UploadRejected as rejected:
+        return reject(str(rejected))
+
+    old_picture = user.picture
+    if old_picture and old_picture != picture_url:
+        try:
+            delete_profile_picture_file(old_picture)
+        except OSError as exc:
+            logger.warning("Could not delete old profile picture: %s", exc)
+
     # Update user profile with the picture URL
-    user.picture = f"/static/uploads/profile_pictures/{unique_filename}"
+    user.picture = picture_url
     user.picture_manually_deleted = False  # Reset manual deletion flag
     db.commit()
     
@@ -605,17 +592,13 @@ async def delete_profile_picture(
     
     # Only proceed if user has a profile picture
     if user.picture:
-        # Get the file path
-        image_path = user.picture.replace("/static/", "app/static/")
-        
-        # Try to delete the file if it exists
+        # Only files inside our upload folder are ever deleted (never a path
+        # derived from an arbitrary URL stored in the profile).
         try:
-            if os.path.exists(image_path):
-                os.remove(image_path)
-        except Exception as e:
-            print(f"Error deleting profile picture file: {str(e)}")
-            # Continue anyway since we still want to clear the database entry
-        
+            delete_profile_picture_file(user.picture)
+        except OSError as e:
+            logger.warning("Error deleting profile picture file: %s", e)
+
         # Clear the picture field in the database and set the manually deleted flag
         user.picture = None
         user.picture_manually_deleted = True
@@ -796,6 +779,13 @@ async def forgot_password_post(
     db: Session = Depends(get_db)
 ):
     """Handle forgot password form submission"""
+    if not mail_limiter.allow(f"ip:{_client_ip(request)}"):
+        return templates.TemplateResponse(
+            "auth/forgot_password.html",
+            {"request": request, "error": "Too many requests. Please wait a few minutes and try again."},
+            status_code=429,
+        )
+
     try:
         # Find user by email
         user = db.query(User).filter(User.email == email).first()
