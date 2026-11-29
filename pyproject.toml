@@ -1,0 +1,59 @@
+[tool.ruff]
+target-version = "py313"
+line-length = 120
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "B"]
+ignore = [
+    "E501", # line length: no formatter run yet, long lines are left as they are
+    "E712", # `Column == True` is the usual SQLAlchemy filter idiom
+]
+
+[tool.ruff.lint.flake8-bugbear]
+# FastAPI dependency markers are meant to be used as default arguments.
+extend-immutable-calls = [
+    "fastapi.Body",
+    "fastapi.Cookie",
+    "fastapi.Depends",
+    "fastapi.File",
+    "fastapi.Form",
+    "fastapi.Header",
+    "fastapi.Path",
+    "fastapi.Query",
+    "fastapi.Security",
+]
+
+[tool.ruff.lint.per-file-ignores]
+# TODO(#116): these files are changed by the open PRs #188, #189 and #190.
+# Their existing findings are muted here so that this PR does not cause merge
+# conflicts. Once those PRs are merged, run `ruff check --fix` on each file,
+# review the diff, and delete its entry below.
+"app/auth/oauth.py" = ["B007", "B904", "F401", "F841", "I001"]
+"app/auth/permissions.py" = ["F401", "I001"]
+"app/db_init.py" = ["F401", "F841", "I001"]
+"app/db_migrations.py" = ["F401", "I001"]
+"app/i18n/__init__.py" = ["F401", "I001"]
+"app/main.py" = ["F401", "F811", "I001"]  # F811: `templates` is defined twice
+"app/models.py" = ["I001"]
+"app/security.py" = ["F401", "I001"]
+"app/templates_config.py" = ["F401", "I001"]
+"app/utils/mail.py" = ["F401", "I001"]
+"app/views/admin.py" = ["B007", "B009", "F401", "F541", "I001"]
+"app/views/auth.py" = ["B008", "F401", "F541", "F841", "I001"]
+"app/views/dashboard.py" = ["B904", "I001"]
+"app/views/leaderboard.py" = ["F401", "I001"]
+"app/views/qr.py" = ["B904", "F401", "F821", "I001"]  # F821: undefined `qr_set`, fixed in #189
+"app/views/redeem.py" = ["F401", "I001"]
+"app/views/setup.py" = ["E402", "F401", "I001"]
+"app/views/teams/utils.py" = ["I001"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+
+[tool.coverage.run]
+source = ["app"]
+branch = false
+
+[tool.coverage.report]
+skip_empty = true
+show_missing = false

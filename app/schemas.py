@@ -1,7 +1,9 @@
 #!/usr/bin/env python3
-from pydantic import BaseModel, EmailStr, Field, field_validator
-from typing import Optional, Dict, Any
 from datetime import datetime
+from typing import Optional
+
+from pydantic import BaseModel, EmailStr, field_validator
+
 
 # User schemas
 class UserBase(BaseModel):

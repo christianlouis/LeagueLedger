@@ -2,27 +2,27 @@
 """
 Teams management for users and admins.
 """
-from fastapi import APIRouter, Depends, Request, Form, HTTPException, status, BackgroundTasks
-from fastapi.responses import HTMLResponse, RedirectResponse
-from sqlalchemy.orm import Session
-from sqlalchemy import func, desc, inspect, or_, and_
-from datetime import datetime, timedelta
 import random  # For demo data
 import secrets
-from starlette.status import HTTP_303_SEE_OTHER
-from starlette.middleware.sessions import SessionMiddleware
+from datetime import datetime, timedelta
 
+from fastapi import APIRouter, BackgroundTasks, Depends, Form, HTTPException, Request
+from fastapi.responses import HTMLResponse, RedirectResponse
+from sqlalchemy import func, inspect
+from sqlalchemy.orm import Session
+from starlette.status import HTTP_303_SEE_OTHER
+
+from ..auth.permissions import require_team_captain
 from ..db import SessionLocal, get_db
-from ..models import Team, TeamMembership, User, QRCode, TeamAchievement, TeamJoinRequest
-from ..schemas import TeamCreate
+from ..models import QRCode, Team, TeamJoinRequest, TeamMembership, User
 from ..templates_config import templates
-from ..utils.auth import get_current_user, is_team_captain
-from ..utils.mail import send_team_join_request_notification, send_join_request_response
-from ..auth.permissions import require_auth, require_team_captain
+from ..utils.auth import get_current_user
+from ..utils.mail import send_team_join_request_notification
 
 router = APIRouter()
 
-def get_db():
+# TODO(#116): duplicate of app.db.get_db; drop it once the import cycle is untangled.
+def get_db():  # noqa: F811
     db = SessionLocal()
     try:
         yield db
@@ -483,7 +483,7 @@ def team_detail(request: Request, team_id: int, db: Session = Depends(get_db)):
             QRCode.redeemed_at_team, 
             func.sum(QRCode.points).label('total')
         ).filter(
-            QRCode.redeemed_at_team != None
+            QRCode.redeemed_at_team.is_not(None)
         ).group_by(QRCode.redeemed_at_team).all()
         
         # Sort them by points (descending)
@@ -552,7 +552,6 @@ def team_detail(request: Request, team_id: int, db: Session = Depends(get_db)):
     ]
     
     # Safely get team attributes
-    is_public = getattr(team, 'is_public', False)
     is_open = getattr(team, 'is_open', False)  # Add this line to get is_open status
     created_at = getattr(team, 'created_at', None)
     

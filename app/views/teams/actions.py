@@ -1,18 +1,19 @@
 """Team-related actions for team management"""
-from fastapi import Request, Depends, Form, HTTPException, BackgroundTasks
+import secrets
+
+from fastapi import BackgroundTasks, Depends, Form, HTTPException, Request
 from fastapi.responses import RedirectResponse
 from sqlalchemy.orm import Session
-import secrets
 from starlette.status import HTTP_303_SEE_OTHER
-from fastapi.templating import Jinja2Templates
 
-from ...models import Team, TeamMembership, User, TeamJoinRequest
 from ...league_context import resolve_selected_league
-from ...utils.auth import get_current_user
-from ...utils.mail import send_team_join_request_notification, send_join_request_response
+from ...models import Team, TeamJoinRequest, TeamMembership, User
 from ...templates_config import templates
-from .routes import get_db
+from ...utils.auth import get_current_user
+from ...utils.mail import send_join_request_response, send_team_join_request_notification
 from . import utils
+from .routes import get_db
+
 
 async def create_team_post(
     request: Request,

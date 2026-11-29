@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
 import os
+
 from sqlalchemy import create_engine, inspect, text
 from sqlalchemy.orm import sessionmaker
 
@@ -24,7 +25,8 @@ engine = create_engine(
 SessionLocal = sessionmaker(autocommit=False, autoflush=False, bind=engine)
 
 # Import Base from models to ensure we use the same instance
-from .models import Base
+from .models import Base  # noqa: E402  (must follow engine setup)
+
 
 def init_db():
     """Initialize the database with all tables."""
