@@ -93,6 +93,9 @@ DATABASE_URL=mysql+pymysql://pubquiz_user:pubquiz_pass@db:3306/pubquiz_db
 # Security
 SECRET_KEY=your-secure-secret-key
 
+# Inbound quiz results webhook (POST /api/v1/results); unset = disabled
+LEAGUELEDGER_RESULTS_WEBHOOK_SECRET=long-random-string
+
 # Email Configuration
 MAIL_USERNAME=your-email@example.com
 MAIL_PASSWORD=your-email-password

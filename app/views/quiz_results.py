@@ -1,0 +1,213 @@
+#!/usr/bin/env python3
+"""Inbound, HMAC-signed quiz result webhook (issue #187).
+
+Contract: docs/integrations/quiz-results-webhook.md
+"""
+import json
+import logging
+from datetime import datetime
+from typing import List, Optional
+
+from fastapi import APIRouter, Depends, Request
+from fastapi.responses import JSONResponse
+from pydantic import BaseModel, Field, ValidationError, field_validator
+from sqlalchemy.exc import IntegrityError
+from sqlalchemy.orm import Session
+
+from ..db import SessionLocal
+from ..models import Event, League, User
+from ..quiz_results import (
+    SIGNATURE_HEADER,
+    TIMESTAMP_HEADER,
+    ResultRow,
+    ResultValidationError,
+    configured_secrets,
+    payload_fingerprint,
+    replace_results,
+    verify_signature,
+)
+
+logger = logging.getLogger(__name__)
+
+router = APIRouter()
+
+MAX_BODY_BYTES = 256 * 1024
+MAX_RESULTS = 200
+
+
+def get_db():
+    db = SessionLocal()
+    try:
+        yield db
+    finally:
+        db.close()
+
+
+class QuizmasterPayload(BaseModel):
+    name: Optional[str] = Field(default=None, max_length=100)
+    email: Optional[str] = Field(default=None, max_length=100)
+
+
+class TeamResultPayload(BaseModel):
+    team_name: Optional[str] = Field(default=None, max_length=100)
+    team_id: Optional[int] = None
+    points: float = Field(ge=0)
+    rank: Optional[int] = Field(default=None, ge=1)
+    score: Optional[float] = None
+
+
+class QuizResultsPayload(BaseModel):
+    event_id: str = Field(min_length=1, max_length=120)
+    source: str = Field(default="quizarium", min_length=1, max_length=30, pattern=r"^[a-z0-9_.-]+$")
+    league: str = Field(min_length=1, max_length=120, description="League slug")
+    venue: str = Field(min_length=1, max_length=200)
+    name: str = Field(min_length=1, max_length=100)
+    date: datetime
+    description: Optional[str] = Field(default=None, max_length=2000)
+    quizmaster: Optional[QuizmasterPayload] = None
+    results: List[TeamResultPayload] = Field(min_length=1, max_length=MAX_RESULTS)
+
+    @field_validator("results")
+    @classmethod
+    def team_reference_required(cls, results):
+        for result in results:
+            if not (result.team_name and result.team_name.strip()) and not result.team_id:
+                raise ValueError("each result needs team_name or team_id")
+        return results
+
+    @field_validator("source")
+    @classmethod
+    def manual_is_reserved(cls, value):
+        if value == "manual":
+            raise ValueError("source 'manual' is reserved for the quizmaster form")
+        return value
+
+
+def error(status: int, code: str, detail=None) -> JSONResponse:
+    body = {"status": "error", "error": code}
+    if detail is not None:
+        body["detail"] = detail
+    return JSONResponse(status_code=status, content=body)
+
+
+def naive_local(value: datetime) -> datetime:
+    """Store the venue's wall-clock time, like the rest of LeagueLedger does.
+
+    Quiz nights are local events; the offset in the payload is dropped so that
+    "2026-11-27T20:00:00+01:00" is shown as 20:00.
+    """
+    return value.replace(tzinfo=None)
+
+
+@router.post("/v1/results")
+async def receive_quiz_results(request: Request, db: Session = Depends(get_db)):
+    secrets = configured_secrets()
+    if not secrets:
+        return error(503, "webhook_disabled")
+
+    body = await request.body()
+    if len(body) > MAX_BODY_BYTES:
+        return error(413, "payload_too_large")
+
+    signature_error = verify_signature(
+        secrets,
+        request.headers.get(TIMESTAMP_HEADER),
+        request.headers.get(SIGNATURE_HEADER),
+        body,
+    )
+    if signature_error:
+        return error(401, signature_error)
+
+    try:
+        raw = json.loads(body)
+        payload = QuizResultsPayload.model_validate(raw)
+    except (ValueError, ValidationError) as exc:
+        detail = exc.errors(include_url=False, include_context=False) if isinstance(exc, ValidationError) else None
+        return error(422, "invalid_payload", json.loads(json.dumps(detail, default=str)) if detail else None)
+
+    league = db.query(League).filter(League.slug == payload.league, League.is_active == True).first()
+    if not league:
+        return error(422, "unknown_league")
+
+    fingerprint = payload_fingerprint(payload.model_dump(mode="json"))
+    event = (
+        db.query(Event)
+        .filter(Event.source == payload.source, Event.external_id == payload.event_id)
+        .first()
+    )
+    if event and event.league_id != league.id:
+        return error(409, "event_id_bound_to_other_league")
+    if event and event.payload_hash == fingerprint:
+        return _ok(200, "duplicate", event)
+
+    quizmaster = payload.quizmaster or QuizmasterPayload()
+    quizmaster_user = None
+    if quizmaster.email:
+        quizmaster_user = db.query(User).filter(User.email == quizmaster.email.strip().lower()).first()
+
+    created = event is None
+    if created:
+        event = Event(source=payload.source, external_id=payload.event_id, league_id=league.id)
+        db.add(event)
+    event.name = payload.name
+    event.description = payload.description
+    event.location = payload.venue.strip()
+    event.event_date = naive_local(payload.date)
+    event.quizmaster_name = quizmaster.name or (quizmaster_user.username if quizmaster_user else None)
+    event.quizmaster_id = quizmaster_user.id if quizmaster_user else None
+    event.payload_hash = fingerprint
+
+    rows = [
+        ResultRow(
+            team_name=(item.team_name or "").strip(),
+            team_id=item.team_id,
+            points=item.points,
+            rank=item.rank,
+            score=item.score,
+        )
+        for item in payload.results
+    ]
+    try:
+        db.flush()
+        replace_results(db, event, league, rows)
+        db.commit()
+    except ResultValidationError as exc:
+        db.rollback()
+        return error(422, "invalid_results", str(exc))
+    except IntegrityError:
+        # A concurrent delivery of the same event won the race.
+        db.rollback()
+        existing = (
+            db.query(Event)
+            .filter(Event.source == payload.source, Event.external_id == payload.event_id)
+            .first()
+        )
+        if existing:
+            return _ok(200, "duplicate", existing)
+        raise
+
+    db.refresh(event)
+    logger.info("Booked %s results for %s:%s (%s)", len(rows), payload.source, payload.event_id,
+                "created" if created else "updated")
+    return _ok(201 if created else 200, "created" if created else "updated", event)
+
+
+def _ok(status: int, state: str, event: Event) -> JSONResponse:
+    return JSONResponse(
+        status_code=status,
+        content={
+            "status": state,
+            "event_id": event.external_id,
+            "leagueledger_event_id": event.id,
+            "league": event.league.slug if event.league else None,
+            "results": [
+                {
+                    "team_id": result.team_id,
+                    "team_name": result.team.name if result.team else None,
+                    "rank": result.rank,
+                    "points": result.points,
+                }
+                for result in event.results
+            ],
+        },
+    )
