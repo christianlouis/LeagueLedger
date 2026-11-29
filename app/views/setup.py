@@ -16,6 +16,7 @@ from ..models import User, SystemSettings
 from ..templates_config import templates
 from ..security import verify_password
 from ..auth.oauth import oauth_manager
+from ..db_init import get_configured_admin_email
 
 # Create router
 router = APIRouter(tags=["Setup"])
@@ -93,6 +94,25 @@ async def elevate_to_admin(request: Request, db: Session = Depends(get_db)):
                 content={"success": False, "message": "User not found"}
             )
         
+        # Fail closed: only the operator-configured ADMIN_EMAIL may claim admin
+        # rights here. Otherwise the first person to register on a fresh
+        # instance could take it over.
+        admin_email = get_configured_admin_email()
+        if not admin_email or not user.email or user.email.strip().lower() != admin_email.lower():
+            logger.warning(f"User {user.username} tried to claim admin via setup without matching ADMIN_EMAIL")
+            return JSONResponse(
+                status_code=status.HTTP_403_FORBIDDEN,
+                content={
+                    "success": False,
+                    "message": "Only the account configured via ADMIN_EMAIL can complete setup."
+                }
+            )
+        if not user.is_verified:
+            return JSONResponse(
+                status_code=status.HTTP_403_FORBIDDEN,
+                content={"success": False, "message": "Please verify your email address first."}
+            )
+
         # Elevate user to admin
         user.is_admin = True
         user.last_login = datetime.utcnow()
@@ -123,6 +143,6 @@ async def elevate_to_admin(request: Request, db: Session = Depends(get_db)):
         return JSONResponse(
             content={
                 "success": False,
-                "message": f"An error occurred: {str(e)}"
+                "message": "An error occurred during setup."
             }
         )
