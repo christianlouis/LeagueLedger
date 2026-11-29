@@ -106,3 +106,186 @@ msgstr "Licensed under Apache License 2.0"
 #: app/templates/about.html:4
 msgid "About LeagueLedger"
 msgstr "About LeagueLedger"
+
+# Quiz results / quizmaster (issue #187)
+
+msgid "Quizmaster"
+msgstr "Quizmaster"
+
+msgid "Enter the results of your quiz night. Points count towards the league leaderboard."
+msgstr "Enter the results of your quiz night. Points count towards the league leaderboard."
+
+msgid "Enter results"
+msgstr "Enter results"
+
+msgid "Edit results"
+msgstr "Edit results"
+
+msgid "Results saved. The leaderboard is up to date."
+msgstr "Results saved. The leaderboard is up to date."
+
+msgid "You are not a quizmaster yet."
+msgstr "You are not a quizmaster yet."
+
+msgid "Ask a league administrator to give you the quizmaster role for your league and venue."
+msgstr "Ask a league administrator to give you the quizmaster role for your league and venue."
+
+msgid "Your leagues"
+msgstr "Your leagues"
+
+msgid "All venues"
+msgstr "All venues"
+
+msgid "Recent quiz nights"
+msgstr "Recent quiz nights"
+
+msgid "teams"
+msgstr "teams"
+
+msgid "Edit"
+msgstr "Edit"
+
+msgid "No results entered yet."
+msgstr "No results entered yet."
+
+msgid "League"
+msgstr "League"
+
+msgid "Venue"
+msgstr "Venue"
+
+msgid "Quiz night"
+msgstr "Quiz night"
+
+msgid "Quiz nights"
+msgstr "Quiz nights"
+
+msgid "Date"
+msgstr "Date"
+
+msgid "Team"
+msgstr "Team"
+
+msgid "Points"
+msgstr "Points"
+
+msgid "Rank"
+msgstr "Rank"
+
+msgid "Add team"
+msgstr "Add team"
+
+msgid "New team names are created in the league automatically."
+msgstr "New team names are created in the league automatically."
+
+msgid "Save results"
+msgstr "Save results"
+
+msgid "Winner"
+msgstr "Winner"
+
+msgid "Please enter at least one team with points."
+msgstr "Please enter at least one team with points."
+
+#, python-format
+msgid "Points are missing for team %(team)s."
+msgstr "Points are missing for team %(team)s."
+
+#, python-format
+msgid "Points must not be negative (%(team)s)."
+msgstr "Points must not be negative (%(team)s)."
+
+#, python-format
+msgid "Team %(team)s is listed twice."
+msgstr "Team %(team)s is listed twice."
+
+msgid "A row has points but no team name."
+msgstr "A row has points but no team name."
+
+msgid "You are not a quizmaster for this league and venue."
+msgstr "You are not a quizmaster for this league and venue."
+
+msgid "Please enter the venue."
+msgstr "Please enter the venue."
+
+msgid "Please give the quiz night a name."
+msgstr "Please give the quiz night a name."
+
+msgid "Please enter a valid date."
+msgstr "Please enter a valid date."
+
+msgid "League Leaderboard"
+msgstr "League Leaderboard"
+
+#, python-format
+msgid "See how your team ranks in %(league)s"
+msgstr "See how your team ranks in %(league)s"
+
+msgid "your league"
+msgstr "your league"
+
+msgid "All Time"
+msgstr "All Time"
+
+msgid "This Month"
+msgstr "This Month"
+
+msgid "This Week"
+msgstr "This Week"
+
+msgid "pts"
+msgstr "pts"
+
+#, python-format
+msgid "Showing %(timeframe)s rankings"
+msgstr "Showing %(timeframe)s rankings"
+
+msgid "Change"
+msgstr "Change"
+
+msgid "No teams found. Start a quiz league to see rankings here!"
+msgstr "No teams found. Start a quiz league to see rankings here!"
+
+msgid "Ready to join the rankings?"
+msgstr "Ready to join the rankings?"
+
+msgid "Create or join a team and start climbing the leaderboard today!"
+msgstr "Create or join a team and start climbing the leaderboard today!"
+
+msgid "Join a Team"
+msgstr "Join a Team"
+
+msgid "Your form expired. Please check the entries and save again."
+msgstr "Your form expired. Please check the entries and save again."
+
+msgid "Type team name and quiz points per row. The placement and the league points are calculated automatically; equal points share a placement."
+msgstr "Type team name and quiz points per row. The placement and the league points are calculated automatically; equal points share a placement."
+
+#, python-format
+msgid "Please enter numbers only for points (%(team)s)."
+msgstr "Please enter numbers only for points (%(team)s)."
+
+msgid "League points"
+msgstr "League points"
+
+msgid "Quiz points"
+msgstr "Quiz points"
+
+msgid "Wins"
+msgstr "Wins"
+
+msgid "Participations"
+msgstr "Participations"
+
+msgid "QR points"
+msgstr "QR points"
+
+#, python-format
+msgid "League points per quiz night by placement: %(table)s (every lower placement: %(last)s)."
+msgstr "League points per quiz night by placement: %(table)s (every lower placement: %(last)s)."
+
+msgid "Ties: quiz points, then QR points, then wins."
+msgstr "Ties: quiz points, then QR points, then wins."
+
+msgid "Ties: quiz points, then wins. QR points are shown for information only."
+msgstr "Ties: quiz points, then wins. QR points are shown for information only."

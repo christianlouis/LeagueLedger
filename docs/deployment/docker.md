@@ -96,6 +96,9 @@ SECRET_KEY=<at least 32 random characters>
 LEAGUELEDGER_BASE_URL=https://your-domain.example
 ADMIN_EMAIL=admin@your-domain.example
 
+# Inbound quiz results webhook (POST /api/v1/results); unset = disabled
+LEAGUELEDGER_RESULTS_WEBHOOK_SECRET=long-random-string
+
 # Email Configuration
 MAIL_USERNAME=your-email@example.com
 MAIL_PASSWORD=your-email-password

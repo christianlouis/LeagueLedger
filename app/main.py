@@ -21,7 +21,7 @@ from sqlalchemy import text
 from .db import engine, get_db
 from . import models
 from .templates_config import templates
-from .views import qr, redeem, teams, admin, leaderboard, dashboard, static, pages, auth, convenience, setup
+from .views import qr, redeem, teams, admin, leaderboard, dashboard, static, pages, auth, convenience, setup, quiz_results, quizmaster
 from .db_init import init_db
 from .auth.middleware import SessionAuthBackend, on_auth_error
 from .csrf import OriginCheckMiddleware
@@ -191,5 +191,7 @@ app.include_router(teams.router, prefix="/teams", tags=["teams"])
 app.include_router(admin.router, prefix="/admin", tags=["Admin"])
 app.include_router(leaderboard.router, prefix="/leaderboard", tags=["leaderboard"])
 app.include_router(dashboard.router, prefix="/dashboard", tags=["Dashboard"])
+app.include_router(quiz_results.router, prefix="/api", tags=["Quiz results"])  # Signed result webhook (#187)
+app.include_router(quizmaster.router, prefix="/quizmaster", tags=["Quizmaster"])  # Manual result entry (#187)
 app.include_router(static.router, tags=["Static"])  # Include the static router
 app.include_router(convenience.router, tags=["Convenience"])  # Include convenience routes

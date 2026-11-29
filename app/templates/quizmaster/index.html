@@ -1,0 +1,70 @@
+{% extends "base.html" %}
+{% block content %}
+<div class="max-w-3xl mx-auto px-4 space-y-6">
+  <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+    <div>
+      <h1 class="text-2xl md:text-3xl font-garamond font-bold text-irish-green">{{ _("Quizmaster") }}</h1>
+      <p class="text-gray-600">{{ _("Enter the results of your quiz night. Points count towards the league leaderboard.") }}</p>
+    </div>
+    {% if scopes %}
+      <a href="/quizmaster/results/new" class="inline-flex items-center justify-center bg-irish-green text-white font-bold px-5 py-3 rounded-md hover:bg-opacity-90 transition">
+        <i class="fas fa-plus mr-2"></i> {{ _("Enter results") }}
+      </a>
+    {% endif %}
+  </div>
+
+  {% if saved %}
+    <div class="bg-green-100 border border-green-300 text-green-800 px-4 py-3 rounded-md">
+      <i class="fas fa-check-circle mr-2"></i>{{ _("Results saved. The leaderboard is up to date.") }}
+    </div>
+  {% endif %}
+
+  {% if not scopes %}
+    <div class="bg-white rounded-lg shadow-md p-6 text-gray-700">
+      <p class="font-bold mb-2">{{ _("You are not a quizmaster yet.") }}</p>
+      <p>{{ _("Ask a league administrator to give you the quizmaster role for your league and venue.") }}</p>
+    </div>
+  {% else %}
+    <div class="bg-white rounded-lg shadow-md p-4">
+      <h2 class="font-bold text-lg mb-2">{{ _("Your leagues") }}</h2>
+      <ul class="divide-y divide-gray-100">
+        {% for scope in scopes %}
+          <li class="py-2 flex flex-col sm:flex-row sm:justify-between gap-1">
+            <span class="font-semibold">{{ scope.league.name }}</span>
+            <span class="text-sm text-gray-600">
+              {% if scope.all_venues %}{{ _("All venues") }}{% else %}{{ scope.venues|join(", ") }}{% endif %}
+              · <a class="text-irish-green hover:underline" href="/leaderboard/?league_id={{ scope.league.id }}">{{ _("Leaderboard") }}</a>
+            </span>
+          </li>
+        {% endfor %}
+      </ul>
+    </div>
+
+    <div class="bg-white rounded-lg shadow-md overflow-hidden">
+      <h2 class="font-bold text-lg p-4 pb-2">{{ _("Recent quiz nights") }}</h2>
+      {% if events %}
+        <ul class="divide-y divide-gray-100">
+          {% for event in events %}
+            <li class="px-4 py-3 flex items-center justify-between gap-3 {% if saved and saved|int == event.id %}bg-golden-ale bg-opacity-10{% endif %}">
+              <div class="min-w-0">
+                <p class="font-semibold truncate">{{ event.name }} · {{ event.location or "" }}</p>
+                <p class="text-sm text-gray-600">
+                  {{ event.event_date.strftime("%d.%m.%Y") }} · {{ event.league.name if event.league else "" }}
+                  · {{ event.results|length }} {{ _("teams") }}
+                  {% if event.quizmaster_name %}· {{ event.quizmaster_name }}{% endif %}
+                  {% if event.source and event.source != "manual" %}<span class="ml-1 text-xs bg-gray-200 rounded px-1">{{ event.source }}</span>{% endif %}
+                </p>
+              </div>
+              {% if can_edit[event.id] %}
+                <a href="/quizmaster/events/{{ event.id }}/edit" class="shrink-0 text-irish-green hover:underline"><i class="fas fa-pen mr-1"></i>{{ _("Edit") }}</a>
+              {% endif %}
+            </li>
+          {% endfor %}
+        </ul>
+      {% else %}
+        <p class="px-4 pb-4 text-gray-500">{{ _("No results entered yet.") }}</p>
+      {% endif %}
+    </div>
+  {% endif %}
+</div>
+{% endblock %}

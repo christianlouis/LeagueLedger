@@ -18,7 +18,8 @@ from dateutil.relativedelta import relativedelta
 from ..db import SessionLocal, Base
 from ..models import (
     User, League, Team, TeamMembership, QRCode, QRSet, TeamAchievement, Event,
-    OAuthAccount, TeamJoinRequest, EventAttendee, UserPoints, QRRedemption
+    OAuthAccount, TeamJoinRequest, EventAttendee, UserPoints, QRRedemption,
+    EventResult, LeagueQuizmaster
 )
 from ..templates_config import templates
 from ..auth.permissions import require_admin
@@ -35,6 +36,8 @@ MODELS = {
     'qr_set': (QRSet, "QR Sets"),
     'team_achievement': (TeamAchievement, "Team Achievements"),
     'event': (Event, "Events"),
+    'event_result': (EventResult, "Event Results"),
+    'league_quizmaster': (LeagueQuizmaster, "League Quizmasters"),
     'oauth_account': (OAuthAccount, "OAuth Accounts"),
     'team_join_request': (TeamJoinRequest, "Team Join Requests"),
     'event_attendee': (EventAttendee, "Event Attendees"),
