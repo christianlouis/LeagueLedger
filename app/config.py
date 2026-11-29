@@ -1,7 +1,8 @@
 import os
-from datetime import timedelta
-from pydantic import BaseSettings, PostgresDsn, EmailStr
 import secrets
+
+from pydantic import BaseSettings
+
 
 class Settings(BaseSettings):
     # Base URL

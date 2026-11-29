@@ -1,9 +1,8 @@
-from starlette.authentication import (
-    AuthCredentials, AuthenticationBackend, UnauthenticatedUser
-)
-from sqlalchemy.orm import Session
+from starlette.authentication import AuthCredentials, AuthenticationBackend
+
 from ..db import SessionLocal
 from ..models import User
+
 
 class SessionAuthBackend(AuthenticationBackend):
     """

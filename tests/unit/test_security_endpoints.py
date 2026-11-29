@@ -14,15 +14,14 @@ from sqlalchemy.pool import StaticPool
 import app.auth.middleware as auth_middleware
 import app.db as app_db
 import app.db_init as db_init
-from app import main
+from app import main, redemptions
 from app.models import Base, Event, League, QRCode, QRRedemption, QRSet, SystemSettings, Team, TeamMembership, User
 from app.security import get_password_hash
+from app.views import admin as admin_view
+from app.views import auth as auth_view
+from app.views import leaderboard as leaderboard_view
 from app.views import qr as qr_view
 from app.views import redeem as redeem_view
-from app.views import auth as auth_view
-from app.views import admin as admin_view
-from app.views import leaderboard as leaderboard_view
-from app import redemptions
 
 ORIGIN = "http://testserver"
 

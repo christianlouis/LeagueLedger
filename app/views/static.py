@@ -1,7 +1,8 @@
-from fastapi import APIRouter
-from fastapi.staticfiles import StaticFiles
-from fastapi.responses import FileResponse
 import os
+
+from fastapi import APIRouter
+from fastapi.responses import FileResponse
+from fastapi.staticfiles import StaticFiles
 
 router = APIRouter()
 

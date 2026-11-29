@@ -8,9 +8,8 @@ from sqlalchemy.orm import sessionmaker
 from app.db_migrations import add_event_result_columns, add_league_scoring_columns
 from app.models import Base, Event, EventResult, League, LeagueQuizmaster, QRCode, QRRedemption, Team, User
 from app.quiz_results import (
-    ResultRow,
-    ResultValidationError,
     DEFAULT_PLACEMENT_POINTS,
+    ResultRow,
     assign_ranks,
     can_enter_results,
     competition_ranks,

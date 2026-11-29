@@ -1,7 +1,9 @@
+import logging
+
 from fastapi import Request
 from sqlalchemy.orm import Session
+
 from ..models import User
-import logging
 
 logger = logging.getLogger(__name__)
 

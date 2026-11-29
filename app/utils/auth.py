@@ -3,12 +3,14 @@ Authentication utilities for LeagueLedger.
 This module provides backward compatibility with the existing code while leveraging
 the new Starlette authentication system.
 """
-from typing import Optional, Dict, Any
-from fastapi import Request, Depends
+from typing import Any, Dict, Optional
+
+from fastapi import Depends, Request
 from sqlalchemy.orm import Session
+
 from ..db import get_db
-from ..models import User, TeamMembership
-from starlette.authentication import UnauthenticatedUser
+from ..models import TeamMembership, User
+
 
 async def get_current_user(request: Request, db: Session = Depends(get_db)) -> Optional[User]:
     """
