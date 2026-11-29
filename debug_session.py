@@ -4,6 +4,7 @@ Utility module to help debug session problems.
 """
 from fastapi import Request
 
+
 def print_session_debug(request: Request):
     """Print debug information about the request session."""
     print("\n=== SESSION DEBUG INFO ===")

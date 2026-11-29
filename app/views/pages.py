@@ -2,13 +2,15 @@
 """
 Router for static content pages like about, contact, privacy, and terms.
 """
-from fastapi import APIRouter, Request, Depends
-from fastapi.responses import HTMLResponse
-from ..templates_config import templates
 from datetime import datetime
+
+from fastapi import APIRouter, Depends, Request
+from fastapi.responses import HTMLResponse
 from sqlalchemy.orm import Session
-from ..db import get_db
+
 from .. import models
+from ..db import get_db
+from ..templates_config import templates
 
 router = APIRouter()
 

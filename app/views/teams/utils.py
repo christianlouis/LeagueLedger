@@ -1,10 +1,10 @@
 """Helper functions for team views and actions"""
 from sqlalchemy.orm import Session
-from sqlalchemy import func, inspect
+from sqlalchemy import func
 from datetime import datetime, timedelta
 import random
 
-from ...models import Team, TeamMembership, User, QRCode, QRRedemption
+from ...models import Team, TeamMembership, User, QRRedemption
 from ...redemptions import counted_redemption_join, team_points
 
 def get_team_members_with_details(db: Session, team_id: int):

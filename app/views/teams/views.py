@@ -1,17 +1,14 @@
 """Team-related view functions for rendering templates"""
-from fastapi import Request, HTTPException
+
+from fastapi import HTTPException, Request
 from fastapi.responses import RedirectResponse
 from sqlalchemy.orm import Session
-from sqlalchemy import func
-from datetime import datetime, timedelta
-import random
-from sqlalchemy import inspect
 
-from ...models import Team, TeamMembership, User, QRCode, TeamJoinRequest
 from ...league_context import get_active_leagues, parse_league_id, resolve_selected_league
+from ...models import Team, TeamJoinRequest, TeamMembership, User
 from ...templates_config import templates
-from ...utils.auth import get_current_user
 from . import utils
+
 
 def list_teams_view(request: Request, db: Session):
     """Render the teams list view"""
@@ -164,7 +161,6 @@ def team_detail_view(request: Request, team_id: int, db: Session):
     }
     
     # Safely get team attributes
-    is_public = getattr(team, 'is_public', False)
     is_open = getattr(team, 'is_open', False)
     
     return templates.TemplateResponse(

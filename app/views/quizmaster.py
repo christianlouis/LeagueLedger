@@ -106,8 +106,8 @@ def rows_to_results(rows: List[dict]) -> List[ResultRow]:
             continue
         try:
             points = _parse_float(row["points"])
-        except ValueError:
-            raise ResultValidationError(f"invalid_number:{row['team_name']}")
+        except ValueError as err:
+            raise ResultValidationError(f"invalid_number:{row['team_name']}") from err
         results.append(ResultRow(team_name=row["team_name"], points=points))
     return results
 

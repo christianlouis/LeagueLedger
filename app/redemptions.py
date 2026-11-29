@@ -121,11 +121,11 @@ def redeem(
     db.add(record)
     try:
         db.flush()
-    except IntegrityError:
+    except IntegrityError as err:
         # A concurrent request for the same team/user won the race; the
         # rollback also undoes our use_count increment.
         db.rollback()
-        raise RedemptionRefused("Already Redeemed", "This code has already been redeemed for this team.")
+        raise RedemptionRefused("Already Redeemed", "This code has already been redeemed for this team.") from err
     return record
 
 

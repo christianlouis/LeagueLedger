@@ -400,7 +400,8 @@ def test_list_counts_are_per_league(client, users, session_factory):
     rows = response.text.split("<tr")
     rover_row = next(row for row in rows if f'/admin/leagues/{league_id}"' in row)
     default_row = next(row for row in rows if f'/admin/leagues/{users["default_league"]}"' in row)
-    cells = lambda row: re.findall(r'<td class="p-3 text-center">(\d+)</td>', row)
+    def cells(row):
+        return re.findall(r'<td class="p-3 text-center">(\d+)</td>', row)
     assert cells(rover_row) == ["1", "1", "0"]
     assert cells(default_row) == ["0", "0", "0"]
 

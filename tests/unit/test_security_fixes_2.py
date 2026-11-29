@@ -5,6 +5,7 @@ from pathlib import Path
 
 import pytest
 from PIL import Image
+from test_security_endpoints import ORIGIN, client, data, db_factory, login  # noqa: F401  (fixtures)
 
 from app import main, redemptions
 from app.auth import linking
@@ -13,8 +14,6 @@ from app.models import QRCode, QRRedemption, Team, TeamMembership, User
 from app.security import get_password_hash
 from app.utils import mail, uploads
 from app.views import auth as auth_view
-
-from test_security_endpoints import ORIGIN, client, data, db_factory, login  # noqa: F401  (fixtures)
 
 REPO = Path(__file__).resolve().parents[2]
 
@@ -112,7 +111,9 @@ def test_oauth_callback_refuses_admin_takeover_end_to_end(client, data, monkeypa
         return oauth_info("boss@example.com", verified=True, subject="evil")
     monkeypatch.setattr(auth_view.oauth_manager, "get_user_info", fake_user_info)
     # put a known state into the session
-    import base64, json
+    import base64
+    import json
+
     from itsdangerous import TimestampSigner
     cookie = TimestampSigner(main.SECRET_KEY).sign(base64.b64encode(json.dumps({"session_id": "st-1"}).encode())).decode()
     client.cookies.set("session", cookie)
@@ -307,7 +308,7 @@ def test_multi_use_code_stops_at_max_uses_and_is_once_per_team(client, multi, db
 
 
 def test_third_team_is_refused_once_code_is_used_up(client, multi):
-    for user_id, team_id in list(zip(multi["users"], multi["teams"]))[:2]:
+    for user_id, team_id in list(zip(multi["users"], multi["teams"], strict=True))[:2]:
         login(client, user_id)
         assert apply(client, multi["code"], team_id).status_code == 200
     login(client, multi["users"][2])
@@ -326,13 +327,13 @@ def test_user_cannot_redeem_same_code_for_second_team(client, multi, db_factory)
 
 
 def test_leaderboard_counts_every_redemption_of_a_multi_use_code(client, multi):
-    for user_id, team_id in list(zip(multi["users"], multi["teams"]))[:2]:
+    for user_id, team_id in list(zip(multi["users"], multi["teams"], strict=True))[:2]:
         login(client, user_id)
         apply(client, multi["code"], team_id)
     page = client.get("/leaderboard/").text
     assert page.count("Quizzards") >= 1 and "Team 2" in page
-    from app.views.teams.utils import get_team_total_points
     import app.db as app_db
+    from app.views.teams.utils import get_team_total_points
     db = app_db.SessionLocal()
     assert get_team_total_points(db, multi["teams"][0]) == 5
     assert get_team_total_points(db, multi["teams"][1]) == 5

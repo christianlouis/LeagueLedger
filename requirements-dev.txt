@@ -1,0 +1,4 @@
+# Tools for tests and linting (CI installs these on top of requirements.txt)
+pytest>=8.3
+pytest-cov>=6.0
+ruff==0.17.6

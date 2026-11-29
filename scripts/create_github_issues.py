@@ -2,14 +2,14 @@
 """
 Script to create GitHub issues for LeagueLedger project.
 """
-import requests
 import os
-import json
-import sys
 import re
-from typing import Dict, List, Any
-from dotenv import load_dotenv
+import sys
 from pathlib import Path
+from typing import Any, Dict
+
+import requests
+from dotenv import load_dotenv
 
 # Load environment variables from .env file
 env_path = Path(__file__).parent / '.env'

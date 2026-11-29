@@ -2,13 +2,13 @@ from fastapi import APIRouter, Depends, Request
 from fastapi.responses import HTMLResponse
 from sqlalchemy.orm import Session
 
-from ...db import SessionLocal, get_db
-from . import views, actions
-from ...auth.utils import get_current_user_from_session
+from ...db import SessionLocal, get_db  # actions.py imports get_db from here during the circular import
+from . import actions, views
 
 router = APIRouter()
 
-def get_db():
+# TODO(#116): duplicate of app.db.get_db; drop it once the import cycle is untangled.
+def get_db():  # noqa: F811
     db = SessionLocal()
     try:
         yield db
