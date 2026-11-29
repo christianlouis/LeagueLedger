@@ -1,0 +1,128 @@
+{% extends "base.html" %}
+{% block content %}
+<div class="max-w-6xl mx-auto">
+    <div class="bg-white rounded-lg shadow-md p-6">
+        <!-- Header -->
+        <div class="flex flex-col md:flex-row justify-between items-start md:items-center mb-6">
+            <div>
+                <h1 class="text-2xl font-bold text-irish-green">Leagues</h1>
+                <p class="text-gray-600">Create, edit and archive leagues (one per venue or quiz series)</p>
+            </div>
+            <div class="mt-4 md:mt-0">
+                <a href="/admin/leagues/new" class="bg-irish-green hover:bg-opacity-90 text-white font-medium py-2 px-4 rounded-md transition">
+                    <i class="fas fa-plus mr-1"></i> New League
+                </a>
+            </div>
+        </div>
+
+        {% if flash %}
+            <div role="status" class="mb-6 px-4 py-3 rounded-md {% if flash.kind == 'error' %}bg-red-100 text-red-800{% else %}bg-green-100 text-green-800{% endif %}">
+                {{ flash.message }}
+            </div>
+        {% endif %}
+
+        <!-- Filter -->
+        <div class="flex space-x-4 mb-4 text-sm">
+            {% for key, label in [('all', 'All'), ('active', 'Active'), ('archived', 'Archived')] %}
+                <a href="/admin/leagues?show={{ key }}"
+                   class="{% if show == key %}font-bold text-irish-green underline{% else %}text-gray-600 hover:text-irish-green{% endif %}">{{ label }}</a>
+            {% endfor %}
+        </div>
+
+        <!-- Leagues Table -->
+        <div class="overflow-x-auto">
+            <table class="w-full border-collapse">
+                <thead>
+                    <tr class="bg-irish-green text-white">
+                        <th class="p-3 text-left">Name</th>
+                        <th class="p-3 text-left">Slug</th>
+                        <th class="p-3 text-left">Publisher</th>
+                        <th class="p-3 text-center">Teams</th>
+                        <th class="p-3 text-center">Events</th>
+                        <th class="p-3 text-center">QR Sets</th>
+                        <th class="p-3 text-center">Status</th>
+                        <th class="p-3 text-center">Actions</th>
+                    </tr>
+                </thead>
+                <tbody class="bg-white divide-y divide-gray-200">
+                    {% for league in leagues %}
+                        {% set u = usage[league.id] %}
+                        {% set in_use = u.teams or u.events or u.qr_sets or u.qr_codes %}
+                        <tr class="hover:bg-gray-50">
+                            <td class="p-3 font-medium">
+                                <a href="/admin/leagues/{{ league.id }}" class="text-irish-green hover:underline">{{ league.name }}</a>
+                                {% if league.slug == default_slug %}
+                                    <span class="ml-1 bg-gray-100 text-gray-800 px-2 py-1 rounded text-xs">Default</span>
+                                {% endif %}
+                            </td>
+                            <td class="p-3"><code>{{ league.slug }}</code></td>
+                            <td class="p-3">{{ league.publisher_name or '' }}</td>
+                            <td class="p-3 text-center">{{ u.teams }}</td>
+                            <td class="p-3 text-center">{{ u.events }}</td>
+                            <td class="p-3 text-center">{{ u.qr_sets }}</td>
+                            <td class="p-3 text-center">
+                                {% if league.is_active %}
+                                    <span class="bg-green-100 text-green-800 px-2 py-1 rounded-full text-xs">Active</span>
+                                {% else %}
+                                    <span class="bg-gray-200 text-gray-700 px-2 py-1 rounded-full text-xs">Archived</span>
+                                {% endif %}
+                            </td>
+                            <td class="p-3 text-center">
+                                <div class="flex justify-center items-center space-x-3">
+                                    <a href="/admin/leagues/{{ league.id }}" class="text-irish-green hover:text-opacity-70" title="Edit">
+                                        <i class="fas fa-edit"></i><span class="sr-only">Edit</span>
+                                    </a>
+                                    {% if league.slug != default_slug %}
+                                        {% if league.is_active %}
+                                            <form method="post" action="/admin/leagues/{{ league.id }}/archive" class="inline"
+                                                  onsubmit="return confirm('Archive this league? It will be hidden from league selection; all data is kept.');">
+                                                <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+                                                <button type="submit" class="text-golden-ale hover:text-opacity-70" title="Archive">
+                                                    <i class="fas fa-archive"></i><span class="sr-only">Archive</span>
+                                                </button>
+                                            </form>
+                                        {% else %}
+                                            <form method="post" action="/admin/leagues/{{ league.id }}/restore" class="inline">
+                                                <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+                                                <button type="submit" class="text-irish-green hover:text-opacity-70" title="Restore">
+                                                    <i class="fas fa-undo"></i><span class="sr-only">Restore</span>
+                                                </button>
+                                            </form>
+                                        {% endif %}
+                                        {% if not in_use %}
+                                            <form method="post" action="/admin/leagues/{{ league.id }}/delete" class="inline"
+                                                  onsubmit="return confirm('Permanently delete this empty league?');">
+                                                <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+                                                <button type="submit" class="text-guinness-red hover:text-opacity-70" title="Delete">
+                                                    <i class="fas fa-trash"></i><span class="sr-only">Delete</span>
+                                                </button>
+                                            </form>
+                                        {% endif %}
+                                    {% endif %}
+                                </div>
+                            </td>
+                        </tr>
+                    {% endfor %}
+
+                    {% if not leagues %}
+                        <tr>
+                            <td colspan="8" class="p-4 text-center text-gray-500">No leagues found</td>
+                        </tr>
+                    {% endif %}
+                </tbody>
+            </table>
+        </div>
+
+        <p class="text-xs text-gray-500 mt-4">
+            Leagues with teams, events or QR codes cannot be deleted; archive them instead.
+            The default league holds data without an explicit league and cannot be archived or deleted.
+        </p>
+    </div>
+
+    <div class="mt-6 text-center">
+        <a href="/admin/" class="text-irish-green hover:underline">
+            <i class="fas fa-tachometer-alt mr-1"></i> Back to Admin Dashboard
+        </a>
+    </div>
+</div>
+{% endblock %}
