@@ -12,7 +12,7 @@ from typing import List, Dict, Any, Optional, Union
 from fastapi import BackgroundTasks
 from pydantic import EmailStr
 from dotenv import load_dotenv
-from jinja2 import Environment, FileSystemLoader
+from jinja2 import Environment, FileSystemLoader, select_autoescape
 import logging
 import re
 from bs4 import BeautifulSoup
@@ -36,7 +36,17 @@ APP_BASE_URL = os.getenv("LEAGUELEDGER_BASE_URL", os.getenv("APP_BASE_URL", "htt
 
 # Configure Jinja2 for email templates
 template_dir = os.path.join(os.path.dirname(os.path.dirname(__file__)), "templates")
-env = Environment(loader=FileSystemLoader(template_dir))
+# Autoescape: team names, usernames and messages are user input and must not
+# be able to inject HTML/links into outgoing mail (Bandit B701).
+env = Environment(
+    loader=FileSystemLoader(template_dir),
+    autoescape=select_autoescape(["html", "htm", "xml"], default_for_string=True),
+)
+
+def safe_header(value: str) -> str:
+    """Collapse CR/LF so user-controlled text cannot inject mail headers."""
+    return re.sub(r"[\r\n]+", " ", value or "").strip()
+
 
 def html_to_plain_text(html_content):
     """
@@ -84,7 +94,7 @@ async def _send_email_async(
     try:
         # Create multipart message container
         msg = MIMEMultipart('alternative')
-        msg['Subject'] = subject
+        msg['Subject'] = safe_header(subject)
         msg['From'] = f"{MAIL_FROM_NAME} <{MAIL_FROM}>"
         msg['To'] = ", ".join(recipients)
         msg['Date'] = formatdate(localtime=True)

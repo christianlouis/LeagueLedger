@@ -41,6 +41,15 @@ import json
 import httpx
 from urllib.parse import urlencode
 
+def claim_is_true(value: Any) -> bool:
+    """OIDC boolean claims sometimes arrive as strings ("true")."""
+    if isinstance(value, bool):
+        return value
+    if isinstance(value, str):
+        return value.strip().lower() == "true"
+    return False
+
+
 class OAuthProvider(ABC):
     """Base class for all OAuth providers"""
     
@@ -87,6 +96,8 @@ class OAuthProvider(ABC):
                 - first_name: User's first name (if available)
                 - last_name: User's last name (if available)
                 - picture: URL to user's avatar/picture (if available)
+                - email_verified: True only if the provider asserts the
+                  address is verified (used to decide account linking)
                 - raw: The original user_info dict
         """
         # Default implementation - should be overridden by providers
@@ -97,6 +108,7 @@ class OAuthProvider(ABC):
             "first_name": user_info.get("given_name"),
             "last_name": user_info.get("family_name"),
             "picture": user_info.get("picture"),
+            "email_verified": claim_is_true(user_info.get("email_verified")),
             "raw": user_info
         }
 
@@ -114,6 +126,11 @@ class AuthentikOAuth(OAuthProvider):
         self.config_url = os.getenv("AUTHENTIK_CONFIG_URL", 
                                   "https://authentik.example.com/application/o/leagueledger/.well-known/openid-configuration")
         super().__init__()
+
+    def get_normalized_user_data(self, user_info: Dict[str, Any]) -> Dict[str, Any]:
+        data = super().get_normalized_user_data(user_info)
+        data["id"] = str(user_info.get("sub") or user_info.get("id") or "")
+        return data
 
     def initialize_client(self):
         try:
@@ -284,6 +301,7 @@ class GoogleOAuth(OAuthProvider):
             "first_name": user_info.get("given_name"),
             "last_name": user_info.get("family_name"),
             "picture": user_info.get("picture"),
+            "email_verified": claim_is_true(user_info.get("email_verified")),
             "raw": user_info
         }
 
@@ -380,6 +398,7 @@ class GitHubOAuth(OAuthProvider):
                     primary_email = next((email for email in emails if email.get("primary") is True), None)
                     if primary_email:
                         user_data["email"] = primary_email.get("email")
+                        user_data["email_verified"] = primary_email.get("verified") is True
                 
                 return user_data
                 
@@ -403,6 +422,8 @@ class GitHubOAuth(OAuthProvider):
             "first_name": first_name,
             "last_name": last_name,
             "picture": user_info.get("avatar_url"),
+            # Only the /user/emails "verified" flag counts; the public profile email does not.
+            "email_verified": user_info.get("email_verified") is True,
             "raw": user_info
         }
 
@@ -504,6 +525,7 @@ class FacebookOAuth(OAuthProvider):
             "first_name": user_info.get("first_name"),
             "last_name": user_info.get("last_name"),
             "picture": picture_url,
+            "email_verified": False,  # Graph API gives no verification guarantee
             "raw": user_info
         }
 
@@ -600,6 +622,7 @@ class MicrosoftOAuth(OAuthProvider):
             "first_name": user_info.get("givenName"),
             "last_name": user_info.get("surname"),
             "picture": None,  # Microsoft Graph doesn't include photo in basic profile
+            "email_verified": False,  # mail/UPN are set by the tenant, not verified ("nOAuth")
             "raw": user_info
         }
 
@@ -701,6 +724,7 @@ class DiscordOAuth(OAuthProvider):
             "first_name": user_info.get("username", "").split("#", 1)[0],
             "last_name": "",
             "picture": avatar_url,
+            "email_verified": user_info.get("verified") is True,
             "raw": user_info
         }
 
@@ -815,6 +839,7 @@ class LinkedInOAuth(OAuthProvider):
             "first_name": user_info.get("given_name"),
             "last_name": user_info.get("family_name"),
             "picture": user_info.get("picture"),
+            "email_verified": claim_is_true(user_info.get("email_verified")),
             "raw": user_info
         }
 
@@ -967,6 +992,7 @@ class NetIDOAuth(OAuthProvider):
             "first_name": user_info.get("given_name"),
             "last_name": user_info.get("family_name"),
             "picture": None,  # NetID might not provide profile picture
+            "email_verified": claim_is_true(user_info.get("email_verified")),
             "raw": user_info
         }
 
