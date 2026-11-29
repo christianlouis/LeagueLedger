@@ -50,10 +50,65 @@ async def init_db():
         await asyncio.to_thread(seed_db)
     # Audit rows for QR codes redeemed before qr_redemptions existed
     await asyncio.to_thread(backfill_qr_redemptions)
+    # Old releases seeded demo accounts with published passwords; disable them
+    await asyncio.to_thread(disable_known_demo_passwords)
     # Initialize system settings if needed
     await asyncio.to_thread(init_system_settings)
     # Make sure there is exactly the admin the operator configured
     await asyncio.to_thread(bootstrap_admin)
+
+
+# Accounts and passwords that releases up to v0.1.1 seeded automatically in every
+# install. The passwords are public (they are in the git history), so an install
+# that still has them is open to anyone. Only these usernames are checked, which
+# keeps startup fast however many users exist.
+KNOWN_DEMO_CREDENTIALS = {
+    "admin": ("password",),
+    "john_quizmaster": ("password123",),
+    "sarah_johnson": ("password123",),
+    "mike_peters": ("password123",),
+    "emma_wilson": ("password123",),
+    "robert_brown": ("password123",),
+}
+
+
+def disable_known_demo_passwords(db: Session = None) -> list:
+    """Remove the password of any account that still uses a published demo password.
+
+    The account itself, its teams and points stay. It can sign in again through
+    Authentik or a password reset. Returns the affected usernames.
+    """
+    own_session = db is None
+    db = db or SessionLocal()
+    affected = []
+    try:
+        users = db.query(User).filter(User.username.in_(list(KNOWN_DEMO_CREDENTIALS))).all()
+        for user in users:
+            if not user.hashed_password:
+                continue
+            for known in KNOWN_DEMO_CREDENTIALS[user.username]:
+                try:
+                    matches = pwd_context.verify(known, user.hashed_password)
+                except (ValueError, TypeError):
+                    matches = False
+                if matches:
+                    user.hashed_password = None
+                    affected.append(user.username)
+                    break
+        if affected:
+            db.commit()
+            logger.warning(
+                "Disabled the published demo password of %d account(s): %s. "
+                "They can sign in via Authentik or a password reset.",
+                len(affected), ", ".join(affected),
+            )
+    except Exception:
+        db.rollback()
+        logger.exception("Checking for published demo passwords failed")
+    finally:
+        if own_session:
+            db.close()
+    return affected
 
 
 def backfill_qr_redemptions():
