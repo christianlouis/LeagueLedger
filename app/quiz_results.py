@@ -120,7 +120,7 @@ def assign_ranks(rows: List[ResultRow]) -> List[ResultRow]:
     Placements are always derived from the points so that league points stay
     reproducible; a rank sent by the client is ignored.
     """
-    for row, rank in zip(rows, competition_ranks([row.points for row in rows])):
+    for row, rank in zip(rows, competition_ranks([row.points for row in rows]), strict=True):
         row.rank = rank
     return rows
 
@@ -241,7 +241,7 @@ def replace_results(
         db.delete(existing)
     db.flush()
     booked = []
-    for row, team in zip(rows, teams):
+    for row, team in zip(rows, teams, strict=True):
         result = EventResult(
             event_id=event.id,
             team_id=team.id,
@@ -343,7 +343,7 @@ def event_placements(event: Event) -> List[tuple]:
     placements = competition_ranks([float(result.points or 0) for result in results])
     return [
         (result, placement, points_for_placement(table, placement))
-        for result, placement in zip(results, placements)
+        for result, placement in zip(results, placements, strict=True)
     ]
 
 
@@ -401,7 +401,7 @@ def league_standings(
     totals: Dict[int, dict] = {}
     for rows in nights.values():
         placements = competition_ranks([points for _, points in rows])
-        for (team_id, points), placement in zip(rows, placements):
+        for (team_id, points), placement in zip(rows, placements, strict=True):
             stats = totals.setdefault(team_id, {"league": 0.0, "quiz": 0.0, "wins": 0, "nights": 0})
             stats["league"] += points_for_placement(table, placement)
             stats["quiz"] += points
