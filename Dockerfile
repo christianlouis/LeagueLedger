@@ -12,12 +12,25 @@ RUN apt-get update && \
 COPY requirements.txt .
 RUN pip install --no-cache-dir -r requirements.txt
 
-# Copy application code
-COPY . .
+# Unprivileged runtime user (fixed UID so volume permissions are predictable)
+RUN groupadd --system --gid 10001 app && \
+    useradd --system --uid 10001 --gid app --home-dir /app --shell /usr/sbin/nologin app
+
+# Copy application code (see .dockerignore: no .git, .env, tests, uploads)
+COPY --chown=root:root . .
+
+# The only path the app writes to at runtime: user uploads
+RUN mkdir -p /app/app/static/uploads/profile_pictures && \
+    chown -R app:app /app/app/static/uploads
 
 # Set environment variables
 ENV PYTHONDONTWRITEBYTECODE=1
 ENV PYTHONUNBUFFERED=1
 
-# Command to run when container starts
-CMD ["uvicorn", "app.main:app", "--host", "0.0.0.0", "--reload"]
+USER app
+
+EXPOSE 8000
+
+# Production server: no --reload (that is a dev-only file watcher, see docker-compose.yml).
+# Behind a reverse proxy, set FORWARDED_ALLOW_IPS to the proxy's address.
+CMD ["sh", "-c", "exec uvicorn app.main:app --host 0.0.0.0 --port 8000 --proxy-headers --forwarded-allow-ips \"${FORWARDED_ALLOW_IPS:-127.0.0.1}\" --workers ${WEB_CONCURRENCY:-1}"]
