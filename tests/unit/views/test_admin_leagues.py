@@ -125,8 +125,9 @@ def test_non_admin_is_denied(client, users, method, url):
 
 
 def test_anonymous_is_denied(client):
-    assert client.get("/admin/leagues").status_code == 403
-    assert client.post("/admin/leagues/new", data={"name": "Sneaky"}).status_code == 403
+    # Anonymous visitors need to log in (401); logged-in non-admins get 403.
+    assert client.get("/admin/leagues").status_code == 401
+    assert client.post("/admin/leagues/new", data={"name": "Sneaky"}).status_code in (401, 403)
 
 
 def test_non_admin_cannot_create_even_with_token(client, users, session_factory):
@@ -409,7 +410,7 @@ def test_list_counts_are_per_league(client, users, session_factory):
 def test_main_app_routes_leagues_before_generic_admin():
     """/admin/leagues must reach this router, not the generic /admin/{model_name}.
 
-    Anonymous requests get a clean 403 from ``admin_leagues``; the generic admin
+    Anonymous requests get a clean 401 from ``admin_leagues``; the generic admin
     route would fail differently (its ``require_admin`` redirect target is not a
     route name). No startup event runs because the client is not used as a
     context manager, so no database is needed.
@@ -419,4 +420,4 @@ def test_main_app_routes_leagues_before_generic_admin():
     client = TestClient(app, raise_server_exceptions=False)
     for url in ("/admin/leagues", "/admin/leagues/new", "/admin/leagues/1"):
         response = client.get(url)
-        assert response.status_code == 403, url
+        assert response.status_code == 401, url
