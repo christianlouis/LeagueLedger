@@ -85,23 +85,14 @@ def _parse_float(value: str) -> Optional[float]:
     return float(value)
 
 
-def _parse_int(value: str) -> Optional[int]:
-    value = (value or "").strip()
-    if not value:
-        return None
-    return int(value)
-
-
 def parse_rows(form) -> List[dict]:
     names = form.getlist("team_name")
     points = form.getlist("points")
-    ranks = form.getlist("rank")
     rows = []
     for index, name in enumerate(names):
         rows.append({
             "team_name": (name or "").strip(),
             "points": points[index] if index < len(points) else "",
-            "rank": ranks[index] if index < len(ranks) else "",
         })
     return rows
 
@@ -115,10 +106,9 @@ def rows_to_results(rows: List[dict]) -> List[ResultRow]:
             continue
         try:
             points = _parse_float(row["points"])
-            rank = _parse_int(row["rank"])
         except ValueError:
             raise ResultValidationError(f"invalid_number:{row['team_name']}")
-        results.append(ResultRow(team_name=row["team_name"], points=points, rank=rank))
+        results.append(ResultRow(team_name=row["team_name"], points=points))
     return results
 
 
@@ -126,8 +116,7 @@ ERROR_MESSAGES = {
     "no_results": "Please enter at least one team with points.",
     "missing_points": "Points are missing for team %(team)s.",
     "negative_points": "Points must not be negative (%(team)s).",
-    "invalid_rank": "Rank must be 1 or higher (%(team)s).",
-    "invalid_number": "Please enter numbers only for points and rank (%(team)s).",
+    "invalid_number": "Please enter numbers only for points (%(team)s).",
     "duplicate_team": "Team %(team)s is listed twice.",
     "missing_team_name": "A row has points but no team name.",
     "not_allowed": "You are not a quizmaster for this league and venue.",
@@ -157,7 +146,7 @@ def _form_context(request, db, user, scopes, *, event=None, values=None, rows=No
         )
     rows = list(rows or [])
     while len(rows) < DEFAULT_ROWS:
-        rows.append({"team_name": "", "points": "", "rank": ""})
+        rows.append({"team_name": "", "points": ""})
     return {
         "request": request,
         "user": user,
@@ -310,7 +299,7 @@ def _event_rows(event: Event) -> List[dict]:
         return str(int(value)) if float(value).is_integer() else str(value)
 
     return [
-        {"team_name": result.team.name, "points": fmt(result.points), "rank": fmt(result.rank)}
+        {"team_name": result.team.name, "points": fmt(result.points)}
         for result in event.results
     ]
 

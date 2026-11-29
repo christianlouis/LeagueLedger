@@ -67,6 +67,7 @@ def test_valid_delivery_books_results(client, db_session, rover):
     assert data["status"] == "created"
     assert [r["team_name"] for r in data["results"]] == ["Quizzly Bears", "Trivia Newton John", "Les Quizerables"]
     assert data["results"][2]["rank"] == 3  # derived from points
+    assert [r["league_points"] for r in data["results"]] == [10, 8, 6]  # default placement table
 
     event = db_session.query(Event).one()
     assert event.league_id == rover.id
@@ -206,6 +207,21 @@ def test_leaderboard_shows_combined_results(client, db_session, rover):
 
     assert page.status_code == 200
     text = page.text
-    assert text.index("Les Quizerables") < text.index("Trivia Newton John")  # 16 > 8 points
+    table = text[text.index("<tbody"):]
+    # Les Quizerables: 3rd (6) + 1st (10) = 16 league points > Bears 10 > Newton 8
+    assert table.index("Les Quizerables") < table.index("Quizzly Bears") < table.index("Trivia Newton John")
+    assert "League points" in text and "Quiz points" in text and "Wins" in text
     assert "Recent quiz nights" in text and "Anna" in text and "Christian" in text
     assert "Liga-Bestenliste" in client.get(f"/leaderboard/?league_id={rover.id}&lang=de").text
+
+
+def test_sent_rank_is_ignored_and_ties_share_placement(client, db_session, rover):
+    response = post(client, payload(results=[
+        {"team_name": "A", "rank": 1, "points": 40},
+        {"team_name": "B", "rank": 2, "points": 40},
+        {"team_name": "C", "rank": 3, "points": 30},
+    ]))
+
+    assert response.status_code == 201, response.text
+    rows = [(r["team_name"], r["rank"], r["league_points"]) for r in response.json()["results"]]
+    assert sorted(rows) == [("A", 1, 10), ("B", 1, 10), ("C", 3, 6)]

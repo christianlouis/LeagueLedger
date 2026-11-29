@@ -122,6 +122,13 @@ class League(Base):
     description = Column(Text, nullable=True)
     publisher_name = Column(String(100), nullable=True)
     is_active = Column(Boolean, default=True)
+    # League scoring (issue #187): league points per placement of a quiz night,
+    # e.g. [10, 8, 6, 5, 4, 3, 2, 1]. The last entry is awarded to every lower
+    # placement (participation). NULL = DEFAULT_PLACEMENT_POINTS.
+    placement_points = Column(JSON, nullable=True)
+    # Off by default: QR-code points are shown but never change the ranking.
+    # On: they become the tiebreaker right after the total quiz points.
+    qr_points_tiebreaker = Column(Boolean, default=False, nullable=False, server_default="0")
     created_at = Column(DateTime, server_default=func.now())
     updated_at = Column(DateTime, server_default=func.now(), onupdate=func.now())
 

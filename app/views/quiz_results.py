@@ -22,6 +22,7 @@ from ..quiz_results import (
     ResultRow,
     ResultValidationError,
     configured_secrets,
+    event_placements,
     payload_fingerprint,
     replace_results,
     verify_signature,
@@ -51,9 +52,12 @@ class QuizmasterPayload(BaseModel):
 class TeamResultPayload(BaseModel):
     team_name: Optional[str] = Field(default=None, max_length=100)
     team_id: Optional[int] = None
+    # Quiz points scored that night. LeagueLedger derives the placement from
+    # them and books league points from the league's placement table.
     points: float = Field(ge=0)
+    # Accepted for compatibility but ignored: placements follow ``points``.
     rank: Optional[int] = Field(default=None, ge=1)
-    score: Optional[float] = None
+    score: Optional[float] = None  # informational only
 
 
 class QuizResultsPayload(BaseModel):
@@ -204,10 +208,11 @@ def _ok(status: int, state: str, event: Event) -> JSONResponse:
                 {
                     "team_id": result.team_id,
                     "team_name": result.team.name if result.team else None,
-                    "rank": result.rank,
+                    "rank": placement,
                     "points": result.points,
+                    "league_points": league_points,
                 }
-                for result in event.results
+                for result, placement, league_points in event_placements(event)
             ],
         },
     )

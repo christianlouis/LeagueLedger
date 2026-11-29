@@ -148,9 +148,6 @@ msgstr "Bearbeiten"
 msgid "No results entered yet."
 msgstr "Noch keine Ergebnisse eingetragen."
 
-msgid "Type team name and league points per row. Rank is optional and is calculated from points if left empty."
-msgstr "Pro Zeile Teamname und Ligapunkte eintragen. Die Platzierung ist optional und wird sonst aus den Punkten berechnet."
-
 msgid "League"
 msgstr "Liga"
 
@@ -197,14 +194,6 @@ msgstr "Für Team %(team)s fehlen die Punkte."
 #, python-format
 msgid "Points must not be negative (%(team)s)."
 msgstr "Punkte dürfen nicht negativ sein (%(team)s)."
-
-#, python-format
-msgid "Rank must be 1 or higher (%(team)s)."
-msgstr "Die Platzierung muss 1 oder höher sein (%(team)s)."
-
-#, python-format
-msgid "Please enter numbers only for points and rank (%(team)s)."
-msgstr "Bitte für Punkte und Platz nur Zahlen eingeben (%(team)s)."
 
 #, python-format
 msgid "Team %(team)s is listed twice."
@@ -268,3 +257,35 @@ msgstr "Team beitreten"
 
 msgid "Your form expired. Please check the entries and save again."
 msgstr "Das Formular ist abgelaufen. Bitte Eingaben prüfen und erneut speichern."
+
+msgid "Type team name and quiz points per row. The placement and the league points are calculated automatically; equal points share a placement."
+msgstr "Pro Zeile Teamname und Quizpunkte eintragen. Platzierung und Ligapunkte werden automatisch berechnet; bei Punktgleichheit teilen sich Teams den Platz."
+
+#, python-format
+msgid "Please enter numbers only for points (%(team)s)."
+msgstr "Bitte für die Punkte nur Zahlen eingeben (%(team)s)."
+
+msgid "League points"
+msgstr "Ligapunkte"
+
+msgid "Quiz points"
+msgstr "Quizpunkte"
+
+msgid "Wins"
+msgstr "Siege"
+
+msgid "Participations"
+msgstr "Teilnahmen"
+
+msgid "QR points"
+msgstr "QR-Punkte"
+
+#, python-format
+msgid "League points per quiz night by placement: %(table)s (every lower placement: %(last)s)."
+msgstr "Ligapunkte pro Quizabend nach Platzierung: %(table)s (jeder weitere Platz: %(last)s)."
+
+msgid "Ties: quiz points, then QR points, then wins."
+msgstr "Bei Gleichstand entscheiden die Quizpunkte, dann die QR-Punkte, dann die Siege."
+
+msgid "Ties: quiz points, then wins. QR points are shown for information only."
+msgstr "Bei Gleichstand entscheiden die Quizpunkte, dann die Siege. QR-Punkte werden nur informativ angezeigt."

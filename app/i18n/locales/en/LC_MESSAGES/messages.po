@@ -148,9 +148,6 @@ msgstr "Edit"
 msgid "No results entered yet."
 msgstr "No results entered yet."
 
-msgid "Type team name and league points per row. Rank is optional and is calculated from points if left empty."
-msgstr "Type team name and league points per row. Rank is optional and is calculated from points if left empty."
-
 msgid "League"
 msgstr "League"
 
@@ -197,14 +194,6 @@ msgstr "Points are missing for team %(team)s."
 #, python-format
 msgid "Points must not be negative (%(team)s)."
 msgstr "Points must not be negative (%(team)s)."
-
-#, python-format
-msgid "Rank must be 1 or higher (%(team)s)."
-msgstr "Rank must be 1 or higher (%(team)s)."
-
-#, python-format
-msgid "Please enter numbers only for points and rank (%(team)s)."
-msgstr "Please enter numbers only for points and rank (%(team)s)."
 
 #, python-format
 msgid "Team %(team)s is listed twice."
@@ -268,3 +257,35 @@ msgstr "Join a Team"
 
 msgid "Your form expired. Please check the entries and save again."
 msgstr "Your form expired. Please check the entries and save again."
+
+msgid "Type team name and quiz points per row. The placement and the league points are calculated automatically; equal points share a placement."
+msgstr "Type team name and quiz points per row. The placement and the league points are calculated automatically; equal points share a placement."
+
+#, python-format
+msgid "Please enter numbers only for points (%(team)s)."
+msgstr "Please enter numbers only for points (%(team)s)."
+
+msgid "League points"
+msgstr "League points"
+
+msgid "Quiz points"
+msgstr "Quiz points"
+
+msgid "Wins"
+msgstr "Wins"
+
+msgid "Participations"
+msgstr "Participations"
+
+msgid "QR points"
+msgstr "QR points"
+
+#, python-format
+msgid "League points per quiz night by placement: %(table)s (every lower placement: %(last)s)."
+msgstr "League points per quiz night by placement: %(table)s (every lower placement: %(last)s)."
+
+msgid "Ties: quiz points, then QR points, then wins."
+msgstr "Ties: quiz points, then QR points, then wins."
+
+msgid "Ties: quiz points, then wins. QR points are shown for information only."
+msgstr "Ties: quiz points, then wins. QR points are shown for information only."

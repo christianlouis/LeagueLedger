@@ -121,6 +121,9 @@ def run_migrations(engine):
 
         # Add result-booking columns to events (issue #187)
         add_event_result_columns(connection)
+
+        # Placement-based league scoring settings on leagues (issue #187)
+        add_league_scoring_columns(connection)
         
         print("Migrations completed successfully")
         
@@ -435,3 +438,30 @@ def add_event_result_columns(connection, bind=None):
             connection.commit()
     except Exception as e:
         print(f"Error adding event result columns: {str(e)}")
+
+
+LEAGUE_SCORING_COLUMNS = {
+    'placement_points': 'JSON NULL',
+    'qr_points_tiebreaker': 'BOOLEAN NOT NULL DEFAULT FALSE',
+}
+
+
+def add_league_scoring_columns(connection, bind=None):
+    """Add the per-league placement table and QR tiebreaker switch.
+
+    ``placement_points`` stays NULL for existing leagues, which means the
+    default table (10, 8, 6, 5, 4, 3, 2, 1) applies.
+    """
+    bind = bind or engine
+    try:
+        inspector = inspect(bind)
+        if 'leagues' not in inspector.get_table_names():
+            return
+        columns = [col['name'] for col in inspector.get_columns('leagues')]
+        for column_name, ddl in LEAGUE_SCORING_COLUMNS.items():
+            if column_name not in columns:
+                print(f"Adding {column_name} column to leagues table")
+                connection.execute(text(f"ALTER TABLE leagues ADD COLUMN {column_name} {ddl}"))
+                connection.commit()
+    except Exception as e:
+        print(f"Error adding league scoring columns: {str(e)}")

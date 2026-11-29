@@ -36,8 +36,8 @@
         "properties": {
           "team_name": {"type": "string", "maxLength": 100, "description": "Matched case-insensitively within the league; created if unknown."},
           "team_id": {"type": "integer", "description": "LeagueLedger team ID; must belong to the league."},
-          "points": {"type": "number", "minimum": 0, "description": "League points booked for this team."},
-          "rank": {"type": ["integer", "null"], "minimum": 1, "description": "Placement; derived from points (1, 1, 3 ...) if omitted."},
+          "points": {"type": "number", "minimum": 0, "description": "Quiz points the team scored that night. LeagueLedger derives the placement (1, 2, 2, 4 ...) and the league points from them."},
+          "rank": {"type": ["integer", "null"], "minimum": 1, "description": "Deprecated and ignored: the placement is always derived from points."},
           "score": {"type": ["number", "null"], "description": "Raw quiz score, informational only."}
         }
       }

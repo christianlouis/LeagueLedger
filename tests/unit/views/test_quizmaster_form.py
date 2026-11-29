@@ -41,7 +41,6 @@ def submission(token, league, **overrides):
         "quizmaster_name": "Anna",
         "team_name": ["Quizzly Bears", "New Team", ""],
         "points": ["10", "7,5", ""],
-        "rank": ["", "", ""],
     }
     data.update(overrides)
     return data

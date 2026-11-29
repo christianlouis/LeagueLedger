@@ -6,6 +6,7 @@ See docs/integrations/quiz-results-webhook.md for the public JSON contract.
 import hashlib
 import hmac
 import json
+import logging
 import os
 import time
 from dataclasses import dataclass
@@ -22,6 +23,8 @@ TIMESTAMP_HEADER = "X-LeagueLedger-Timestamp"
 SECRET_ENV = "LEAGUELEDGER_RESULTS_WEBHOOK_SECRET"
 DEFAULT_TOLERANCE_SECONDS = 300
 MANUAL_SOURCE = "manual"
+
+logger = logging.getLogger(__name__)
 
 
 class ResultValidationError(ValueError):
@@ -94,20 +97,90 @@ def normalize_venue(value: Optional[str]) -> str:
     return " ".join((value or "").split()).casefold()
 
 
-def assign_ranks(rows: List[ResultRow]) -> List[ResultRow]:
-    """Fill missing ranks from points (competition ranking: 1, 1, 3)."""
-    if all(row.rank is not None for row in rows):
-        return rows
-    ordered = sorted(rows, key=lambda row: row.points, reverse=True)
-    previous_points = None
+def competition_ranks(scores: Sequence[float]) -> List[int]:
+    """Standard competition ranking ("1224") for ``scores``, in input order.
+
+    Equal scores share a placement and the following placement is skipped.
+    """
+    order = sorted(range(len(scores)), key=lambda i: scores[i], reverse=True)
+    ranks = [0] * len(scores)
+    previous_score = None
     previous_rank = 0
-    for index, row in enumerate(ordered, start=1):
-        if previous_points is None or row.points != previous_points:
-            previous_rank = index
-            previous_points = row.points
-        if row.rank is None:
-            row.rank = previous_rank
+    for position, index in enumerate(order, start=1):
+        if previous_score is None or scores[index] != previous_score:
+            previous_rank = position
+            previous_score = scores[index]
+        ranks[index] = previous_rank
+    return ranks
+
+
+def assign_ranks(rows: List[ResultRow]) -> List[ResultRow]:
+    """Set each row's placement from its quiz points (1, 2, 2, 4).
+
+    Placements are always derived from the points so that league points stay
+    reproducible; a rank sent by the client is ignored.
+    """
+    for row, rank in zip(rows, competition_ranks([row.points for row in rows])):
+        row.rank = rank
     return rows
+
+
+# --------------------------------------------------------------------------- #
+# League scoring
+# --------------------------------------------------------------------------- #
+
+DEFAULT_PLACEMENT_POINTS: List[int] = [10, 8, 6, 5, 4, 3, 2, 1]
+MAX_PLACEMENT_ENTRIES = 50
+
+
+def parse_placement_points(value) -> List[float]:
+    """Validate a placement table and return it as a list of numbers.
+
+    Accepts a list, a JSON array string or a comma-separated string (the
+    generic admin form stores JSON columns as text). Entries must be
+    non-negative and must not increase. Raises ``ValueError`` otherwise.
+    """
+    if isinstance(value, str):
+        text = value.strip()
+        if text.startswith("["):
+            value = json.loads(text)
+        else:
+            value = [part for part in text.replace(";", ",").split(",") if part.strip()]
+    if not isinstance(value, (list, tuple)) or not value:
+        raise ValueError("placement table must be a non-empty list")
+    if len(value) > MAX_PLACEMENT_ENTRIES:
+        raise ValueError(f"placement table has more than {MAX_PLACEMENT_ENTRIES} entries")
+    table: List[float] = []
+    for entry in value:
+        if isinstance(entry, bool):
+            raise ValueError("placement points must be numbers")
+        number = float(entry)
+        if number != number or number < 0:
+            raise ValueError("placement points must be non-negative numbers")
+        if table and number > table[-1]:
+            raise ValueError("placement points must not increase with the placement")
+        table.append(int(number) if number.is_integer() else number)
+    return table
+
+
+def placement_table(league: Optional[League]) -> List[float]:
+    """The league's placement table, or the default one."""
+    raw = getattr(league, "placement_points", None)
+    if raw in (None, "", []):
+        return list(DEFAULT_PLACEMENT_POINTS)
+    try:
+        return parse_placement_points(raw)
+    except (TypeError, ValueError):
+        logger.warning("League %s has an invalid placement table; using the default",
+                       getattr(league, "id", None))
+        return list(DEFAULT_PLACEMENT_POINTS)
+
+
+def points_for_placement(table: Sequence[float], placement: int) -> float:
+    """League points for ``placement``; the last entry covers all lower ones."""
+    if placement < 1:
+        raise ValueError("placement must be 1 or higher")
+    return table[min(placement, len(table)) - 1]
 
 
 def validate_rows(rows: Iterable[ResultRow]) -> List[ResultRow]:
@@ -121,8 +194,6 @@ def validate_rows(rows: Iterable[ResultRow]) -> List[ResultRow]:
             raise ResultValidationError(f"missing_points:{name}")
         if row.points < 0:
             raise ResultValidationError(f"negative_points:{name}")
-        if row.rank is not None and row.rank < 1:
-            raise ResultValidationError(f"invalid_rank:{name}")
         key = row.team_id or name.casefold()
         if key in seen:
             raise ResultValidationError(f"duplicate_team:{name or row.team_id}")
@@ -265,27 +336,56 @@ def league_venues(db: Session, league_id: int) -> List[str]:
     return sorted({row[0] for row in rows}, key=str.casefold)
 
 
+def event_placements(event: Event) -> List[tuple]:
+    """``(result, placement, league_points)`` for every result of ``event``."""
+    results = list(event.results)
+    table = placement_table(event.league)
+    placements = competition_ranks([float(result.points or 0) for result in results])
+    return [
+        (result, placement, points_for_placement(table, placement))
+        for result, placement in zip(results, placements)
+    ]
+
+
+def _number(value: float):
+    value = float(value or 0)
+    return int(value) if value.is_integer() else round(value, 2)
+
+
+def standings_sort_key(entry: dict, qr_tiebreaker: bool = False) -> tuple:
+    """Ranking order: league points, quiz points, (QR points), wins, name."""
+    key = [-float(entry["league_points"]), -float(entry["quiz_points"])]
+    if qr_tiebreaker:
+        key.append(-float(entry["qr_points"]))
+    key.append(-int(entry["wins"]))
+    return tuple(key)
+
+
 def league_standings(
     db: Session,
     league_id: int,
     cutoff: Optional[datetime] = None,
     venue: Optional[str] = None,
 ) -> List[dict]:
-    """Combined team standings: QR-code points plus booked quiz results.
+    """League table built from the placements of every quiz night.
+
+    Per quiz night each team gets league points for its placement (from the
+    league's placement table; equal quiz points share the placement, 1-2-2-4).
+    Teams are ordered by league points, then total quiz points (like goal
+    difference), then - only if the league enables it - QR-code points, then
+    wins, then name. QR-code points are always reported in ``qr_points``.
 
     Results from every quizmaster (manual entry and webhooks) count towards the
     same league. With ``venue`` only quiz nights (and event-bound QR codes) at
     that venue are counted.
     """
+    league = db.get(League, league_id)
+    table = placement_table(league)
+    qr_tiebreaker = bool(getattr(league, "qr_points_tiebreaker", False))
     venue_key = normalize_venue(venue) if venue else None
 
     result_query = (
-        db.query(
-            EventResult.team_id,
-            func.coalesce(func.sum(EventResult.points), 0),
-            func.count(EventResult.id),
-            func.count(func.distinct(Event.quizmaster_name)),
-        )
+        db.query(EventResult.event_id, EventResult.team_id, EventResult.points)
         .join(Event, Event.id == EventResult.event_id)
         .filter(Event.league_id == league_id)
     )
@@ -293,10 +393,20 @@ def league_standings(
         result_query = result_query.filter(Event.event_date >= cutoff)
     if venue_key:
         result_query = result_query.filter(func.lower(func.trim(Event.location)) == venue.strip().lower())
-    result_points = {
-        team_id: (float(points or 0), int(nights or 0), int(qms or 0))
-        for team_id, points, nights, qms in result_query.group_by(EventResult.team_id).all()
-    }
+
+    nights: Dict[int, List[tuple]] = {}
+    for event_id, team_id, points in result_query.all():
+        nights.setdefault(event_id, []).append((team_id, float(points or 0)))
+
+    totals: Dict[int, dict] = {}
+    for rows in nights.values():
+        placements = competition_ranks([points for _, points in rows])
+        for (team_id, points), placement in zip(rows, placements):
+            stats = totals.setdefault(team_id, {"league": 0.0, "quiz": 0.0, "wins": 0, "nights": 0})
+            stats["league"] += points_for_placement(table, placement)
+            stats["quiz"] += points
+            stats["wins"] += 1 if placement == 1 else 0
+            stats["nights"] += 1
 
     qr_query = (
         db.query(QRCode.redeemed_at_team, func.coalesce(func.sum(QRCode.points), 0))
@@ -317,30 +427,33 @@ def league_standings(
     teams = db.query(Team).filter(Team.league_id == league_id).all()
     standings = []
     for team in teams:
-        res_points, nights, _ = result_points.get(team.id, (0.0, 0, 0))
+        stats = totals.get(team.id)
         qr = qr_points.get(team.id, 0.0)
-        if venue_key and team.id not in result_points and team.id not in qr_points:
+        has_activity = stats is not None or team.id in qr_points
+        if venue_key and not has_activity:
             continue
-        if team.is_active is False and team.id not in result_points and team.id not in qr_points:
+        if team.is_active is False and not has_activity:
             continue
-        total = res_points + qr
+        stats = stats or {"league": 0.0, "quiz": 0.0, "wins": 0, "nights": 0}
         standings.append({
             "id": team.id,
             "name": team.name,
-            "points": int(total) if float(total).is_integer() else round(total, 2),
-            "result_points": res_points,
-            "qr_points": qr,
-            "quiz_nights": nights,
+            "league_points": _number(stats["league"]),
+            "quiz_points": _number(stats["quiz"]),
+            "wins": stats["wins"],
+            "quiz_nights": stats["nights"],
+            "qr_points": _number(qr),
             "change": 0,
         })
 
-    standings.sort(key=lambda entry: (-float(entry["points"]), entry["name"].casefold()))
-    previous_points = None
+    standings.sort(key=lambda entry: standings_sort_key(entry, qr_tiebreaker) + (entry["name"].casefold(),))
+    previous_key = None
     previous_rank = 0
     for index, entry in enumerate(standings, start=1):
-        if entry["points"] != previous_points:
+        key = standings_sort_key(entry, qr_tiebreaker)
+        if key != previous_key:
             previous_rank = index
-            previous_points = entry["points"]
+            previous_key = key
         entry["rank"] = previous_rank
     return standings
 

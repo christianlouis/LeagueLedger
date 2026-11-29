@@ -2,7 +2,8 @@
 
 LeagueLedger accepts the results of a quiz night from external systems such as
 [Quizarium](https://github.com/christianlouis/quizarium) (quizarium#96). Every
-delivery books league points and ranks for the teams of one event. LeagueLedger
+delivery books the quiz points of the teams of one event; LeagueLedger derives
+placements and league points from them (see [League scoring](#league-scoring)). LeagueLedger
 does **not** depend on Quizarium: quizmasters without it use the
 [manual result form](../user-guide/quizmaster.md); both paths feed the same
 leaderboard.
@@ -72,9 +73,9 @@ Machine-readable: [`quiz-results.schema.json`](quiz-results.schema.json) (JSON S
   "date": "2026-11-27T20:00:00+01:00",
   "quizmaster": {"name": "Christian", "email": "christian@example.com"},
   "results": [
-    {"team_name": "Quizzly Bears", "rank": 1, "points": 10, "score": 48.5},
-    {"team_name": "Trivia Newton John", "rank": 2, "points": 8, "score": 45},
-    {"team_id": 17, "points": 6}
+    {"team_name": "Quizzly Bears", "points": 48.5},
+    {"team_name": "Trivia Newton John", "points": 45},
+    {"team_id": 17, "points": 45}
   ]
 }
 ```
@@ -87,7 +88,7 @@ Machine-readable: [`quiz-results.schema.json`](quiz-results.schema.json) (JSON S
 | `venue` | yes | Venue name. A "venue league" (e.g. *Irish Rover*) collects all quizmasters hosting there; the leaderboard can filter by venue. |
 | `name`, `date` | yes | Title and start (ISO 8601). Stored as venue-local time. |
 | `quizmaster` | no | Shown on the leaderboard; `email` links a LeagueLedger user if one exists. |
-| `results[]` | yes | 1–200 entries. `team_id` (must be in the league) or `team_name` (case-insensitive match in the league, created if new). `points` ≥ 0 are the **league points** booked. `rank` optional, derived from points with competition ranking (1, 1, 3) if omitted. `score` is the raw quiz score, informational. A team may appear only once. |
+| `results[]` | yes | 1–200 entries. `team_id` (must be in the league) or `team_name` (case-insensitive match in the league, created if new). `points` ≥ 0 are the **quiz points** the team scored that night. `rank` is accepted but **ignored**: the placement is always derived from `points` (competition ranking 1, 2, 2, 4). `score` is optional and informational only. A team may appear only once. |
 
 Unknown extra fields are ignored (forward compatible).
 
@@ -113,9 +114,41 @@ Success body:
   "event_id": "quizarium-live-8f3c2a",
   "leagueledger_event_id": 42,
   "league": "irish-rover",
-  "results": [{"team_id": 3, "team_name": "Quizzly Bears", "rank": 1, "points": 10.0}]
+  "results": [
+    {"team_id": 3, "team_name": "Quizzly Bears", "rank": 1, "points": 48.5, "league_points": 10},
+    {"team_id": 4, "team_name": "Trivia Newton John", "rank": 2, "points": 45.0, "league_points": 8},
+    {"team_id": 17, "team_name": "Les Quizerables", "rank": 2, "points": 45.0, "league_points": 8}
+  ]
 }
 ```
+
+`rank` is the placement computed by LeagueLedger, `points` the quiz points as
+sent, `league_points` the points awarded by the league's placement table at the
+time of the response.
+
+## League scoring
+
+League points are awarded **by placement** per quiz night; quiz points are only
+the tiebreaker (like goal difference in football).
+
+* Placement per quiz night from the quiz points, highest first. Equal quiz
+  points share the placement and both get its league points; the next
+  placement is skipped (1, 2, 2, 4).
+* Placement table per league (`leagues.placement_points`, JSON list). Default:
+
+  | Placement | 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 and below |
+  |---|---|---|---|---|---|---|---|---|
+  | League points | 10 | 8 | 6 | 5 | 4 | 3 | 2 | 1 (participation) |
+
+  The last entry applies to every lower placement. Entries must be ≥ 0 and must
+  not increase; an invalid table falls back to the default.
+* League table order: league points ↓, total quiz points ↓, wins (1st places) ↓,
+  team name. Teams equal on all criteria share the rank.
+* QR-code points are shown in their own column and **do not** affect the
+  ranking by default. With `leagues.qr_points_tiebreaker = true` they become
+  the tiebreaker right after the total quiz points.
+* Changing the table or the switch re-computes the whole league table,
+  including past quiz nights.
 
 ## Errors
 
