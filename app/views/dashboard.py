@@ -7,6 +7,7 @@ from fastapi.responses import HTMLResponse, RedirectResponse
 from ..db import get_db
 from ..templates_config import templates
 from .. import models
+from ..redemptions import counted_redemption_join
 
 router = APIRouter()
 
@@ -58,8 +59,8 @@ def user_dashboard(request: Request, db: Session = Depends(get_db)):
 
         # Get total points from QRCode redemptions
         # First try directly from QRCodes tied to user
-        total_points_result = db.query(func.sum(models.QRCode.points))\
-            .filter(models.QRCode.redeemed_by == user_id, models.QRCode.used == True)\
+        total_points_result = db.query(func.sum(models.QRRedemption.points))\
+            .filter(models.QRRedemption.user_id == user_id, models.QRRedemption.qr_code_id.isnot(None))\
             .first()
 
         if total_points_result and total_points_result[0]:
@@ -100,10 +101,10 @@ def user_dashboard(request: Request, db: Session = Depends(get_db)):
             team_points_query = db.query(
                 models.Team.id,
                 models.Team.league_id,
-                func.sum(models.QRCode.points).label('total_points')
+                func.sum(models.QRRedemption.points).label('total_points')
             ).outerjoin(
-                models.QRCode,
-                models.QRCode.redeemed_at_team == models.Team.id
+                models.QRRedemption,
+                counted_redemption_join()
             ).group_by(models.Team.id, models.Team.league_id)
             
             team_points = {}

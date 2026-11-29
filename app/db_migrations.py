@@ -118,6 +118,9 @@ def run_migrations(engine):
         
         # Add picture_manually_deleted column if it doesn't exist
         add_picture_manually_deleted_column(connection)
+
+        # Redemption counter for multi-use QR codes (S8)
+        add_qr_use_count_column(connection)
         
         print("Migrations completed successfully")
         
@@ -392,3 +395,20 @@ def add_picture_manually_deleted_column(connection):
             print("Column picture_manually_deleted already exists")
     except Exception as e:
         print(f"Error adding picture_manually_deleted column: {str(e)}")
+
+
+def add_qr_use_count_column(connection):
+    """Add qr_codes.use_count and initialise it from the legacy ``used`` flag."""
+    try:
+        inspector = inspect(connection)
+        if 'qr_codes' not in inspector.get_table_names():
+            return
+        columns = [col['name'] for col in inspector.get_columns('qr_codes')]
+        if 'use_count' in columns:
+            return
+        print("Adding use_count column to qr_codes table")
+        connection.execute(text("ALTER TABLE qr_codes ADD COLUMN use_count INTEGER NOT NULL DEFAULT 0"))
+        connection.execute(text("UPDATE qr_codes SET use_count = 1 WHERE used = 1"))
+        connection.commit()
+    except Exception as e:
+        print(f"Error adding use_count column: {str(e)}")

@@ -9,7 +9,8 @@ from sqlalchemy import func, desc
 from datetime import datetime, timedelta
 
 from ..db import SessionLocal
-from ..models import Team, TeamMembership, QRCode, User
+from ..models import Team, TeamMembership, QRCode, QRRedemption, User
+from ..redemptions import counted_redemption_join
 from ..league_context import get_active_leagues, resolve_selected_league
 from ..templates_config import templates
 
@@ -52,21 +53,17 @@ async def show_leaderboard(
         timeframe = "all"  # Ensure valid value
         time_label = "All Time"
 
-    # Base query to get teams
+    # Points come from the redemption audit table: every use of a multi-use
+    # code counts, and the time filter lives in the join so teams without
+    # recent redemptions still show up with 0 points.
     query = db.query(
         Team.id,
         Team.name,
-        func.coalesce(func.sum(QRCode.points), 0).label('total_points')
-    ).join(
-        QRCode,
-        QRCode.redeemed_at_team == Team.id,
-        isouter=True
+        func.coalesce(func.sum(QRRedemption.points), 0).label('total_points')
+    ).outerjoin(
+        QRRedemption,
+        counted_redemption_join(cutoff_date)
     ).filter(Team.league_id == selected_league.id)
-    
-    # Apply time filter if needed
-    if cutoff_date:
-        # Filter by redeemed_at timestamp if available
-        query = query.filter(QRCode.redeemed_at >= cutoff_date)
     
     # Group and order
     teams_ranking = query.group_by(Team.id, Team.name).order_by(desc('total_points')).all()

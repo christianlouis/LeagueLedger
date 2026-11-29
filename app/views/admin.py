@@ -18,7 +18,7 @@ from dateutil.relativedelta import relativedelta
 from ..db import SessionLocal, Base
 from ..models import (
     User, League, Team, TeamMembership, QRCode, QRSet, TeamAchievement, Event,
-    OAuthAccount, TeamJoinRequest, EventAttendee, UserPoints
+    OAuthAccount, TeamJoinRequest, EventAttendee, UserPoints, QRRedemption
 )
 from ..templates_config import templates
 from ..auth.permissions import require_admin
@@ -39,6 +39,7 @@ MODELS = {
     'team_join_request': (TeamJoinRequest, "Team Join Requests"),
     'event_attendee': (EventAttendee, "Event Attendees"),
     'user_points': (UserPoints, "User Points"),
+    'qr_redemption': (QRRedemption, "QR Redemptions (audit)"),
 }
 
 def get_db():
@@ -546,6 +547,10 @@ async def delete_record(
         db.query(QRCode).filter(QRCode.redeemed_at_team == record_id).update(
             {"redeemed_at_team": None}, synchronize_session=False
         )
+        # Keep the redemption audit rows, detached from the deleted team
+        db.query(QRRedemption).filter(QRRedemption.team_id == record_id).update(
+            {"team_id": None}, synchronize_session=False
+        )
         
         # Clear any team achievements
         db.query(TeamAchievement).filter(TeamAchievement.team_id == record_id).delete(
@@ -566,6 +571,9 @@ async def delete_record(
         # Clear QR code references to this user
         db.query(QRCode).filter(QRCode.redeemed_by == record_id).update(
             {"redeemed_by": None}, synchronize_session=False
+        )
+        db.query(QRRedemption).filter(QRRedemption.user_id == record_id).update(
+            {"user_id": None}, synchronize_session=False
         )
         
         # Handle QR sets created by this user - set created_by to NULL
@@ -603,6 +611,15 @@ async def delete_record(
             synchronize_session=False
         )
     
+    elif model_name == 'qr_code':
+        # Deleting a code revokes its points; the audit rows stay (code string kept)
+        db.query(QRRedemption).filter(QRRedemption.qr_code_id == record_id).update(
+            {"qr_code_id": None}, synchronize_session=False
+        )
+        db.query(TeamAchievement).filter(TeamAchievement.qr_code_id == record_id).update(
+            {"qr_code_id": None}, synchronize_session=False
+        )
+
     elif model_name == 'event':
         # Clear QR code references to this event
         db.query(QRCode).filter(QRCode.event_id == record_id).update(
