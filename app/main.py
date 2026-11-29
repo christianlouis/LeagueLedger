@@ -23,6 +23,8 @@ from .templates_config import templates
 from .views import qr, redeem, teams, admin, leaderboard, dashboard, static, pages, auth, convenience, setup
 from .db_init import init_db
 from .auth.middleware import SessionAuthBackend, on_auth_error
+from .csrf import OriginCheckMiddleware
+from .security_config import get_allowed_origins, get_secret_key, session_cookie_secure
 
 # Configure logging
 logging.basicConfig(level=logging.INFO)
@@ -34,28 +36,36 @@ load_dotenv()
 # Create the FastAPI application
 app = FastAPI(title="LeagueLedger")
 
-# CORS middleware
-app.add_middleware(
-    CORSMiddleware,
-    allow_origins=["*"],  # In production, replace with specific origins
-    allow_credentials=True,
-    allow_methods=["*"],
-    allow_headers=["*"],
-)
+# Security configuration (fails closed in production, see app/security_config.py)
+SECRET_KEY = get_secret_key()
+ALLOWED_ORIGINS = get_allowed_origins()
 
-# Get secret key for the session
-SECRET_KEY = os.getenv("SECRET_KEY", "a-very-secure-secret-key-for-development")
-
-# Important: Order of middleware matters!
-# First add AuthenticationMiddleware
+# Important: Order of middleware matters! (last added = first executed)
+# Request flow: CORS -> CSRF origin check -> Session -> Authentication -> app
 app.add_middleware(
-    AuthenticationMiddleware, 
+    AuthenticationMiddleware,
     backend=SessionAuthBackend(),
     on_error=on_auth_error
 )
 
-# Then add SessionMiddleware (last added = first executed)
-app.add_middleware(SessionMiddleware, secret_key=SECRET_KEY)
+app.add_middleware(
+    SessionMiddleware,
+    secret_key=SECRET_KEY,
+    same_site="lax",
+    https_only=session_cookie_secure(),
+)
+
+# Reject cookie-authenticated state-changing requests from foreign origins.
+app.add_middleware(OriginCheckMiddleware, trusted_origins=ALLOWED_ORIGINS)
+
+# CORS: only explicitly configured origins, never "*" together with credentials.
+app.add_middleware(
+    CORSMiddleware,
+    allow_origins=ALLOWED_ORIGINS,
+    allow_credentials=True,
+    allow_methods=["GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"],
+    allow_headers=["*"],
+)
 
 # Function to check database connection
 async def check_db_connection(max_retries=10, initial_retry_delay=1):
@@ -196,7 +206,8 @@ async def not_found_exception_handler(request: Request, exc):
 app.include_router(setup.router, tags=["Setup"])  # Setup router for initial admin setup
 app.include_router(pages.router, tags=["Pages"])  # Pages router for index and static pages
 app.include_router(auth.router, prefix="/auth", tags=["auth"])  # Include the auth router
-app.include_router(qr.router, prefix="/qr", tags=["QR"])
+app.include_router(qr.router, prefix="/qr", tags=["QR"])  # admin-only
+app.include_router(qr.public_router, prefix="/qr", tags=["QR"])
 app.include_router(redeem.router, prefix="/redeem", tags=["Redeem"])
 app.include_router(teams.router, prefix="/teams", tags=["teams"])
 app.include_router(admin.router, prefix="/admin", tags=["Admin"])

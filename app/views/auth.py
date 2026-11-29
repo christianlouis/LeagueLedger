@@ -17,6 +17,7 @@ from ..models import User
 from ..auth.oauth import oauth_manager
 from ..templates_config import templates
 from ..security import verify_password, get_password_hash
+from ..security_config import safe_next_url
 from ..utils.mail import send_password_reset_email
 
 router = APIRouter(tags=["Auth"])
@@ -113,7 +114,7 @@ async def login_post(
         request.session["remember_me"] = True
     
     # Redirect to dashboard or previously requested page
-    next_page = request.query_params.get("next", "/dashboard")
+    next_page = safe_next_url(request.query_params.get("next"), "/dashboard")
     return RedirectResponse(next_page, status_code=HTTP_303_SEE_OTHER)
 
 @router.get("/register", response_class=HTMLResponse)
@@ -466,7 +467,7 @@ async def oauth_callback(
         request.session["oauth_provider"] = provider_id  # Store the provider for possible UI customization
         
         # Redirect to dashboard or the requested next page
-        next_page = request.query_params.get("next", "/dashboard")
+        next_page = safe_next_url(request.query_params.get("next"), "/dashboard")
         return RedirectResponse(next_page, status_code=HTTP_303_SEE_OTHER)
         
     except Exception as e:
