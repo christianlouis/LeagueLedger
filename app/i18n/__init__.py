@@ -49,3 +49,41 @@ def get_locale_from_request(request: Request) -> str:
             return lang_code
     
     return DEFAULT_LANGUAGE
+
+
+SUPPORTED_LANGUAGES = ('de', 'en')
+
+
+def normalize_language(lang_code: str) -> str:
+    """Map any requested language (e.g. 'en-US', 'fr') onto a supported one."""
+    code = (lang_code or '').split('-')[0].split('_')[0].strip().lower()
+    return code if code in SUPPORTED_LANGUAGES else DEFAULT_LANGUAGE
+
+
+@lru_cache(maxsize=None)
+def _po_catalog(lang_code: str) -> dict:
+    """Read the .po catalog directly so no compiled .mo files are needed."""
+    from babel.messages.pofile import read_po
+
+    path = os.path.join(LOCALE_DIR, lang_code, 'LC_MESSAGES', 'messages.po')
+    if not os.path.exists(path):
+        return {}
+    with open(path, 'rb') as handle:
+        catalog = read_po(handle, locale=lang_code)
+    return {
+        message.id: message.string
+        for message in catalog
+        if message.id and isinstance(message.id, str) and message.string
+    }
+
+
+def translate(message: str, lang_code: str) -> str:
+    """Translate ``message`` into ``lang_code``; falls back to the msgid."""
+    return _po_catalog(normalize_language(lang_code)).get(message, message)
+
+
+def request_language(request) -> str:
+    try:
+        return normalize_language(get_locale_from_request(request))
+    except Exception:
+        return DEFAULT_LANGUAGE

@@ -90,8 +90,14 @@ The `.env` file contains important configuration options:
 # Database Configuration
 DATABASE_URL=mysql+pymysql://pubquiz_user:pubquiz_pass@db:3306/pubquiz_db
 
-# Security
-SECRET_KEY=your-secure-secret-key
+# Security (see "Security settings" below)
+LEAGUELEDGER_ENV=production
+SECRET_KEY=<at least 32 random characters>
+LEAGUELEDGER_BASE_URL=https://your-domain.example
+ADMIN_EMAIL=admin@your-domain.example
+
+# Inbound quiz results webhook (POST /api/v1/results); unset = disabled
+LEAGUELEDGER_RESULTS_WEBHOOK_SECRET=long-random-string
 
 # Email Configuration
 MAIL_USERNAME=your-email@example.com
@@ -110,6 +116,22 @@ MAIL_FROM_NAME=LeagueLedger
 ## Production Deployment Considerations
 
 For production deployments, make the following adjustments:
+
+### 0. Security settings (required)
+
+| Variable | Purpose |
+|---|---|
+| `LEAGUELEDGER_ENV` | `production` (default). The app refuses to start without a strong `SECRET_KEY`. `development` only for local work. |
+| `SECRET_KEY` | Session signing key, min. 32 characters. Generate with `python -c "import secrets; print(secrets.token_urlsafe(48))"`. |
+| `LEAGUELEDGER_BASE_URL` | Public URL. Its origin is trusted for CORS and the CSRF origin check. |
+| `CORS_ALLOWED_ORIGINS` | Optional extra trusted origins, comma-separated. `*` is ignored. |
+| `SESSION_COOKIE_SECURE` | Secure flag for the session cookie. Defaults to true for `https://` base URLs. |
+| `ADMIN_EMAIL` / `ADMIN_PASSWORD` / `ADMIN_USERNAME` | First admin, created on start-up if no admin exists. Without `ADMIN_PASSWORD` a random password is logged once. |
+| `LEAGUELEDGER_SEED_DEMO` | Demo data with known passwords. Ignored in production. |
+
+State-changing requests (POST/PUT/PATCH/DELETE) that carry the session cookie must come
+from the app's own host or a trusted origin (`Origin`/`Referer` check). A reverse proxy
+must therefore pass the original `Host` (or `X-Forwarded-Host`) header through.
 
 ### 1. Secure Database Configuration
 

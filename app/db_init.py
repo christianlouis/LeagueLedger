@@ -1,8 +1,16 @@
 #!/usr/bin/env python3
 """
-Seed the database with initial testing data.
+Database initialisation: schema, migrations, first-admin bootstrap and the
+optional demo seed.
+
+A fresh install never gets default credentials. The first admin comes from
+ADMIN_EMAIL (+ ADMIN_PASSWORD, or a generated password logged once). Demo data
+is only seeded with LEAGUELEDGER_SEED_DEMO=true outside production.
 """
+import logging
+import os
 import random
+import secrets
 import uuid
 from datetime import datetime, timedelta
 from sqlalchemy import inspect
@@ -13,6 +21,9 @@ import asyncio
 from .models import User, League, Team, TeamMembership, QRCode, QRSet, TeamAchievement, Event, SystemSettings
 from .db import SessionLocal, engine
 from .db_migrations import run_migrations
+from .security_config import is_production
+
+logger = logging.getLogger(__name__)
 
 pwd_context = CryptContext(schemes=["bcrypt"], deprecated="auto")
 
@@ -34,10 +45,118 @@ async def init_db():
     Base.metadata.create_all(bind=engine)
     # Then, run any needed migrations
     await asyncio.to_thread(run_migrations, engine)
-    # Then proceed with seeding if needed
-    await asyncio.to_thread(seed_db)
+    # Demo data only on explicit request (never in production)
+    if demo_seed_enabled():
+        await asyncio.to_thread(seed_db)
     # Initialize system settings if needed
     await asyncio.to_thread(init_system_settings)
+    # Make sure there is exactly the admin the operator configured
+    await asyncio.to_thread(bootstrap_admin)
+
+
+def _env_flag(name: str) -> bool:
+    return os.getenv(name, "").strip().lower() in ("1", "true", "yes", "on")
+
+
+def demo_seed_enabled() -> bool:
+    """Demo users/teams (with well-known passwords) are opt-in and dev-only."""
+    if not _env_flag("LEAGUELEDGER_SEED_DEMO"):
+        return False
+    if is_production():
+        logger.error(
+            "LEAGUELEDGER_SEED_DEMO is set but LEAGUELEDGER_ENV is production; "
+            "refusing to seed demo accounts with known passwords."
+        )
+        return False
+    return True
+
+
+def get_configured_admin_email():
+    email = os.getenv("ADMIN_EMAIL", "").strip()
+    return email or None
+
+
+def bootstrap_admin(db: Session = None):
+    """Create or promote the first admin from ADMIN_EMAIL. Fails closed.
+
+    * An admin already exists -> nothing happens.
+    * ADMIN_EMAIL unset       -> no admin is created; a warning is logged.
+    * A user with that email exists (e.g. after a first OIDC login) -> promoted.
+    * Otherwise a local account is created. The password is ADMIN_PASSWORD or,
+      if unset, a random one that is logged exactly once. The same email can
+      also sign in via Authentik/OIDC, which links to this account by email.
+
+    Returns the admin user that was created/promoted, else None.
+    """
+    own_session = db is None
+    if own_session:
+        db = SessionLocal()
+    try:
+        if db.query(User).filter(User.is_admin == True).first():  # noqa: E712
+            return None
+
+        email = get_configured_admin_email()
+        if not email:
+            logger.warning(
+                "No admin account exists and ADMIN_EMAIL is not set. Set ADMIN_EMAIL "
+                "(and optionally ADMIN_PASSWORD) and restart to create the first admin."
+            )
+            return None
+
+        user = db.query(User).filter(User.email == email).first()
+        generated_password = None
+        if user:
+            user.is_admin = True
+            logger.info("Promoted existing user %s to admin (ADMIN_EMAIL).", user.username)
+        else:
+            password = os.getenv("ADMIN_PASSWORD", "")
+            if not password:
+                password = generated_password = secrets.token_urlsafe(18)
+            elif len(password) < 12:
+                logger.error("ADMIN_PASSWORD must be at least 12 characters; admin not created.")
+                return None
+            base_username = os.getenv("ADMIN_USERNAME", "").strip() or email.split("@", 1)[0][:40] or "admin"
+            username = base_username
+            counter = 1
+            while db.query(User).filter(User.username == username).first():
+                username = f"{base_username}{counter}"
+                counter += 1
+            user = User(
+                username=username,
+                email=email,
+                hashed_password=get_password_hash(password),
+                is_admin=True,
+                is_active=True,
+                is_verified=True,
+            )
+            db.add(user)
+
+        settings = db.query(SystemSettings).first()
+        if not settings:
+            settings = SystemSettings(setup_completed=True)
+            db.add(settings)
+        else:
+            settings.setup_completed = True
+        db.commit()
+        db.refresh(user)
+
+        if generated_password:
+            # Printed once on first start; it is not stored anywhere in clear text.
+            logger.warning(
+                "Created initial admin '%s' <%s> with generated password: %s  "
+                "(shown only once - change it after first login)",
+                user.username, email, generated_password,
+            )
+        else:
+            logger.info("Initial admin '%s' <%s> is ready.", user.username, email)
+        return user
+    except Exception:
+        db.rollback()
+        logger.exception("Admin bootstrap failed")
+        return None
+    finally:
+        if own_session:
+            db.close()
 
 def init_system_settings():
     """Initialize the system settings table if it doesn't exist."""
@@ -57,7 +176,7 @@ def init_system_settings():
         db.close()
 
 def seed_db():
-    """Seed the database with test data."""
+    """Seed the database with DEMO data (known passwords!). Dev-only, opt-in."""
     db = SessionLocal()
     
     try:

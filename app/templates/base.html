@@ -84,6 +84,11 @@
                                 <a href="/dashboard" class="block px-4 py-2 text-sm text-gray-700 hover:bg-gray-100">
                                     <i class="fas fa-tachometer-alt mr-2"></i> Dashboard
                                 </a>
+                                {% if is_quizmaster is defined and is_quizmaster(user.id) %}
+                                    <a href="/quizmaster/" class="block px-4 py-2 text-sm text-gray-700 hover:bg-gray-100">
+                                        <i class="fas fa-clipboard-list mr-2"></i> {{ _("Quizmaster") }}
+                                    </a>
+                                {% endif %}
                                 {% if user.is_admin %}
                                     <a href="/admin" class="block px-4 py-2 text-sm text-gray-700 hover:bg-gray-100">
                                         <i class="fas fa-cog mr-2"></i> Admin
@@ -118,6 +123,9 @@
                     {% if user %}
                         <a href="/auth/profile" class="hover:text-golden-ale transition py-2">Profile</a>
                         <a href="/dashboard" class="hover:text-golden-ale transition py-2">Dashboard</a>
+                        {% if is_quizmaster is defined and is_quizmaster(user.id) %}
+                            <a href="/quizmaster/" class="hover:text-golden-ale transition py-2">{{ _("Quizmaster") }}</a>
+                        {% endif %}
                         {% if user.is_admin %}
                             <a href="/admin" class="hover:text-golden-ale transition py-2">Admin</a>
                         {% endif %}

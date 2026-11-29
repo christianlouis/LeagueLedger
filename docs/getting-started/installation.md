@@ -91,7 +91,9 @@ pip install -r requirements.txt
 Create a `.env` file in the project root with the following content:
 
 ```
-SECRET_KEY=your-secure-secret-key
+LEAGUELEDGER_ENV=development  # use production (default) on a server
+SECRET_KEY=  # required in production, min. 32 chars
+ADMIN_EMAIL=you@example.com
 DATABASE_URL=sqlite:///./leagueledger.db
 
 # Email configuration
@@ -129,12 +131,21 @@ After installation, you can verify that LeagueLedger is working correctly by:
 2. Creating a new user account via the registration page
 3. Logging in with your new credentials
 
-The default admin credentials for the seeded database are:
-- Username: `admin`
-- Password: `password`
+### First admin account
 
-!!! warning "Security Note"
-    If using the seeded database in production, make sure to change the default admin password immediately.
+A fresh install has **no default credentials**. Set `ADMIN_EMAIL` (and optionally
+`ADMIN_PASSWORD`, min. 12 characters) before the first start. On startup, if no
+admin exists yet, LeagueLedger creates that account, or promotes an existing user
+with that email. Without `ADMIN_PASSWORD` a random password is generated and printed
+**once** to the application log. The same email can also sign in via Authentik/OIDC.
+
+Demo users and teams (with well-known passwords) are only seeded with
+`LEAGUELEDGER_SEED_DEMO=true` **and** `LEAGUELEDGER_ENV=development`.
+
+!!! warning "Production start-up checks"
+    With `LEAGUELEDGER_ENV=production` (the default) the app refuses to start without a
+    `SECRET_KEY` of at least 32 characters. Generate one with
+    `python -c "import secrets; print(secrets.token_urlsafe(48))"`.
 
 ## Next Steps
 

@@ -3,19 +3,54 @@
 Redeem a QR code and attribute points to a team.
 """
 import os
+from urllib.parse import quote
 from fastapi import APIRouter, Depends, Request, Form, HTTPException
 from fastapi.responses import HTMLResponse, RedirectResponse
+from sqlalchemy import or_
 from sqlalchemy.orm import Session
 from datetime import datetime
 from ..db import SessionLocal
 from ..models import QRCode, User, Team, TeamMembership, TeamAchievement
 from ..templates_config import templates
 from ..league_context import get_default_league, qr_code_league_id
+from ..utils.rate_limit import RateLimiter, client_key
 
 router = APIRouter()
 
 # Get base URL from environment variable or use default
 BASE_URL = os.environ.get("LEAGUELEDGER_BASE_URL", "https://rover.leagueledger.net")
+
+# Abuse limits: code lookups (guessing) and redemptions per user / client IP.
+lookup_limiter = RateLimiter(max_requests=30, window_seconds=60)
+redeem_limiter = RateLimiter(max_requests=10, window_seconds=60)
+
+
+def rate_limited_response(request: Request, user=None):
+    return templates.TemplateResponse(
+        "error.html",
+        {
+            "request": request,
+            "error_title": "Too Many Attempts",
+            "error_message": "Too many attempts. Please wait a minute and try again.",
+            "user": user,
+        },
+        status_code=429,
+    )
+
+
+def claim_single_use_code(db: Session, qr_code_id: int, values: dict) -> bool:
+    """Atomically mark a single-use code as redeemed.
+
+    The ``used = false`` condition is evaluated by the database, so of two
+    concurrent requests only one UPDATE matches a row.
+    """
+    claimed = (
+        db.query(QRCode)
+        .filter(QRCode.id == qr_code_id, or_(QRCode.used == False, QRCode.used.is_(None)))  # noqa: E712
+        .update(values, synchronize_session=False)
+    )
+    return claimed == 1
+
 
 def get_db():
     db = SessionLocal()
@@ -23,6 +58,23 @@ def get_db():
         yield db
     finally:
         db.close()
+
+# NOTE: /scan must be registered before /{code}, otherwise it is shadowed.
+@router.get("/scan", response_class=HTMLResponse)
+def scan_qr_code(request: Request, db: Session = Depends(get_db)):
+    """
+    Display the QR code scanner page
+    """
+    # Get user from session for navbar
+    user = None
+    user_id = request.session.get("user_id")
+    if user_id:
+        user = db.query(User).get(user_id)
+        
+    return templates.TemplateResponse("scan_qr.html", {
+        "request": request,
+        "user": user  # Add user to the context
+    })
 
 @router.get("/{code}", response_class=HTMLResponse)
 def redeem_code(code: str, request: Request, db: Session = Depends(get_db)):
@@ -35,6 +87,9 @@ def redeem_code(code: str, request: Request, db: Session = Depends(get_db)):
     user_id = request.session.get("user_id")
     if user_id:
         user = db.query(User).get(user_id)
+
+    if not lookup_limiter.allow(client_key(request)):
+        return rate_limited_response(request, user)
 
     # Find the QR code record
     qr_code = db.query(QRCode).filter_by(code=code).first()
@@ -123,22 +178,6 @@ def redeem_code(code: str, request: Request, db: Session = Depends(get_db)):
         "user": user  # Add user to the context
     })
 
-@router.get("/scan", response_class=HTMLResponse)
-def scan_qr_code(request: Request, db: Session = Depends(get_db)):
-    """
-    Display the QR code scanner page
-    """
-    # Get user from session for navbar
-    user = None
-    user_id = request.session.get("user_id")
-    if user_id:
-        user = db.query(User).get(user_id)
-        
-    return templates.TemplateResponse("scan_qr.html", {
-        "request": request,
-        "user": user  # Add user to the context
-    })
-
 @router.post("/apply/{code}")
 async def apply_code(
     request: Request,
@@ -153,7 +192,7 @@ async def apply_code(
     user_id = request.session.get("user_id")
     if user_id:
         user = db.query(User).get(user_id)
-    else:
+    if not user:
         return templates.TemplateResponse(
             "error.html", 
             {
@@ -161,12 +200,19 @@ async def apply_code(
                 "error_title": "Login Required",
                 "error_message": "You must be logged in to redeem QR codes.",
                 "user": None
-            }
+            },
+            status_code=401,
         )
+
+    if not redeem_limiter.allow(client_key(request)):
+        return rate_limited_response(request, user)
     
     # Get form data
     form_data = await request.form()
-    team_id = int(form_data.get("team_id", 0))
+    try:
+        team_id = int(form_data.get("team_id", 0))
+    except (TypeError, ValueError):
+        team_id = 0
     
     if team_id <= 0:
         return templates.TemplateResponse(
@@ -261,12 +307,30 @@ async def apply_code(
             }
         )
 
-    # Mark the QR code as redeemed
-    qr_code.league_id = effective_league_id
-    qr_code.redeemed_by = user.id
-    qr_code.redeemed_at_team = team.id
-    qr_code.redeemed_at = datetime.now()
-    qr_code.used = True
+    # Mark the QR code as redeemed. Single-use codes are claimed with a
+    # conditional UPDATE so two simultaneous scans cannot both succeed.
+    redemption = {
+        QRCode.league_id: effective_league_id,
+        QRCode.redeemed_by: user.id,
+        QRCode.redeemed_at_team: team.id,
+        QRCode.redeemed_at: datetime.now(),
+        QRCode.used: True,
+    }
+    if not qr_code.max_uses or qr_code.max_uses <= 1:
+        if not claim_single_use_code(db, qr_code.id, redemption):
+            db.rollback()
+            return templates.TemplateResponse(
+                "error.html",
+                {
+                    "request": request,
+                    "error_title": "Code Already Used",
+                    "error_message": "This QR code has already been redeemed.",
+                    "user": user
+                },
+                status_code=409,
+            )
+    else:
+        db.query(QRCode).filter(QRCode.id == qr_code.id).update(redemption, synchronize_session=False)
     
     # Handle achievements if present
     if qr_code.achievement_name:
@@ -311,7 +375,10 @@ async def manual_code_entry(
     user_id = request.session.get("user_id")
     if user_id:
         user = db.query(User).get(user_id)
-    
+
+    if not lookup_limiter.allow(client_key(request)):
+        return rate_limited_response(request, user)
+
     # Check if the code exists
     qr_code = db.query(QRCode).filter_by(code=code).first()
     
@@ -339,4 +406,4 @@ async def manual_code_entry(
         )
     
     # Redirect to the regular redeem flow
-    return RedirectResponse(f"/redeem/{code}", status_code=303)
+    return RedirectResponse(f"/redeem/{quote(code, safe='')}", status_code=303)
