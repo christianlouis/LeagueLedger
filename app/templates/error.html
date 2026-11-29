@@ -6,10 +6,10 @@
     <div class="text-red-500 text-5xl mb-6">
       <i class="fas fa-exclamation-circle"></i>
     </div>
-    <h1 class="text-2xl font-bold mb-4">{{ error|default("An error occurred", true) }}</h1>
+    <h1 class="text-2xl font-bold mb-4">{{ error or error_title or "An error occurred" }}</h1>
     
-    {% if details %}
-    <p class="text-gray-600 mb-6">{{ details }}</p>
+    {% if details or error_message %}
+    <p class="text-gray-600 mb-6">{{ details or error_message }}</p>
     {% endif %}
     
     <div class="mt-8">

@@ -135,3 +135,19 @@ def require_team_captain(team_id_param: str = "team_id"):
             return await func(*args, **kwargs)
         return wrapper
     return decorator
+
+def get_admin_user(request: Request):
+    """FastAPI dependency: the authenticated admin user, or 401/403.
+
+    Unlike the decorator-based ``require_admin`` this does not need a route
+    name for redirects and works on sync and async endpoints alike. It relies
+    on ``AuthenticationMiddleware`` having populated ``request.user`` /
+    ``request.auth``.
+    """
+    user = request.user if "user" in request.scope else None
+    if user is None or not getattr(user, "is_authenticated", False):
+        raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="Login required")
+    scopes = getattr(request.scope.get("auth"), "scopes", []) or []
+    if "admin" not in scopes:
+        raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="Admin privileges required")
+    return user
