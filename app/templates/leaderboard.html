@@ -3,9 +3,9 @@
 <div class="max-w-4xl mx-auto space-y-6">
   <div class="flex flex-col md:flex-row justify-between items-start md:items-center mb-6">
     <div>
-      <h1 class="text-2xl md:text-3xl font-garamond font-bold text-irish-green">League Leaderboard</h1>
+      <h1 class="text-2xl md:text-3xl font-garamond font-bold text-irish-green">{{ _("League Leaderboard") }}</h1>
       <p class="text-gray-600">
-        See how your team ranks in {{ selected_league.name if selected_league else "your league" }}
+        {{ _("See how your team ranks in %(league)s", league=(selected_league.name if selected_league else _("your league"))) }}
       </p>
     </div>
     
@@ -20,12 +20,23 @@
             </option>
           {% endfor %}
         </select>
+        {% if venues|length > 1 or selected_venue %}
+        <select name="venue"
+                onchange="this.form.submit()"
+                aria-label="{{ _('Venue') }}"
+                class="border border-gray-300 rounded-md px-3 py-2 focus:outline-none focus:ring-2 focus:ring-irish-green bg-white">
+          <option value="">{{ _("All venues") }}</option>
+          {% for venue in venues %}
+            <option value="{{ venue }}" {% if selected_venue == venue %}selected{% endif %}>{{ venue }}</option>
+          {% endfor %}
+        </select>
+        {% endif %}
         <select name="timeframe" 
                 onchange="this.form.submit()" 
                 class="border border-gray-300 rounded-md px-3 py-2 focus:outline-none focus:ring-2 focus:ring-irish-green bg-white">
-          <option value="all" {% if timeframe == "all" %}selected{% endif %}>All Time</option>
-          <option value="month" {% if timeframe == "month" %}selected{% endif %}>This Month</option>
-          <option value="week" {% if timeframe == "week" %}selected{% endif %}>This Week</option>
+          <option value="all" {% if timeframe == "all" %}selected{% endif %}>{{ _("All Time") }}</option>
+          <option value="month" {% if timeframe == "month" %}selected{% endif %}>{{ _("This Month") }}</option>
+          <option value="week" {% if timeframe == "week" %}selected{% endif %}>{{ _("This Week") }}</option>
         </select>
       </form>
     </div>
@@ -41,7 +52,7 @@
         </div>
         <div class="bg-gray-100 w-32 h-32 flex flex-col items-center justify-center rounded-t-lg">
           <p class="font-bold text-lg">{{ top_teams[1].name }}</p>
-          <p class="text-irish-green font-bold">{{ top_teams[1].points }} pts</p>
+          <p class="text-irish-green font-bold">{{ top_teams[1].points }} {{ _("pts") }}</p>
         </div>
       </div>
     {% endif %}
@@ -54,7 +65,7 @@
         </div>
         <div class="bg-gray-100 w-36 h-40 flex flex-col items-center justify-center rounded-t-lg shadow-md">
           <p class="font-bold text-xl">{{ top_teams[0].name }}</p>
-          <p class="text-irish-green font-bold text-xl">{{ top_teams[0].points }} pts</p>
+          <p class="text-irish-green font-bold text-xl">{{ top_teams[0].points }} {{ _("pts") }}</p>
         </div>
       </div>
     {% endif %}
@@ -67,7 +78,7 @@
         </div>
         <div class="bg-gray-100 w-28 h-28 flex flex-col items-center justify-center rounded-t-lg">
           <p class="font-bold">{{ top_teams[2].name }}</p>
-          <p class="text-irish-green font-bold">{{ top_teams[2].points }} pts</p>
+          <p class="text-irish-green font-bold">{{ top_teams[2].points }} {{ _("pts") }}</p>
         </div>
       </div>
     {% endif %}
@@ -75,7 +86,7 @@
   
   <!-- Timeframe Indicator -->
   <div class="bg-irish-green bg-opacity-10 text-irish-green px-4 py-3 rounded-md text-center font-bold mb-6">
-    Showing {{ time_label }} Rankings
+    {{ _("Showing %(timeframe)s rankings", timeframe=_(time_label)) }}{% if selected_venue %} · {{ selected_venue }}{% endif %}
   </div>
   
   <!-- Leaderboard Table -->
@@ -83,10 +94,11 @@
     <table class="min-w-full">
       <thead class="bg-irish-green text-white">
         <tr>
-          <th class="py-3 px-4 text-left">Rank</th>
-          <th class="py-3 px-4 text-left">Team</th>
-          <th class="py-3 px-4 text-right">Points</th>
-          <th class="py-3 px-4 text-center">Change</th>
+          <th class="py-3 px-4 text-left">{{ _("Rank") }}</th>
+          <th class="py-3 px-4 text-left">{{ _("Team") }}</th>
+          <th class="py-3 px-4 text-right hidden sm:table-cell">{{ _("Quiz nights") }}</th>
+          <th class="py-3 px-4 text-right">{{ _("Points") }}</th>
+          <th class="py-3 px-4 text-center">{{ _("Change") }}</th>
         </tr>
       </thead>
       <tbody class="divide-y divide-gray-200">
@@ -96,6 +108,7 @@
             <td class="py-3 px-4">
               <a href="/teams/{{ team.id }}" class="text-irish-green hover:underline">{{ team.name }}</a>
             </td>
+            <td class="py-3 px-4 text-right text-gray-600 hidden sm:table-cell">{{ team.quiz_nights }}</td>
             <td class="py-3 px-4 text-right font-bold">{{ team.points }}</td>
             <td class="py-3 px-4 text-center">
               {% if team.change > 0 %}
@@ -111,19 +124,37 @@
         
         {% if not teams %}
           <tr>
-            <td colspan="4" class="py-8 text-center text-gray-500">No teams found. Start a quiz league to see rankings here!</td>
+            <td colspan="5" class="py-8 text-center text-gray-500">{{ _("No teams found. Start a quiz league to see rankings here!") }}</td>
           </tr>
         {% endif %}
       </tbody>
     </table>
   </div>
   
+  {% if recent_events %}
+  <div class="bg-white rounded-lg shadow-md overflow-hidden">
+    <h2 class="font-bold text-lg p-4 pb-2">{{ _("Recent quiz nights") }}</h2>
+    <ul class="divide-y divide-gray-100">
+      {% for event in recent_events %}
+        <li class="px-4 py-3">
+          <p class="font-semibold">{{ event.name }}{% if event.location %} · {{ event.location }}{% endif %}</p>
+          <p class="text-sm text-gray-600">
+            {{ event.event_date.strftime("%d.%m.%Y") }}
+            {% if event.quizmaster_name %}· {{ _("Quizmaster") }}: {{ event.quizmaster_name }}{% endif %}
+            {% if event.results %}· {{ _("Winner") }}: {{ event.results[0].team.name }}{% endif %}
+          </p>
+        </li>
+      {% endfor %}
+    </ul>
+  </div>
+  {% endif %}
+
   <!-- Team Formation CTA -->
   <div class="bg-irish-green rounded-lg shadow-md p-6 text-center text-white">
-    <h3 class="text-xl font-garamond font-bold mb-2">Ready to join the rankings?</h3>
-    <p class="mb-4">Create or join a team and start climbing the leaderboard today!</p>
+    <h3 class="text-xl font-garamond font-bold mb-2">{{ _("Ready to join the rankings?") }}</h3>
+    <p class="mb-4">{{ _("Create or join a team and start climbing the leaderboard today!") }}</p>
     <a href="/teams/" class="inline-block bg-white text-irish-green font-bold px-6 py-2 rounded-md hover:bg-gray-100 transition">
-      Join a Team
+      {{ _("Join a Team") }}
     </a>
   </div>
 </div>
