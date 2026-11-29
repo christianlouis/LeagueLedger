@@ -106,3 +106,165 @@ msgstr "Lizenziert unter der Apache License 2.0"
 #: app/templates/about.html:4
 msgid "About LeagueLedger"
 msgstr "Über LeagueLedger"
+
+# Quiz results / quizmaster (issue #187)
+
+msgid "Quizmaster"
+msgstr "Quizmaster"
+
+msgid "Enter the results of your quiz night. Points count towards the league leaderboard."
+msgstr "Trage die Ergebnisse deines Quizabends ein. Die Punkte zählen für die Liga-Bestenliste."
+
+msgid "Enter results"
+msgstr "Ergebnisse eintragen"
+
+msgid "Edit results"
+msgstr "Ergebnisse bearbeiten"
+
+msgid "Results saved. The leaderboard is up to date."
+msgstr "Ergebnisse gespeichert. Die Bestenliste ist aktuell."
+
+msgid "You are not a quizmaster yet."
+msgstr "Du bist noch kein Quizmaster."
+
+msgid "Ask a league administrator to give you the quizmaster role for your league and venue."
+msgstr "Bitte eine Liga-Administration, dir die Quizmaster-Rolle für deine Liga und Location zu geben."
+
+msgid "Your leagues"
+msgstr "Deine Ligen"
+
+msgid "All venues"
+msgstr "Alle Locations"
+
+msgid "Recent quiz nights"
+msgstr "Letzte Quizabende"
+
+msgid "teams"
+msgstr "Teams"
+
+msgid "Edit"
+msgstr "Bearbeiten"
+
+msgid "No results entered yet."
+msgstr "Noch keine Ergebnisse eingetragen."
+
+msgid "Type team name and league points per row. Rank is optional and is calculated from points if left empty."
+msgstr "Pro Zeile Teamname und Ligapunkte eintragen. Die Platzierung ist optional und wird sonst aus den Punkten berechnet."
+
+msgid "League"
+msgstr "Liga"
+
+msgid "Venue"
+msgstr "Location"
+
+msgid "Quiz night"
+msgstr "Quizabend"
+
+msgid "Quiz nights"
+msgstr "Quizabende"
+
+msgid "Date"
+msgstr "Datum"
+
+msgid "Team"
+msgstr "Team"
+
+msgid "Points"
+msgstr "Punkte"
+
+msgid "Rank"
+msgstr "Platz"
+
+msgid "Add team"
+msgstr "Team hinzufügen"
+
+msgid "New team names are created in the league automatically."
+msgstr "Neue Teamnamen werden automatisch in der Liga angelegt."
+
+msgid "Save results"
+msgstr "Ergebnisse speichern"
+
+msgid "Winner"
+msgstr "Sieger"
+
+msgid "Please enter at least one team with points."
+msgstr "Bitte mindestens ein Team mit Punkten eintragen."
+
+#, python-format
+msgid "Points are missing for team %(team)s."
+msgstr "Für Team %(team)s fehlen die Punkte."
+
+#, python-format
+msgid "Points must not be negative (%(team)s)."
+msgstr "Punkte dürfen nicht negativ sein (%(team)s)."
+
+#, python-format
+msgid "Rank must be 1 or higher (%(team)s)."
+msgstr "Die Platzierung muss 1 oder höher sein (%(team)s)."
+
+#, python-format
+msgid "Please enter numbers only for points and rank (%(team)s)."
+msgstr "Bitte für Punkte und Platz nur Zahlen eingeben (%(team)s)."
+
+#, python-format
+msgid "Team %(team)s is listed twice."
+msgstr "Team %(team)s steht doppelt in der Liste."
+
+msgid "A row has points but no team name."
+msgstr "Eine Zeile hat Punkte, aber keinen Teamnamen."
+
+msgid "You are not a quizmaster for this league and venue."
+msgstr "Du bist für diese Liga und Location kein Quizmaster."
+
+msgid "Please enter the venue."
+msgstr "Bitte die Location angeben."
+
+msgid "Please give the quiz night a name."
+msgstr "Bitte dem Quizabend einen Namen geben."
+
+msgid "Please enter a valid date."
+msgstr "Bitte ein gültiges Datum angeben."
+
+msgid "League Leaderboard"
+msgstr "Liga-Bestenliste"
+
+#, python-format
+msgid "See how your team ranks in %(league)s"
+msgstr "So steht dein Team in %(league)s"
+
+msgid "your league"
+msgstr "deiner Liga"
+
+msgid "All Time"
+msgstr "Gesamt"
+
+msgid "This Month"
+msgstr "Dieser Monat"
+
+msgid "This Week"
+msgstr "Diese Woche"
+
+msgid "pts"
+msgstr "Pkt."
+
+#, python-format
+msgid "Showing %(timeframe)s rankings"
+msgstr "Rangliste: %(timeframe)s"
+
+msgid "Change"
+msgstr "Veränderung"
+
+msgid "No teams found. Start a quiz league to see rankings here!"
+msgstr "Keine Teams gefunden. Starte eine Quiz-Liga, um hier Ranglisten zu sehen!"
+
+msgid "Ready to join the rankings?"
+msgstr "Bereit für die Rangliste?"
+
+msgid "Create or join a team and start climbing the leaderboard today!"
+msgstr "Gründe ein Team oder tritt einem bei und klettere noch heute in der Bestenliste nach oben!"
+
+msgid "Join a Team"
+msgstr "Team beitreten"
+
+msgid "Your form expired. Please check the entries and save again."
+msgstr "Das Formular ist abgelaufen. Bitte Eingaben prüfen und erneut speichern."
