@@ -6,6 +6,10 @@ from starlette.templating import _TemplateResponse
 from datetime import datetime
 from typing import Any
 
+from jinja2 import pass_context
+
+from .i18n import request_language, translate
+
 BASE_DIR = Path(__file__).resolve().parent
 
 # Create a Jinja2 Environment with the 'jinja2.ext.do' extension
@@ -33,3 +37,15 @@ templates = MyJinjaTemplates(directory=str(BASE_DIR / "templates"))
 # Register a context processor to add current_user to all templates
 templates.env.globals["get_current_user"] = lambda: None  # Will be overridden at runtime
 templates.env.globals["current_user"] = None
+
+
+@pass_context
+def _gettext(context, message: str, **kwargs: Any) -> str:
+    """``{{ _("Text") }}`` in templates, translated via app/i18n/locales/*.po."""
+    request = context.get("request")
+    lang = request_language(request) if request is not None else "de"
+    text = translate(message, lang)
+    return text % kwargs if kwargs else text
+
+
+templates.env.globals["_"] = _gettext

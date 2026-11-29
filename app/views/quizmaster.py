@@ -1,0 +1,346 @@
+#!/usr/bin/env python3
+"""Manual quiz result entry for quizmasters who do not use Quizarium (issue #187)."""
+import secrets
+from datetime import date, datetime
+from typing import List, Optional
+
+from fastapi import APIRouter, Depends, Request
+from fastapi.responses import HTMLResponse, RedirectResponse
+from sqlalchemy.orm import Session
+
+from ..db import SessionLocal
+from ..models import Event, League, Team, User
+from ..quiz_results import (
+    MANUAL_SOURCE,
+    ResultRow,
+    ResultValidationError,
+    can_edit_event,
+    can_enter_results,
+    is_quizmaster,
+    quizmaster_scopes,
+    replace_results,
+)
+from ..templates_config import templates
+
+router = APIRouter()
+
+DEFAULT_ROWS = 8
+
+
+def get_db():
+    db = SessionLocal()
+    try:
+        yield db
+    finally:
+        db.close()
+
+
+def _is_quizmaster_global(user_id) -> bool:
+    """Template helper used by base.html to show the quizmaster menu entry."""
+    if not user_id:
+        return False
+    db = SessionLocal()
+    try:
+        return is_quizmaster(db, db.get(User, user_id))
+    except Exception:
+        return False
+    finally:
+        db.close()
+
+
+templates.env.globals["is_quizmaster"] = _is_quizmaster_global
+
+
+def current_user(request: Request, db: Session) -> Optional[User]:
+    user_id = request.session.get("user_id")
+    if not user_id:
+        return None
+    return db.query(User).filter(User.id == user_id).first()
+
+
+CSRF_SESSION_KEY = "quizmaster_csrf"
+
+
+def csrf_token(request: Request) -> str:
+    token = request.session.get(CSRF_SESSION_KEY)
+    if not token:
+        token = secrets.token_urlsafe(32)
+        request.session[CSRF_SESSION_KEY] = token
+    return token
+
+
+def csrf_valid(request: Request, submitted: Optional[str]) -> bool:
+    expected = request.session.get(CSRF_SESSION_KEY)
+    return bool(expected and submitted and secrets.compare_digest(expected, submitted))
+
+
+def login_redirect(request: Request) -> RedirectResponse:
+    return RedirectResponse(url=f"/auth/login?next={request.url.path}", status_code=303)
+
+
+def _parse_float(value: str) -> Optional[float]:
+    value = (value or "").strip().replace(",", ".")
+    if not value:
+        return None
+    return float(value)
+
+
+def parse_rows(form) -> List[dict]:
+    names = form.getlist("team_name")
+    points = form.getlist("points")
+    rows = []
+    for index, name in enumerate(names):
+        rows.append({
+            "team_name": (name or "").strip(),
+            "points": points[index] if index < len(points) else "",
+        })
+    return rows
+
+
+def rows_to_results(rows: List[dict]) -> List[ResultRow]:
+    results = []
+    for row in rows:
+        if not row["team_name"]:
+            if (row["points"] or "").strip():
+                raise ResultValidationError("missing_team_name")
+            continue
+        try:
+            points = _parse_float(row["points"])
+        except ValueError:
+            raise ResultValidationError(f"invalid_number:{row['team_name']}")
+        results.append(ResultRow(team_name=row["team_name"], points=points))
+    return results
+
+
+ERROR_MESSAGES = {
+    "no_results": "Please enter at least one team with points.",
+    "missing_points": "Points are missing for team %(team)s.",
+    "negative_points": "Points must not be negative (%(team)s).",
+    "invalid_number": "Please enter numbers only for points (%(team)s).",
+    "duplicate_team": "Team %(team)s is listed twice.",
+    "missing_team_name": "A row has points but no team name.",
+    "not_allowed": "You are not a quizmaster for this league and venue.",
+    "missing_venue": "Please enter the venue.",
+    "missing_name": "Please give the quiz night a name.",
+    "invalid_date": "Please enter a valid date.",
+    "csrf": "Your form expired. Please check the entries and save again.",
+}
+
+
+def error_message(code: str):
+    key, _, team = code.partition(":")
+    return ERROR_MESSAGES.get(key, ERROR_MESSAGES["no_results"]), {"team": team}
+
+
+def _form_context(request, db, user, scopes, *, event=None, values=None, rows=None, errors=None):
+    values = values or {}
+    league_id = values.get("league_id") or (scopes[0].league.id if scopes else None)
+    selected_scope = next((s for s in scopes if s.league.id == league_id), scopes[0] if scopes else None)
+    teams = []
+    if selected_scope:
+        teams = (
+            db.query(Team)
+            .filter(Team.league_id == selected_scope.league.id, Team.is_active != False)
+            .order_by(Team.name)
+            .all()
+        )
+    rows = list(rows or [])
+    while len(rows) < DEFAULT_ROWS:
+        rows.append({"team_name": "", "points": ""})
+    return {
+        "request": request,
+        "user": user,
+        "scopes": scopes,
+        "selected_scope": selected_scope,
+        "teams": teams,
+        "values": values,
+        "rows": rows,
+        "errors": errors or [],
+        "event": event,
+        "csrf_token": csrf_token(request),
+    }
+
+
+def _default_values(user: User, scopes, league_id: Optional[int]) -> dict:
+    scope = next((s for s in scopes if s.league.id == league_id), scopes[0] if scopes else None)
+    venue = scope.venues[0] if scope and scope.venues else ""
+    return {
+        "league_id": scope.league.id if scope else None,
+        "venue": venue,
+        "name": "Pub Quiz",
+        "event_date": date.today().isoformat(),
+        "quizmaster_name": " ".join(filter(None, [user.first_name, user.last_name])) or user.username,
+    }
+
+
+@router.get("/", response_class=HTMLResponse)
+async def quizmaster_home(request: Request, db: Session = Depends(get_db)):
+    user = current_user(request, db)
+    if not user:
+        return login_redirect(request)
+    scopes = quizmaster_scopes(db, user)
+    events = []
+    if scopes:
+        query = db.query(Event).filter(Event.results.any())
+        if not user.is_admin:
+            query = query.filter(Event.quizmaster_id == user.id)
+        events = query.order_by(Event.event_date.desc(), Event.id.desc()).limit(20).all()
+    return templates.TemplateResponse(
+        "quizmaster/index.html",
+        {"request": request, "user": user, "scopes": scopes, "events": events,
+         "can_edit": {event.id: can_edit_event(db, user, event) for event in events},
+         "saved": request.query_params.get("saved")},
+        status_code=200 if scopes else 403,
+    )
+
+
+@router.get("/results/new", response_class=HTMLResponse)
+async def new_results_form(request: Request, league_id: Optional[int] = None, db: Session = Depends(get_db)):
+    user = current_user(request, db)
+    if not user:
+        return login_redirect(request)
+    scopes = quizmaster_scopes(db, user)
+    if not scopes:
+        return RedirectResponse(url="/quizmaster/", status_code=303)
+    values = _default_values(user, scopes, league_id)
+    return templates.TemplateResponse(
+        "quizmaster/results_form.html", _form_context(request, db, user, scopes, values=values)
+    )
+
+
+async def _read_submission(request: Request):
+    form = await request.form()
+    values = {
+        "_csrf_ok": csrf_valid(request, form.get("csrf_token")),
+        "league_id": None,
+        "venue": " ".join((form.get("venue") or "").split()),
+        "name": (form.get("name") or "").strip(),
+        "event_date": (form.get("event_date") or "").strip(),
+        "quizmaster_name": (form.get("quizmaster_name") or "").strip()[:100],
+    }
+    try:
+        values["league_id"] = int(form.get("league_id") or 0) or None
+    except ValueError:
+        values["league_id"] = None
+    return values, parse_rows(form)
+
+
+def _validate_header(db, user, values) -> List[str]:
+    if not values.pop("_csrf_ok", False):
+        return ["csrf"]
+    errors = []
+    if not values["venue"]:
+        errors.append("missing_venue")
+    if not values["name"]:
+        errors.append("missing_name")
+    try:
+        values["_date"] = datetime.strptime(values["event_date"], "%Y-%m-%d")
+    except ValueError:
+        errors.append("invalid_date")
+    if values["league_id"] is None or not can_enter_results(db, user, values["league_id"], values["venue"]):
+        errors.append("not_allowed")
+    return errors
+
+
+def _save(db, user, event, values, rows):
+    league = db.get(League, values["league_id"])
+    event.league_id = league.id
+    event.name = values["name"][:100]
+    event.location = values["venue"][:200]
+    event.event_date = values["_date"]
+    event.quizmaster_name = values["quizmaster_name"] or user.username
+    event.source = MANUAL_SOURCE
+    if event.quizmaster_id is None:
+        event.quizmaster_id = user.id
+    db.flush()
+    replace_results(db, event, league, rows_to_results(rows), entered_by=user.id)
+    db.commit()
+
+
+@router.post("/results/new", response_class=HTMLResponse)
+async def create_results(request: Request, db: Session = Depends(get_db)):
+    user = current_user(request, db)
+    if not user:
+        return login_redirect(request)
+    scopes = quizmaster_scopes(db, user)
+    values, rows = await _read_submission(request)
+    errors = _validate_header(db, user, values)
+    if not errors:
+        event = Event()
+        db.add(event)
+        try:
+            _save(db, user, event, values, rows)
+            return RedirectResponse(url=f"/quizmaster/?saved={event.id}", status_code=303)
+        except ResultValidationError as exc:
+            db.rollback()
+            errors.append(str(exc))
+    return templates.TemplateResponse(
+        "quizmaster/results_form.html",
+        _form_context(request, db, user, scopes, values=values, rows=rows,
+                      errors=[error_message(code) for code in errors]),
+        status_code=403 if errors in (["csrf"], ["not_allowed"]) else 400,
+    )
+
+
+def _event_values(event: Event) -> dict:
+    return {
+        "league_id": event.league_id,
+        "venue": event.location or "",
+        "name": event.name,
+        "event_date": event.event_date.date().isoformat() if event.event_date else "",
+        "quizmaster_name": event.quizmaster_name or "",
+    }
+
+
+def _event_rows(event: Event) -> List[dict]:
+    def fmt(value):
+        if value is None:
+            return ""
+        return str(int(value)) if float(value).is_integer() else str(value)
+
+    return [
+        {"team_name": result.team.name, "points": fmt(result.points)}
+        for result in event.results
+    ]
+
+
+@router.get("/events/{event_id}/edit", response_class=HTMLResponse)
+async def edit_results_form(request: Request, event_id: int, db: Session = Depends(get_db)):
+    user = current_user(request, db)
+    if not user:
+        return login_redirect(request)
+    event = db.get(Event, event_id)
+    if not event or not can_edit_event(db, user, event):
+        return RedirectResponse(url="/quizmaster/", status_code=303)
+    scopes = quizmaster_scopes(db, user)
+    return templates.TemplateResponse(
+        "quizmaster/results_form.html",
+        _form_context(request, db, user, scopes, event=event,
+                      values=_event_values(event), rows=_event_rows(event)),
+    )
+
+
+@router.post("/events/{event_id}/edit", response_class=HTMLResponse)
+async def update_results(request: Request, event_id: int, db: Session = Depends(get_db)):
+    user = current_user(request, db)
+    if not user:
+        return login_redirect(request)
+    event = db.get(Event, event_id)
+    if not event or not can_edit_event(db, user, event):
+        return RedirectResponse(url="/quizmaster/", status_code=303)
+    scopes = quizmaster_scopes(db, user)
+    values, rows = await _read_submission(request)
+    errors = _validate_header(db, user, values)
+    if not errors:
+        try:
+            _save(db, user, event, values, rows)
+            return RedirectResponse(url=f"/quizmaster/?saved={event.id}", status_code=303)
+        except ResultValidationError as exc:
+            db.rollback()
+            errors.append(str(exc))
+    return templates.TemplateResponse(
+        "quizmaster/results_form.html",
+        _form_context(request, db, user, scopes, event=event, values=values, rows=rows,
+                      errors=[error_message(code) for code in errors]),
+        status_code=403 if errors in (["csrf"], ["not_allowed"]) else 400,
+    )

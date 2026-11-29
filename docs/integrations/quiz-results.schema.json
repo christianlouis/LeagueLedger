@@ -1,0 +1,46 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://leagueledger.net/schemas/quiz-results.v1.json",
+  "title": "LeagueLedger quiz results (v1)",
+  "description": "Body of POST /api/v1/results. One delivery = the complete results of one quiz night.",
+  "type": "object",
+  "required": ["event_id", "league", "venue", "name", "date", "results"],
+  "additionalProperties": true,
+  "properties": {
+    "event_id": {
+      "type": "string", "minLength": 1, "maxLength": 120,
+      "description": "Sender-side unique, stable ID of the quiz night. Idempotency key together with source."
+    },
+    "source": {
+      "type": "string", "pattern": "^[a-z0-9_.-]+$", "maxLength": 30, "default": "quizarium",
+      "description": "Name of the sending system. 'manual' is reserved."
+    },
+    "league": {"type": "string", "minLength": 1, "maxLength": 120, "description": "Slug of an active LeagueLedger league, e.g. 'irish-rover'."},
+    "venue": {"type": "string", "minLength": 1, "maxLength": 200, "description": "Venue / pub name, e.g. 'Irish Rover'."},
+    "name": {"type": "string", "minLength": 1, "maxLength": 100, "description": "Title of the quiz night."},
+    "date": {"type": "string", "format": "date-time", "description": "Start of the quiz night (ISO 8601). Stored as venue-local wall-clock time; the offset is dropped."},
+    "description": {"type": ["string", "null"], "maxLength": 2000},
+    "quizmaster": {
+      "type": ["object", "null"],
+      "properties": {
+        "name": {"type": ["string", "null"], "maxLength": 100},
+        "email": {"type": ["string", "null"], "maxLength": 100, "description": "Linked to a LeagueLedger user with this e-mail, if one exists."}
+      }
+    },
+    "results": {
+      "type": "array", "minItems": 1, "maxItems": 200,
+      "items": {
+        "type": "object",
+        "required": ["points"],
+        "anyOf": [{"required": ["team_name"]}, {"required": ["team_id"]}],
+        "properties": {
+          "team_name": {"type": "string", "maxLength": 100, "description": "Matched case-insensitively within the league; created if unknown."},
+          "team_id": {"type": "integer", "description": "LeagueLedger team ID; must belong to the league."},
+          "points": {"type": "number", "minimum": 0, "description": "Quiz points the team scored that night. LeagueLedger derives the placement (1, 2, 2, 4 ...) and the league points from them."},
+          "rank": {"type": ["integer", "null"], "minimum": 1, "description": "Deprecated and ignored: the placement is always derived from points."},
+          "score": {"type": ["number", "null"], "description": "Raw quiz score, informational only."}
+        }
+      }
+    }
+  }
+}
