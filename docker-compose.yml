@@ -35,6 +35,15 @@ services:
       DB_USER: "pubquiz_user"
       DB_PASS: "pubquiz_pass"
       PYTHONUNBUFFERED: "1"
+
+      # Local development stack: random session key is fine, demo data is seeded.
+      # In production set LEAGUELEDGER_ENV=production (or leave it unset),
+      # a strong SECRET_KEY and ADMIN_EMAIL instead.
+      LEAGUELEDGER_ENV: "development"
+      LEAGUELEDGER_SEED_DEMO: "true"
+      SECRET_KEY: ${SECRET_KEY:-}
+      ADMIN_EMAIL: ${ADMIN_EMAIL:-}
+      ADMIN_PASSWORD: ${ADMIN_PASSWORD:-}
       
       # Base URL
       LEAGUELEDGER_BASE_URL: ${LEAGUELEDGER_BASE_URL:-http://localhost:8000}

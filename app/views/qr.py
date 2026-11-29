@@ -4,8 +4,8 @@ Generate QR codes for top teams (quiz master).
 """
 import qrcode
 import io
-import uuid
 import os
+import secrets
 from typing import List, Optional
 from datetime import datetime
 from fastapi import APIRouter, Depends, Request, Form, HTTPException, Query
@@ -23,8 +23,41 @@ from ..db import SessionLocal
 from ..models import QRCode, QRSet, Event, User
 from ..league_context import get_active_leagues, parse_league_id, resolve_selected_league
 from ..templates_config import templates
+from ..auth.permissions import get_admin_user
+from ..security_config import get_secret_key, sign_value, verify_signature
 
-router = APIRouter()
+# Every route in this module mints, lists or re-links point-bearing codes and
+# is therefore admin-only. The only public route (/code/{code}) lives on a
+# separate router below and merely renders a QR image for a given string.
+router = APIRouter(dependencies=[Depends(get_admin_user)])
+public_router = APIRouter()
+
+ADMIN_LINK_PURPOSE = "qrset-admin-link"
+
+
+def new_redeem_code() -> str:
+    """Unguessable redemption code (256 bits from the OS CSPRNG)."""
+    return secrets.token_urlsafe(32)
+
+
+def make_admin_code(set_id: int) -> str:
+    """Admin link code bound to a QR set via HMAC(SECRET_KEY)."""
+    signature = sign_value(get_secret_key(), ADMIN_LINK_PURPOSE, str(set_id))
+    return f"admin-{set_id}-{signature}"
+
+
+def parse_admin_code(admin_code: str) -> int:
+    """Return the set id of a correctly signed admin code, else raise 403."""
+    parts = admin_code.split("-")
+    if len(parts) != 3 or parts[0] != "admin":
+        raise HTTPException(status_code=400, detail="Invalid admin code")
+    try:
+        set_id = int(parts[1])
+    except ValueError:
+        raise HTTPException(status_code=400, detail="Invalid admin code")
+    if not verify_signature(get_secret_key(), ADMIN_LINK_PURPOSE, str(set_id), parts[2]):
+        raise HTTPException(status_code=403, detail="Invalid admin code")
+    return set_id
 
 # Get base URL from environment variable or use default
 BASE_URL = os.environ.get("LEAGUELEDGER_BASE_URL", "https://rover.leagueledger.net")
@@ -152,7 +185,7 @@ async def add_qr_code_to_set(
     description = form_data.get("description", "")
     
     # Generate a unique code
-    code_str = str(uuid.uuid4())
+    code_str = new_redeem_code()
     
     # Create QR code
     qr_code = QRCode(
@@ -179,7 +212,7 @@ def generate_qr(points: int, league_id: Optional[int] = Query(None), db: Session
     Generate a single QR code for awarding `points` points. 
     Saves a record in the DB, returns the PNG as streaming response.
     """
-    code_str = str(uuid.uuid4())
+    code_str = new_redeem_code()
 
     selected_league = resolve_selected_league(db, league_id)
     qr_code = QRCode(code=code_str, points=points, league_id=selected_league.id)
@@ -195,7 +228,7 @@ def generate_qr(points: int, league_id: Optional[int] = Query(None), db: Session
     return StreamingResponse(buf, media_type="image/png")
 
 
-@router.get("/code/{code}")
+@public_router.get("/code/{code}")
 def get_qr_image(code: str):
     """
     Generate a QR code image from a code string without creating a database record.
@@ -216,8 +249,8 @@ def generate_admin_qr(set_id: int, db: Session = Depends(get_db)):
     if not qr_set:
         raise HTTPException(status_code=404, detail="QR Set not found")
     
-    # Create unique admin code
-    admin_code = f"admin-{set_id}-{uuid.uuid4()}"
+    # Admin code is signed, so it can be verified when scanned
+    admin_code = make_admin_code(set_id)
     
     # Generate QR code with special admin URL
     qr_img = qrcode.make(f"{BASE_URL}/qr/admin-link/{admin_code}")
@@ -238,12 +271,8 @@ async def admin_link_page(request: Request, admin_code: str, db: Session = Depen
     if user_id:
         user = db.query(User).get(user_id)
     
-    # Extract set_id from admin code
-    try:
-        set_id = int(admin_code.split("-")[1])
-    except (IndexError, ValueError):
-        raise HTTPException(status_code=400, detail="Invalid admin code")
-    
+    set_id = parse_admin_code(admin_code)
+
     qr_set = db.query(QRSet).filter(QRSet.id == set_id).first()
     if not qr_set:
         raise HTTPException(status_code=404, detail="QR Set not found")
@@ -267,12 +296,11 @@ async def process_admin_link(
     db: Session = Depends(get_db)
 ):
     """Process linking QR codes to an event."""
-    # Extract set_id from admin code
-    try:
-        set_id = int(admin_code.split("-")[1])
-    except (IndexError, ValueError):
-        raise HTTPException(status_code=400, detail="Invalid admin code")
-    
+    set_id = parse_admin_code(admin_code)
+    qr_set = db.query(QRSet).filter(QRSet.id == set_id).first()
+    if not qr_set:
+        raise HTTPException(status_code=404, detail="QR Set not found")
+
     # Get form data
     form_data = await request.form()
     event_id = form_data.get("event_id")
@@ -295,6 +323,15 @@ async def process_admin_link(
     
     if not event_id:
         raise HTTPException(status_code=400, detail="Event ID or new event name is required")
+
+    # Only events of the set's own league may be linked
+    try:
+        event_id = int(event_id)
+    except (TypeError, ValueError):
+        raise HTTPException(status_code=400, detail="Invalid event ID")
+    event = db.query(Event).filter(Event.id == event_id).first()
+    if not event or event.league_id != qr_set.league_id:
+        raise HTTPException(status_code=400, detail="Event does not belong to this QR set's league")
     
     # Update all QR codes in the set
     qr_codes = db.query(QRCode).filter(QRCode.qr_set_id == set_id).all()
@@ -365,7 +402,7 @@ def generate_pdf(set_id: int, db: Session = Depends(get_db)):
     elements.append(Spacer(1, 0.5*inch))
     
     # Generate admin QR code
-    admin_code = f"admin-{set_id}-{uuid.uuid4()}"
+    admin_code = make_admin_code(set_id)
     admin_qr = qrcode.make(f"{BASE_URL}/qr/admin-link/{admin_code}")
     admin_img_io = io.BytesIO()
     admin_qr.save(admin_img_io, format="PNG")

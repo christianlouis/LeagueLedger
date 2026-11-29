@@ -122,6 +122,13 @@ class League(Base):
     description = Column(Text, nullable=True)
     publisher_name = Column(String(100), nullable=True)
     is_active = Column(Boolean, default=True)
+    # League scoring (issue #187): league points per placement of a quiz night,
+    # e.g. [10, 8, 6, 5, 4, 3, 2, 1]. The last entry is awarded to every lower
+    # placement (participation). NULL = DEFAULT_PLACEMENT_POINTS.
+    placement_points = Column(JSON, nullable=True)
+    # Off by default: QR-code points are shown but never change the ranking.
+    # On: they become the tiebreaker right after the total quiz points.
+    qr_points_tiebreaker = Column(Boolean, default=False, nullable=False, server_default="0")
     created_at = Column(DateTime, server_default=func.now())
     updated_at = Column(DateTime, server_default=func.now(), onupdate=func.now())
 
@@ -271,10 +278,62 @@ class Event(Base):
     event_date = Column(DateTime, nullable=False)
     created_at = Column(DateTime, server_default=func.now())
     updated_at = Column(DateTime, server_default=func.now(), onupdate=func.now())
-    
+
+    # Quiz result booking (issue #187). ``location`` doubles as the venue name.
+    # ``source`` is "manual" for results typed in by a quizmaster, or the name
+    # of the sending system (e.g. "quizarium") for webhook deliveries.
+    source = Column(String(30), nullable=True)
+    external_id = Column(String(128), nullable=True)
+    payload_hash = Column(String(64), nullable=True)
+    quizmaster_id = Column(Integer, ForeignKey("users.id"), nullable=True)
+    quizmaster_name = Column(String(100), nullable=True)
+
     # Relationships
     league = relationship("League", back_populates="events")
     attendees = relationship("EventAttendee", back_populates="event")
+    quizmaster = relationship("User", foreign_keys=[quizmaster_id])
+    results = relationship(
+        "EventResult",
+        back_populates="event",
+        cascade="all, delete-orphan",
+        order_by="EventResult.rank",
+    )
+
+    __table_args__ = (UniqueConstraint('source', 'external_id', name='_event_source_external_uc'),)
+
+
+class EventResult(Base):
+    """Points and rank a team scored at one quiz night (manual or webhook)."""
+    __tablename__ = "event_results"
+    id = Column(Integer, primary_key=True, index=True)
+    event_id = Column(Integer, ForeignKey("events.id", ondelete="CASCADE"), nullable=False, index=True)
+    team_id = Column(Integer, ForeignKey("teams.id"), nullable=False, index=True)
+    rank = Column(Integer, nullable=True)
+    points = Column(Float, nullable=False, default=0)
+    score = Column(Float, nullable=True)  # raw quiz score, informational only
+    source = Column(String(30), nullable=False, default="manual")  # "manual" or webhook sender, e.g. "quizarium"
+    entered_by = Column(Integer, ForeignKey("users.id"), nullable=True)
+    created_at = Column(DateTime, server_default=func.now())
+
+    event = relationship("Event", back_populates="results")
+    team = relationship("Team")
+
+    __table_args__ = (UniqueConstraint('event_id', 'team_id', name='_event_team_result_uc'),)
+
+
+class LeagueQuizmaster(Base):
+    """Grants a user the quizmaster role for a league, optionally for one venue only."""
+    __tablename__ = "league_quizmasters"
+    id = Column(Integer, primary_key=True, index=True)
+    league_id = Column(Integer, ForeignKey("leagues.id"), nullable=False, index=True)
+    user_id = Column(Integer, ForeignKey("users.id"), nullable=False, index=True)
+    venue = Column(String(200), nullable=True)  # NULL = every venue of the league
+    created_at = Column(DateTime, server_default=func.now())
+
+    league = relationship("League")
+    user = relationship("User")
+
+    __table_args__ = (UniqueConstraint('league_id', 'user_id', 'venue', name='_league_quizmaster_venue_uc'),)
 
 
 class EventAttendee(Base):

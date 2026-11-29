@@ -97,6 +97,7 @@ nav:
     - Points & Achievements: user-guide/points-and-achievements.md
     - Leaderboard: user-guide/leaderboard.md
     - Events: user-guide/events.md
+    - Quizmaster Results: user-guide/quizmaster.md
   - Administration:
     - Admin Panel: administration/admin-panel.md
     - User Management: administration/user-management.md
@@ -118,6 +119,7 @@ nav:
   - Integrations:
     - Social Login: integrations/social-login.md
     - Email Service: integrations/email-service.md
+    - Quiz Results Webhook: integrations/quiz-results-webhook.md
   - FAQ: faq.md
   - Changelog: changelog.md
   - Contributing: contributing.md
