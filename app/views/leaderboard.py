@@ -9,7 +9,8 @@ from sqlalchemy import func, desc
 from datetime import datetime, timedelta
 
 from ..db import SessionLocal
-from ..models import Team, TeamMembership, QRCode, User
+from ..models import Team, TeamMembership, QRCode, QRRedemption, User
+from ..redemptions import counted_redemption_join
 from ..league_context import get_active_leagues, resolve_selected_league
 from ..quiz_results import (
     league_standings,

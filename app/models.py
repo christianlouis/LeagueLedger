@@ -239,6 +239,8 @@ class QRCode(Base):
     
     # Extended functionality
     max_uses = Column(Integer, nullable=True)  # null = single use, >1 for multi-use codes
+    # Number of redemptions so far; guarded by a conditional UPDATE (see app/redemptions.py)
+    use_count = Column(Integer, nullable=False, default=0, server_default="0")
     created_at = Column(DateTime, server_default=func.now())
     expires_at = Column(DateTime, nullable=True)  # null = never expires
     
@@ -250,6 +252,41 @@ class QRCode(Base):
         if self.title:
             return f"QR Code: {self.title} ({self.points} points)"
         return f"QR Code: {self.points} points"
+
+
+class QRRedemption(Base):
+    """One redemption of a QR code: who, when, for which team, how many points.
+
+    This is the source of truth for QR points (leaderboard, team pages) and the
+    audit record for #163. ``QRCode.redeemed_by`` / ``redeemed_at_team`` only
+    keep the *latest* redemption for backwards compatibility.
+
+    A code can be redeemed at most once per team and once per user; multi-use
+    codes additionally stop at ``QRCode.max_uses``.
+    """
+    __tablename__ = "qr_redemptions"
+    __table_args__ = (
+        UniqueConstraint("qr_code_id", "team_id", name="uq_qr_redemption_code_team"),
+        UniqueConstraint("qr_code_id", "user_id", name="uq_qr_redemption_code_user"),
+    )
+    id = Column(Integer, primary_key=True, index=True)
+    # Nullable so the audit row survives when an admin deletes the code, team or user.
+    qr_code_id = Column(Integer, ForeignKey("qr_codes.id"), nullable=True, index=True)
+    code = Column(String(128), nullable=False)  # snapshot of the code string
+    user_id = Column(Integer, ForeignKey("users.id"), nullable=True, index=True)
+    team_id = Column(Integer, ForeignKey("teams.id"), nullable=True, index=True)
+    league_id = Column(Integer, ForeignKey("leagues.id"), nullable=True, index=True)
+    points = Column(Float, nullable=False, default=0)
+    redeemed_at = Column(DateTime, nullable=False, default=datetime.now, index=True)
+    source = Column(String(20), nullable=False, default="qr")  # qr | backfill
+    client_ip = Column(String(64), nullable=True)
+
+    qr_code = relationship("QRCode")
+    user = relationship("User")
+    team = relationship("Team")
+
+    def __repr__(self):
+        return f"<QRRedemption code={self.code} team={self.team_id} points={self.points}>"
 
 
 class TeamAchievement(Base):

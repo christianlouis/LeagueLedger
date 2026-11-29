@@ -15,10 +15,14 @@ import app.auth.middleware as auth_middleware
 import app.db as app_db
 import app.db_init as db_init
 from app import main
-from app.models import Base, Event, League, QRCode, QRSet, SystemSettings, Team, TeamMembership, User
+from app.models import Base, Event, League, QRCode, QRRedemption, QRSet, SystemSettings, Team, TeamMembership, User
 from app.security import get_password_hash
 from app.views import qr as qr_view
 from app.views import redeem as redeem_view
+from app.views import auth as auth_view
+from app.views import admin as admin_view
+from app.views import leaderboard as leaderboard_view
+from app import redemptions
 
 ORIGIN = "http://testserver"
 
@@ -30,7 +34,7 @@ def db_factory(monkeypatch):
     )
     Base.metadata.create_all(bind=engine)
     factory = sessionmaker(autocommit=False, autoflush=False, bind=engine)
-    for module in (app_db, auth_middleware, qr_view, redeem_view, db_init):
+    for module in (app_db, auth_middleware, qr_view, redeem_view, db_init, admin_view, leaderboard_view):
         monkeypatch.setattr(module, "SessionLocal", factory)
 
     def override_get_db():
@@ -40,10 +44,12 @@ def db_factory(monkeypatch):
         finally:
             db.close()
 
-    for dep in (app_db.get_db, qr_view.get_db, redeem_view.get_db):
+    for dep in (app_db.get_db, qr_view.get_db, redeem_view.get_db, admin_view.get_db, leaderboard_view.get_db):
         main.app.dependency_overrides[dep] = override_get_db
     redeem_view.lookup_limiter.reset()
     redeem_view.redeem_limiter.reset()
+    for limiter in (auth_view.login_ip_limiter, auth_view.login_account_limiter, auth_view.mail_limiter):
+        limiter.reset()
     yield factory
     main.app.dependency_overrides.clear()
     engine.dispose()
@@ -192,18 +198,32 @@ def test_single_use_code_can_only_be_redeemed_once(client, data, db_factory):
 
 
 def test_atomic_claim_loses_when_code_was_taken_meanwhile(data, db_factory):
-    """A parallel scan marks the code used after this request loaded it."""
+    """A parallel scan redeems the code after this request loaded it."""
+    setup = db_factory()
+    rival = User(username="rival", email="rival@example.com", is_verified=True, is_active=True)
+    rival_team = Team(name="Rivals", league_id=data["league"])
+    setup.add_all([rival, rival_team])
+    setup.commit()
+    rival_ids = (rival.id, rival_team.id)
+    setup.close()
+
     request_session = db_factory()
     stale = request_session.query(QRCode).filter(QRCode.code == data["code"]).one()
     assert not stale.used
 
     other = db_factory()
-    assert redeem_view.claim_single_use_code(other, stale.id, {QRCode.used: True, QRCode.redeemed_by: data["admin"]})
+    fresh = other.query(QRCode).filter(QRCode.code == data["code"]).one()
+    redemptions.redeem(other, fresh, user_id=rival_ids[0], team_id=rival_ids[1], league_id=data["league"])
     other.commit()
     other.close()
 
-    assert not redeem_view.claim_single_use_code(request_session, stale.id, {QRCode.used: True})
+    with pytest.raises(redemptions.RedemptionRefused):
+        redemptions.redeem(request_session, stale, user_id=data["player"], team_id=data["team"], league_id=data["league"])
     request_session.close()
+
+    check = db_factory()
+    assert check.query(QRRedemption).count() == 1
+    check.close()
 
 
 def test_redeem_is_rate_limited(client, data):

@@ -1,3 +1,4 @@
+import inspect
 from functools import wraps
 from typing import List, Optional, Callable, Union
 from starlette.authentication import requires
@@ -25,26 +26,54 @@ def require_auth(redirect_url: Optional[str] = None):
         redirect=redirect_url
     )
 
+def _request_from_call(args, kwargs) -> Optional[Request]:
+    request = kwargs.get("request")
+    if isinstance(request, Request):
+        return request
+    for arg in args:
+        if isinstance(arg, Request):
+            return arg
+    return None
+
+
 def require_admin(redirect_url: Optional[str] = None):
     """
     Decorator to require admin privileges for FastAPI route handlers.
-    This uses Starlette's requires decorator with the "admin" scope.
-    
-    Args:
-        redirect_url: URL to redirect to if user is not an admin (optional).
-                     If not provided, returns a 403 Forbidden error.
-                     
+
+    Unlike Starlette's ``requires`` (whose ``redirect`` argument is a *route
+    name* and raised ``NoMatchFound`` -> HTTP 500 when given a path), this
+    takes a plain URL path:
+
+    * anonymous visitors are redirected to ``redirect_url`` (or get 401),
+    * logged-in users without the ``admin`` scope always get 403 - sending
+      them to the login page again would just loop.
+
     Example:
         @router.get("/admin-only")
-        @require_admin(redirect_url="/auth/login")
+        @require_admin(redirect_url="/auth/login?next=/admin/")
         async def admin_only_route(request: Request):
             return {"message": "You are an admin"}
     """
-    return requires(
-        "admin", 
-        status_code=status.HTTP_403_FORBIDDEN,
-        redirect=redirect_url
-    )
+    def decorator(func: Callable):
+        @wraps(func)
+        async def wrapper(*args, **kwargs):
+            request = _request_from_call(args, kwargs)
+            if request is None:
+                raise RuntimeError(f"{func.__name__} needs a 'request: Request' parameter for require_admin")
+            user = request.scope.get("user")
+            scopes = getattr(request.scope.get("auth"), "scopes", []) or []
+            if user is None or not getattr(user, "is_authenticated", False):
+                if redirect_url:
+                    return RedirectResponse(redirect_url, status_code=status.HTTP_303_SEE_OTHER)
+                raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="Login required")
+            if "admin" not in scopes:
+                raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="Admin privileges required")
+            result = func(*args, **kwargs)
+            if inspect.isawaitable(result):
+                result = await result
+            return result
+        return wrapper
+    return decorator
 
 def require_verified(redirect_url: Optional[str] = None):
     """

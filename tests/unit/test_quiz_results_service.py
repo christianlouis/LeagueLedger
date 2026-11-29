@@ -6,7 +6,7 @@ from sqlalchemy import create_engine, inspect, text
 from sqlalchemy.orm import sessionmaker
 
 from app.db_migrations import add_event_result_columns, add_league_scoring_columns
-from app.models import Base, Event, EventResult, League, LeagueQuizmaster, QRCode, Team, User
+from app.models import Base, Event, EventResult, League, LeagueQuizmaster, QRCode, QRRedemption, Team, User
 from app.quiz_results import (
     ResultRow,
     ResultValidationError,
@@ -22,6 +22,14 @@ from app.quiz_results import (
     quizmaster_scopes,
     verify_signature,
 )
+
+
+def _add_redeemed_qr(db, qr_code):
+    """Add a redeemed QR code together with its redemption audit row."""
+    db.add(qr_code)
+    db.flush()
+    db.add(QRRedemption(qr_code_id=qr_code.id, code=qr_code.code, team_id=qr_code.redeemed_at_team,
+                        points=qr_code.points, redeemed_at=qr_code.redeemed_at))
 
 
 @pytest.fixture()
@@ -114,7 +122,7 @@ def test_venue_league_awards_placement_points_across_quizmasters(db_session):
     _night(db_session, rover, "Irish Rover", "Christian", [(bears, 48), (newton, 45)], source="quizarium")
     _night(db_session, rover, "Irish Rover", "Anna", [(newton, 50), (bears, 30)])
     _night(db_session, rover, "Kneipe Nord", "Ben", [(newton, 20)], days_ago=40)
-    db_session.add(QRCode(code="qr1", points=2, redeemed_at_team=bears.id, used=True,
+    _add_redeemed_qr(db_session, QRCode(code="qr1", points=2, redeemed_at_team=bears.id, used=True,
                           redeemed_at=datetime.now(), league_id=rover.id))
     db_session.commit()
 
@@ -202,7 +210,7 @@ def test_qr_points_do_not_change_ranking_by_default(db_session):
     league = _league(db_session)
     a, b = _teams(db_session, league, "A", "B")
     _night(db_session, league, "Pub", "Q", [(a, 30), (b, 20)])
-    db_session.add(QRCode(code="qr-b", points=500, redeemed_at_team=b.id, used=True,
+    _add_redeemed_qr(db_session, QRCode(code="qr-b", points=500, redeemed_at_team=b.id, used=True,
                           redeemed_at=datetime.now(), league_id=league.id))
     db_session.commit()
 
@@ -214,7 +222,7 @@ def test_qr_points_break_ties_after_quiz_points_when_enabled(db_session):
     league = _league(db_session)
     a, b = _teams(db_session, league, "A", "B")
     _night(db_session, league, "Pub", "Q", [(a, 30), (b, 30)])
-    db_session.add(QRCode(code="qr-b", points=3, redeemed_at_team=b.id, used=True,
+    _add_redeemed_qr(db_session, QRCode(code="qr-b", points=3, redeemed_at_team=b.id, used=True,
                           redeemed_at=datetime.now(), league_id=league.id))
     db_session.commit()
 
@@ -227,7 +235,7 @@ def test_qr_points_break_ties_after_quiz_points_when_enabled(db_session):
     # QR points never outrank quiz points, even when enabled
     c, = _teams(db_session, league, "C")
     _night(db_session, league, "Pub", "Q", [(c, 31)])
-    db_session.add(QRCode(code="qr-c", points=0, redeemed_at_team=c.id, used=True,
+    _add_redeemed_qr(db_session, QRCode(code="qr-c", points=0, redeemed_at_team=c.id, used=True,
                           redeemed_at=datetime.now(), league_id=league.id))
     _night(db_session, league, "Pub", "Q", [(a, 1)])
     _night(db_session, league, "Pub", "Q", [(b, 0)])
