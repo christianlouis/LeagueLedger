@@ -118,6 +118,9 @@ def run_migrations(engine):
         
         # Add picture_manually_deleted column if it doesn't exist
         add_picture_manually_deleted_column(connection)
+
+        # Add result-booking columns to events (issue #187)
+        add_event_result_columns(connection)
         
         print("Migrations completed successfully")
         
@@ -392,3 +395,43 @@ def add_picture_manually_deleted_column(connection):
             print("Column picture_manually_deleted already exists")
     except Exception as e:
         print(f"Error adding picture_manually_deleted column: {str(e)}")
+
+EVENT_RESULT_COLUMNS = {
+    'source': 'VARCHAR(30) NULL',
+    'external_id': 'VARCHAR(128) NULL',
+    'payload_hash': 'VARCHAR(64) NULL',
+    'quizmaster_id': 'INTEGER NULL',
+    'quizmaster_name': 'VARCHAR(100) NULL',
+}
+
+
+def add_event_result_columns(connection, bind=None):
+    """Add quiz-result booking columns and the idempotency index to events.
+
+    The ``event_results`` and ``league_quizmasters`` tables are new and are
+    created by ``Base.metadata.create_all``; only the existing ``events`` table
+    needs to be altered.
+    """
+    bind = bind or engine
+    try:
+        inspector = inspect(bind)
+        if 'events' not in inspector.get_table_names():
+            return
+
+        columns = [col['name'] for col in inspector.get_columns('events')]
+        for column_name, ddl in EVENT_RESULT_COLUMNS.items():
+            if column_name not in columns:
+                print(f"Adding {column_name} column to events table")
+                connection.execute(text(f"ALTER TABLE events ADD COLUMN {column_name} {ddl}"))
+                connection.commit()
+
+        index_names = {index.get('name') for index in inspector.get_indexes('events')}
+        index_names |= {uc.get('name') for uc in inspector.get_unique_constraints('events')}
+        if '_event_source_external_uc' not in index_names:
+            print("Adding unique index on events(source, external_id)")
+            connection.execute(text(
+                "CREATE UNIQUE INDEX _event_source_external_uc ON events (source, external_id)"
+            ))
+            connection.commit()
+    except Exception as e:
+        print(f"Error adding event result columns: {str(e)}")
