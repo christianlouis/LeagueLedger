@@ -19,6 +19,7 @@ from sqlalchemy import text
 
 from .db import engine, get_db
 from . import models
+from .views import admin_leagues
 from .templates_config import templates
 from .views import qr, redeem, teams, admin, leaderboard, dashboard, static, pages, auth, convenience, setup
 from .db_init import init_db
@@ -199,6 +200,7 @@ app.include_router(auth.router, prefix="/auth", tags=["auth"])  # Include the au
 app.include_router(qr.router, prefix="/qr", tags=["QR"])
 app.include_router(redeem.router, prefix="/redeem", tags=["Redeem"])
 app.include_router(teams.router, prefix="/teams", tags=["teams"])
+app.include_router(admin_leagues.router, prefix="/admin/leagues", tags=["Admin"])  # before admin.router: its /{model_name} would shadow /admin/leagues
 app.include_router(admin.router, prefix="/admin", tags=["Admin"])
 app.include_router(leaderboard.router, prefix="/leaderboard", tags=["leaderboard"])
 app.include_router(dashboard.router, prefix="/dashboard", tags=["Dashboard"])
