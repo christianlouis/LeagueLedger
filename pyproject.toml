@@ -24,6 +24,8 @@ extend-immutable-calls = [
 ]
 
 [tool.ruff.lint.per-file-ignores]
+# pytest fixtures imported into a test module look like redefinitions to ruff.
+"tests/**" = ["F811"]
 # TODO(#116): these files are changed by the open PRs #188, #189 and #190.
 # Their existing findings are muted here so that this PR does not cause merge
 # conflicts. Once those PRs are merged, run `ruff check --fix` on each file,

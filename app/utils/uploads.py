@@ -52,8 +52,8 @@ def sanitize_image(data: bytes) -> bytes:
             fmt = probe.format
             width, height = probe.size
             probe.verify()
-    except (UnidentifiedImageError, OSError, SyntaxError, Image.DecompressionBombError):
-        raise UploadRejected("The file is not a valid image. Only JPG, PNG and WebP are allowed.")
+    except (UnidentifiedImageError, OSError, SyntaxError, Image.DecompressionBombError) as err:
+        raise UploadRejected("The file is not a valid image. Only JPG, PNG and WebP are allowed.") from err
     if fmt not in ALLOWED_FORMATS:
         raise UploadRejected("Invalid file type. Only JPG, PNG and WebP are allowed.")
     if width * height > MAX_PIXELS:
@@ -70,8 +70,8 @@ def sanitize_image(data: bytes) -> bytes:
             else:
                 img.convert("RGB").save(out, format="JPEG", quality=85)
             return out.getvalue()
-    except (OSError, ValueError, Image.DecompressionBombError):
-        raise UploadRejected("The image could not be processed.")
+    except (OSError, ValueError, Image.DecompressionBombError) as err:
+        raise UploadRejected("The image could not be processed.") from err
 
 
 def output_extension(encoded: bytes) -> str:
