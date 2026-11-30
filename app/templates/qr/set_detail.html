@@ -18,7 +18,7 @@
 
   <div class="grid md:grid-cols-3 gap-8">
     <!-- QR Code Creation -->
-    <div class="bg-white rounded-lg shadow-md p-6">
+    <div class="bg-kdq-card rounded-lg shadow-sm p-6 border border-kdq-rule">
       <h2 class="text-xl font-bold text-irish-green mb-4">Add QR Code</h2>
       <p class="text-sm text-gray-500 mb-4">
         Create QR codes for points and achievements in this set
@@ -28,25 +28,25 @@
         <div>
           <label for="title" class="block text-sm font-medium text-gray-700">Title</label>
           <input type="text" name="title" id="title" required
-            class="mt-1 block w-full border border-gray-300 rounded-md px-3 py-2 focus:outline-none focus:ring-2 focus:ring-irish-green"
+            class="mt-1 block w-full border border-gray-300 rounded-md px-3 py-2 focus:outline-none focus:ring-2 focus:ring-kdq-focus"
             placeholder="e.g., 1st Place, Most Creative, etc.">
         </div>
 
         <div>
           <label for="points" class="block text-sm font-medium text-gray-700">Points</label>
           <input type="number" name="points" id="points" step="0.1" min="0" value="10"
-            class="mt-1 block w-full border border-gray-300 rounded-md px-3 py-2 focus:outline-none focus:ring-2 focus:ring-irish-green">
+            class="mt-1 block w-full border border-gray-300 rounded-md px-3 py-2 focus:outline-none focus:ring-2 focus:ring-kdq-focus">
         </div>
 
         <div>
           <label for="achievement_name" class="block text-sm font-medium text-gray-700">Achievement (Optional)</label>
           <input type="text" name="achievement_name" id="achievement_name"
-            class="mt-1 block w-full border border-gray-300 rounded-md px-3 py-2 focus:outline-none focus:ring-2 focus:ring-irish-green"
+            class="mt-1 block w-full border border-gray-300 rounded-md px-3 py-2 focus:outline-none focus:ring-2 focus:ring-kdq-focus"
             placeholder="e.g., Quiz Champion, Top Scorer">
         </div>
 
         <div class="flex items-center">
-          <input type="checkbox" name="is_achievement_only" id="is_achievement_only" class="h-4 w-4 text-irish-green focus:ring-irish-green border-gray-300 rounded">
+          <input type="checkbox" name="is_achievement_only" id="is_achievement_only" class="h-4 w-4 text-irish-green focus:ring-kdq-focus border-gray-300 rounded">
           <label for="is_achievement_only" class="ml-2 block text-sm text-gray-700">
             Achievement only (no points)
           </label>
@@ -55,19 +55,19 @@
         <div>
           <label for="description" class="block text-sm font-medium text-gray-700">Description (Optional)</label>
           <textarea name="description" id="description"
-            class="mt-1 block w-full border border-gray-300 rounded-md px-3 py-2 focus:outline-none focus:ring-2 focus:ring-irish-green"
+            class="mt-1 block w-full border border-gray-300 rounded-md px-3 py-2 focus:outline-none focus:ring-2 focus:ring-kdq-focus"
             placeholder="Description of this QR code" rows="2"></textarea>
         </div>
 
         <button type="submit"
-          class="w-full bg-irish-green hover:bg-opacity-90 text-white font-bold py-2 px-4 rounded transition">
+          class="w-full bg-kdq-gold hover:bg-kdq-gold-hover text-kdq-deep font-bold py-2 px-4 rounded transition">
           Add QR Code
         </button>
       </form>
     </div>
 
     <!-- Common QR Code Templates -->
-    <div class="bg-white rounded-lg shadow-md p-6">
+    <div class="bg-kdq-card rounded-lg shadow-sm p-6 border border-kdq-rule">
       <h2 class="text-xl font-bold text-irish-green mb-4">Quick Templates</h2>
       <p class="text-sm text-gray-500 mb-4">
         Click to quickly add common QR code types to this set
@@ -129,14 +129,14 @@
     </div>
 
     <!-- QR Set Actions -->
-    <div class="bg-white rounded-lg shadow-md p-6">
+    <div class="bg-kdq-card rounded-lg shadow-sm p-6 border border-kdq-rule">
       <h2 class="text-xl font-bold text-irish-green mb-4">QR Set Actions</h2>
       <p class="text-sm text-gray-500 mb-4">
         Create printable PDFs and admin codes for this set
       </p>
 
       <div class="space-y-4">
-        <a href="/qr/sets/{{ qr_set.id }}/pdf" class="block bg-irish-green text-white text-center font-bold py-3 px-4 rounded hover:opacity-90 transition">
+        <a href="/qr/sets/{{ qr_set.id }}/pdf" class="block bg-kdq-gold text-kdq-deep text-center font-bold py-3 px-4 rounded hover:bg-kdq-gold-hover transition">
           <i class="fas fa-file-pdf mr-2"></i> Generate PDF
         </a>
 
@@ -167,7 +167,7 @@
     <h2 class="text-2xl font-bold text-irish-green mb-4">QR Codes in this Set</h2>
     
     {% if qr_codes %}
-      <div class="bg-white shadow overflow-hidden rounded-lg">
+      <div class="bg-kdq-card shadow-sm overflow-hidden rounded-lg border border-kdq-rule">
         <table class="min-w-full divide-y divide-gray-200">
           <thead class="bg-gray-50">
             <tr>

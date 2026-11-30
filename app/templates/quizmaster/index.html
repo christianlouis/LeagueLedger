@@ -7,7 +7,7 @@
       <p class="text-gray-600">{{ _("Enter the results of your quiz night. Points count towards the league leaderboard.") }}</p>
     </div>
     {% if scopes %}
-      <a href="/quizmaster/results/new" class="inline-flex items-center justify-center bg-irish-green text-white font-bold px-5 py-3 rounded-md hover:bg-opacity-90 transition">
+      <a href="/quizmaster/results/new" class="inline-flex items-center justify-center bg-kdq-gold text-kdq-deep font-bold px-5 py-3 rounded-md hover:bg-kdq-gold-hover transition">
         <i class="fas fa-plus mr-2"></i> {{ _("Enter results") }}
       </a>
     {% endif %}
@@ -20,12 +20,12 @@
   {% endif %}
 
   {% if not scopes %}
-    <div class="bg-white rounded-lg shadow-md p-6 text-gray-700">
+    <div class="bg-kdq-card rounded-lg shadow-sm p-6 text-gray-700 border border-kdq-rule">
       <p class="font-bold mb-2">{{ _("You are not a quizmaster yet.") }}</p>
       <p>{{ _("Ask a league administrator to give you the quizmaster role for your league and venue.") }}</p>
     </div>
   {% else %}
-    <div class="bg-white rounded-lg shadow-md p-4">
+    <div class="bg-kdq-card rounded-lg shadow-sm p-4 border border-kdq-rule">
       <h2 class="font-bold text-lg mb-2">{{ _("Your leagues") }}</h2>
       <ul class="divide-y divide-gray-100">
         {% for scope in scopes %}
@@ -40,7 +40,7 @@
       </ul>
     </div>
 
-    <div class="bg-white rounded-lg shadow-md overflow-hidden">
+    <div class="bg-kdq-card rounded-lg shadow-sm overflow-hidden border border-kdq-rule">
       <h2 class="font-bold text-lg p-4 pb-2">{{ _("Recent quiz nights") }}</h2>
       {% if events %}
         <ul class="divide-y divide-gray-100">

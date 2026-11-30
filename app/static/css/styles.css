@@ -1,18 +1,78 @@
-/* 
+/*
  * LeagueLedger Main Stylesheet
- * Version: 1.0.0
- * Date: April 15, 2025
+ * Look: KaufDeinQuiz design tokens (forest / paper / gold / rust, DM Serif Text + DM Sans).
+ *
+ * The token block below is the single source of truth for colours and fonts.
+ * Colours are stored as space-separated RGB channels so that Tailwind (configured
+ * in templates/base.html) can apply opacity modifiers such as bg-opacity-10.
+ * Use them in CSS as rgb(var(--kdq-forest-rgb)) or via the hex-like aliases below.
  */
 
+/* Self-hosted fonts (SIL OFL 1.1, see static/fonts/OFL-*.txt) */
+@font-face {
+  font-family: "DM Sans";
+  src: url("../fonts/dm-sans-latin.woff2") format("woff2");
+  font-style: normal;
+  font-weight: 100 900;
+  font-display: swap;
+}
+@font-face {
+  font-family: "DM Serif Text";
+  src: url("../fonts/dm-serif-text-latin.woff2") format("woff2");
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+}
+@font-face {
+  font-family: "DM Serif Text";
+  src: url("../fonts/dm-serif-text-italic-latin.woff2") format("woff2");
+  font-style: italic;
+  font-weight: 400;
+  font-display: swap;
+}
+
 :root {
-  /* LeagueLedger brand color palette */
-  --irish-green: #006837;
-  --golden-ale: #FFB400;
-  --cream-white: #F5F0E1;
-  --black-stout: #1A1A1A;
-  --guinness-red: #B22222;
-  
-  /* UI colors */
+  color-scheme: light;
+
+  /* ---- KDQ design tokens (RGB channels) ---- */
+  --kdq-forest-rgb: 18 60 48;      /* #123c30  header, hero, table heads */
+  --kdq-deep-rgb: 12 43 34;        /* #0c2b22  footer, text on gold      */
+  --kdq-ink-rgb: 21 62 51;         /* #153e33  body text                  */
+  --kdq-muted-rgb: 72 96 85;       /* #486055  secondary text             */
+  --kdq-paper-rgb: 250 246 233;    /* #faf6e9  page background            */
+  --kdq-card-rgb: 255 252 239;     /* #fffcef  cards, inputs              */
+  --kdq-sage-rgb: 237 240 228;     /* #edf0e4  subtle panels              */
+  --kdq-gold-rgb: 245 192 103;     /* #f5c067  primary buttons            */
+  --kdq-gold-hover-rgb: 255 207 129; /* #ffcf81 primary button hover     */
+  --kdq-rust-rgb: 156 61 43;       /* #9c3d2b  accents                    */
+  --kdq-rule-rgb: 199 200 180;     /* #c7c8b4  hairlines, card borders    */
+  --kdq-field-rgb: 120 137 128;    /* #788980  form-field borders (>=3:1 on card) */
+  --kdq-focus-rgb: 0 124 170;      /* #007caa  focus ring                 */
+
+  --kdq-serif: "DM Serif Text", Georgia, "Times New Roman", serif;
+  --kdq-sans: "DM Sans", system-ui, -apple-system, "Segoe UI", sans-serif;
+
+  /* Convenience aliases */
+  --kdq-forest: rgb(var(--kdq-forest-rgb));
+  --kdq-deep: rgb(var(--kdq-deep-rgb));
+  --kdq-ink: rgb(var(--kdq-ink-rgb));
+  --kdq-muted: rgb(var(--kdq-muted-rgb));
+  --kdq-paper: rgb(var(--kdq-paper-rgb));
+  --kdq-card: rgb(var(--kdq-card-rgb));
+  --kdq-sage: rgb(var(--kdq-sage-rgb));
+  --kdq-gold: rgb(var(--kdq-gold-rgb));
+  --kdq-rust: rgb(var(--kdq-rust-rgb));
+  --kdq-rule: rgb(var(--kdq-rule-rgb));
+  --kdq-focus: rgb(var(--kdq-focus-rgb));
+
+  /* Legacy LeagueLedger names, kept so older templates/inline styles keep working */
+  --irish-green: var(--kdq-forest);
+  --golden-ale: var(--kdq-gold);
+  --cream-white: var(--kdq-sage);
+  --black-stout: var(--kdq-deep);
+  --guinness-red: var(--kdq-rust);
+
+  /* UI status colours (unchanged semantics) */
   --success: #28a745;
   --danger: #dc3545;
   --warning: #ffc107;
@@ -21,21 +81,40 @@
 
 /* Base styles */
 body {
-  font-family: 'Open Sans', 'Helvetica Neue', sans-serif;
+  font-family: var(--kdq-sans);
   line-height: 1.6;
-  color: var(--black-stout);
-  background-color: #f8f9fa;
+  color: var(--kdq-ink);
+  background-color: var(--kdq-paper);
 }
 
 h1, h2, h3, h4, h5, h6 {
-  font-family: 'Garamond', 'Georgia', serif;
-  color: var(--irish-green);
+  font-family: var(--kdq-serif);
+  letter-spacing: -0.015em;
+  /* DM Serif Text ships a single weight: never fake bold */
+  font-synthesis: none;
+}
+
+a:focus-visible,
+button:focus-visible,
+input:focus-visible,
+select:focus-visible,
+textarea:focus-visible,
+summary:focus-visible {
+  outline: 3px solid var(--kdq-focus);
+  outline-offset: 2px;
+}
+
+/* KDQ component helpers */
+.kdq-card {
+  background-color: var(--kdq-card);
+  border: 1px solid var(--kdq-rule);
+  border-radius: 0.5rem;
 }
 
 /* Custom button styles */
 .btn-irish {
-  background-color: var(--irish-green);
-  color: white;
+  background-color: var(--kdq-forest);
+  color: var(--kdq-paper);
   border: none;
   padding: 0.5rem 1rem;
   border-radius: 0.25rem;
@@ -47,8 +126,8 @@ h1, h2, h3, h4, h5, h6 {
 }
 
 .btn-ale {
-  background-color: var(--golden-ale);
-  color: var(--black-stout);
+  background-color: var(--kdq-gold);
+  color: var(--kdq-deep);
   border: none;
   padding: 0.5rem 1rem;
   border-radius: 0.25rem;
@@ -62,7 +141,8 @@ h1, h2, h3, h4, h5, h6 {
 /* QR Code styles */
 .qr-container {
   padding: 1rem;
-  background-color: white;
+  background-color: var(--kdq-card);
+  border: 1px solid var(--kdq-rule);
   border-radius: 0.5rem;
   box-shadow: 0 4px 6px rgba(0,0,0,0.1);
   display: inline-block;
@@ -71,13 +151,13 @@ h1, h2, h3, h4, h5, h6 {
 .qr-title {
   margin-top: 0.5rem;
   font-weight: bold;
-  color: var(--irish-green);
+  color: var(--kdq-forest);
   text-align: center;
 }
 
 .qr-points {
   font-size: 0.9rem;
-  color: var(--golden-ale);
+  color: var(--kdq-rust);
   font-weight: bold;
   text-align: center;
 }
@@ -89,8 +169,8 @@ h1, h2, h3, h4, h5, h6 {
 }
 
 .leaderboard-table th {
-  background-color: var(--irish-green);
-  color: white;
+  background-color: var(--kdq-forest);
+  color: var(--kdq-paper);
   padding: 0.75rem;
   text-align: left;
 }
@@ -101,7 +181,7 @@ h1, h2, h3, h4, h5, h6 {
 
 .leaderboard-table td {
   padding: 0.75rem;
-  border-bottom: 1px solid #e2e8f0;
+  border-bottom: 1px solid var(--kdq-rule);
 }
 
 /* Rank badges */
@@ -116,18 +196,18 @@ h1, h2, h3, h4, h5, h6 {
 }
 
 .rank-1 {
-  background-color: gold;
-  color: var(--black-stout);
+  background-color: var(--kdq-gold);
+  color: var(--kdq-deep);
 }
 
 .rank-2 {
-  background-color: silver;
-  color: var(--black-stout);
+  background-color: var(--kdq-rule);
+  color: var(--kdq-deep);
 }
 
 .rank-3 {
-  background-color: #cd7f32; /* bronze */
-  color: white;
+  background-color: var(--kdq-rust);
+  color: var(--kdq-card);
 }
 
 /* Responsive adjustments */
@@ -139,7 +219,7 @@ h1, h2, h3, h4, h5, h6 {
   .leaderboard-table tr {
     display: block;
     margin-bottom: 1rem;
-    border: 1px solid #e2e8f0;
+    border: 1px solid var(--kdq-rule);
     border-radius: 0.25rem;
   }
   
@@ -153,7 +233,7 @@ h1, h2, h3, h4, h5, h6 {
     content: attr(data-label);
     float: left;
     font-weight: bold;
-    color: var(--irish-green);
+    color: var(--kdq-forest);
   }
 }
 

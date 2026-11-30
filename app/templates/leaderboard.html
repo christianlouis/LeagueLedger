@@ -13,7 +13,7 @@
       <form method="get" action="/leaderboard/" class="flex flex-col sm:flex-row gap-3">
         <select name="league_id"
                 onchange="this.form.submit()"
-                class="border border-gray-300 rounded-md px-3 py-2 focus:outline-none focus:ring-2 focus:ring-irish-green bg-white">
+                class="border border-gray-300 rounded-md px-3 py-2 focus:outline-none focus:ring-2 focus:ring-kdq-focus bg-white">
           {% for league in leagues %}
             <option value="{{ league.id }}" {% if selected_league and selected_league.id == league.id %}selected{% endif %}>
               {{ league.name }}
@@ -24,7 +24,7 @@
         <select name="venue"
                 onchange="this.form.submit()"
                 aria-label="{{ _('Venue') }}"
-                class="border border-gray-300 rounded-md px-3 py-2 focus:outline-none focus:ring-2 focus:ring-irish-green bg-white">
+                class="border border-gray-300 rounded-md px-3 py-2 focus:outline-none focus:ring-2 focus:ring-kdq-focus bg-white">
           <option value="">{{ _("All venues") }}</option>
           {% for venue in venues %}
             <option value="{{ venue }}" {% if selected_venue == venue %}selected{% endif %}>{{ venue }}</option>
@@ -33,7 +33,7 @@
         {% endif %}
         <select name="timeframe" 
                 onchange="this.form.submit()" 
-                class="border border-gray-300 rounded-md px-3 py-2 focus:outline-none focus:ring-2 focus:ring-irish-green bg-white">
+                class="border border-gray-300 rounded-md px-3 py-2 focus:outline-none focus:ring-2 focus:ring-kdq-focus bg-white">
           <option value="all" {% if timeframe == "all" %}selected{% endif %}>{{ _("All Time") }}</option>
           <option value="month" {% if timeframe == "month" %}selected{% endif %}>{{ _("This Month") }}</option>
           <option value="week" {% if timeframe == "week" %}selected{% endif %}>{{ _("This Week") }}</option>
@@ -47,7 +47,7 @@
     <!-- 2nd Place -->
     {% if top_teams[1] %}
       <div class="flex flex-col items-center">
-        <div class="w-20 h-20 rounded-full bg-white shadow-md flex items-center justify-center mb-4">
+        <div class="w-20 h-20 rounded-full bg-kdq-card shadow-sm flex items-center justify-center mb-4 border border-kdq-rule">
           <span class="text-4xl font-bold text-gray-500">2</span>
         </div>
         <div class="bg-gray-100 w-32 h-32 flex flex-col items-center justify-center rounded-t-lg">
@@ -61,7 +61,7 @@
     {% if top_teams[0] %}
       <div class="flex flex-col items-center">
         <div class="w-24 h-24 rounded-full bg-golden-ale shadow-md flex items-center justify-center mb-4">
-          <span class="text-5xl font-bold text-white">1</span>
+          <span class="text-5xl font-bold text-kdq-deep">1</span>
         </div>
         <div class="bg-gray-100 w-36 h-40 flex flex-col items-center justify-center rounded-t-lg shadow-md">
           <p class="font-bold text-xl">{{ top_teams[0].name }}</p>
@@ -73,7 +73,7 @@
     <!-- 3rd Place -->
     {% if top_teams[2] %}
       <div class="flex flex-col items-center">
-        <div class="w-16 h-16 rounded-full bg-[#CD7F32] shadow-md flex items-center justify-center mb-4">
+        <div class="w-16 h-16 rounded-full bg-kdq-rust shadow-md flex items-center justify-center mb-4">
           <span class="text-3xl font-bold text-white">3</span>
         </div>
         <div class="bg-gray-100 w-28 h-28 flex flex-col items-center justify-center rounded-t-lg">
@@ -90,7 +90,7 @@
   </div>
   
   <!-- Leaderboard Table -->
-  <div class="bg-white rounded-lg shadow-md overflow-x-auto">
+  <div class="bg-kdq-card rounded-lg shadow-sm overflow-x-auto border border-kdq-rule">
     <table class="min-w-full">
       <thead class="bg-irish-green text-white">
         <tr>
@@ -136,7 +136,7 @@
   </div>
   
   {% if recent_events %}
-  <div class="bg-white rounded-lg shadow-md overflow-hidden">
+  <div class="bg-kdq-card rounded-lg shadow-sm overflow-hidden border border-kdq-rule">
     <h2 class="font-bold text-lg p-4 pb-2">{{ _("Recent quiz nights") }}</h2>
     <ul class="divide-y divide-gray-100">
       {% for event in recent_events %}
@@ -157,7 +157,7 @@
   <div class="bg-irish-green rounded-lg shadow-md p-6 text-center text-white">
     <h3 class="text-xl font-garamond font-bold mb-2">{{ _("Ready to join the rankings?") }}</h3>
     <p class="mb-4">{{ _("Create or join a team and start climbing the leaderboard today!") }}</p>
-    <a href="/teams/" class="inline-block bg-white text-irish-green font-bold px-6 py-2 rounded-md hover:bg-gray-100 transition">
+    <a href="/teams/" class="inline-block bg-kdq-gold text-kdq-deep font-bold px-6 py-2 rounded-md hover:bg-kdq-gold-hover transition">
       {{ _("Join a Team") }}
     </a>
   </div>

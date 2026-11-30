@@ -1,7 +1,7 @@
 {% extends "base.html" %}
 {% block content %}
 <div class="max-w-lg mx-auto space-y-6">
-  <div class="bg-white rounded-lg shadow-md p-6 text-center">
+  <div class="bg-kdq-card rounded-lg shadow-sm p-6 text-center border border-kdq-rule">
     <h1 class="text-2xl font-garamond font-bold text-irish-green mb-3">Scan QR Code</h1>
     <p class="text-gray-600 mb-6">Position the QR code from your quiz master in the camera view</p>
     
@@ -23,7 +23,7 @@
     <!-- Camera Selection Dropdown -->
     <div class="mt-4">
       <label for="camera-select" class="block text-sm font-medium text-gray-700">Select Camera:</label>
-      <select id="camera-select" class="mt-1 block w-full pl-3 pr-10 py-2 text-base border-gray-300 focus:outline-none focus:ring-irish-green focus:border-irish-green sm:text-sm rounded-md">
+      <select id="camera-select" class="mt-1 block w-full pl-3 pr-10 py-2 text-base border-gray-300 focus:outline-none focus:ring-kdq-focus focus:border-kdq-focus sm:text-sm rounded-md">
         <option value="">Loading cameras...</option>
       </select>
     </div>
@@ -33,14 +33,14 @@
       <h3 class="font-bold mb-3">Or enter code manually</h3>
       <form action="/redeem/manual" method="post" class="flex">
         <input type="text" name="code" placeholder="Enter code here" required
-            class="flex-grow border border-gray-300 rounded-l-md px-3 py-2 focus:outline-none focus:ring-2 focus:ring-irish-green">
-        <button type="submit" class="bg-irish-green text-white px-4 py-2 rounded-r-md">Submit</button>
+            class="flex-grow border border-gray-300 rounded-l-md px-3 py-2 focus:outline-none focus:ring-2 focus:ring-kdq-focus">
+        <button type="submit" class="bg-kdq-gold text-kdq-deep px-4 py-2 rounded-r-md hover:bg-kdq-gold-hover font-semibold">Submit</button>
       </form>
     </div>
   </div>
   
   <!-- How It Works -->
-  <div class="bg-white rounded-lg shadow-md p-6">
+  <div class="bg-kdq-card rounded-lg shadow-sm p-6 border border-kdq-rule">
     <h3 class="text-xl font-semibold font-garamond text-irish-green mb-4">How It Works</h3>
     <div class="space-y-4">
       <div class="flex items-start">

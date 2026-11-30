@@ -10,7 +10,7 @@
     <div>
       <label for="league_filter" class="block text-sm font-medium text-gray-700">League</label>
       <select id="league_filter" name="league_id" onchange="this.form.submit()"
-        class="mt-1 border border-gray-300 rounded-md px-3 py-2 bg-white focus:outline-none focus:ring-2 focus:ring-irish-green">
+        class="mt-1 border border-gray-300 rounded-md px-3 py-2 bg-white focus:outline-none focus:ring-2 focus:ring-kdq-focus">
         {% for league in leagues %}
           <option value="{{ league.id }}" {% if selected_league and selected_league.id == league.id %}selected{% endif %}>
             {{ league.name }}
@@ -22,7 +22,7 @@
 
   <div class="grid md:grid-cols-3 gap-8">
     <!-- QR Set Creation -->
-    <div class="bg-white rounded-lg shadow-md p-6">
+    <div class="bg-kdq-card rounded-lg shadow-sm p-6 border border-kdq-rule">
       <h2 class="text-xl font-bold text-irish-green mb-4">Create QR Set</h2>
       <p class="text-sm text-gray-500 mb-4">
         Create a new set of QR codes for your pub quiz event with points and achievements.
@@ -33,26 +33,26 @@
         <div>
           <label for="name" class="block text-sm font-medium text-gray-700">Set Name</label>
           <input type="text" name="name" id="name" required
-            class="mt-1 block w-full border border-gray-300 rounded-md px-3 py-2 focus:outline-none focus:ring-2 focus:ring-irish-green"
+            class="mt-1 block w-full border border-gray-300 rounded-md px-3 py-2 focus:outline-none focus:ring-2 focus:ring-kdq-focus"
             placeholder="e.g., Irish Rover Quiz Night">
         </div>
 
         <div>
           <label for="description" class="block text-sm font-medium text-gray-700">Description (Optional)</label>
           <textarea name="description" id="description"
-            class="mt-1 block w-full border border-gray-300 rounded-md px-3 py-2 focus:outline-none focus:ring-2 focus:ring-irish-green"
+            class="mt-1 block w-full border border-gray-300 rounded-md px-3 py-2 focus:outline-none focus:ring-2 focus:ring-kdq-focus"
             placeholder="Weekly quiz with 1st, 2nd, and 3rd place prizes" rows="3"></textarea>
         </div>
 
         <button type="submit"
-          class="w-full bg-irish-green hover:bg-opacity-90 text-white font-bold py-2 px-4 rounded transition">
+          class="w-full bg-kdq-gold hover:bg-kdq-gold-hover text-kdq-deep font-bold py-2 px-4 rounded transition">
           Create QR Set
         </button>
       </form>
     </div>
 
     <!-- QR Set Examples -->
-    <div class="bg-white rounded-lg shadow-md p-6">
+    <div class="bg-kdq-card rounded-lg shadow-sm p-6 border border-kdq-rule">
       <h2 class="text-xl font-bold text-irish-green mb-4">Common Templates</h2>
       <p class="text-sm text-gray-500 mb-4">
         Quickly create QR code sets using these pre-defined templates
@@ -89,7 +89,7 @@
     </div>
 
     <!-- Quick Actions -->
-    <div class="bg-white rounded-lg shadow-md p-6">
+    <div class="bg-kdq-card rounded-lg shadow-sm p-6 border border-kdq-rule">
       <h2 class="text-xl font-bold text-irish-green mb-4">Quick Actions</h2>
       <p class="text-sm text-gray-500 mb-4">
         Generate individual QR codes or access your created sets
@@ -123,7 +123,7 @@
             </div>
             
             <div class="flex justify-end">
-              <button type="submit" class="bg-irish-green text-white px-4 py-2 rounded-md">
+              <button type="submit" class="bg-kdq-gold text-kdq-deep px-4 py-2 rounded-md hover:bg-kdq-gold-hover font-semibold">
                 Generate
               </button>
             </div>
@@ -145,7 +145,7 @@
     {% if qr_sets %}
       <div class="grid md:grid-cols-3 gap-6">
         {% for qr_set in qr_sets %}
-          <div class="bg-white rounded-lg shadow hover:shadow-lg transition-shadow overflow-hidden">
+          <div class="bg-kdq-card rounded-lg shadow-sm hover:shadow-lg transition-shadow overflow-hidden border border-kdq-rule">
             <div class="border-b px-6 py-4">
               <h3 class="font-bold">{{ qr_set.name }}</h3>
               {% if qr_set.description %}

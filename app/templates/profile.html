@@ -1,7 +1,7 @@
 {% extends "base.html" %}
 {% block content %}
 <div class="max-w-4xl mx-auto">
-  <div class="bg-white rounded-lg shadow-md overflow-hidden mb-8">
+  <div class="bg-kdq-card rounded-lg shadow-sm overflow-hidden mb-8 border border-kdq-rule">
     <!-- Profile Header -->
     <div class="bg-irish-green text-white p-6">
       <div class="flex flex-col sm:flex-row items-center">
@@ -54,7 +54,7 @@
               <label class="block text-sm font-medium text-gray-600">Display Name</label>
               <form action="/auth/update-username" method="post" class="mt-1 flex">
                 <input type="text" name="username" value="{{ user.username }}" class="flex-grow border border-gray-300 rounded-l-md px-3 py-2">
-                <button type="submit" class="bg-irish-green text-white px-3 py-2 rounded-r-md">
+                <button type="submit" class="bg-kdq-gold text-kdq-deep px-3 py-2 rounded-r-md hover:bg-kdq-gold-hover font-semibold">
                   <i class="fas fa-save"></i>
                 </button>
               </form>
@@ -74,11 +74,11 @@
               <label class="block text-sm font-medium text-gray-600">Profile Picture</label>
               <form action="/auth/update-profile-picture" method="post" enctype="multipart/form-data" class="mt-1">
                 <div class="flex items-center">
-                  <label class="flex-grow bg-golden-ale hover:bg-opacity-90 text-black font-medium py-2 px-4 rounded-l-md cursor-pointer text-center transition">
+                  <label class="flex-grow bg-golden-ale hover:bg-kdq-gold-hover text-black font-medium py-2 px-4 rounded-l-md cursor-pointer text-center transition">
                     <i class="fas fa-camera mr-1"></i> Upload Photo
                     <input type="file" name="file" accept="image/jpeg,image/png" class="hidden" onchange="this.form.submit()">
                   </label>
-                  <button type="submit" class="bg-irish-green text-white px-3 py-2 rounded-r-md">
+                  <button type="submit" class="bg-kdq-gold text-kdq-deep px-3 py-2 rounded-r-md hover:bg-kdq-gold-hover font-semibold">
                     <i class="fas fa-upload"></i>
                   </button>
                 </div>
@@ -90,7 +90,7 @@
             <div>
               <label class="block text-sm font-medium text-gray-600">Password</label>
               <div class="mt-1">
-                <a href="/auth/change-password" class="block w-full bg-golden-ale hover:bg-opacity-90 text-black font-medium py-2 px-4 rounded-md transition text-center">
+                <a href="/auth/change-password" class="block w-full bg-golden-ale hover:bg-kdq-gold-hover text-black font-medium py-2 px-4 rounded-md transition text-center">
                   Change Password
                 </a>
               </div>
@@ -100,7 +100,7 @@
             <div class="mt-4">
               <label class="block text-sm font-medium text-gray-600">Privacy</label>
               <div class="mt-1">
-                <a href="/auth/privacy-settings" class="block w-full bg-golden-ale hover:bg-opacity-90 text-black font-medium py-2 px-4 rounded-md transition text-center">
+                <a href="/auth/privacy-settings" class="block w-full bg-golden-ale hover:bg-kdq-gold-hover text-black font-medium py-2 px-4 rounded-md transition text-center">
                   <i class="fas fa-user-shield mr-1"></i> Privacy Settings
                 </a>
               </div>
@@ -172,7 +172,7 @@
   </div>
   
   <!-- Danger Zone -->
-  <div class="bg-white rounded-lg shadow-md p-6">
+  <div class="bg-kdq-card rounded-lg shadow-sm p-6 border border-kdq-rule">
     <h3 class="text-xl font-semibold text-red-600 mb-4">Danger Zone</h3>
     <p class="text-gray-600 mb-4">The following actions are irreversible. Please proceed with caution.</p>
     
