@@ -1,7 +1,7 @@
 {% extends "base.html" %}
 {% block content %}
 <div class="max-w-md mx-auto p-4">
-  <div class="bg-white rounded-lg shadow-md p-6 mb-6">
+  <div class="bg-kdq-card rounded-lg shadow-sm p-6 mb-6 border border-kdq-rule">
     <div class="text-center mb-6">
       <i class="fas fa-link text-irish-green text-4xl mb-4"></i>
       <h1 class="text-2xl font-bold text-irish-green">Link QR Codes to Event</h1>
@@ -18,7 +18,7 @@
       <div>
         <label for="event_id" class="block text-sm font-medium text-gray-700 mb-2">Select Existing Event</label>
         <select name="event_id" id="event_id" 
-                class="w-full border border-gray-300 rounded-md px-3 py-2 focus:outline-none focus:ring-2 focus:ring-irish-green"
+                class="w-full border border-gray-300 rounded-md px-3 py-2 focus:outline-none focus:ring-2 focus:ring-kdq-focus"
                 onchange="toggleNewEventInput()">
           <option value="">-- Select an event --</option>
           {% for event in events %}
@@ -42,19 +42,19 @@
         <label for="new_event_name" class="block text-sm font-medium text-gray-700 mb-2">Create New Event</label>
         <input type="text" name="new_event_name" id="new_event_name" 
                placeholder="e.g., Irish Rover Quiz Night 2025-04-17"
-               class="w-full border border-gray-300 rounded-md px-3 py-2 focus:outline-none focus:ring-2 focus:ring-irish-green">
+               class="w-full border border-gray-300 rounded-md px-3 py-2 focus:outline-none focus:ring-2 focus:ring-kdq-focus">
       </div>
       
       <!-- Submit Button -->
       <button type="submit" 
-              class="w-full bg-irish-green hover:bg-opacity-90 text-white font-bold py-3 px-4 rounded-md transition">
+              class="w-full bg-kdq-gold hover:bg-kdq-gold-hover text-kdq-deep font-bold py-3 px-4 rounded-md transition">
         <i class="fas fa-link mr-2"></i> Link QR Codes to Event
       </button>
     </form>
   </div>
   
   <!-- Information Box -->
-  <div class="bg-white rounded-lg shadow-md p-6">
+  <div class="bg-kdq-card rounded-lg shadow-sm p-6 border border-kdq-rule">
     <h2 class="text-lg font-semibold text-irish-green mb-4">What This Does</h2>
     <div class="space-y-4 text-sm">
       <p>

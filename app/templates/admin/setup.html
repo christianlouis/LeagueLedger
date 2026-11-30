@@ -6,7 +6,7 @@
 <div class="container mx-auto px-4 py-8">
     <div class="flex justify-center">
         <div class="w-full max-w-3xl">
-            <div class="bg-white rounded-lg shadow-lg overflow-hidden">
+            <div class="bg-kdq-card rounded-lg shadow-sm overflow-hidden border border-kdq-rule">
                 <!-- Header -->
                 <div class="bg-irish-green text-white p-4">
                     <h3 class="text-xl font-bold flex items-center">
@@ -34,7 +34,7 @@
                         {% if is_admin %}
                         <p class="mb-4">You already have administrator privileges. You can:</p>
                         <div class="flex justify-center">
-                            <a href="/admin" class="bg-irish-green hover:bg-opacity-90 text-white font-bold py-2 px-4 rounded flex items-center">
+                            <a href="/admin" class="bg-kdq-gold hover:bg-kdq-gold-hover text-kdq-deep font-bold py-2 px-4 rounded flex items-center">
                                 <i class="fas fa-cogs mr-2"></i>Go to Admin Dashboard
                             </a>
                         </div>
@@ -58,7 +58,7 @@
                         </div>
                         
                         <div class="flex justify-center">
-                            <button id="elevateBtn" class="bg-golden-ale hover:bg-opacity-90 text-black-stout font-bold py-3 px-6 rounded flex items-center">
+                            <button id="elevateBtn" class="bg-golden-ale hover:bg-kdq-gold-hover text-black-stout font-bold py-3 px-6 rounded flex items-center">
                                 <i class="fas fa-user-shield mr-2"></i>Make Me Administrator
                             </button>
                         </div>
@@ -92,7 +92,7 @@
         <div class="fixed inset-0 bg-gray-500 bg-opacity-75 transition-opacity" aria-hidden="true"></div>
 
         <!-- Modal panel -->
-        <div class="inline-block align-bottom bg-white rounded-lg text-left overflow-hidden shadow-xl transform transition-all sm:my-8 sm:align-middle sm:max-w-lg sm:w-full">
+        <div class="inline-block align-bottom bg-kdq-card rounded-lg text-left overflow-hidden shadow-xl transform transition-all sm:my-8 sm:align-middle sm:max-w-lg sm:w-full border border-kdq-rule">
             <div class="bg-green-500 text-white px-4 py-3 sm:px-6">
                 <div class="flex items-center justify-between">
                     <h3 class="text-lg leading-6 font-medium text-white" id="successModalLabel">
@@ -111,7 +111,7 @@
                 <p>You can now access all administrative functions of LeagueLedger.</p>
             </div>
             <div class="bg-gray-50 px-4 py-3 sm:px-6 sm:flex sm:flex-row-reverse">
-                <a href="/admin" class="w-full inline-flex justify-center rounded-md border border-transparent shadow-sm px-4 py-2 bg-irish-green text-base font-medium text-white hover:bg-opacity-90 focus:outline-none sm:ml-3 sm:w-auto sm:text-sm">
+                <a href="/admin" class="w-full inline-flex justify-center rounded-md border border-transparent shadow-sm px-4 py-2 bg-kdq-gold text-base font-medium text-kdq-deep hover:bg-kdq-gold-hover focus:outline-none sm:ml-3 sm:w-auto sm:text-sm">
                     <i class="fas fa-cogs mr-2"></i>Go to Admin Dashboard
                 </a>
                 <button type="button" class="modalClose mt-3 w-full inline-flex justify-center rounded-md border border-gray-300 shadow-sm px-4 py-2 bg-white text-base font-medium text-gray-700 hover:bg-gray-50 focus:outline-none sm:mt-0 sm:ml-3 sm:w-auto sm:text-sm">
@@ -129,7 +129,7 @@
         <div class="fixed inset-0 bg-gray-500 bg-opacity-75 transition-opacity" aria-hidden="true"></div>
 
         <!-- Modal panel -->
-        <div class="inline-block align-bottom bg-white rounded-lg text-left overflow-hidden shadow-xl transform transition-all sm:my-8 sm:align-middle sm:max-w-lg sm:w-full">
+        <div class="inline-block align-bottom bg-kdq-card rounded-lg text-left overflow-hidden shadow-xl transform transition-all sm:my-8 sm:align-middle sm:max-w-lg sm:w-full border border-kdq-rule">
             <div class="bg-red-500 text-white px-4 py-3 sm:px-6">
                 <div class="flex items-center justify-between">
                     <h3 class="text-lg leading-6 font-medium text-white" id="errorModalLabel">

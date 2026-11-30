@@ -1,7 +1,7 @@
 {% extends "base.html" %}
 {% block content %}
 <div class="max-w-3xl mx-auto my-8">
-  <div class="bg-white p-8 rounded-lg shadow-md">
+  <div class="bg-kdq-card p-8 rounded-lg shadow-sm border border-kdq-rule">
     <h1 class="text-2xl font-bold text-irish-green mb-6">Privacy Settings</h1>
 
     <!-- Display messages if present -->
@@ -33,7 +33,7 @@
             <label class="flex items-center p-4 border rounded-lg {% if privacy_settings.email == option.value %}bg-green-50 border-irish-green{% endif %}">
               <input type="radio" name="email_visibility" value="{{ option.value }}" 
                  {% if privacy_settings.email == option.value %}checked{% endif %} 
-                 class="mr-2 text-irish-green focus:ring-irish-green">
+                 class="mr-2 text-irish-green focus:ring-kdq-focus">
               <div>
                 <span class="font-medium block text-sm">{{ option.label }}</span>
                 <span class="text-xs text-gray-500">{{ option.description }}</span>
@@ -51,7 +51,7 @@
             <label class="flex items-center p-4 border rounded-lg {% if privacy_settings.full_name == option.value %}bg-green-50 border-irish-green{% endif %}">
               <input type="radio" name="full_name_visibility" value="{{ option.value }}" 
                  {% if privacy_settings.full_name == option.value %}checked{% endif %} 
-                 class="mr-2 text-irish-green focus:ring-irish-green">
+                 class="mr-2 text-irish-green focus:ring-kdq-focus">
               <div>
                 <span class="font-medium block text-sm">{{ option.label }}</span>
                 <span class="text-xs text-gray-500">{{ option.description }}</span>
@@ -69,7 +69,7 @@
             <label class="flex items-center p-4 border rounded-lg {% if privacy_settings.teams == option.value %}bg-green-50 border-irish-green{% endif %}">
               <input type="radio" name="teams_visibility" value="{{ option.value }}" 
                  {% if privacy_settings.teams == option.value %}checked{% endif %} 
-                 class="mr-2 text-irish-green focus:ring-irish-green">
+                 class="mr-2 text-irish-green focus:ring-kdq-focus">
               <div>
                 <span class="font-medium block text-sm">{{ option.label }}</span>
                 <span class="text-xs text-gray-500">{{ option.description }}</span>
@@ -87,7 +87,7 @@
             <label class="flex items-center p-4 border rounded-lg {% if privacy_settings.points == option.value %}bg-green-50 border-irish-green{% endif %}">
               <input type="radio" name="points_visibility" value="{{ option.value }}" 
                  {% if privacy_settings.points == option.value %}checked{% endif %} 
-                 class="mr-2 text-irish-green focus:ring-irish-green">
+                 class="mr-2 text-irish-green focus:ring-kdq-focus">
               <div>
                 <span class="font-medium block text-sm">{{ option.label }}</span>
                 <span class="text-xs text-gray-500">{{ option.description }}</span>
@@ -105,7 +105,7 @@
             <label class="flex items-center p-4 border rounded-lg {% if privacy_settings.achievements == option.value %}bg-green-50 border-irish-green{% endif %}">
               <input type="radio" name="achievements_visibility" value="{{ option.value }}" 
                  {% if privacy_settings.achievements == option.value %}checked{% endif %} 
-                 class="mr-2 text-irish-green focus:ring-irish-green">
+                 class="mr-2 text-irish-green focus:ring-kdq-focus">
               <div>
                 <span class="font-medium block text-sm">{{ option.label }}</span>
                 <span class="text-xs text-gray-500">{{ option.description }}</span>
@@ -123,7 +123,7 @@
             <label class="flex items-center p-4 border rounded-lg {% if privacy_settings.events == option.value %}bg-green-50 border-irish-green{% endif %}">
               <input type="radio" name="events_visibility" value="{{ option.value }}" 
                  {% if privacy_settings.events == option.value %}checked{% endif %} 
-                 class="mr-2 text-irish-green focus:ring-irish-green">
+                 class="mr-2 text-irish-green focus:ring-kdq-focus">
               <div>
                 <span class="font-medium block text-sm">{{ option.label }}</span>
                 <span class="text-xs text-gray-500">{{ option.description }}</span>
@@ -137,7 +137,7 @@
           <a href="/auth/profile" class="text-gray-500 hover:text-gray-700">
             <i class="fas fa-arrow-left mr-1"></i> Back to Profile
           </a>
-          <button type="submit" class="bg-irish-green text-white py-2 px-6 rounded-md hover:bg-opacity-90 transition">
+          <button type="submit" class="bg-kdq-gold text-kdq-deep py-2 px-6 rounded-md hover:bg-kdq-gold-hover transition font-semibold">
             Save Privacy Settings
           </button>
         </div>

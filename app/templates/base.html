@@ -16,27 +16,64 @@
     <!-- Font Awesome for icons -->
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0-beta3/css/all.min.css">
     
-    <!-- Google Fonts -->
-    <link rel="preconnect" href="https://fonts.googleapis.com">
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Open+Sans:wght@400;600;700&display=swap" rel="stylesheet">
+    <!-- Fonts: DM Serif Text + DM Sans, self-hosted (see static/css/styles.css) -->
+    <link rel="preload" href="{{ url_for('static', path='fonts/dm-sans-latin.woff2') }}" as="font" type="font/woff2" crossorigin>
+    <link rel="preload" href="{{ url_for('static', path='fonts/dm-serif-text-latin.woff2') }}" as="font" type="font/woff2" crossorigin>
     
     <!-- Tailwind CSS -->
     <script src="https://cdn.tailwindcss.com"></script>
     <script>
+        // Colours come from the KDQ token block in static/css/styles.css (:root).
+        // Each token is an RGB channel triple so Tailwind opacity modifiers work.
+        const kdq = (name) => `rgb(var(--kdq-${name}-rgb) / <alpha-value>)`;
         tailwind.config = {
             theme: {
                 extend: {
                     colors: {
-                        'irish-green': '#006837',
-                        'golden-ale': '#FFB400',
-                        'cream-white': '#F5F0E1',
-                        'black-stout': '#1A1A1A',
-                        'guinness-red': '#B22222',
+                        kdq: {
+                            forest: kdq('forest'),
+                            deep: kdq('deep'),
+                            ink: kdq('ink'),
+                            muted: kdq('muted'),
+                            paper: kdq('paper'),
+                            card: kdq('card'),
+                            sage: kdq('sage'),
+                            gold: kdq('gold'),
+                            'gold-hover': kdq('gold-hover'),
+                            rust: kdq('rust'),
+                            rule: kdq('rule'),
+                            field: kdq('field'),
+                            focus: kdq('focus'),
+                        },
+                        // Legacy LeagueLedger names used across templates, mapped onto the tokens
+                        'irish-green': kdq('forest'),
+                        'golden-ale': kdq('gold'),
+                        'cream-white': kdq('sage'),
+                        'black-stout': kdq('deep'),
+                        'guinness-red': kdq('rust'),
+                        // Neutral surfaces/text follow the KDQ palette instead of Tailwind's cool greys
+                        white: kdq('card'),
+                        gray: {
+                            50: kdq('paper'),
+                            100: kdq('sage'),
+                            200: kdq('rule'),
+                            300: kdq('field'),
+                            400: kdq('muted'),
+                            500: kdq('muted'),
+                            600: kdq('muted'),
+                            700: kdq('ink'),
+                            800: kdq('ink'),
+                            900: kdq('deep'),
+                        },
                     },
                     fontFamily: {
-                        'garamond': ['Garamond', 'Georgia', 'serif'],
-                    }
+                        sans: ['"DM Sans"', 'system-ui', '-apple-system', '"Segoe UI"', 'sans-serif'],
+                        serif: ['"DM Serif Text"', 'Georgia', 'serif'],
+                        garamond: ['"DM Serif Text"', 'Georgia', 'serif'],
+                    },
+                    ringColor: {
+                        DEFAULT: kdq('focus'),
+                    },
                 }
             }
         }
@@ -50,16 +87,16 @@
     
     {% block extra_head %}{% endblock %}
 </head>
-<body class="bg-gray-100 min-h-screen flex flex-col">
+<body class="bg-kdq-paper text-kdq-ink font-sans min-h-screen flex flex-col">
     <!-- Navigation -->
-    <nav class="bg-irish-green text-white shadow-md">
+    <nav class="bg-kdq-forest text-kdq-paper border-b border-kdq-deep">
         <div class="container mx-auto px-4 py-3">
             <div class="flex justify-between items-center">
                 <!-- Logo and site name -->
                 <div class="flex items-center space-x-2">
                     <a href="/" class="flex items-center">
                         <img src="{{ url_for('static', path='images/logos/monogram.png') }}" alt="LeagueLedger Logo" class="h-12">
-                        <span class="ml-2 text-xl font-bold">LeagueLedger</span>
+                        <span class="ml-2 text-2xl font-serif tracking-tight">LeagueLedger</span>
                     </a>
                 </div>
                 
@@ -77,44 +114,44 @@
                                 <span>{{ user.username }}</span>
                                 <i class="fas fa-chevron-down text-xs"></i>
                             </button>
-                            <div class="dropdown-menu hidden absolute right-0 mt-2 w-48 bg-white rounded-md shadow-lg py-1 z-50">
-                                <a href="/auth/profile" class="block px-4 py-2 text-sm text-gray-700 hover:bg-gray-100">
+                            <div class="dropdown-menu hidden absolute right-0 mt-2 w-48 bg-kdq-card border border-kdq-rule rounded-md shadow-lg py-1 z-50">
+                                <a href="/auth/profile" class="block px-4 py-2 text-sm text-kdq-ink hover:bg-kdq-sage">
                                     <i class="fas fa-user mr-2"></i> Profile
                                 </a>
-                                <a href="/dashboard" class="block px-4 py-2 text-sm text-gray-700 hover:bg-gray-100">
+                                <a href="/dashboard" class="block px-4 py-2 text-sm text-kdq-ink hover:bg-kdq-sage">
                                     <i class="fas fa-tachometer-alt mr-2"></i> Dashboard
                                 </a>
                                 {% if is_quizmaster is defined and is_quizmaster(user.id) %}
-                                    <a href="/quizmaster/" class="block px-4 py-2 text-sm text-gray-700 hover:bg-gray-100">
+                                    <a href="/quizmaster/" class="block px-4 py-2 text-sm text-kdq-ink hover:bg-kdq-sage">
                                         <i class="fas fa-clipboard-list mr-2"></i> {{ _("Quizmaster") }}
                                     </a>
                                 {% endif %}
                                 {% if user.is_admin %}
-                                    <a href="/admin" class="block px-4 py-2 text-sm text-gray-700 hover:bg-gray-100">
+                                    <a href="/admin" class="block px-4 py-2 text-sm text-kdq-ink hover:bg-kdq-sage">
                                         <i class="fas fa-cog mr-2"></i> Admin
                                     </a>
                                 {% endif %}
-                                <div class="border-t border-gray-100 my-1"></div>
-                                <a href="/auth/logout" class="block px-4 py-2 text-sm text-gray-700 hover:bg-gray-100">
+                                <div class="border-t border-kdq-rule my-1"></div>
+                                <a href="/auth/logout" class="block px-4 py-2 text-sm text-kdq-ink hover:bg-kdq-sage">
                                     <i class="fas fa-sign-out-alt mr-2"></i> Logout
                                 </a>
                             </div>
                         </div>
                     {% else %}
-                        <a href="/auth/login" class="bg-golden-ale hover:bg-opacity-90 text-black-stout px-4 py-2 rounded-md transition">Sign In</a>
+                        <a href="/auth/login" class="bg-kdq-gold hover:bg-kdq-gold-hover text-kdq-deep font-bold px-4 py-2 rounded-md transition">Sign In</a>
                     {% endif %}
                 </div>
                 
                 <!-- Mobile menu button -->
                 <div class="md:hidden flex items-center space-x-4">
-                    <button id="mobile-menu-button" class="text-white hover:text-golden-ale transition">
+                    <button id="mobile-menu-button" class="text-kdq-paper hover:text-golden-ale transition" aria-label="Menu">
                         <i class="fas fa-bars text-2xl"></i>
                     </button>
                 </div>
             </div>
             
             <!-- Mobile Navigation -->
-            <div id="mobile-menu" class="hidden md:hidden mt-3 pb-3 border-t border-irish-green border-opacity-30">
+            <div id="mobile-menu" class="hidden md:hidden mt-3 pb-3 border-t border-kdq-paper border-opacity-30">
                 <div class="flex flex-col space-y-2 mt-3">
                     <a href="/" class="hover:text-golden-ale transition py-2">Home</a>
                     <a href="/teams" class="hover:text-golden-ale transition py-2">Teams</a>
@@ -131,7 +168,7 @@
                         {% endif %}
                         <a href="/auth/logout" class="hover:text-golden-ale transition py-2">Logout</a>
                     {% else %}
-                        <a href="/auth/login" class="bg-golden-ale hover:bg-opacity-90 text-black-stout px-4 py-2 rounded-md transition text-center">Sign In</a>
+                        <a href="/auth/login" class="bg-kdq-gold hover:bg-kdq-gold-hover text-kdq-deep font-bold px-4 py-2 rounded-md transition text-center">Sign In</a>
                     {% endif %}
                 </div>
             </div>
@@ -144,20 +181,20 @@
     </main>
     
     <!-- Footer -->
-    <footer class="bg-black-stout text-cream-white py-8 mt-auto">
+    <footer class="bg-kdq-deep text-kdq-paper py-8 mt-auto">
         <div class="container mx-auto px-4">
             <div class="flex flex-col md:flex-row justify-between">
                 <div class="mb-6 md:mb-0">
                     <div class="flex items-center mb-4">
                         <img src="{{ url_for('static', path='images/logos/monogram.png') }}" alt="LeagueLedger Logo" class="h-12">
-                        <span class="ml-2 text-xl font-bold">LeagueLedger</span>
+                        <span class="ml-2 text-2xl font-serif tracking-tight">LeagueLedger</span>
                     </div>
                     <p class="text-sm">Track your pub quiz team's progress.<br>Scan QR codes to earn points.</p>
                 </div>
                 
                 <div class="grid grid-cols-2 md:grid-cols-3 gap-8">
                     <div>
-                        <h3 class="text-golden-ale font-bold mb-4">Navigation</h3>
+                        <h3 class="text-kdq-gold text-lg mb-4">Navigation</h3>
                         <ul class="space-y-2">
                             <li><a href="/" class="hover:text-golden-ale transition">Home</a></li>
                             <li><a href="/teams" class="hover:text-golden-ale transition">Teams</a></li>
@@ -167,7 +204,7 @@
                     </div>
                     
                     <div>
-                        <h3 class="text-golden-ale font-bold mb-4">Account</h3>
+                        <h3 class="text-kdq-gold text-lg mb-4">Account</h3>
                         <ul class="space-y-2">
                             <li><a href="/auth/login" class="hover:text-golden-ale transition">Sign In</a></li>
                             <li><a href="/register" class="hover:text-golden-ale transition">Register</a></li>
@@ -177,7 +214,7 @@
                     </div>
                     
                     <div>
-                        <h3 class="text-golden-ale font-bold mb-4">Legal</h3>
+                        <h3 class="text-kdq-gold text-lg mb-4">Legal</h3>
                         <ul class="space-y-2">
                             <li><a href="/about" class="hover:text-golden-ale transition">About</a></li>
                             <li><a href="/contact" class="hover:text-golden-ale transition">Contact</a></li>
@@ -189,7 +226,7 @@
                     </div>
                 </div>
             </div>
-            <div class="border-t border-gray-800 mt-8 pt-8 flex flex-col md:flex-row justify-between items-center">
+            <div class="border-t border-kdq-paper border-opacity-20 mt-8 pt-8 flex flex-col md:flex-row justify-between items-center">
                 <div class="flex items-center space-x-4">
                     <p class="text-sm">&copy; 2025 LeagueLedger. Licensed under Apache License 2.0</p>
                 </div>

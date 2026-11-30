@@ -2,24 +2,24 @@
 {% block content %}
 <div class="max-w-4xl mx-auto space-y-6">
   <!-- User Welcome -->
-  <div class="bg-white rounded-lg shadow-md p-6">
+  <div class="bg-kdq-card rounded-lg shadow-sm p-6 border border-kdq-rule">
     <h1 class="text-2xl md:text-3xl font-garamond text-irish-green mb-2">Welcome, {{ user.username }}!</h1>
     <p class="text-gray-600">Here's your quiz league status</p>
   </div>
   
   <!-- Stats Overview -->
   <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
-    <div class="bg-white p-6 rounded-lg shadow-md text-center">
+    <div class="bg-kdq-card p-6 rounded-lg shadow-sm text-center border border-kdq-rule">
       <i class="fas fa-users text-irish-green text-2xl mb-2"></i>
       <h3 class="font-semibold text-lg mb-1">Your Teams</h3>
       <p class="text-3xl font-bold">{{ team_count }}</p>
     </div>
-    <div class="bg-white p-6 rounded-lg shadow-md text-center">
-      <i class="fas fa-star text-golden-ale text-2xl mb-2"></i>
+    <div class="bg-kdq-card p-6 rounded-lg shadow-sm text-center border border-kdq-rule">
+      <i class="fas fa-star text-kdq-rust text-2xl mb-2"></i>
       <h3 class="font-semibold text-lg mb-1">Total Points</h3>
       <p class="text-3xl font-bold">{{ total_points }}</p>
     </div>
-    <div class="bg-white p-6 rounded-lg shadow-md text-center">
+    <div class="bg-kdq-card p-6 rounded-lg shadow-sm text-center border border-kdq-rule">
       <i class="fas fa-trophy text-irish-green text-2xl mb-2"></i>
       <h3 class="font-semibold text-lg mb-1">Best Ranking</h3>
       <p class="text-3xl font-bold">{% if best_rank %}#{{ best_rank }}{% else %}-{% endif %}</p>
@@ -27,7 +27,7 @@
   </div>
   
   <!-- Recent Activity -->
-  <div class="bg-white p-6 rounded-lg shadow-md">
+  <div class="bg-kdq-card p-6 rounded-lg shadow-sm border border-kdq-rule">
     <h2 class="text-xl md:text-2xl font-garamond font-semibold text-irish-green mb-4">Recent Activity</h2>
     {% if recent_activity %}
       <div class="space-y-3">
@@ -51,7 +51,7 @@
   </div>
   
   <!-- Teams Section -->
-  <div class="bg-white p-6 rounded-lg shadow-md">
+  <div class="bg-kdq-card p-6 rounded-lg shadow-sm border border-kdq-rule">
     <div class="flex justify-between items-center mb-6">
       <h2 class="text-xl font-semibold text-irish-green">Your Teams</h2>
       <a href="/teams" class="text-irish-green hover:underline">View All</a>
@@ -74,7 +74,7 @@
       </div>
     {% else %}
       <p class="text-gray-500 mb-4">You haven't joined any teams yet.</p>
-      <a href="/teams" class="inline-block bg-irish-green text-white py-2 px-4 rounded-md hover:bg-opacity-90 transition">
+      <a href="/teams" class="inline-block bg-kdq-gold text-kdq-deep py-2 px-4 rounded-md hover:bg-kdq-gold-hover transition font-semibold">
         Join a Team
       </a>
     {% endif %}
@@ -82,7 +82,7 @@
   
   <!-- Quick Actions -->
   <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
-    <div class="bg-white p-6 rounded-lg shadow-md">
+    <div class="bg-kdq-card p-6 rounded-lg shadow-sm border border-kdq-rule">
       <h2 class="text-xl font-garamond font-semibold text-irish-green mb-4">Your Teams</h2>
       {% if teams %}
         <div class="space-y-3">
@@ -105,22 +105,22 @@
         <p class="text-gray-500 italic">You haven't joined any teams yet</p>
       {% endif %}
       <div class="mt-4">
-        <a href="/teams/" class="inline-block bg-irish-green text-white px-4 py-2 rounded-md text-sm">
+        <a href="/teams/" class="inline-block bg-kdq-gold text-kdq-deep px-4 py-2 rounded-md text-sm hover:bg-kdq-gold-hover font-semibold">
           {% if teams %}Manage Teams{% else %}Join a Team{% endif %}
         </a>
       </div>
     </div>
     
-    <div class="bg-white p-6 rounded-lg shadow-md">
+    <div class="bg-kdq-card p-6 rounded-lg shadow-sm border border-kdq-rule">
       <h2 class="text-xl font-garamond font-semibold text-irish-green mb-4">Redeem Code</h2>
       <p class="mb-4">Have a QR code from your quiz master? Scan or enter it here to claim points!</p>
       <div class="flex flex-col space-y-3">
-        <a href="/dashboard/scan" class="bg-irish-green text-white px-4 py-2 rounded-md flex items-center justify-center">
+        <a href="/dashboard/scan" class="bg-kdq-gold text-kdq-deep px-4 py-2 rounded-md flex items-center justify-center hover:bg-kdq-gold-hover font-semibold">
           <i class="fas fa-camera mr-2"></i> Scan QR Code
         </a>
         <form action="/redeem/manual" method="post" class="flex">
           <input type="text" name="code" placeholder="Or enter code manually" 
-                class="flex-grow border border-gray-300 rounded-l-md px-3 py-2 focus:outline-none focus:ring-2 focus:ring-irish-green">
+                class="flex-grow border border-gray-300 rounded-l-md px-3 py-2 focus:outline-none focus:ring-2 focus:ring-kdq-focus">
           <button type="submit" class="bg-golden-ale text-black-stout px-4 py-2 rounded-r-md">Submit</button>
         </form>
       </div>
@@ -128,7 +128,7 @@
   </div>
   
   <!-- Leaderboard Preview -->
-  <div class="bg-white p-6 rounded-lg shadow-md">
+  <div class="bg-kdq-card p-6 rounded-lg shadow-sm border border-kdq-rule">
     <div class="flex justify-between items-center mb-4">
       <h2 class="text-xl font-garamond font-semibold text-irish-green">Leaderboard Preview</h2>
       <a href="/leaderboard" class="text-irish-green hover:underline">View Full Leaderboard</a>

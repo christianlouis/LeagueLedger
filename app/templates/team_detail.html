@@ -2,7 +2,7 @@
 {% block content %}
 <div class="max-w-4xl mx-auto space-y-6">
   <!-- Team Header -->
-  <div class="bg-white rounded-lg shadow-md overflow-hidden">
+  <div class="bg-kdq-card rounded-lg shadow-sm overflow-hidden border border-kdq-rule">
     <div class="bg-irish-green p-6">
       <div class="flex flex-col md:flex-row justify-between items-center">
         <div class="mb-4 md:mb-0">
@@ -28,13 +28,13 @@
               {% if is_open %}
                 <p class="mb-3">This is an open team. You can join immediately.</p>
                 <form action="/teams/join/{{ team.id }}" method="post">
-                  <button type="submit" class="bg-irish-green text-white py-2 px-6 rounded-md hover:bg-opacity-90 transition">
+                  <button type="submit" class="bg-kdq-gold text-kdq-deep py-2 px-6 rounded-md hover:bg-kdq-gold-hover transition font-semibold">
                     Join Team
                   </button>
                 </form>
               {% else %}
                 <p class="mb-3">This is a closed team. You need to request to join and be approved by a team captain.</p>
-                <a href="/teams/{{ team.id }}/join" class="inline-block bg-irish-green text-white py-2 px-6 rounded-md hover:bg-opacity-90 transition">
+                <a href="/teams/{{ team.id }}/join" class="inline-block bg-kdq-gold text-kdq-deep py-2 px-6 rounded-md hover:bg-kdq-gold-hover transition font-semibold">
                   Request to Join
                 </a>
               {% endif %}
@@ -76,7 +76,7 @@
   <!-- Team Members & Performance -->
   <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
     <!-- Team Members -->
-    <div class="bg-white rounded-lg shadow-md p-6">
+    <div class="bg-kdq-card rounded-lg shadow-sm p-6 border border-kdq-rule">
       <div class="flex justify-between items-center mb-4">
         <h2 class="text-xl font-semibold text-irish-green">Team Members</h2>
         <button class="text-irish-green hover:text-opacity-80">
@@ -115,7 +115,7 @@
     </div>
     
     <!-- Performance Chart -->
-    <div class="bg-white rounded-lg shadow-md p-6">
+    <div class="bg-kdq-card rounded-lg shadow-sm p-6 border border-kdq-rule">
       <h2 class="text-xl font-semibold text-irish-green mb-4">Team Performance</h2>
       
       <!-- Placeholder for a chart - in real app, use Chart.js or similar -->
@@ -144,7 +144,7 @@
   </div>
   
   <!-- Recent Activity -->
-  <div class="bg-white rounded-lg shadow-md p-6">
+  <div class="bg-kdq-card rounded-lg shadow-sm p-6 border border-kdq-rule">
     <h2 class="text-xl font-semibold text-irish-green mb-4">Recent Activity</h2>
     
     <div class="space-y-4">
@@ -172,7 +172,7 @@
         {% elif activity.type == 'achievement' %}
         <div class="flex items-start">
           <div class="bg-golden-ale bg-opacity-20 p-2 rounded-full mr-3">
-            <i class="fas fa-medal text-golden-ale"></i>
+            <i class="fas fa-medal text-kdq-rust"></i>
           </div>
           <div>
             <p class="font-medium">Achieved {{ activity.achievement }} in "{{ activity.event }}"</p>
@@ -190,7 +190,7 @@
   
   <!-- Team Management -->
   {% if is_user_admin %}
-  <div class="bg-white rounded-lg shadow-md p-6">
+  <div class="bg-kdq-card rounded-lg shadow-sm p-6 border border-kdq-rule">
     <h2 class="text-xl font-semibold text-irish-green mb-4">Team Management</h2>
     
     <div class="space-y-6">
@@ -200,7 +200,7 @@
         </div>
       {% elif is_user_admin %}
         <div class="bg-golden-ale bg-opacity-10 p-3 rounded-md mb-4">
-          <p class="text-golden-ale font-medium">You are an admin of this team</p>
+          <p class="text-kdq-rust font-medium">You are an admin of this team</p>
         </div>
       {% endif %}
       
@@ -209,7 +209,7 @@
           <label for="team_name" class="block text-sm font-medium text-gray-700 mb-2">Team Name</label>
           <div class="flex">
             <input type="text" id="team_name" name="team_name" value="{{ team.name }}" class="flex-grow border border-gray-300 rounded-l-md px-3 py-2">
-            <button type="submit" class="bg-irish-green text-white px-4 py-2 rounded-r-md">Save</button>
+            <button type="submit" class="bg-kdq-gold text-kdq-deep px-4 py-2 rounded-r-md hover:bg-kdq-gold-hover font-semibold">Save</button>
           </div>
         </div>
         
@@ -228,7 +228,7 @@
   
   <!-- Leave team option - only for members -->
   {% if is_team_member and not is_user_owner %}
-  <div class="bg-white rounded-lg shadow-md p-6 mt-6">
+  <div class="bg-kdq-card rounded-lg shadow-sm p-6 mt-6 border border-kdq-rule">
     <h2 class="text-xl font-semibold text-irish-green mb-4">Team Membership</h2>
     <p class="mb-4">You are currently a member of this team.</p>
     <form action="/teams/{{ team.id }}/leave" method="post">

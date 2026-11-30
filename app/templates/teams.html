@@ -11,7 +11,7 @@
     <form method="get" action="/teams/">
       <label for="league_id" class="block text-sm font-medium text-gray-700">League</label>
       <select id="league_id" name="league_id" onchange="this.form.submit()"
-              class="mt-1 border border-gray-300 rounded-md px-3 py-2 bg-white focus:outline-none focus:ring-2 focus:ring-irish-green">
+              class="mt-1 border border-gray-300 rounded-md px-3 py-2 bg-white focus:outline-none focus:ring-2 focus:ring-kdq-focus">
         {% for league in leagues %}
           <option value="{{ league.id }}" {% if selected_league and selected_league.id == league.id %}selected{% endif %}>
             {{ league.name }}
@@ -28,7 +28,7 @@
   {% endif %}
 
   <div class="grid md:grid-cols-2 gap-6">
-    <div class="bg-white p-6 rounded-lg shadow-md">
+    <div class="bg-kdq-card p-6 rounded-lg shadow-sm border border-kdq-rule">
       <h3 class="text-xl font-semibold mb-4" style="color: var(--irish-green);">Available Teams</h3>
       {% if teams %}
         <ul class="space-y-3">
@@ -62,7 +62,7 @@
       {% endif %}
     </div>
 
-    <div class="bg-white p-6 rounded-lg shadow-md">
+    <div class="bg-kdq-card p-6 rounded-lg shadow-sm border border-kdq-rule">
       <h3 class="text-xl font-semibold mb-4" style="color: var(--irish-green);">Create New Team</h3>
       {% if user %}
         <form action="/teams/create" method="post" class="mt-4">
@@ -98,7 +98,7 @@
     <div class="grid md:grid-cols-2 lg:grid-cols-3 gap-6">
       {% for team in teams %}
         {% if team.id in user_team_ids %}
-          <div class="bg-white p-6 rounded-lg shadow-md">
+          <div class="bg-kdq-card p-6 rounded-lg shadow-sm border border-kdq-rule">
             <h3 class="text-xl font-semibold mb-2" style="color: var(--irish-green);">{{ team.name }}</h3>
             <div class="mb-4">
               <span class="text-gray-600">{{ team.description|default("No description available", true)|truncate(120) }}</span>
@@ -115,7 +115,7 @@
   </div>
   {% endif %}
 
-  <div class="mt-10 bg-white p-6 rounded-lg shadow-md">
+  <div class="mt-10 bg-kdq-card p-6 rounded-lg shadow-sm border border-kdq-rule">
     <h3 class="text-xl font-semibold mb-4" style="color: var(--irish-green);">About Teams</h3>
     <p class="mb-4">
       Teams are the heart of LeagueLedger. Join an existing team or create your own to start tracking your pub quiz triumphs!

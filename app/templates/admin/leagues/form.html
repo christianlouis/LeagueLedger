@@ -1,7 +1,7 @@
 {% extends "base.html" %}
 {% block content %}
 <div class="max-w-3xl mx-auto">
-    <div class="bg-white rounded-lg shadow-md p-6">
+    <div class="bg-kdq-card rounded-lg shadow-sm p-6 border border-kdq-rule">
         <h1 class="text-2xl font-bold text-irish-green mb-6">
             {% if is_new %}Create League{% else %}Edit League{% endif %}
         </h1>
@@ -36,7 +36,7 @@
                 <div class="md:col-span-2">
                     <input type="text" id="name" name="name" value="{{ values.name }}" required
                            minlength="{{ limits.name_min }}" maxlength="{{ limits.name_max }}"
-                           class="border {% if errors.name %}border-red-500{% else %}border-gray-300{% endif %} rounded-md px-3 py-2 w-full focus:outline-none focus:ring-2 focus:ring-irish-green">
+                           class="border {% if errors.name %}border-red-500{% else %}border-gray-300{% endif %} rounded-md px-3 py-2 w-full focus:outline-none focus:ring-2 focus:ring-kdq-focus">
                     {{ field_error('name') }}
                 </div>
             </div>
@@ -46,7 +46,7 @@
                 <div class="md:col-span-2">
                     <input type="text" id="slug" name="slug" value="{{ values.slug }}" maxlength="{{ limits.slug_max }}"
                            pattern="[a-z0-9]+(-[a-z0-9]+)*" {% if is_default %}readonly{% endif %}
-                           class="border {% if errors.slug %}border-red-500{% else %}border-gray-300{% endif %} rounded-md px-3 py-2 w-full focus:outline-none focus:ring-2 focus:ring-irish-green {% if is_default %}bg-gray-100{% endif %}">
+                           class="border {% if errors.slug %}border-red-500{% else %}border-gray-300{% endif %} rounded-md px-3 py-2 w-full focus:outline-none focus:ring-2 focus:ring-kdq-focus {% if is_default %}bg-gray-100{% endif %}">
                     <p class="text-xs text-gray-500 mt-1">
                         {% if is_default %}The default league's slug is fixed.{% else %}Lower-case letters, digits and hyphens. Leave empty to derive it from the name.{% endif %}
                     </p>
@@ -58,7 +58,7 @@
                 <label for="publisher_name" class="block text-sm font-medium text-gray-700">Publisher</label>
                 <div class="md:col-span-2">
                     <input type="text" id="publisher_name" name="publisher_name" value="{{ values.publisher_name }}" maxlength="{{ limits.publisher_max }}"
-                           class="border {% if errors.publisher_name %}border-red-500{% else %}border-gray-300{% endif %} rounded-md px-3 py-2 w-full focus:outline-none focus:ring-2 focus:ring-irish-green">
+                           class="border {% if errors.publisher_name %}border-red-500{% else %}border-gray-300{% endif %} rounded-md px-3 py-2 w-full focus:outline-none focus:ring-2 focus:ring-kdq-focus">
                     <p class="text-xs text-gray-500 mt-1">Optional, e.g. the venue or quizmaster running this league.</p>
                     {{ field_error('publisher_name') }}
                 </div>
@@ -68,7 +68,7 @@
                 <label for="description" class="block text-sm font-medium text-gray-700">Description</label>
                 <div class="md:col-span-2">
                     <textarea id="description" name="description" rows="4" maxlength="{{ limits.description_max }}"
-                              class="border {% if errors.description %}border-red-500{% else %}border-gray-300{% endif %} rounded-md px-3 py-2 w-full focus:outline-none focus:ring-2 focus:ring-irish-green">{{ values.description }}</textarea>
+                              class="border {% if errors.description %}border-red-500{% else %}border-gray-300{% endif %} rounded-md px-3 py-2 w-full focus:outline-none focus:ring-2 focus:ring-kdq-focus">{{ values.description }}</textarea>
                     <p class="text-xs text-gray-500 mt-1">Optional field</p>
                     {{ field_error('description') }}
                 </div>
@@ -76,7 +76,7 @@
 
             <div class="flex justify-end space-x-4 pt-6 border-t">
                 <a href="/admin/leagues" class="px-4 py-2 border border-gray-300 rounded-md hover:bg-gray-50 transition">Cancel</a>
-                <button type="submit" class="px-4 py-2 bg-irish-green text-white rounded-md hover:bg-opacity-90 transition">
+                <button type="submit" class="px-4 py-2 bg-kdq-gold text-kdq-deep rounded-md hover:bg-kdq-gold-hover transition font-semibold">
                     {% if is_new %}Create{% else %}Update{% endif %}
                 </button>
             </div>
@@ -88,14 +88,14 @@
                     <form method="post" action="/admin/leagues/{{ league.id }}/archive"
                           onsubmit="return confirm('Archive this league? It will be hidden from league selection; all data is kept.');">
                         <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
-                        <button type="submit" class="px-4 py-2 bg-golden-ale text-black-stout rounded-md hover:bg-opacity-90 transition">
+                        <button type="submit" class="px-4 py-2 bg-golden-ale text-black-stout rounded-md hover:bg-kdq-gold-hover transition">
                             <i class="fas fa-archive mr-1"></i> Archive league
                         </button>
                     </form>
                 {% else %}
                     <form method="post" action="/admin/leagues/{{ league.id }}/restore">
                         <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
-                        <button type="submit" class="px-4 py-2 bg-irish-green text-white rounded-md hover:bg-opacity-90 transition">
+                        <button type="submit" class="px-4 py-2 bg-kdq-gold text-kdq-deep rounded-md hover:bg-kdq-gold-hover transition font-semibold">
                             <i class="fas fa-undo mr-1"></i> Restore league
                         </button>
                     </form>

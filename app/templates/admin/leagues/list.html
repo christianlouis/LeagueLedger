@@ -1,7 +1,7 @@
 {% extends "base.html" %}
 {% block content %}
 <div class="max-w-6xl mx-auto">
-    <div class="bg-white rounded-lg shadow-md p-6">
+    <div class="bg-kdq-card rounded-lg shadow-sm p-6 border border-kdq-rule">
         <!-- Header -->
         <div class="flex flex-col md:flex-row justify-between items-start md:items-center mb-6">
             <div>
@@ -9,7 +9,7 @@
                 <p class="text-gray-600">Create, edit and archive leagues (one per venue or quiz series)</p>
             </div>
             <div class="mt-4 md:mt-0">
-                <a href="/admin/leagues/new" class="bg-irish-green hover:bg-opacity-90 text-white font-medium py-2 px-4 rounded-md transition">
+                <a href="/admin/leagues/new" class="bg-kdq-gold hover:bg-kdq-gold-hover text-kdq-deep font-medium py-2 px-4 rounded-md transition">
                     <i class="fas fa-plus mr-1"></i> New League
                 </a>
             </div>
@@ -77,7 +77,7 @@
                                             <form method="post" action="/admin/leagues/{{ league.id }}/archive" class="inline"
                                                   onsubmit="return confirm('Archive this league? It will be hidden from league selection; all data is kept.');">
                                                 <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
-                                                <button type="submit" class="text-golden-ale hover:text-opacity-70" title="Archive">
+                                                <button type="submit" class="text-kdq-rust hover:text-opacity-70" title="Archive">
                                                     <i class="fas fa-archive"></i><span class="sr-only">Archive</span>
                                                 </button>
                                             </form>
