@@ -28,7 +28,7 @@ from sqlalchemy.orm import Session
 from ..auth.permissions import require_admin
 from ..db import get_db
 from ..league_context import DEFAULT_LEAGUE_SLUG, slugify
-from ..models import Event, League, QRCode, QRSet, Season, Team
+from ..models import Event, League, QRCode, QRSet, Season, Team, VenueBrand
 from ..seasons import SeasonValidationError, halfway_date, validate_season
 from ..templates_config import templates
 
@@ -427,6 +427,8 @@ async def delete_league(
         return _redirect(LIST_URL)
 
     name = league.name
+    # Share-image looks are settings, not usage: they go with the league.
+    db.query(VenueBrand).filter(VenueBrand.league_id == league.id).delete(synchronize_session=False)
     db.delete(league)
     db.commit()
     _flash(request, f"League \"{name}\" deleted.")

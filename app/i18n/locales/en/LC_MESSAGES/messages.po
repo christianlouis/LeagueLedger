@@ -502,3 +502,54 @@ msgstr "Copied."
 
 msgid "Night page"
 msgstr "Night page"
+
+msgid "Share image"
+msgstr "Share image"
+
+msgid "Every night page offers a winners image for Instagram, Facebook and WhatsApp. Here you set your pub's colours and logo for it."
+msgstr "Every night page offers a winners image for Instagram, Facebook and WhatsApp. Here you set your pub's colours and logo for it."
+
+msgid "Background colour"
+msgstr "Background colour"
+
+msgid "Accent colour (frame, first place)"
+msgstr "Accent colour (frame, first place)"
+
+msgid "Logo (PNG with transparent background works best)"
+msgstr "Logo (PNG with transparent background works best)"
+
+msgid "Remove logo (use the LeagueLedger emblem)"
+msgstr "Remove logo (use the LeagueLedger emblem)"
+
+msgid "Save look"
+msgstr "Save look"
+
+msgid "Preview of the share image"
+msgstr "Preview of the share image"
+
+msgid "Preview with your latest night."
+msgstr "Preview with your latest night."
+
+msgid "Winners image for social media"
+msgstr "Winners image for social media"
+
+msgid "Winners image"
+msgstr "Winners image"
+
+msgid "Download post (square)"
+msgstr "Download post (square)"
+
+msgid "Download story (portrait)"
+msgstr "Download story (portrait)"
+
+msgid "Shows team names and points only, no players."
+msgstr "Shows team names and points only, no players."
+
+msgid "Share image look saved."
+msgstr "Share image look saved."
+
+msgid "The logo could not be read. Please upload a PNG, JPEG or WebP image up to 5 MB."
+msgstr "The logo could not be read. Please upload a PNG, JPEG or WebP image up to 5 MB."
+
+msgid "Please pick colours as #rrggbb."
+msgstr "Please pick colours as #rrggbb."

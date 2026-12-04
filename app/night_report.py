@@ -10,8 +10,8 @@ from typing import List, Optional
 
 from sqlalchemy.orm import Session
 
-from .models import Event
-from .quiz_results import event_placements, league_standings
+from .models import Event, VenueBrand
+from .quiz_results import event_placements, league_standings, normalize_venue
 from .seasons import current_season
 
 SHARE_TOP = 3
@@ -73,3 +73,36 @@ def share_text(event: Event, rows: List[dict], table_url: str, lang: str = "de")
         lines.append(f"{medals.get(row['placement'], str(row['placement']) + '.')} {row['team']} ({row['quiz_points']} {points})")
     lines.append(f"{table}: {table_url}")
     return "\n".join(lines)
+
+
+def venue_brand(db: Session, league_id: int, venue: Optional[str]) -> Optional[VenueBrand]:
+    """The brand row of a venue, matched like the venue rights (``normalize_venue``).
+
+    ``logo_png`` is deferred, so only the matched row's logo is ever loaded.
+    """
+    key = normalize_venue(venue)
+    if not key:
+        return None
+    for brand in db.query(VenueBrand).filter(VenueBrand.league_id == league_id).all():
+        if normalize_venue(brand.venue) == key:
+            return brand
+    return None
+
+
+def night_card(event: Event, rows: List[dict], host: Optional[str] = None):
+    """What the share image shows: venue, date, quizmaster, league, top 3 (ties included)."""
+    from .share_image import NightCard, winners_from_rows
+    return NightCard(
+        venue=event.location or event.name,
+        date_label=event.event_date.strftime("%d.%m.%Y"),
+        quizmaster=event.quizmaster_name,
+        league=event.league.name if event.league else None,
+        winners=winners_from_rows(rows),
+        footer_url=host,
+    )
+
+
+def share_filename(event: Event, fmt: str) -> str:
+    import re
+    venue = re.sub(r"[^a-z0-9]+", "-", (event.location or event.name or "quiz").lower()).strip("-") or "quiz"
+    return f"sieger-{venue}-{event.event_date.strftime('%Y-%m-%d')}-{fmt}.png"

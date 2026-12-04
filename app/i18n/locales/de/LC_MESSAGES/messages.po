@@ -631,3 +631,54 @@ msgstr "Kopiert."
 
 msgid "Night page"
 msgstr "Abendseite"
+
+msgid "Share image"
+msgstr "Bild teilen"
+
+msgid "Every night page offers a winners image for Instagram, Facebook and WhatsApp. Here you set your pub's colours and logo for it."
+msgstr "Jede Seite eines Quizabends bietet ein Siegerbild für Instagram, Facebook und WhatsApp. Hier legst Du Farben und Logo Deines Pubs dafür fest."
+
+msgid "Background colour"
+msgstr "Hintergrundfarbe"
+
+msgid "Accent colour (frame, first place)"
+msgstr "Akzentfarbe (Rahmen, erster Platz)"
+
+msgid "Logo (PNG with transparent background works best)"
+msgstr "Logo (am besten PNG mit transparentem Hintergrund)"
+
+msgid "Remove logo (use the LeagueLedger emblem)"
+msgstr "Logo entfernen (LeagueLedger-Emblem verwenden)"
+
+msgid "Save look"
+msgstr "Aussehen speichern"
+
+msgid "Preview of the share image"
+msgstr "Vorschau des Siegerbilds"
+
+msgid "Preview with your latest night."
+msgstr "Vorschau mit Deinem letzten Quizabend."
+
+msgid "Winners image for social media"
+msgstr "Siegerbild für Social Media"
+
+msgid "Winners image"
+msgstr "Siegerbild"
+
+msgid "Download post (square)"
+msgstr "Post herunterladen (quadratisch)"
+
+msgid "Download story (portrait)"
+msgstr "Story herunterladen (hochkant)"
+
+msgid "Shows team names and points only, no players."
+msgstr "Zeigt nur Teamnamen und Punkte, keine Spieler."
+
+msgid "Share image look saved."
+msgstr "Aussehen des Siegerbilds gespeichert."
+
+msgid "The logo could not be read. Please upload a PNG, JPEG or WebP image up to 5 MB."
+msgstr "Das Logo konnte nicht gelesen werden. Bitte lade ein PNG-, JPEG- oder WebP-Bild bis 5 MB hoch."
+
+msgid "Please pick colours as #rrggbb."
+msgstr "Bitte wähle Farben im Format #rrggbb."

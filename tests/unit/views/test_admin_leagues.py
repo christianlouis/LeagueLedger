@@ -382,6 +382,23 @@ def test_delete_empty_league(client, users, session_factory):
     assert get_league(session_factory, id=league.id) is None
 
 
+def test_delete_league_removes_its_share_image_look(client, users, session_factory):
+    from app.models import VenueBrand
+    token = as_admin(client, users)
+    client.post("/admin/leagues/new", data={"name": "Branded", "csrf_token": token})
+    league = get_league(session_factory, slug="branded")
+    db = session_factory()
+    db.add(VenueBrand(league_id=league.id, venue="Irish Rover", background_color="#123c30"))
+    db.commit()
+    db.close()
+    response = client.post(f"/admin/leagues/{league.id}/delete", data={"csrf_token": token}, follow_redirects=False)
+    assert response.status_code == 303
+    assert get_league(session_factory, id=league.id) is None
+    db = session_factory()
+    assert db.query(VenueBrand).count() == 0
+    db.close()
+
+
 def test_default_league_cannot_be_archived_or_deleted(client, users, session_factory):
     token = as_admin(client, users)
     default_id = users["default_league"]

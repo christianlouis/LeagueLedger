@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
-from sqlalchemy import Column, Integer, String, ForeignKey, Boolean, Date, DateTime, Text, Float, UniqueConstraint, JSON
-from sqlalchemy.orm import relationship
+from sqlalchemy import Column, Integer, String, ForeignKey, Boolean, Date, DateTime, Text, Float, UniqueConstraint, JSON, LargeBinary
+from sqlalchemy.orm import deferred, relationship
 from sqlalchemy.sql import func
 from sqlalchemy.ext.declarative import declarative_base
 from datetime import datetime
@@ -488,6 +488,27 @@ class VenuePublican(Base):
     user = relationship("User")
 
     __table_args__ = (UniqueConstraint('league_id', 'user_id', 'venue', name='_venue_publican_uc'),)
+
+
+class VenueBrand(Base):
+    """How a venue's share images look: colours and logo (e.g. the Irish Rover).
+
+    One row per league and venue (``venue`` as in ``Event.location``). The logo
+    is stored in the database as a downscaled PNG, so it survives redeploys
+    without a volume. Publicans and admins edit it on /quizmaster/venue.
+    """
+    __tablename__ = "venue_brands"
+    id = Column(Integer, primary_key=True, index=True)
+    league_id = Column(Integer, ForeignKey("leagues.id", ondelete="CASCADE"), nullable=False, index=True)
+    venue = Column(String(200), nullable=False)
+    background_color = Column(String(7), nullable=True)  # "#123c30"
+    accent_color = Column(String(7), nullable=True)      # "#f5c067"
+    # MEDIUMBLOB on MySQL; the upload is shrunk to at most 600 px before saving.
+    # Deferred: looking up a venue's brand must not load every venue's logo.
+    logo_png = deferred(Column(LargeBinary(length=16 * 1024 * 1024), nullable=True))
+    updated_at = Column(DateTime, default=datetime.utcnow, onupdate=datetime.utcnow)
+
+    __table_args__ = (UniqueConstraint('league_id', 'venue', name='_venue_brand_uc'),)
 
 
 class EventChange(Base):
