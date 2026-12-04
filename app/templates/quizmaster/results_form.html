@@ -24,6 +24,18 @@
     </div>
   {% endif %}
 
+  {% if warnings %}
+    <div class="bg-yellow-50 border border-yellow-300 text-yellow-900 px-4 py-3 rounded-md" role="alert" id="lookalike-warning">
+      <p class="font-semibold">{{ _("Is this a team you already know?") }}</p>
+      <ul class="list-disc list-inside text-sm mt-1">
+        {% for warning in warnings %}
+          <li>{{ _("New name \"%(name)s\" looks like: %(matches)s", name=warning.name, matches=warning.matches|join(", ")) }}</li>
+        {% endfor %}
+      </ul>
+      <p class="text-sm mt-2">{{ _("Correct the name below to book the existing team, or confirm that these are new teams.") }}</p>
+    </div>
+  {% endif %}
+
   <form method="post" action="{% if event %}/quizmaster/events/{{ event.id }}/edit{% else %}/quizmaster/results/new{% endif %}" class="space-y-4" id="results-form">
     <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
     <div class="bg-kdq-card rounded-lg shadow-sm p-4 grid grid-cols-1 sm:grid-cols-2 gap-4 border border-kdq-rule">
@@ -129,6 +141,12 @@
       <p class="text-xs text-gray-500 mt-1">{{ _("Players are optional and feed the individual player table. Separate names with commas; use the same spelling every week. Players who checked in with the QR code are added automatically.") }}</p>
     </div>
 
+    {% if warnings %}
+    <label class="flex items-center gap-2 bg-yellow-50 border border-yellow-300 rounded-md px-3 py-3">
+      <input type="checkbox" name="confirm_new" value="1" class="h-5 w-5">
+      <span class="text-sm font-semibold">{{ _("Yes, these are new teams") }}</span>
+    </label>
+    {% endif %}
     <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
       <button type="submit" name="action" value="draft" class="w-full border-2 border-kdq-gold text-kdq-deep font-bold py-4 rounded-md hover:bg-yellow-50 transition">
         <i class="fas fa-pen mr-2"></i>{{ _("Save as draft") }}
@@ -139,6 +157,17 @@
     </div>
     <p class="text-xs text-gray-500">{{ _("A draft is only visible to you. The league table, the public page and the embed show the night once you publish it.") }}</p>
   </form>
+
+  {% if changes %}
+  <div class="bg-kdq-card rounded-lg shadow-sm p-4 border border-kdq-rule" id="change-log">
+    <h2 class="font-bold mb-2">{{ _("Changes") }}</h2>
+    <ul class="text-sm text-gray-700 space-y-1">
+      {% for change in changes %}
+      <li>{{ change.created_at.strftime("%d.%m.%Y %H:%M") }} · {{ change.user.username if change.user else "?" }} · {{ _(change.action) }}{% if change.summary %} ({{ change.summary }}){% endif %}</li>
+      {% endfor %}
+    </ul>
+  </div>
+  {% endif %}
 </div>
 <script>
   document.getElementById('add-row').addEventListener('click', function () {

@@ -191,6 +191,26 @@ class Team(Base):
     __table_args__ = (UniqueConstraint('league_id', 'name', name='_league_team_name_uc'),)
 
 
+class TeamAlias(Base):
+    """Another spelling of a team's name in a league ("Quizzly Bärs").
+
+    Written when two teams are merged: the merged team's name points to the
+    team that stays, so typing the old spelling again books the right team.
+    ``name_key`` is the normalised spelling (see ``app.team_merge.name_key``).
+    """
+    __tablename__ = "team_aliases"
+    id = Column(Integer, primary_key=True, index=True)
+    league_id = Column(Integer, ForeignKey("leagues.id"), nullable=False, index=True)
+    team_id = Column(Integer, ForeignKey("teams.id", ondelete="CASCADE"), nullable=False, index=True)
+    name = Column(String(100), nullable=False)
+    name_key = Column(String(100), nullable=False)
+    created_at = Column(DateTime, server_default=func.now())
+
+    team = relationship("Team")
+
+    __table_args__ = (UniqueConstraint('league_id', 'name_key', name='_league_alias_key_uc'),)
+
+
 class TeamJoinRequest(Base):
     __tablename__ = "team_join_requests"
     id = Column(Integer, primary_key=True, index=True)
@@ -435,12 +455,52 @@ class LeagueQuizmaster(Base):
     league_id = Column(Integer, ForeignKey("leagues.id"), nullable=False, index=True)
     user_id = Column(Integer, ForeignKey("users.id"), nullable=False, index=True)
     venue = Column(String(200), nullable=True)  # NULL = every venue of the league
+    # Extra rights a publican can hand out ("Unterrechte"):
+    # correct every night at the venue, not only one's own ...
+    can_edit_all_nights = Column(Boolean, nullable=False, default=False, server_default="0")
+    # ... and merge duplicate teams of the league.
+    can_merge_teams = Column(Boolean, nullable=False, default=False, server_default="0")
+    created_by = Column(Integer, ForeignKey("users.id"), nullable=True)
+    created_at = Column(DateTime, server_default=func.now())
+
+    league = relationship("League")
+    user = relationship("User", foreign_keys=[user_id])
+
+    __table_args__ = (UniqueConstraint('league_id', 'user_id', 'venue', name='_league_quizmaster_venue_uc'),)
+
+
+class VenuePublican(Base):
+    """The owner of a venue (pub) in a league, e.g. Ralf and Neil at the Irish Rover.
+
+    A publican sees and corrects every quiz night at the venue, enters results
+    like a quizmaster, adds and removes the venue's quizmasters, hands out
+    their extra rights and merges duplicate teams. ``venue`` is the venue name
+    as used in ``Event.location``.
+    """
+    __tablename__ = "venue_publicans"
+    id = Column(Integer, primary_key=True, index=True)
+    league_id = Column(Integer, ForeignKey("leagues.id"), nullable=False, index=True)
+    user_id = Column(Integer, ForeignKey("users.id"), nullable=False, index=True)
+    venue = Column(String(200), nullable=False)
     created_at = Column(DateTime, server_default=func.now())
 
     league = relationship("League")
     user = relationship("User")
 
-    __table_args__ = (UniqueConstraint('league_id', 'user_id', 'venue', name='_league_quizmaster_venue_uc'),)
+    __table_args__ = (UniqueConstraint('league_id', 'user_id', 'venue', name='_venue_publican_uc'),)
+
+
+class EventChange(Base):
+    """Who changed the results of a quiz night, and when (several people enter results)."""
+    __tablename__ = "event_changes"
+    id = Column(Integer, primary_key=True, index=True)
+    event_id = Column(Integer, ForeignKey("events.id", ondelete="CASCADE"), nullable=False, index=True)
+    user_id = Column(Integer, ForeignKey("users.id"), nullable=True)
+    action = Column(String(20), nullable=False)  # created | updated | published | unpublished
+    summary = Column(String(255), nullable=True)
+    created_at = Column(DateTime, nullable=False, default=datetime.utcnow)
+
+    user = relationship("User")
 
 
 class EventAttendee(Base):

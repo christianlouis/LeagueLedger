@@ -40,6 +40,33 @@ every venue of that league. Admins can always enter results.
 Users sign in as usual: Authentik for the team, or any of the configured social
 logins for external quizmasters.
 
+## Publicans: the venue owners
+
+A **publican** owns a venue in a league (at the Irish Rover: Ralf and Neil).
+An administrator makes someone a publican in the admin panel under
+**Venue Publicans** (`/admin/venue_publican`): user, league and the venue name
+exactly as it appears on the quiz nights.
+
+Publicans
+
+* enter results like a quizmaster and see **every** quiz night at their venue,
+  not only their own, and can correct each of them;
+* open **Manage &lt;venue&gt;** on the quizmaster page (`/quizmaster/venue`) to add
+  quizmasters (by the username or email of their LeagueLedger account) and
+  remove them;
+* hand out extra rights per quizmaster: **may correct all nights** at the venue
+  and **may merge teams** (Teams & duplicates);
+* merge duplicate teams of the league themselves.
+
+A quizmaster without extra rights enters and corrects only the nights they
+hosted. League-wide quizmaster grants (no venue) stay with the admins.
+Building quizzes with Quizarium is optional: quizmasters can prepare their
+quiz with any tool and only enter the results here.
+
+Every save of a quiz night is logged with user and time (**Changes** at the
+bottom of the edit page): created, saved as draft, updated, published, back to
+draft.
+
 ## Venue leagues
 
 Create one league per venue (e.g. *Irish Rover*) and give every quizmaster
@@ -66,3 +93,36 @@ break ties (like goal difference in the Bundesliga).
   `placement_points` takes a list such as `[10, 8, 6, 5, 4, 3, 2, 1]` (or
   `10, 8, 6, ...`); the last value applies to every lower placement. Leave it
   empty for the default. `qr_points_tiebreaker` switches the QR tiebreaker.
+
+## Same team, different spelling
+
+On paper teams write their name differently from night to night. LeagueLedger
+helps in three ways:
+
+* **Trivial differences never create a new team.** Case, umlauts
+  (`Bärs` = `Baers`), accents, punctuation and a leading *The/Die/Der/Das/Team*
+  are ignored when matching a typed name.
+* **Look-alike names ask first.** If a new name looks like an existing team
+  (e.g. *Quizly Bears* vs. *Quizzly Bears*), the form shows "Is this a team you
+  already know?". Correct the name to book the existing team, or tick
+  **Yes, these are new teams** and save again.
+* **Merge duplicates.** Admins, publicans and quizmasters with the merge
+  right open **Teams & duplicates** on the quizmaster
+  page (`/quizmaster/teams`). It lists likely duplicates and merges two teams:
+  results, players, QR points and members move to the team that stays, and the
+  old spelling is remembered as an alias, so it books the right team next time.
+  Two teams that both have a result on the same quiz night cannot be merged;
+  fix that night first.
+
+## Night page and WhatsApp text
+
+Every published quiz night has its own page at `/leaderboard/nights/<id>`
+(linked from **Recent quiz nights** on the leaderboard and **Night page** on the
+quizmaster page). It shows the placements, the points per round (score sheet
+mode), the estimate deviation, the league points and how each team moved in the
+season table (▲/▼, *new*).
+
+Under **Share the result** there is a ready-made text for the pub's WhatsApp
+group: date, quizmaster, the top three and the link to the page. **Copy text**
+puts it on the clipboard, **Open in WhatsApp** opens it in WhatsApp directly.
+Drafts have no public page; whoever may edit the draft sees a preview.
