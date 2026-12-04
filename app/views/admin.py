@@ -19,7 +19,7 @@ from ..db import SessionLocal, Base
 from ..models import (
     User, League, Team, TeamMembership, QRCode, QRSet, TeamAchievement, Event,
     OAuthAccount, TeamJoinRequest, EventAttendee, UserPoints, QRRedemption,
-    EventResult, LeagueQuizmaster
+    EventResult, LeagueQuizmaster, EventPlayer
 )
 from ..templates_config import templates
 from ..auth.permissions import require_admin
@@ -569,6 +569,11 @@ async def delete_record(
         db.query(TeamJoinRequest).filter(TeamJoinRequest.team_id == record_id).delete(
             synchronize_session=False
         )
+
+        # Player rows of this team (event_players.team_id is NOT NULL)
+        db.query(EventPlayer).filter(EventPlayer.team_id == record_id).delete(
+            synchronize_session=False
+        )
     
     elif model_name == 'user':
         # Clear QR code references to this user
@@ -608,6 +613,11 @@ async def delete_record(
         db.query(EventAttendee).filter(EventAttendee.user_id == record_id).delete(
             synchronize_session=False
         )
+
+        # Remove the user's player-table rows (name is personal data)
+        db.query(EventPlayer).filter(EventPlayer.user_id == record_id).delete(
+            synchronize_session=False
+        )
         
         # Remove user points
         db.query(UserPoints).filter(UserPoints.user_id == record_id).delete(
@@ -636,6 +646,9 @@ async def delete_record(
         
         # Remove event attendees
         db.query(EventAttendee).filter(EventAttendee.event_id == record_id).delete(
+            synchronize_session=False
+        )
+        db.query(EventPlayer).filter(EventPlayer.event_id == record_id).delete(
             synchronize_session=False
         )
     

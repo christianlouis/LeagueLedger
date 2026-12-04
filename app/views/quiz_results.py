@@ -21,6 +21,7 @@ from ..quiz_results import (
     TIMESTAMP_HEADER,
     ResultRow,
     ResultValidationError,
+    adoptable_checkin_night,
     configured_secrets,
     event_placements,
     payload_fingerprint,
@@ -163,8 +164,15 @@ async def receive_quiz_results(request: Request, db: Session = Depends(get_db)):
 
     created = event is None
     if created:
-        event = Event(source=payload.source, external_id=payload.event_id, league_id=league.id)
-        db.add(event)
+        # Players may have checked in before the results arrived: take over
+        # that night so attendance and results share one event.
+        event = adoptable_checkin_night(db, league.id, payload.venue, naive_local(payload.date).date())
+        if event is not None:
+            event.source = payload.source
+            event.external_id = payload.event_id
+        else:
+            event = Event(source=payload.source, external_id=payload.event_id, league_id=league.id)
+            db.add(event)
     event.name = payload.name
     event.description = payload.description
     event.location = payload.venue.strip()

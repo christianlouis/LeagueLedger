@@ -968,6 +968,13 @@ async def delete_account(
         
         user.username = anonymous_username
         user.email = anonymous_email
+
+        # Player-table rows keep the night's attendance but drop the old name
+        from ..models import EventPlayer
+        from ..players import deleted_name_key
+        for player in db.query(EventPlayer).filter(EventPlayer.user_id == user_id).all():
+            player.name = anonymous_username
+            player.name_key = deleted_name_key(player.name_key)
         user.is_active = False
         user.hashed_password = None
         user.picture = None

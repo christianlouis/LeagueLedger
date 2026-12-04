@@ -43,7 +43,23 @@ def claimable_teams(db: Session, league_id: int, exclude_ids=()) -> List[Team]:
 
 
 def _is_claimable(db: Session, team: Team) -> bool:
-    return db.query(TeamMembership.id).filter(TeamMembership.team_id == team.id).first() is None
+    """True if the team has no members yet, checked under a row lock.
+
+    Two players can scan at the same table at the same moment. Locking the
+    team row (``SELECT ... FOR UPDATE``) serialises their claims, and the
+    membership check is a locking read too, so on MySQL (REPEATABLE READ) the
+    second claimer sees the first one's committed membership instead of an
+    old snapshot and joins (or is refused) instead of becoming a second captain.
+    SQLite ignores FOR UPDATE but serialises writers anyway.
+    """
+    db.query(Team.id).filter(Team.id == team.id).with_for_update().first()
+    return (
+        db.query(TeamMembership.id)
+        .filter(TeamMembership.team_id == team.id)
+        .with_for_update()
+        .first()
+        is None
+    )
 
 
 def _make_captain(db: Session, user: User, team: Team) -> None:

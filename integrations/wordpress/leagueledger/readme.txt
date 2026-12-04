@@ -19,6 +19,10 @@ Shows a LeagueLedger quiz league table (teams and the individual player table) o
 * limit   - rows per table (default 20)
 * mode    - table (default, server-side HTML, cached 5 minutes) or iframe
 * height  - iframe height in pixels (mode="iframe" only, default 900)
+* server  - LeagueLedger base URL (default https://app.leagueledger.net). Only
+            hosts allowed via the 'leagueledger_allowed_hosts' filter are used;
+            anything else falls back to the default, so post authors cannot make
+            your site fetch arbitrary URLs.
 
 Examples:
   [leagueledger league="irish-rover" view="teams" stage="halfway"]
