@@ -1,0 +1,75 @@
+"""One quiz night as a page: placements, rounds, table movement and a share text.
+
+Used by the public night page (/leaderboard/nights/<id>). The share text is
+what the organiser pastes into the pub's WhatsApp group after the quiz.
+"""
+from __future__ import annotations
+
+from datetime import datetime, time, timedelta
+from typing import List, Optional
+
+from sqlalchemy.orm import Session
+
+from .models import Event
+from .quiz_results import event_placements, league_standings
+from .seasons import current_season
+
+SHARE_TOP = 3
+
+
+def _number(value) -> Optional[float]:
+    if value is None:
+        return None
+    value = float(value)
+    return int(value) if value.is_integer() else round(value, 2)
+
+
+def night_rows(event: Event) -> List[dict]:
+    rows = []
+    for result, placement, league_points in event_placements(event):
+        rows.append({
+            "team_id": result.team_id,
+            "team": result.team.name if result.team else "?",
+            "placement": placement,
+            "quiz_points": _number(result.points),
+            "league_points": _number(league_points),
+            "rounds": [_number(value) for value in (result.round_scores or [])],
+            "tiebreak": _number(result.tiebreak),
+        })
+    rows.sort(key=lambda row: (row["placement"], row["team"].casefold()))
+    return rows
+
+
+def table_movement(db: Session, event: Event) -> dict:
+    """Season table position per team before and after this night."""
+    season = current_season(db, event.league_id, today=event.event_date.date())
+    cutoff = datetime.combine(season.start_date, time.min) if season else None
+    day = datetime.combine(event.event_date.date(), time.min)
+    before = {entry["id"]: entry["rank"] for entry in league_standings(db, event.league_id, cutoff=cutoff, until=day)}
+    after_entries = league_standings(db, event.league_id, cutoff=cutoff, until=day + timedelta(days=1))
+    movement = {}
+    for entry in after_entries:
+        old = before.get(entry["id"])
+        movement[entry["id"]] = {"rank": entry["rank"], "change": (old - entry["rank"]) if old else None,
+                                 "league_points": entry["league_points"]}
+    return {"season": season, "teams": movement}
+
+
+def share_text(event: Event, rows: List[dict], table_url: str, lang: str = "de") -> str:
+    """Short result for the pub's WhatsApp group: date, quizmaster, top 3, link."""
+    date = event.event_date.strftime("%d.%m.%Y")
+    title = f"{event.name}{' @ ' + event.location if event.location else ''}"
+    if lang == "en":
+        head = f"{title}, {date}" + (f" with {event.quizmaster_name}" if event.quizmaster_name else "")
+        points, table = "points", "Results & table"
+    else:
+        head = f"{title}, {date}" + (f" mit {event.quizmaster_name}" if event.quizmaster_name else "")
+        points, table = "Punkte", "Ergebnisse & Tabelle"
+    medals = {1: "🥇", 2: "🥈", 3: "🥉"}
+    lines = [f"🍀 {head}"]
+    for row in rows:
+        if row["placement"] > SHARE_TOP:
+            break
+        lines.append(f"{medals.get(row['placement'], str(row['placement']) + '.')} {row['team']} ({row['quiz_points']} {points})")
+    lines.append(f"{table}: {table_url}")
+    return "\n".join(lines)

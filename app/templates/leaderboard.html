@@ -211,7 +211,7 @@
     <ul class="divide-y divide-gray-100">
       {% for event in recent_events %}
         <li class="px-4 py-3">
-          <p class="font-semibold">{{ event.name }}{% if event.location %} · {{ event.location }}{% endif %}</p>
+          <p class="font-semibold"><a class="hover:underline" href="/leaderboard/nights/{{ event.id }}">{{ event.name }}{% if event.location %} · {{ event.location }}{% endif %}</a></p>
           <p class="text-sm text-gray-600">
             {{ event.event_date.strftime("%d.%m.%Y") }}
             {% if event.quizmaster_name %}· {{ _("Quizmaster") }}: {{ event.quizmaster_name }}{% endif %}

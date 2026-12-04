@@ -113,3 +113,16 @@ helps in three ways:
   old spelling is remembered as an alias, so it books the right team next time.
   Two teams that both have a result on the same quiz night cannot be merged;
   fix that night first.
+
+## Night page and WhatsApp text
+
+Every published quiz night has its own page at `/leaderboard/nights/<id>`
+(linked from **Recent quiz nights** on the leaderboard and **Night page** on the
+quizmaster page). It shows the placements, the points per round (score sheet
+mode), the estimate deviation, the league points and how each team moved in the
+season table (▲/▼, *new*).
+
+Under **Share the result** there is a ready-made text for the pub's WhatsApp
+group: date, quizmaster, the top three and the link to the page. **Copy text**
+puts it on the clipboard, **Open in WhatsApp** opens it in WhatsApp directly.
+Drafts have no public page; whoever may edit the draft sees a preview.

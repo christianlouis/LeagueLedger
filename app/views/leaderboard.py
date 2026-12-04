@@ -5,14 +5,16 @@ Leaderboard views: team table and individual player table, per season.
 from urllib.parse import urlencode
 
 from fastapi import APIRouter, Depends, Query, Request
-from fastapi.responses import HTMLResponse
+from fastapi.responses import HTMLResponse, Response
 from sqlalchemy.orm import Session
 
 from ..db import SessionLocal
 from ..league_context import get_active_leagues, resolve_selected_league
 from ..league_tables import build_tables, standings_window
-from ..models import User
-from ..quiz_results import recent_result_events
+from ..i18n import request_language
+from ..models import Event, User
+from ..night_report import night_rows, share_text, table_movement
+from ..quiz_results import STATUS_DRAFT, can_edit_event, recent_result_events
 from ..seasons import STAGE_FULL, STAGE_HALFWAY, halfway_date
 from ..templates_config import templates
 
@@ -109,4 +111,33 @@ async def show_leaderboard(
                 halfway_date(window.season) if window.season is not None else None),
             "embed_query": urlencode({k: v for k, v in params.items() if k != "league_id"}),
         }
+    )
+
+
+@router.get("/nights/{event_id}", response_class=HTMLResponse)
+async def show_night(request: Request, event_id: int, db: Session = Depends(get_db)):
+    """One quiz night: placements, rounds, table movement and a WhatsApp text.
+
+    Drafts are only shown to the people who may edit them, as a preview.
+    """
+    user_id = request.session.get("user_id")
+    user = db.get(User, user_id) if user_id else None
+    event = db.get(Event, event_id)
+    if event is None or not event.results:
+        return Response(status_code=404)
+    is_draft = event.status == STATUS_DRAFT
+    if is_draft and not can_edit_event(db, user, event):
+        return Response(status_code=404)
+    rows = night_rows(event)
+    movement = table_movement(db, event) if not is_draft else {"season": None, "teams": {}}
+    base = str(request.base_url).rstrip("/")
+    table_url = f"{base}/leaderboard/?league_id={event.league_id}"
+    return templates.TemplateResponse(
+        "night.html",
+        {"request": request, "user": user, "event": event, "rows": rows, "movement": movement,
+         "rounds": max((len(row["rounds"]) for row in rows), default=0),
+         "has_tiebreak": any(row["tiebreak"] is not None for row in rows),
+         "is_draft": is_draft, "table_url": table_url,
+         "share_text": share_text(event, rows, f"{base}/leaderboard/nights/{event.id}",
+                                  lang=request_language(request))},
     )

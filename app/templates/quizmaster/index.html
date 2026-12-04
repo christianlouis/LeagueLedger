@@ -70,6 +70,7 @@
                   {% if event.source and event.source != "manual" %}<span class="ml-1 text-xs bg-gray-200 rounded px-1">{{ event.source }}</span>{% endif %}
                 </p>
               </div>
+              <a href="/leaderboard/nights/{{ event.id }}" class="shrink-0 text-irish-green hover:underline"><i class="fab fa-whatsapp mr-1"></i>{{ _("Night page") }}</a>
               {% if can_edit[event.id] %}
                 <a href="/quizmaster/events/{{ event.id }}/edit" class="shrink-0 text-irish-green hover:underline"><i class="fas fa-pen mr-1"></i>{{ _("Edit") }}</a>
               {% endif %}
