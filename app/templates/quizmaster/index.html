@@ -60,7 +60,7 @@
           {% for event in events %}
             <li class="px-4 py-3 flex items-center justify-between gap-3 {% if saved and saved|int == event.id %}bg-golden-ale bg-opacity-10{% endif %}">
               <div class="min-w-0">
-                <p class="font-semibold truncate">{{ event.name }} · {{ event.location or "" }}</p>
+                <p class="font-semibold truncate">{{ event.name }} · {{ event.location or "" }}{% if event.status == "draft" %} <span class="ml-1 text-xs font-semibold uppercase bg-yellow-100 text-yellow-800 rounded px-1">{{ _("Draft") }}</span>{% endif %}</p>
                 <p class="text-sm text-gray-600">
                   {{ event.event_date.strftime("%d.%m.%Y") }} · {{ event.league.name if event.league else "" }}
                   · {{ event.results|length }} {{ _("teams") }}

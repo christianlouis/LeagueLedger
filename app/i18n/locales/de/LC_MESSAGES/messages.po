@@ -424,3 +424,48 @@ msgstr "Das Formular ist abgelaufen. Bitte nochmal versuchen."
 
 msgid "Too many attempts. Please wait a minute and try again."
 msgstr "Zu viele Versuche. Bitte warte eine Minute."
+
+msgid "Copy the score sheet row by row: team name, points per round and the deviation in the estimate question. The total, the placement and the league points are calculated automatically. On equal points the smaller estimate deviation wins."
+msgstr "Tipp den Bewertungsbogen Zeile für Zeile ab: Teamname, Punkte pro Runde und die Abweichung bei der Schätzfrage. Summe, Platz und Ligapunkte rechnet LeagueLedger selbst. Bei Punktgleichheit gewinnt die kleinere Abweichung bei der Schätzfrage."
+
+msgid "Draft, not visible in the league table yet"
+msgstr "Entwurf, noch nicht in der Tabelle sichtbar"
+
+msgid "R%(number)s"
+msgstr "R%(number)s"
+
+msgid "Total"
+msgstr "Summe"
+
+msgid "Deviation in the estimate question (tie-break)"
+msgstr "Abweichung bei der Schätzfrage (Stechen)"
+
+msgid "Estimate ±"
+msgstr "Schätzung ±"
+
+msgid "Round %(number)s"
+msgstr "Runde %(number)s"
+
+msgid "Estimate deviation"
+msgstr "Abweichung Schätzfrage"
+
+msgid "Save as draft"
+msgstr "Als Entwurf speichern"
+
+msgid "Publish results"
+msgstr "Ergebnisse veröffentlichen"
+
+msgid "A draft is only visible to you. The league table, the public page and the embed show the night once you publish it."
+msgstr "Einen Entwurf siehst nur Du. Tabelle, öffentliche Seite und Embed zeigen den Abend erst, wenn Du ihn veröffentlichst."
+
+msgid "The rounds of team %(team)s do not add up to the total. Check the score sheet or leave the total empty."
+msgstr "Die Runden von Team %(team)s ergeben nicht die Summe. Prüf den Bewertungsbogen oder lass die Summe leer."
+
+msgid "The estimate deviation must not be negative (%(team)s)."
+msgstr "Die Abweichung bei der Schätzfrage darf nicht negativ sein (%(team)s)."
+
+msgid "Draft"
+msgstr "Entwurf"
+
+msgid "Rounds on the score sheet"
+msgstr "Runden auf dem Bewertungsbogen"

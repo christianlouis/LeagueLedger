@@ -145,5 +145,82 @@ def test_other_user_cannot_edit_event(client, db_session, setup):
 
 def test_form_renders_in_german_and_english(client, setup):
     login(client, setup["qm"])
-    assert "Ergebnisse speichern" in client.get("/quizmaster/results/new?lang=de").text
-    assert "Save results" in client.get("/quizmaster/results/new?lang=en").text
+    assert "Ergebnisse veröffentlichen" in client.get("/quizmaster/results/new?lang=de").text
+    assert "Publish results" in client.get("/quizmaster/results/new?lang=en").text
+
+
+# --- Score sheet mode, estimate tie-break, drafts -------------------------------
+
+def _rover_score_sheet(db_session, setup, rounds=6):
+    setup["rover"].result_rounds = rounds
+    db_session.commit()
+
+
+def test_score_sheet_mode_shows_round_columns(client, db_session, setup):
+    _rover_score_sheet(db_session, setup)
+    login(client, setup["qm"])
+    _, page = form_token(client)
+    assert 'name="round_6"' in page.text
+    assert 'name="round_7"' not in page.text
+    assert 'name="tiebreak"' in page.text
+
+
+def test_score_sheet_rounds_add_up_and_are_stored(client, db_session, setup):
+    _rover_score_sheet(db_session, setup, rounds=3)
+    login(client, setup["qm"])
+    token, _ = form_token(client)
+    data = submission(token, setup["rover"], team_name=["Quizzly Bears", "New Team"], points=["", ""],
+                      round_1=["5", "4"], round_2=["6", "3,5"], round_3=["7", "8"])
+    response = client.post("/quizmaster/results/new", data=data, follow_redirects=False)
+    assert response.status_code == 303, response.text
+    results = db_session.query(EventResult).order_by(EventResult.rank).all()
+    assert [(r.team.name, r.points, r.round_scores) for r in results] == [
+        ("Quizzly Bears", 18.0, [5, 6, 7]), ("New Team", 15.5, [4, 3.5, 8])
+    ]
+
+
+def test_score_sheet_total_mismatch_is_refused(client, db_session, setup):
+    _rover_score_sheet(db_session, setup, rounds=2)
+    login(client, setup["qm"])
+    token, _ = form_token(client)
+    data = submission(token, setup["rover"], team_name=["Quizzly Bears"], points=["12"],
+                      round_1=["5"], round_2=["6"])
+    response = client.post("/quizmaster/results/new?lang=en", data=data, follow_redirects=False)
+    assert response.status_code == 400
+    assert "do not add up" in response.text
+    assert db_session.query(Event).count() == 0
+
+
+def test_estimate_breaks_tie_on_points(client, db_session, setup):
+    login(client, setup["qm"])
+    token, _ = form_token(client)
+    data = submission(token, setup["rover"], team_name=["Quizzly Bears", "New Team", "Third"],
+                      points=["30", "30", "30"], tiebreak=["120", "15", ""])
+    response = client.post("/quizmaster/results/new", data=data, follow_redirects=False)
+    assert response.status_code == 303, response.text
+    ranks = {r.team.name: r.rank for r in db_session.query(EventResult).all()}
+    assert ranks == {"New Team": 1, "Quizzly Bears": 2, "Third": 3}
+
+
+def test_draft_stays_out_of_standings_until_published(client, db_session, setup):
+    from app.quiz_results import league_standings
+
+    login(client, setup["qm"])
+    token, _ = form_token(client)
+    response = client.post("/quizmaster/results/new",
+                           data=submission(token, setup["rover"], action="draft"), follow_redirects=False)
+    assert response.status_code == 303, response.text
+    event = db_session.query(Event).one()
+    assert event.status == "draft"
+    assert all(entry["league_points"] == 0 for entry in league_standings(db_session, setup["rover"].id))
+    home = client.get("/quizmaster/?lang=en")
+    assert "Draft" in home.text
+
+    token, _ = form_token(client, f"/quizmaster/events/{event.id}/edit")
+    response = client.post(f"/quizmaster/events/{event.id}/edit",
+                           data=submission(token, setup["rover"], action="publish"), follow_redirects=False)
+    assert response.status_code == 303, response.text
+    db_session.expire_all()
+    assert db_session.get(Event, event.id).status == "published"
+    table = {entry["name"]: entry["league_points"] for entry in league_standings(db_session, setup["rover"].id)}
+    assert table == {"Quizzly Bears": 10, "New Team": 8}

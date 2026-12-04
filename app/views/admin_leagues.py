@@ -166,6 +166,23 @@ def validate_league_form(
     return errors
 
 
+MAX_RESULT_ROUNDS = 12
+
+
+def parse_result_rounds(value: Optional[str]):
+    """``(rounds or None, error or None)`` for the score-sheet rounds field."""
+    text = _clean(value)
+    if not text or text == "0":
+        return None, None
+    try:
+        rounds = int(text)
+    except ValueError:
+        return None, f"Enter a whole number from 0 to {MAX_RESULT_ROUNDS}."
+    if rounds < 0 or rounds > MAX_RESULT_ROUNDS:
+        return None, f"Enter a whole number from 0 to {MAX_RESULT_ROUNDS}."
+    return rounds, None
+
+
 def _form_response(
     request: Request,
     db: Session,
@@ -235,7 +252,7 @@ async def list_leagues(request: Request, show: str = "all", db: Session = Depend
 @router.get("/new", response_class=HTMLResponse)
 @require_admin()
 async def new_league_form(request: Request, db: Session = Depends(get_db)):
-    values = {"name": "", "slug": "", "description": "", "publisher_name": ""}
+    values = {"name": "", "slug": "", "description": "", "publisher_name": "", "result_rounds": ""}
     return _form_response(request, db, league=None, values=values)
 
 
@@ -247,6 +264,7 @@ async def create_league(
     slug: str = Form(""),
     description: str = Form(""),
     publisher_name: str = Form(""),
+    result_rounds: str = Form(""),
     csrf_token: str = Form(""),
     db: Session = Depends(get_db),
 ):
@@ -256,9 +274,13 @@ async def create_league(
     slug = _clean(slug).lower() or slugify(name)
     description = _clean(description)
     publisher_name = _clean(publisher_name)
-    values = {"name": name, "slug": slug, "description": description, "publisher_name": publisher_name}
+    values = {"name": name, "slug": slug, "description": description, "publisher_name": publisher_name,
+              "result_rounds": _clean(result_rounds)}
 
     errors = validate_league_form(db, name, slug, description, publisher_name)
+    rounds, rounds_error = parse_result_rounds(result_rounds)
+    if rounds_error:
+        errors["result_rounds"] = rounds_error
     if errors:
         return _form_response(request, db, league=None, values=values, errors=errors, status_code=400)
 
@@ -267,6 +289,7 @@ async def create_league(
         slug=slug,
         description=description or None,
         publisher_name=publisher_name or None,
+        result_rounds=rounds,
         is_active=True,
     )
     db.add(league)
@@ -290,6 +313,7 @@ async def edit_league_form(request: Request, league_id: int, db: Session = Depen
         "slug": league.slug or "",
         "description": league.description or "",
         "publisher_name": league.publisher_name or "",
+        "result_rounds": str(league.result_rounds) if league.result_rounds else "",
     }
     return _form_response(request, db, league=league, values=values)
 
@@ -303,6 +327,7 @@ async def update_league(
     slug: str = Form(""),
     description: str = Form(""),
     publisher_name: str = Form(""),
+    result_rounds: str = Form(""),
     csrf_token: str = Form(""),
     db: Session = Depends(get_db),
 ):
@@ -313,9 +338,13 @@ async def update_league(
     slug = _clean(slug).lower() or slugify(name)
     description = _clean(description)
     publisher_name = _clean(publisher_name)
-    values = {"name": name, "slug": slug, "description": description, "publisher_name": publisher_name}
+    values = {"name": name, "slug": slug, "description": description, "publisher_name": publisher_name,
+              "result_rounds": _clean(result_rounds)}
 
     errors = validate_league_form(db, name, slug, description, publisher_name, league=league)
+    rounds, rounds_error = parse_result_rounds(result_rounds)
+    if rounds_error:
+        errors["result_rounds"] = rounds_error
     if errors:
         return _form_response(request, db, league=league, values=values, errors=errors, status_code=400)
 
@@ -323,6 +352,7 @@ async def update_league(
     league.slug = slug
     league.description = description or None
     league.publisher_name = publisher_name or None
+    league.result_rounds = rounds
     try:
         db.commit()
     except IntegrityError:

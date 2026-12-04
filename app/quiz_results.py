@@ -41,6 +41,10 @@ class ResultRow:
     team_id: Optional[int] = None
     # Player names for the individual table; None = leave players untouched.
     players: Optional[List[str]] = None
+    # Points per round from the score sheet; ``points`` is then their sum.
+    round_scores: Optional[List[float]] = None
+    # Estimate-question deviation; the smaller one wins a tie on points.
+    tiebreak: Optional[float] = None
 
 
 # --------------------------------------------------------------------------- #
@@ -117,13 +121,37 @@ def competition_ranks(scores: Sequence[float]) -> List[int]:
     return ranks
 
 
+def night_ranks(entries: Sequence[tuple]) -> List[int]:
+    """Placements of one quiz night from ``(quiz_points, tiebreak)`` pairs.
+
+    More quiz points rank higher. On equal points the smaller estimate
+    deviation (``tiebreak``) wins; a team with a deviation beats one without.
+    Teams that are still equal share the placement (1, 2, 2, 4).
+    """
+    keys = [
+        (float(points or 0), float("inf") if tiebreak is None else float(tiebreak))
+        for points, tiebreak in entries
+    ]
+    order = sorted(range(len(keys)), key=lambda i: (-keys[i][0], keys[i][1]))
+    ranks = [0] * len(keys)
+    previous_key = None
+    previous_rank = 0
+    for position, index in enumerate(order, start=1):
+        if keys[index] != previous_key:
+            previous_rank = position
+            previous_key = keys[index]
+        ranks[index] = previous_rank
+    return ranks
+
+
 def assign_ranks(rows: List[ResultRow]) -> List[ResultRow]:
-    """Set each row's placement from its quiz points (1, 2, 2, 4).
+    """Set each row's placement from its quiz points and tie-break (1, 2, 2, 4).
 
     Placements are always derived from the points so that league points stay
     reproducible; a rank sent by the client is ignored.
     """
-    for row, rank in zip(rows, competition_ranks([row.points for row in rows]), strict=True):
+    ranks = night_ranks([(row.points, row.tiebreak) for row in rows])
+    for row, rank in zip(rows, ranks, strict=True):
         row.rank = rank
     return rows
 
@@ -193,10 +221,23 @@ def validate_rows(rows: Iterable[ResultRow]) -> List[ResultRow]:
         name = " ".join((row.team_name or "").split())
         if not name and not row.team_id:
             continue
+        if row.round_scores is not None:
+            if any(value is not None and value < 0 for value in row.round_scores):
+                raise ResultValidationError(f"negative_points:{name}")
+            if all(value is None for value in row.round_scores):
+                row.round_scores = None
+        if row.round_scores is not None:
+            total = sum(value or 0 for value in row.round_scores)
+            total = int(total) if float(total).is_integer() else round(total, 2)
+            if row.points is not None and abs(float(row.points) - total) > 1e-6:
+                raise ResultValidationError(f"sum_mismatch:{name}")
+            row.points = total
         if row.points is None:
             raise ResultValidationError(f"missing_points:{name}")
         if row.points < 0:
             raise ResultValidationError(f"negative_points:{name}")
+        if row.tiebreak is not None and row.tiebreak < 0:
+            raise ResultValidationError(f"negative_tiebreak:{name}")
         key = row.team_id or name.casefold()
         if key in seen:
             raise ResultValidationError(f"duplicate_team:{name or row.team_id}")
@@ -251,6 +292,8 @@ def replace_results(
             rank=row.rank,
             points=float(row.points),
             score=row.score,
+            round_scores=list(row.round_scores) if row.round_scores is not None else None,
+            tiebreak=row.tiebreak,
             source=event.source or MANUAL_SOURCE,
             entered_by=entered_by,
         )
@@ -340,10 +383,20 @@ def can_edit_event(db: Session, user: Optional[User], event: Event) -> bool:
 # Standings
 # --------------------------------------------------------------------------- #
 
+STATUS_DRAFT = "draft"
+STATUS_PUBLISHED = "published"
+
+
+def published_only():
+    """Filter for nights that count: drafts stay hidden until published."""
+    return (Event.status == STATUS_PUBLISHED) | (Event.status == None)  # noqa: E711
+
+
 def league_venues(db: Session, league_id: int) -> List[str]:
     rows = (
         db.query(Event.location)
         .filter(Event.league_id == league_id, Event.location.isnot(None), Event.location != "")
+        .filter(published_only())
         .join(EventResult, EventResult.event_id == Event.id)
         .distinct()
         .all()
@@ -355,7 +408,7 @@ def event_placements(event: Event) -> List[tuple]:
     """``(result, placement, league_points)`` for every result of ``event``."""
     results = list(event.results)
     table = placement_table(event.league)
-    placements = competition_ranks([float(result.points or 0) for result in results])
+    placements = night_ranks([(result.points, result.tiebreak) for result in results])
     return [
         (result, placement, points_for_placement(table, placement))
         for result, placement in zip(results, placements, strict=True)
@@ -401,9 +454,10 @@ def league_standings(
     venue_key = normalize_venue(venue) if venue else None
 
     result_query = (
-        db.query(EventResult.event_id, EventResult.team_id, EventResult.points)
+        db.query(EventResult.event_id, EventResult.team_id, EventResult.points, EventResult.tiebreak)
         .join(Event, Event.id == EventResult.event_id)
         .filter(Event.league_id == league_id)
+        .filter(published_only())
     )
     if cutoff:
         result_query = result_query.filter(Event.event_date >= cutoff)
@@ -413,13 +467,13 @@ def league_standings(
         result_query = result_query.filter(func.lower(func.trim(Event.location)) == venue.strip().lower())
 
     nights: Dict[int, List[tuple]] = {}
-    for event_id, team_id, points in result_query.all():
-        nights.setdefault(event_id, []).append((team_id, float(points or 0)))
+    for event_id, team_id, points, tiebreak in result_query.all():
+        nights.setdefault(event_id, []).append((team_id, float(points or 0), tiebreak))
 
     totals: Dict[int, dict] = {}
     for rows in nights.values():
-        placements = competition_ranks([points for _, points in rows])
-        for (team_id, points), placement in zip(rows, placements, strict=True):
+        placements = night_ranks([(points, tiebreak) for _, points, tiebreak in rows])
+        for (team_id, points, _), placement in zip(rows, placements, strict=True):
             stats = totals.setdefault(team_id, {"league": 0.0, "quiz": 0.0, "wins": 0, "nights": 0})
             stats["league"] += points_for_placement(table, placement)
             stats["quiz"] += points
@@ -487,6 +541,7 @@ def recent_result_events(db: Session, league_id: int, venue: Optional[str] = Non
         db.query(Event)
         .filter(Event.league_id == league_id)
         .filter(Event.results.any())
+        .filter(published_only())
         .order_by(Event.event_date.desc(), Event.id.desc())
     )
     if venue:

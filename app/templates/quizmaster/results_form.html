@@ -1,12 +1,19 @@
 {% extends "base.html" %}
 {% block content %}
-<div class="max-w-3xl mx-auto px-4 space-y-4">
+<div class="{% if rounds %}max-w-5xl{% else %}max-w-3xl{% endif %} mx-auto px-4 space-y-4">
   <div>
     <a href="/quizmaster/" class="text-irish-green hover:underline text-sm"><i class="fas fa-arrow-left mr-1"></i>{{ _("Quizmaster") }}</a>
     <h1 class="text-2xl md:text-3xl font-garamond font-bold text-irish-green">
       {% if event %}{{ _("Edit results") }}{% else %}{{ _("Enter results") }}{% endif %}
     </h1>
+    {% if rounds %}
+    <p class="text-gray-600 text-sm">{{ _("Copy the score sheet row by row: team name, points per round and the deviation in the estimate question. The total, the placement and the league points are calculated automatically. On equal points the smaller estimate deviation wins.") }}</p>
+    {% else %}
     <p class="text-gray-600 text-sm">{{ _("Type team name and quiz points per row. The placement and the league points are calculated automatically; equal points share a placement.") }}</p>
+    {% endif %}
+    {% if event and event.status == "draft" %}
+    <p class="inline-block mt-2 text-xs font-semibold uppercase bg-yellow-100 text-yellow-800 px-2 py-1 rounded">{{ _("Draft, not visible in the league table yet") }}</p>
+    {% endif %}
   </div>
 
   {% if errors %}
@@ -57,24 +64,61 @@
       </label>
     </div>
 
-    <div class="bg-kdq-card rounded-lg shadow-sm p-4 border border-kdq-rule">
+    <div class="bg-kdq-card rounded-lg shadow-sm p-4 border border-kdq-rule overflow-x-auto">
+      {% if rounds %}
+      <table class="w-full text-sm" id="score-sheet">
+        <thead>
+          <tr class="text-xs font-semibold text-gray-600 uppercase">
+            <th class="text-left pb-2 pr-2 min-w-[10rem]">{{ _("Team") }}</th>
+            {% for number in range(1, rounds + 1) %}<th class="pb-2 px-1 w-14">{{ _("R%(number)s", number=number) }}</th>{% endfor %}
+            <th class="pb-2 px-1 w-16">{{ _("Total") }}</th>
+            <th class="pb-2 px-1 w-20" title="{{ _('Deviation in the estimate question (tie-break)') }}">{{ _("Estimate ±") }}</th>
+          </tr>
+        </thead>
+        <tbody id="result-rows">
+          {% for row in rows %}
+          <tr class="result-row border-b border-gray-100 align-top">
+            <td class="py-1 pr-2">
+              <input type="text" name="team_name" value="{{ row.team_name }}" list="team-options" maxlength="100" autocomplete="off"
+                     aria-label="{{ _('Team') }}" class="w-full border border-gray-300 rounded-md px-2 py-2 focus:outline-none focus:ring-2 focus:ring-kdq-focus">
+              <input type="text" name="players" value="{{ row.players or '' }}" maxlength="1000" autocomplete="off"
+                     aria-label="{{ _('Players (optional)') }}" placeholder="{{ _('Players (optional)') }}"
+                     class="mt-1 w-full border border-gray-200 rounded-md px-2 py-1 text-xs focus:outline-none focus:ring-2 focus:ring-kdq-focus">
+            </td>
+            {% for value in row.rounds %}
+            <td class="py-1 px-1"><input type="text" name="round_{{ loop.index }}" value="{{ value }}" inputmode="decimal" pattern="[0-9]+([.,][0-9]+)?"
+                   aria-label="{{ _('Round %(number)s', number=loop.index) }}" class="round-input w-full border border-gray-300 rounded-md px-1 py-2 text-center focus:outline-none focus:ring-2 focus:ring-kdq-focus"></td>
+            {% endfor %}
+            <td class="py-1 px-1"><input type="text" name="points" value="{{ row.points }}" inputmode="decimal" pattern="[0-9]+([.,][0-9]+)?"
+                   aria-label="{{ _('Total') }}" class="total-input w-full border border-gray-300 bg-gray-50 rounded-md px-1 py-2 text-center font-semibold focus:outline-none focus:ring-2 focus:ring-kdq-focus"></td>
+            <td class="py-1 px-1"><input type="text" name="tiebreak" value="{{ row.tiebreak or '' }}" inputmode="decimal" pattern="[0-9]+([.,][0-9]+)?"
+                   aria-label="{{ _('Estimate deviation') }}" class="w-full border border-gray-300 rounded-md px-1 py-2 text-center focus:outline-none focus:ring-2 focus:ring-kdq-focus"></td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+      {% else %}
       <div class="grid grid-cols-12 gap-2 text-xs font-semibold text-gray-600 uppercase mb-2">
-        <span class="col-span-8">{{ _("Team") }}</span>
-        <span class="col-span-4">{{ _("Quiz points") }}</span>
+        <span class="col-span-6">{{ _("Team") }}</span>
+        <span class="col-span-3">{{ _("Quiz points") }}</span>
+        <span class="col-span-3" title="{{ _('Deviation in the estimate question (tie-break)') }}">{{ _("Estimate ±") }}</span>
       </div>
       <div id="result-rows" class="space-y-2">
         {% for row in rows %}
           <div class="grid grid-cols-12 gap-2 result-row pb-2 border-b border-gray-100">
             <input type="text" name="team_name" value="{{ row.team_name }}" list="team-options" maxlength="100" autocomplete="off"
-                   aria-label="{{ _('Team') }}" class="col-span-8 border border-gray-300 rounded-md px-3 py-3 focus:outline-none focus:ring-2 focus:ring-kdq-focus">
+                   aria-label="{{ _('Team') }}" class="col-span-6 border border-gray-300 rounded-md px-3 py-3 focus:outline-none focus:ring-2 focus:ring-kdq-focus">
             <input type="text" name="points" value="{{ row.points }}" inputmode="decimal" pattern="[0-9]+([.,][0-9]+)?"
-                   aria-label="{{ _('Quiz points') }}" class="col-span-4 border border-gray-300 rounded-md px-2 py-3 text-right focus:outline-none focus:ring-2 focus:ring-kdq-focus">
+                   aria-label="{{ _('Quiz points') }}" class="col-span-3 border border-gray-300 rounded-md px-2 py-3 text-right focus:outline-none focus:ring-2 focus:ring-kdq-focus">
+            <input type="text" name="tiebreak" value="{{ row.tiebreak or '' }}" inputmode="decimal" pattern="[0-9]+([.,][0-9]+)?"
+                   aria-label="{{ _('Estimate deviation') }}" class="col-span-3 border border-gray-300 rounded-md px-2 py-3 text-right focus:outline-none focus:ring-2 focus:ring-kdq-focus">
             <input type="text" name="players" value="{{ row.players or '' }}" maxlength="1000" autocomplete="off"
                    aria-label="{{ _('Players (optional)') }}" placeholder="{{ _('Players (optional), e.g. Anna, Ben, Chris') }}"
                    class="col-span-12 border border-gray-200 rounded-md px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-kdq-focus">
           </div>
         {% endfor %}
       </div>
+      {% endif %}
       <datalist id="team-options">
         {% for team in teams %}<option value="{{ team.name }}">{% endfor %}
       </datalist>
@@ -85,9 +129,15 @@
       <p class="text-xs text-gray-500 mt-1">{{ _("Players are optional and feed the individual player table. Separate names with commas; use the same spelling every week. Players who checked in with the QR code are added automatically.") }}</p>
     </div>
 
-    <button type="submit" class="w-full bg-kdq-gold text-kdq-deep font-bold text-lg py-4 rounded-md hover:bg-kdq-gold-hover transition">
-      <i class="fas fa-save mr-2"></i>{{ _("Save results") }}
-    </button>
+    <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+      <button type="submit" name="action" value="draft" class="w-full border-2 border-kdq-gold text-kdq-deep font-bold py-4 rounded-md hover:bg-yellow-50 transition">
+        <i class="fas fa-pen mr-2"></i>{{ _("Save as draft") }}
+      </button>
+      <button type="submit" name="action" value="publish" class="sm:col-span-2 w-full bg-kdq-gold text-kdq-deep font-bold text-lg py-4 rounded-md hover:bg-kdq-gold-hover transition">
+        <i class="fas fa-check mr-2"></i>{{ _("Publish results") }}
+      </button>
+    </div>
+    <p class="text-xs text-gray-500">{{ _("A draft is only visible to you. The league table, the public page and the embed show the night once you publish it.") }}</p>
   </form>
 </div>
 <script>
@@ -98,6 +148,17 @@
     clone.querySelectorAll('input').forEach(function (input) { input.value = ''; });
     rows.appendChild(clone);
     clone.querySelector('input').focus();
+  });
+  // Score sheet: fill the total from the rounds while typing.
+  document.getElementById('result-rows').addEventListener('input', function (event) {
+    if (!event.target.classList.contains('round-input')) return;
+    var row = event.target.closest('.result-row');
+    var sum = 0, any = false;
+    row.querySelectorAll('.round-input').forEach(function (input) {
+      var value = parseFloat((input.value || '').replace(',', '.'));
+      if (!isNaN(value)) { sum += value; any = true; }
+    });
+    row.querySelector('.total-input').value = any ? String(Math.round(sum * 100) / 100) : '';
   });
 </script>
 {% endblock %}

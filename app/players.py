@@ -202,15 +202,16 @@ def player_standings(
     team standings), quiz points are the team's quiz points. Ties: quiz points,
     then wins, then fewer nights (a better average), then name.
     """
-    from .quiz_results import competition_ranks, placement_table, points_for_placement
+    from .quiz_results import night_ranks, placement_table, points_for_placement, published_only
 
     league = db.get(League, league_id)
     table = placement_table(league)
 
     result_query = (
-        db.query(EventResult.event_id, EventResult.team_id, EventResult.points)
+        db.query(EventResult.event_id, EventResult.team_id, EventResult.points, EventResult.tiebreak)
         .join(Event, Event.id == EventResult.event_id)
         .filter(Event.league_id == league_id)
+        .filter(published_only())
     )
     player_query = (
         db.query(EventPlayer)
@@ -230,12 +231,12 @@ def player_standings(
         player_query = player_query.filter(*for_filters)
 
     nights: Dict[int, List[tuple]] = {}
-    for event_id, team_id, points in result_query.all():
-        nights.setdefault(event_id, []).append((team_id, float(points or 0)))
+    for event_id, team_id, points, tiebreak in result_query.all():
+        nights.setdefault(event_id, []).append((team_id, float(points or 0), tiebreak))
     outcome: Dict[tuple, tuple] = {}
     for event_id, rows in nights.items():
-        placements = competition_ranks([points for _, points in rows])
-        for (team_id, points), placement in zip(rows, placements, strict=True):
+        placements = night_ranks([(points, tiebreak) for _, points, tiebreak in rows])
+        for (team_id, points, _), placement in zip(rows, placements, strict=True):
             outcome[(event_id, team_id)] = (points_for_placement(table, placement), points, placement)
 
     players: Dict[str, dict] = {}

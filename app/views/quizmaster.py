@@ -13,6 +13,8 @@ from ..models import Event, League, Team, User
 from ..players import event_team_players, parse_player_names
 from ..quiz_results import (
     MANUAL_SOURCE,
+    STATUS_DRAFT,
+    STATUS_PUBLISHED,
     ResultRow,
     ResultValidationError,
     can_edit_event,
@@ -29,6 +31,16 @@ from ..templates_config import templates
 router = APIRouter()
 
 DEFAULT_ROWS = 8
+MAX_RESULT_ROUNDS = 12
+
+
+def league_rounds(league: Optional[League]) -> int:
+    """Rounds on the league's score sheet (0 = only a total per team)."""
+    try:
+        rounds = int(getattr(league, "result_rounds", None) or 0)
+    except (TypeError, ValueError):
+        return 0
+    return max(0, min(rounds, MAX_RESULT_ROUNDS))
 
 
 def get_db():
@@ -89,16 +101,24 @@ def _parse_float(value: str) -> Optional[float]:
     return float(value)
 
 
-def parse_rows(form) -> List[dict]:
+def parse_rows(form, rounds: int = 0) -> List[dict]:
     names = form.getlist("team_name")
     points = form.getlist("points")
     players = form.getlist("players")
+    tiebreaks = form.getlist("tiebreak")
+    round_columns = [form.getlist(f"round_{number}") for number in range(1, rounds + 1)]
+
+    def pick(values, index):
+        return (values[index] if index < len(values) else "") or ""
+
     rows = []
     for index, name in enumerate(names):
         rows.append({
             "team_name": (name or "").strip(),
-            "points": points[index] if index < len(points) else "",
-            "players": (players[index] if index < len(players) else "").strip(),
+            "points": pick(points, index).strip(),
+            "players": pick(players, index).strip(),
+            "tiebreak": pick(tiebreaks, index).strip(),
+            "rounds": [pick(column, index).strip() for column in round_columns],
         })
     return rows
 
@@ -106,16 +126,21 @@ def parse_rows(form) -> List[dict]:
 def rows_to_results(rows: List[dict]) -> List[ResultRow]:
     results = []
     for row in rows:
+        rounds = row.get("rounds") or []
+        typed = [row.get("points") or "", row.get("tiebreak") or "", *rounds]
         if not row["team_name"]:
-            if (row["points"] or "").strip():
+            if any(value.strip() for value in typed):
                 raise ResultValidationError("missing_team_name")
             continue
         try:
-            points = _parse_float(row["points"])
+            points = _parse_float(row.get("points") or "")
+            tiebreak = _parse_float(row.get("tiebreak") or "")
+            round_scores = [_parse_float(value) for value in rounds] if rounds else None
         except ValueError as err:
             raise ResultValidationError(f"invalid_number:{row['team_name']}") from err
         results.append(ResultRow(team_name=row["team_name"], points=points,
-                                 players=parse_player_names(row.get("players", ""))))
+                                 players=parse_player_names(row.get("players", "")),
+                                 round_scores=round_scores, tiebreak=tiebreak))
     return results
 
 
@@ -125,6 +150,8 @@ ERROR_MESSAGES = {
     "negative_points": "Points must not be negative (%(team)s).",
     "invalid_number": "Please enter numbers only for points (%(team)s).",
     "duplicate_team": "Team %(team)s is listed twice.",
+    "sum_mismatch": "The rounds of team %(team)s do not add up to the total. Check the score sheet or leave the total empty.",
+    "negative_tiebreak": "The estimate deviation must not be negative (%(team)s).",
     "missing_team_name": "A row has points but no team name.",
     "not_allowed": "You are not a quizmaster for this league and venue.",
     "missing_venue": "Please enter the venue.",
@@ -151,10 +178,15 @@ def _form_context(request, db, user, scopes, *, event=None, values=None, rows=No
             .order_by(Team.name)
             .all()
         )
+    rounds = league_rounds(event.league if event is not None else (selected_scope.league if selected_scope else None))
     rows = list(rows or [])
     while len(rows) < DEFAULT_ROWS:
         rows.append({"team_name": "", "points": ""})
+    for row in rows:
+        typed = list(row.get("rounds") or [])
+        row["rounds"] = (typed + [""] * rounds)[:rounds]
     return {
+        "rounds": rounds,
         "request": request,
         "user": user,
         "scopes": scopes,
@@ -188,7 +220,7 @@ async def quizmaster_home(request: Request, db: Session = Depends(get_db)):
     scopes = quizmaster_scopes(db, user)
     events = []
     if scopes:
-        query = db.query(Event).filter(Event.results.any())
+        query = db.query(Event).filter(Event.results.any() | (Event.status == STATUS_DRAFT))
         if not user.is_admin:
             query = query.filter(Event.quizmaster_id == user.id)
         events = query.order_by(Event.event_date.desc(), Event.id.desc()).limit(20).all()
@@ -217,9 +249,10 @@ async def new_results_form(request: Request, league_id: Optional[int] = None, db
     )
 
 
-async def _read_submission(request: Request):
+async def _read_submission(request: Request, db: Session, event: Optional[Event] = None):
     form = await request.form()
     values = {
+        "publish": form.get("action") != "draft",
         "_csrf_ok": csrf_valid(request, form.get("csrf_token")),
         "league_id": None,
         "venue": " ".join((form.get("venue") or "").split()),
@@ -231,7 +264,8 @@ async def _read_submission(request: Request):
         values["league_id"] = int(form.get("league_id") or 0) or None
     except ValueError:
         values["league_id"] = None
-    return values, parse_rows(form)
+    league = event.league if event is not None else (db.get(League, values["league_id"]) if values["league_id"] else None)
+    return values, parse_rows(form, league_rounds(league))
 
 
 def _validate_header(db, user, values) -> List[str]:
@@ -259,6 +293,7 @@ def _save(db, user, event, values, rows):
     event.event_date = values["_date"]
     event.quizmaster_name = values["quizmaster_name"] or user.username
     event.source = MANUAL_SOURCE
+    event.status = STATUS_PUBLISHED if values.get("publish", True) else STATUS_DRAFT
     if event.quizmaster_id is None:
         event.quizmaster_id = user.id
     refresh_night_key(db, event)
@@ -273,7 +308,7 @@ async def create_results(request: Request, db: Session = Depends(get_db)):
     if not user:
         return login_redirect(request)
     scopes = quizmaster_scopes(db, user)
-    values, rows = await _read_submission(request)
+    values, rows = await _read_submission(request, db)
     errors = _validate_header(db, user, values)
     if not errors:
         # Reuse the night that player check-ins already opened, if any.
@@ -288,6 +323,7 @@ async def create_results(request: Request, db: Session = Depends(get_db)):
         except ResultValidationError as exc:
             db.rollback()
             errors.append(str(exc))
+            event = None
     return templates.TemplateResponse(
         "quizmaster/results_form.html",
         _form_context(request, db, user, scopes, values=values, rows=rows,
@@ -315,7 +351,9 @@ def _event_rows(event: Event) -> List[dict]:
     players = event_team_players(event)
     return [
         {"team_name": result.team.name, "points": fmt(result.points),
-         "players": ", ".join(players.get(result.team_id, []))}
+         "players": ", ".join(players.get(result.team_id, [])),
+         "tiebreak": fmt(result.tiebreak),
+         "rounds": [fmt(value) for value in (result.round_scores or [])]}
         for result in event.results
     ]
 
@@ -345,7 +383,7 @@ async def update_results(request: Request, event_id: int, db: Session = Depends(
     if not event or not can_edit_event(db, user, event):
         return RedirectResponse(url="/quizmaster/", status_code=303)
     scopes = quizmaster_scopes(db, user)
-    values, rows = await _read_submission(request)
+    values, rows = await _read_submission(request, db, event)
     errors = _validate_header(db, user, values)
     if not errors:
         try:

@@ -129,6 +129,9 @@ class League(Base):
     # Off by default: QR-code points are shown but never change the ranking.
     # On: they become the tiebreaker right after the total quiz points.
     qr_points_tiebreaker = Column(Boolean, default=False, nullable=False, server_default="0")
+    # Number of rounds on the score sheet; the results form then asks for
+    # points per round. NULL/0 = only a total per team.
+    result_rounds = Column(Integer, nullable=True)
     created_at = Column(DateTime, server_default=func.now())
     updated_at = Column(DateTime, server_default=func.now(), onupdate=func.now())
 
@@ -349,6 +352,10 @@ class Event(Base):
     payload_hash = Column(String(64), nullable=True)
     quizmaster_id = Column(Integer, ForeignKey("users.id"), nullable=True)
     quizmaster_name = Column(String(100), nullable=True)
+    # "draft" results are only visible to the quizmaster; tables, the public
+    # API and the embed count "published" nights only. Webhook deliveries and
+    # nights from before this column existed are published.
+    status = Column(String(20), nullable=False, default="published", server_default="published")
 
     # Relationships
     league = relationship("League", back_populates="events")
@@ -379,6 +386,11 @@ class EventResult(Base):
     rank = Column(Integer, nullable=True)
     points = Column(Float, nullable=False, default=0)
     score = Column(Float, nullable=True)  # raw quiz score, informational only
+    # Points per round as typed from the score sheet, e.g. [7, 5, 6, 4, 8, 6];
+    # ``points`` is their sum. NULL when only a total was entered.
+    round_scores = Column(JSON, nullable=True)
+    # Deviation in the estimate question; the smaller one wins a tie on points.
+    tiebreak = Column(Float, nullable=True)
     source = Column(String(30), nullable=False, default="manual")  # "manual" or webhook sender, e.g. "quizarium"
     entered_by = Column(Integer, ForeignKey("users.id"), nullable=True)
     created_at = Column(DateTime, server_default=func.now())

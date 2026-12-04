@@ -8,8 +8,23 @@ The form is built for phones: open **Quizmaster** in the user menu (or go to
 2. League and venue are pre-filled from your role. Check name and date.
 3. Per row: team name (existing teams are suggested, new names are created) and
    the quiz points the team scored. Placement and league points are calculated
-   automatically; teams with equal points share the placement.
-4. **Add team** adds more rows. Tap **Save results**.
+   automatically. On equal points the smaller deviation in the estimate
+   question (**Estimate ±**) wins; teams that are still equal share the
+   placement.
+4. **Add team** adds more rows.
+5. **Save as draft** keeps the night visible only to you, e.g. to finish typing
+   later or to double-check. **Publish results** puts it into the league table,
+   the public API and the embed. You can switch a published night back to a
+   draft by saving it as a draft again.
+
+### Score sheet mode (points per round)
+
+If the league has **Rounds on the score sheet** set (admin → Leagues, e.g. `6`
+for the Irish Rover), the form looks like the paper score sheet: one column
+per round (R1 … R6), the total and the estimate deviation. Type the round
+points from the sheet; the total fills itself in. If you type a total that
+does not match the rounds, the form refuses to save so typos on the sheet are
+caught. The round points are stored per team for later round statistics.
 
 You can correct your own quiz nights later via **Edit** on the quizmaster page.
 Results delivered by Quizarium cannot be edited here; they are corrected by a
