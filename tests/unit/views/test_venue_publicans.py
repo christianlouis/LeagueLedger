@@ -154,3 +154,29 @@ def test_publican_cannot_touch_grants_of_another_venue(client, db_session, rover
     }, follow_redirects=False)
     assert response.status_code == 303
     assert db_session.get(LeagueQuizmaster, other.id) is not None
+
+
+def test_rights_end_when_league_is_archived(db_session, rover):
+    event = dirk_night(db_session, rover)
+    db_session.add(LeagueQuizmaster(league_id=rover["league"].id, user_id=rover["martin"].id, venue="Irish Rover",
+                                    can_edit_all_nights=True, can_merge_teams=True))
+    rover["league"].is_active = False
+    db_session.commit()
+    for name in ("dirk", "martin", "ralf"):
+        assert not can_edit_event(db_session, rover[name], event)
+        assert not can_merge_teams(db_session, rover[name], rover["league"].id)
+
+
+def test_ambiguous_account_is_not_granted(client, db_session, rover):
+    # One person's username is another person's email address.
+    db_session.add(User(username="martin@example.com", email="other@example.com"))
+    db_session.commit()
+    login(client, rover["ralf"])
+    page = client.get(f"/quizmaster/venue?league_id={rover['league'].id}&venue=Irish+Rover&lang=en")
+    response = client.post("/quizmaster/venue/quizmasters", data={
+        "csrf_token": token_of(page), "league_id": str(rover["league"].id), "venue": "Irish Rover",
+        "account": "martin@example.com",
+    }, follow_redirects=False)
+    assert response.status_code == 400
+    assert "different accounts" in response.text or "verschiedenen Konten" in response.text
+    assert db_session.query(LeagueQuizmaster).filter(LeagueQuizmaster.user_id != rover["dirk"].id).count() == 0

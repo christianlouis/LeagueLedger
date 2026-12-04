@@ -975,6 +975,10 @@ async def delete_account(
         for player in db.query(EventPlayer).filter(EventPlayer.user_id == user_id).all():
             player.name = anonymous_username
             player.name_key = deleted_name_key(player.name_key)
+        # A deleted account keeps no quizmaster or publican role
+        from ..models import LeagueQuizmaster, VenuePublican
+        db.query(LeagueQuizmaster).filter(LeagueQuizmaster.user_id == user_id).delete(synchronize_session=False)
+        db.query(VenuePublican).filter(VenuePublican.user_id == user_id).delete(synchronize_session=False)
         user.is_active = False
         user.hashed_password = None
         user.picture = None

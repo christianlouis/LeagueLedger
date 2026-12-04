@@ -7,13 +7,13 @@ from urllib.parse import urlencode
 from fastapi import APIRouter, Depends, Query, Request
 from fastapi.concurrency import run_in_threadpool
 from fastapi.responses import HTMLResponse, Response
-from sqlalchemy.orm import Session
+from sqlalchemy.orm import Session, selectinload
 
 from ..db import SessionLocal
 from ..league_context import get_active_leagues, resolve_selected_league
 from ..league_tables import build_tables, standings_window
 from ..i18n import request_language
-from ..models import Event, User
+from ..models import Event, EventResult, User
 from ..night_report import night_card, night_rows, share_filename, share_text, table_movement, venue_brand
 from ..share_image import FORMATS, Brand, render_night
 from ..quiz_results import STATUS_DRAFT, can_edit_event, recent_result_events
@@ -124,7 +124,7 @@ async def show_night(request: Request, event_id: int, db: Session = Depends(get_
     """
     user_id = request.session.get("user_id")
     user = db.get(User, user_id) if user_id else None
-    event = db.get(Event, event_id)
+    event = db.get(Event, event_id, options=[selectinload(Event.results).joinedload(EventResult.team)])
     if event is None or not event.results:
         return Response(status_code=404)
     is_draft = event.status == STATUS_DRAFT
@@ -157,7 +157,7 @@ async def night_share_image(request: Request, event_id: int, fmt: str, download:
     """
     if fmt not in FORMATS:
         return Response(status_code=404)
-    event = db.get(Event, event_id)
+    event = db.get(Event, event_id, options=[selectinload(Event.results).joinedload(EventResult.team)])
     if event is None or not event.results:
         return Response(status_code=404)
     user_id = request.session.get("user_id")

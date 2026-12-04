@@ -112,3 +112,77 @@ def test_merge_refused_when_both_played_same_night(db, rover):
         merge_teams(db, b, a)
     with pytest.raises(TeamMergeError, match="same_team"):
         merge_teams(db, a, a)
+
+
+def test_merge_keeps_user_redemption_when_both_teams_redeemed_same_code(db, rover):
+    from app.redemptions import already_redeemed_by
+
+    a = Team(name="Quizzly Bears", league_id=rover.id)
+    b = Team(name="Grizzly Bears", league_id=rover.id)
+    u1, u2 = User(username="u1", email="u1@example.com"), User(username="u2", email="u2@example.com")
+    db.add_all([a, b, u1, u2])
+    db.flush()
+    code = QRCode(code="multi", points=2, league_id=rover.id, max_uses=5)
+    db.add(code)
+    db.flush()
+    db.add(QRRedemption(qr_code_id=code.id, code="multi", team_id=a.id, user_id=u1.id, points=2, league_id=rover.id))
+    db.add(QRRedemption(qr_code_id=code.id, code="multi", team_id=b.id, user_id=u2.id, points=2, league_id=rover.id))
+    db.commit()
+    merge_teams(db, b, a)
+    db.commit()
+    rows = db.query(QRRedemption).order_by(QRRedemption.id).all()
+    assert [(r.user_id, r.team_id) for r in rows] == [(u1.id, a.id), (u2.id, None)]
+    # u2 still cannot redeem the same code again for a third team
+    c = Team(name="Third", league_id=rover.id)
+    db.add(c)
+    db.flush()
+    assert already_redeemed_by(db, code, u2.id, c.id) == "user"
+    table = {e["name"]: e["qr_points"] for e in league_standings(db, rover.id)}
+    assert table["Quizzly Bears"] == 2
+
+
+def test_inherited_owner_becomes_captain_of_target(db, rover):
+    owner = User(username="owner", email="o@example.com")
+    db.add(owner)
+    db.flush()
+    source = Team(name="Grizzly Bears", league_id=rover.id, owner_id=owner.id)
+    target = Team(name="Quizzly Bears", league_id=rover.id)
+    db.add_all([source, target])
+    db.flush()
+    db.add(TeamMembership(user_id=owner.id, team_id=source.id, is_captain=True))
+    db.commit()
+    merge_teams(db, source, target)
+    db.commit()
+    membership = db.query(TeamMembership).filter_by(user_id=owner.id).one()
+    assert target.owner_id == owner.id
+    assert membership.team_id == target.id and membership.is_captain
+
+
+def test_team_choice_uses_alias_of_merged_team(db, rover):
+    from app.team_claim import resolve_team_choice
+
+    night(db, rover, 7, [("Quizzly Bears", 30)])
+    night(db, rover, 21, [("Grizzly Bears", 28)])
+    keep = db.query(Team).filter_by(name="Quizzly Bears").one()
+    merge_teams(db, db.query(Team).filter_by(name="Grizzly Bears").one(), keep)
+    db.commit()
+    player = User(username="p", email="p@example.com")
+    db.add(player)
+    db.commit()
+    chosen = resolve_team_choice(db, player, rover.id, None, "Grizzly Bears")
+    assert chosen.id == keep.id
+    assert db.query(Team).filter_by(name="Grizzly Bears").first() is None
+
+
+def test_name_key_keeps_real_letters_and_normalises_combining_marks():
+    assert name_key("Quiz α") != name_key("Quiz β")
+    assert name_key("Bärs") == name_key("Bärs") == "baers"
+
+
+def test_alias_stored_with_old_key_rule_still_resolves(db, rover):
+    team = Team(name="Quizzly Bears", league_id=rover.id)
+    db.add(team)
+    db.flush()
+    db.add(TeamAlias(league_id=rover.id, team_id=team.id, name="Quiz α", name_key="quiz"))
+    db.commit()
+    assert find_by_alias(db, rover.id, "Quiz α").id == team.id

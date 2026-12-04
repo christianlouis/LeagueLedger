@@ -632,6 +632,12 @@ msgstr "Kopiert."
 msgid "Night page"
 msgstr "Abendseite"
 
+msgid "The teams changed while merging. Please reload and try again."
+msgstr "Die Teams haben sich beim Zusammenführen geändert. Bitte neu laden und nochmal versuchen."
+
+msgid "This username and this email belong to different accounts. Please enter the email address of the person you mean."
+msgstr "Benutzername und E-Mail gehören zu verschiedenen Konten. Gib bitte die E-Mail-Adresse der Person ein, die Du meinst."
+
 msgid "Share image"
 msgstr "Bild teilen"
 

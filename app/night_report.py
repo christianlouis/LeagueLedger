@@ -5,7 +5,7 @@ what the organiser pastes into the pub's WhatsApp group after the quiz.
 """
 from __future__ import annotations
 
-from datetime import datetime, time, timedelta
+from datetime import datetime, time
 from typing import List, Optional
 
 from sqlalchemy.orm import Session
@@ -42,11 +42,15 @@ def night_rows(event: Event) -> List[dict]:
 
 def table_movement(db: Session, event: Event) -> dict:
     """Season table position per team before and after this night."""
-    season = current_season(db, event.league_id, today=event.event_date.date())
+    night_date = event.event_date.date()
+    season = current_season(db, event.league_id, today=night_date)
+    if season is not None and not (season.start_date <= night_date <= season.end_date):
+        # Outside every season: compare against the all-time table, unlabelled.
+        season = None
     cutoff = datetime.combine(season.start_date, time.min) if season else None
-    day = datetime.combine(event.event_date.date(), time.min)
-    before = {entry["id"]: entry["rank"] for entry in league_standings(db, event.league_id, cutoff=cutoff, until=day)}
-    after_entries = league_standings(db, event.league_id, cutoff=cutoff, until=day + timedelta(days=1))
+    before = {entry["id"]: entry["rank"] for entry in
+              league_standings(db, event.league_id, cutoff=cutoff, around_event=event, include_event=False)}
+    after_entries = league_standings(db, event.league_id, cutoff=cutoff, around_event=event, include_event=True)
     movement = {}
     for entry in after_entries:
         old = before.get(entry["id"])

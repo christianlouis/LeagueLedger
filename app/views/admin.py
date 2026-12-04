@@ -19,7 +19,7 @@ from ..db import SessionLocal, Base
 from ..models import (
     User, League, Team, TeamMembership, QRCode, QRSet, TeamAchievement, Event,
     OAuthAccount, TeamJoinRequest, EventAttendee, UserPoints, QRRedemption,
-    EventResult, LeagueQuizmaster, EventPlayer, VenuePublican
+    EventResult, LeagueQuizmaster, EventPlayer, VenuePublican, EventChange
 )
 from ..templates_config import templates
 from ..auth.permissions import require_admin
@@ -577,6 +577,25 @@ async def delete_record(
         )
     
     elif model_name == 'user':
+        # Roles and audit references (quizmaster/publican grants, change log)
+        db.query(LeagueQuizmaster).filter(LeagueQuizmaster.user_id == record_id).delete(
+            synchronize_session=False
+        )
+        db.query(LeagueQuizmaster).filter(LeagueQuizmaster.created_by == record_id).update(
+            {"created_by": None}, synchronize_session=False
+        )
+        db.query(VenuePublican).filter(VenuePublican.user_id == record_id).delete(
+            synchronize_session=False
+        )
+        db.query(EventChange).filter(EventChange.user_id == record_id).update(
+            {"user_id": None}, synchronize_session=False
+        )
+        db.query(Event).filter(Event.quizmaster_id == record_id).update(
+            {"quizmaster_id": None}, synchronize_session=False
+        )
+        db.query(EventResult).filter(EventResult.entered_by == record_id).update(
+            {"entered_by": None}, synchronize_session=False
+        )
         # Clear QR code references to this user
         db.query(QRCode).filter(QRCode.redeemed_by == record_id).update(
             {"redeemed_by": None}, synchronize_session=False

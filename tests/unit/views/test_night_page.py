@@ -68,3 +68,59 @@ def test_share_text_lists_top_three_with_ties():
     text = share_text(FakeEvent(), rows, "https://x/n/1", lang="en")
     assert text.splitlines() == ["🍀 Pub Quiz @ Irish Rover, 07.01.2027", "🥇 A (40 points)", "🥈 B (35 points)",
                                  "🥈 C (35 points)", "Results & table: https://x/n/1"]
+
+
+def test_two_nights_on_the_same_day_keep_their_own_movement(db_session, rover):
+    from app.models import Team
+    from app.night_report import table_movement
+
+    night(db_session, rover, 7, [("Quizzly Bears", [9, 9], None), ("Pub Fiction", [8, 8], None)])
+    early = night(db_session, rover, 21, [("Pub Fiction", [10, 10], None), ("Quizzly Bears", [5, 5], None)])
+    late = Event(name="Late Quiz", league_id=rover.id, location="Other Pub", source="manual",
+                 event_date=datetime(2027, 1, 21, 21), status="published")
+    db_session.add(late)
+    db_session.flush()
+    replace_results(db_session, late, rover, [ResultRow("Latecomers", None, round_scores=[10, 10])])
+    db_session.commit()
+    latecomers = db_session.query(Team).filter_by(name="Latecomers").one().id
+    assert latecomers not in table_movement(db_session, early)["teams"]
+    assert table_movement(db_session, late)["teams"][latecomers]["change"] is None
+
+
+def test_night_outside_every_season_gets_no_season_label(db_session, rover):
+    from app.night_report import table_movement
+
+    night(db_session, rover, 7, [("Quizzly Bears", [9, 9], None)])
+    outside = Event(name="Pub Quiz", league_id=rover.id, location="Irish Rover", source="manual",
+                    event_date=datetime(2028, 1, 6, 19), status="published")
+    db_session.add(outside)
+    db_session.flush()
+    replace_results(db_session, outside, rover, [ResultRow("Pub Fiction", None, round_scores=[5, 5])])
+    db_session.commit()
+    movement = table_movement(db_session, outside)
+    assert movement["season"] is None
+    assert len(movement["teams"]) == 2  # all-time table: both teams
+
+
+def test_after_snapshot_counts_qr_points_of_this_night_only(db_session, rover):
+    from datetime import timedelta
+
+    from app.models import QRCode, QRRedemption, Team
+
+    first = night(db_session, rover, 7, [("Quizzly Bears", [5, 5], None), ("Pub Fiction", [5, 5], None)])
+    rover.qr_points_tiebreaker = True
+    nxt = night(db_session, rover, 21, [("Quizzly Bears", [1, 1], None)])
+    bears = db_session.query(Team).filter_by(name="Quizzly Bears").one()
+    fiction = db_session.query(Team).filter_by(name="Pub Fiction").one()
+    code_a, code_b = QRCode(code="a", points=3, league_id=rover.id), QRCode(code="b", points=9, league_id=rover.id)
+    db_session.add_all([code_a, code_b])
+    db_session.flush()
+    db_session.add(QRRedemption(qr_code_id=code_a.id, code="a", team_id=fiction.id, points=3, league_id=rover.id,
+                                redeemed_at=first.event_date + timedelta(hours=2)))
+    db_session.add(QRRedemption(qr_code_id=code_b.id, code="b", team_id=bears.id, points=9, league_id=rover.id,
+                                redeemed_at=nxt.event_date + timedelta(hours=2)))
+    db_session.commit()
+    from app.quiz_results import league_standings
+    after = {e["id"]: e for e in league_standings(db_session, rover.id, around_event=first)}
+    assert after[fiction.id]["qr_points"] == 3
+    assert after[bears.id]["qr_points"] == 0

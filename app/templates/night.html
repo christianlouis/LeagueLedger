@@ -77,8 +77,8 @@
 
   {% if not is_draft %}
   <div class="bg-kdq-card rounded-lg shadow-sm p-4 border border-kdq-rule">
-    <h2 class="font-bold mb-2"><i class="fab fa-whatsapp mr-1"></i>{{ _("Share the result") }}</h2>
-    <textarea id="share-text" readonly rows="6" class="w-full border border-gray-300 rounded-md p-3 text-sm font-mono bg-gray-50">{{ share_text }}</textarea>
+    <h2 id="share-heading" class="font-bold mb-2"><i class="fab fa-whatsapp mr-1"></i>{{ _("Share the result") }}</h2>
+    <textarea id="share-text" aria-labelledby="share-heading" readonly rows="6" class="w-full border border-gray-300 rounded-md p-3 text-sm font-mono bg-gray-50">{{ share_text }}</textarea>
     <div class="flex flex-wrap gap-3 mt-2">
       <button type="button" id="copy-share" class="bg-kdq-gold text-kdq-deep font-bold px-4 py-2 rounded-md hover:bg-kdq-gold-hover">{{ _("Copy text") }}</button>
       <a href="https://wa.me/?text={{ share_text|urlencode }}" target="_blank" rel="noopener" class="border-2 border-kdq-gold text-kdq-deep font-bold px-4 py-2 rounded-md hover:bg-yellow-50">{{ _("Open in WhatsApp") }}</a>

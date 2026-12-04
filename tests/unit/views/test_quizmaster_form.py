@@ -132,6 +132,29 @@ def test_quizmaster_edits_own_event(client, db_session, setup):
     assert [(r.team.name, r.points) for r in db_session.query(EventResult)] == [("Quizzly Bears", 3.0)]
 
 
+def test_edit_keeps_saved_round_layout_after_league_change(client, db_session, setup):
+    setup["rover"].result_rounds = 2
+    db_session.commit()
+    login(client, setup["qm"])
+    token, _ = form_token(client)
+    client.post("/quizmaster/results/new", data=submission(
+        token, setup["rover"], team_name=["Quizzly Bears"], points=[""], round_1=["4"], round_2=["5"]))
+    event = db_session.query(Event).one()
+    setup["rover"].result_rounds = 0
+    db_session.commit()
+
+    edit_url = f"/quizmaster/events/{event.id}/edit"
+    token, page = form_token(client, edit_url)
+    assert 'name="round_2"' in page.text
+    response = client.post(edit_url, data=submission(
+        token, setup["rover"], team_name=["Quizzly Bears"], points=["9"], round_1=["4"], round_2=["5"]),
+        follow_redirects=False)
+    assert response.status_code == 303
+    db_session.expire_all()
+    result = db_session.query(EventResult).one()
+    assert result.round_scores == [4, 5] and result.points == 9
+
+
 def test_other_user_cannot_edit_event(client, db_session, setup):
     event = Event(name="Quiz", league_id=setup["rover"].id, location="Irish Rover",
                   event_date=date.today(), source="manual", quizmaster_id=setup["qm"].id)
@@ -258,6 +281,31 @@ def test_admin_merges_teams_from_teams_page(client, db_session, setup):
     assert response.status_code == 303
     db_session.expire_all()
     assert db_session.query(Team).filter_by(league_id=setup["rover"].id).count() == 1
+
+
+def test_merge_race_returns_conflict_instead_of_500(client, db_session, setup, monkeypatch):
+    from sqlalchemy.exc import IntegrityError
+
+    from app.views import quizmaster as quizmaster_view
+
+    def racing_merge(db, source, target):
+        raise IntegrityError("INSERT", {}, Exception("duplicate key"))
+
+    monkeypatch.setattr(quizmaster_view, "merge_teams", racing_merge)
+    admin = User(username="christian", email="c@example.com", is_admin=True)
+    dup = Team(name="Quizzly Bärs", league_id=setup["rover"].id)
+    db_session.add_all([admin, dup])
+    db_session.commit()
+    login(client, admin)
+    token, _ = form_token(client, f"/quizmaster/teams?league_id={setup['rover'].id}&lang=en")
+    keep = db_session.query(Team).filter_by(name="Quizzly Bears").one()
+    response = client.post("/quizmaster/teams/merge?lang=en",
+                           data={"csrf_token": token, "source_id": str(dup.id), "target_id": str(keep.id)},
+                           follow_redirects=False)
+    assert response.status_code == 409
+    assert "The teams changed while merging" in response.text
+    db_session.expire_all()
+    assert db_session.query(Team).filter_by(league_id=setup["rover"].id).count() == 2
 
 
 def test_quizmaster_without_admin_cannot_merge(client, db_session, setup):

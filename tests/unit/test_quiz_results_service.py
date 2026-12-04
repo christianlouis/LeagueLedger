@@ -336,3 +336,11 @@ def test_score_sheet_migration_adds_columns():
         assert {"round_scores", "tiebreak"} <= {c["name"] for c in inspector.get_columns("event_results")}
         assert "result_rounds" in {c["name"] for c in inspector.get_columns("leagues")}
         assert conn.execute(text("SELECT status FROM events WHERE id = 1")).scalar() == "published"
+
+
+def test_round_sums_keep_submitted_precision():
+    from app.quiz_results import validate_rows
+    rows = validate_rows([ResultRow("A", 0.375, round_scores=[0.125, 0.25]),
+                          ResultRow("B", None, round_scores=[0.1, 0.2])])
+    assert rows[0].points == 0.375
+    assert rows[1].points == 0.3

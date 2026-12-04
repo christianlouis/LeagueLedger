@@ -519,7 +519,8 @@ class EventChange(Base):
     user_id = Column(Integer, ForeignKey("users.id"), nullable=True)
     action = Column(String(20), nullable=False)  # created | updated | published | unpublished
     summary = Column(String(255), nullable=True)
-    created_at = Column(DateTime, nullable=False, default=datetime.utcnow)
+    # Local time like event dates and QR redemptions, so the log reads like the quiz night.
+    created_at = Column(DateTime, nullable=False, default=datetime.now)
 
     user = relationship("User")
 
