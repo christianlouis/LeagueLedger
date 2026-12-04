@@ -42,7 +42,11 @@ def night_rows(event: Event) -> List[dict]:
 
 def table_movement(db: Session, event: Event) -> dict:
     """Season table position per team before and after this night."""
-    season = current_season(db, event.league_id, today=event.event_date.date())
+    night_date = event.event_date.date()
+    season = current_season(db, event.league_id, today=night_date)
+    if season is not None and not (season.start_date <= night_date <= season.end_date):
+        # Outside every season: compare against the all-time table, unlabelled.
+        season = None
     cutoff = datetime.combine(season.start_date, time.min) if season else None
     before = {entry["id"]: entry["rank"] for entry in
               league_standings(db, event.league_id, cutoff=cutoff, around_event=event, include_event=False)}

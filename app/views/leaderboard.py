@@ -6,13 +6,13 @@ from urllib.parse import urlencode
 
 from fastapi import APIRouter, Depends, Query, Request
 from fastapi.responses import HTMLResponse, Response
-from sqlalchemy.orm import Session
+from sqlalchemy.orm import Session, selectinload
 
 from ..db import SessionLocal
 from ..league_context import get_active_leagues, resolve_selected_league
 from ..league_tables import build_tables, standings_window
 from ..i18n import request_language
-from ..models import Event, User
+from ..models import Event, EventResult, User
 from ..night_report import night_rows, share_text, table_movement
 from ..quiz_results import STATUS_DRAFT, can_edit_event, recent_result_events
 from ..seasons import STAGE_FULL, STAGE_HALFWAY, halfway_date
@@ -122,7 +122,7 @@ async def show_night(request: Request, event_id: int, db: Session = Depends(get_
     """
     user_id = request.session.get("user_id")
     user = db.get(User, user_id) if user_id else None
-    event = db.get(Event, event_id)
+    event = db.get(Event, event_id, options=[selectinload(Event.results).joinedload(EventResult.team)])
     if event is None or not event.results:
         return Response(status_code=404)
     is_draft = event.status == STATUS_DRAFT

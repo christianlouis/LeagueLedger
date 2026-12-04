@@ -85,3 +85,18 @@ def test_two_nights_on_the_same_day_keep_their_own_movement(db_session, rover):
     latecomers = db_session.query(Team).filter_by(name="Latecomers").one().id
     assert latecomers not in table_movement(db_session, early)["teams"]
     assert table_movement(db_session, late)["teams"][latecomers]["change"] is None
+
+
+def test_night_outside_every_season_gets_no_season_label(db_session, rover):
+    from app.night_report import table_movement
+
+    night(db_session, rover, 7, [("Quizzly Bears", [9, 9], None)])
+    outside = Event(name="Pub Quiz", league_id=rover.id, location="Irish Rover", source="manual",
+                    event_date=datetime(2028, 1, 6, 19), status="published")
+    db_session.add(outside)
+    db_session.flush()
+    replace_results(db_session, outside, rover, [ResultRow("Pub Fiction", None, round_scores=[5, 5])])
+    db_session.commit()
+    movement = table_movement(db_session, outside)
+    assert movement["season"] is None
+    assert len(movement["teams"]) == 2  # all-time table: both teams

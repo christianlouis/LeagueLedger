@@ -172,3 +172,8 @@ def test_team_choice_uses_alias_of_merged_team(db, rover):
     chosen = resolve_team_choice(db, player, rover.id, None, "Grizzly Bears")
     assert chosen.id == keep.id
     assert db.query(Team).filter_by(name="Grizzly Bears").first() is None
+
+
+def test_name_key_keeps_real_letters_and_normalises_combining_marks():
+    assert name_key("Quiz α") != name_key("Quiz β")
+    assert name_key("Bärs") == name_key("Bärs") == "baers"

@@ -573,6 +573,7 @@ VENUE_MESSAGES = {
     "removed": "Quizmaster removed.",
     "unknown_user": "No account with this username or email. Ask the person to register first, then add them.",
     "already": "This person is already a quizmaster here.",
+    "ambiguous_user": "This username and this email belong to different accounts. Please enter the email address of the person you mean.",
     "csrf": "Your form expired. Please try again.",
 }
 
@@ -642,12 +643,18 @@ async def add_venue_quizmaster(request: Request, db: Session = Depends(get_db)):
     login = (form.get("account") or "").strip()
     target = None
     if login:
-        target = (
+        matches = (
             db.query(User)
             .filter((User.username == login) | (User.email == login.lower()))
             .filter(User.is_active != False)  # noqa: E712
-            .first()
+            .limit(2)
+            .all()
         )
+        if len(matches) > 1:
+            # Someone's username is another person's email: never guess.
+            return _venue_page(request, db, user, league, venue, error=VENUE_MESSAGES["ambiguous_user"],
+                               status_code=400)
+        target = matches[0] if matches else None
     if target is None:
         return _venue_page(request, db, user, league, venue, error=VENUE_MESSAGES["unknown_user"], status_code=400)
     existing = db.query(LeagueQuizmaster).filter(

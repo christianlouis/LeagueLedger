@@ -505,3 +505,6 @@ msgstr "Night page"
 
 msgid "The teams changed while merging. Please reload and try again."
 msgstr "The teams changed while merging. Please reload and try again."
+
+msgid "This username and this email belong to different accounts. Please enter the email address of the person you mean."
+msgstr "This username and this email belong to different accounts. Please enter the email address of the person you mean."

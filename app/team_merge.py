@@ -11,7 +11,6 @@ year table falls apart into several half-teams. This module
 """
 from __future__ import annotations
 
-import re
 import unicodedata
 from difflib import SequenceMatcher
 from typing import List, Optional
@@ -41,14 +40,16 @@ class TeamMergeError(ValueError):
 
 def name_key(name: Optional[str]) -> str:
     """Normalised spelling: case, umlauts, accents, articles and punctuation ignored."""
-    text = " ".join((name or "").split()).casefold().translate(_UMLAUTS)
+    # NFC first, so a combining diaeresis ("a" + U+0308) is transliterated like "ä".
+    text = unicodedata.normalize("NFC", " ".join((name or "").split())).casefold().translate(_UMLAUTS)
     text = unicodedata.normalize("NFKD", text)
     text = "".join(ch for ch in text if not unicodedata.combining(ch))
     for article in _ARTICLES:
         if text.startswith(article):
             text = text[len(article):]
             break
-    return re.sub(r"[^a-z0-9]", "", text)[:100]
+    # Drop punctuation and spaces only; real letters of any script stay distinct.
+    return "".join(ch for ch in text if ch.isalnum())[:100]
 
 
 def similarity(a: str, b: str) -> float:

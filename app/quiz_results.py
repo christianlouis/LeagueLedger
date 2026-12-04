@@ -429,8 +429,13 @@ def can_enter_results(db: Session, user: Optional[User], league_id: int, venue: 
 
 def _quizmaster_grants(db: Session, user: User, league_id: int, venue: Optional[str]) -> List[LeagueQuizmaster]:
     """The user's quizmaster grants that cover ``venue`` in the league."""
-    grants = db.query(LeagueQuizmaster).filter(
-        LeagueQuizmaster.user_id == user.id, LeagueQuizmaster.league_id == league_id).all()
+    grants = (
+        db.query(LeagueQuizmaster)
+        .join(League, League.id == LeagueQuizmaster.league_id)
+        .filter(LeagueQuizmaster.user_id == user.id, LeagueQuizmaster.league_id == league_id,
+                League.is_active == True)  # noqa: E712
+        .all()
+    )
     return [
         grant for grant in grants
         if not (grant.venue or "").strip() or normalize_venue(grant.venue) == normalize_venue(venue)
@@ -464,9 +469,10 @@ def can_merge_teams(db: Session, user: Optional[User], league_id: int) -> bool:
         return True
     if any(grant.league_id == league_id for grant in publican_grants(db, user)):
         return True
-    return db.query(LeagueQuizmaster.id).filter(
+    return db.query(LeagueQuizmaster.id).join(League, League.id == LeagueQuizmaster.league_id).filter(
         LeagueQuizmaster.user_id == user.id, LeagueQuizmaster.league_id == league_id,
         LeagueQuizmaster.can_merge_teams == True,  # noqa: E712
+        League.is_active == True,  # noqa: E712
     ).first() is not None
 
 
