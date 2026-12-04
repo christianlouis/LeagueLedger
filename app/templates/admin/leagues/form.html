@@ -115,6 +115,68 @@
         {% endif %}
     </div>
 
+    {% if not is_new %}
+    <div id="seasons" class="mt-8 bg-kdq-card rounded-lg shadow-sm p-6 border border-kdq-rule">
+        <h2 class="text-xl font-bold text-irish-green mb-1"><i class="fas fa-calendar-alt mr-1"></i> Seasons</h2>
+        <p class="text-sm text-gray-600 mb-4">A season is a date window for the tables, e.g. 1 Jan – 31 Dec. The halfway standings count every quiz night up to the halfway date (default: end of the month around the middle, i.e. 30 June for a calendar year). Deleting a season keeps all results.</p>
+        {% if flash %}
+            <div role="status" class="mb-4 px-4 py-3 rounded-md {% if flash.kind == 'error' %}bg-red-100 text-red-800{% else %}bg-green-100 text-green-800{% endif %}">{{ flash.message }}</div>
+        {% endif %}
+        {% for season in seasons %}
+        <div class="border-b border-gray-200 py-3">
+            <form method="post" action="/admin/leagues/{{ league.id }}/seasons/{{ season.id }}" class="grid grid-cols-1 sm:grid-cols-5 gap-2 items-end">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+                <label class="text-xs text-gray-600 sm:col-span-2">Name
+                    <input type="text" name="name" value="{{ season.name }}" required maxlength="100" class="w-full border border-gray-300 rounded px-2 py-2 text-sm">
+                </label>
+                <label class="text-xs text-gray-600">Start
+                    <input type="date" name="start_date" value="{{ season.start_date.isoformat() }}" required class="w-full border border-gray-300 rounded px-2 py-2 text-sm">
+                </label>
+                <label class="text-xs text-gray-600">End
+                    <input type="date" name="end_date" value="{{ season.end_date.isoformat() }}" required class="w-full border border-gray-300 rounded px-2 py-2 text-sm">
+                </label>
+                <label class="text-xs text-gray-600">Halfway <span class="text-gray-400">(empty = {{ halfway_of(season).strftime("%d.%m.") if not season.halfway_date else "auto" }})</span>
+                    <input type="date" name="halfway_date" value="{{ season.halfway_date.isoformat() if season.halfway_date else '' }}" class="w-full border border-gray-300 rounded px-2 py-2 text-sm">
+                </label>
+                <div class="sm:col-span-5 flex flex-wrap gap-3 items-center text-sm">
+                    <button type="submit" class="px-3 py-1 bg-kdq-gold text-kdq-deep rounded font-semibold">Save</button>
+                    <a class="text-irish-green hover:underline" href="/leaderboard/?league_id={{ league.id }}&amp;season={{ season.id }}">Table</a>
+                    <a class="text-irish-green hover:underline" href="/leaderboard/?league_id={{ league.id }}&amp;season={{ season.id }}&amp;stage=halfway">Halfway</a>
+                    <a class="text-irish-green hover:underline" target="_blank" rel="noopener" href="/embed/leagues/{{ league.slug }}?season={{ season.id }}&amp;stage=halfway&amp;print=1">Print halfway</a>
+                </div>
+            </form>
+            <form method="post" action="/admin/leagues/{{ league.id }}/seasons/{{ season.id }}/delete" class="mt-1" onsubmit="return confirm('Delete this season? Results are kept.');">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+                <button type="submit" class="text-sm text-guinness-red hover:underline">Delete season</button>
+            </form>
+        </div>
+        {% else %}
+            <p class="text-sm text-gray-500 mb-2">No seasons yet: the tables show all time.</p>
+        {% endfor %}
+        <form method="post" action="/admin/leagues/{{ league.id }}/seasons" class="grid grid-cols-1 sm:grid-cols-5 gap-2 items-end mt-4">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+            <label class="text-xs text-gray-600 sm:col-span-2">New season
+                <input type="text" name="name" required maxlength="100" placeholder="{{ league.name }} {{ now().year + 1 }}" class="w-full border border-gray-300 rounded px-2 py-2 text-sm">
+            </label>
+            <label class="text-xs text-gray-600">Start
+                <input type="date" name="start_date" required value="{{ now().year + 1 }}-01-01" class="w-full border border-gray-300 rounded px-2 py-2 text-sm">
+            </label>
+            <label class="text-xs text-gray-600">End
+                <input type="date" name="end_date" required value="{{ now().year + 1 }}-12-31" class="w-full border border-gray-300 rounded px-2 py-2 text-sm">
+            </label>
+            <label class="text-xs text-gray-600">Halfway (optional)
+                <input type="date" name="halfway_date" class="w-full border border-gray-300 rounded px-2 py-2 text-sm">
+            </label>
+            <div class="sm:col-span-5"><button type="submit" class="px-4 py-2 bg-kdq-gold text-kdq-deep rounded-md font-semibold"><i class="fas fa-plus mr-1"></i> Add season</button></div>
+        </form>
+
+        <h3 class="text-lg font-bold text-irish-green mt-8 mb-1"><i class="fas fa-code mr-1"></i> Show the table on your website</h3>
+        <p class="text-sm text-gray-600 mb-2">Paste this into any web page (WordPress: "Custom HTML" block), or use the <a class="text-irish-green hover:underline" href="/integrations/wordpress/leagueledger.zip">LeagueLedger WordPress plugin</a> with the shortcode below.</p>
+        <textarea readonly rows="3" class="w-full font-mono text-xs border border-gray-300 rounded p-2" onclick="this.select()">&lt;iframe src="{{ base_url }}/embed/leagues/{{ league.slug }}?view=both" style="width:100%;height:900px;border:0" loading="lazy" title="{{ league.name }}"&gt;&lt;/iframe&gt;</textarea>
+        <p class="text-sm text-gray-600 mt-2">WordPress shortcode: <code>[leagueledger league="{{ league.slug }}" view="both"]</code> · JSON: <a class="text-irish-green hover:underline" href="/api/public/leagues/{{ league.slug }}/standings">/api/public/leagues/{{ league.slug }}/standings</a></p>
+    </div>
+    {% endif %}
+
     <div class="mt-6 text-center">
         <a href="/admin/leagues" class="text-irish-green hover:underline mr-4">
             <i class="fas fa-list mr-1"></i> Back to Leagues

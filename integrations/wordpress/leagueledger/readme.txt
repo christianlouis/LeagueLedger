@@ -1,0 +1,28 @@
+=== LeagueLedger League Table ===
+Stable tag: 1.0.0
+Requires at least: 5.8
+Requires PHP: 7.4
+
+Shows a LeagueLedger quiz league table (teams and the individual player table) on a WordPress site.
+
+== Installation ==
+1. Zip this folder (leagueledger/) and upload it under Plugins > Add New > Upload Plugin, then activate it.
+2. Put the shortcode on any page, e.g. a "Quiz League" page:
+
+   [leagueledger league="irish-rover"]
+
+== Shortcode options ==
+* league  - league slug (required). It is shown on the league's admin page in LeagueLedger.
+* view    - teams, players or both (default both)
+* season  - season id, current or all (default current)
+* stage   - full or halfway (default full); halfway shows the halfway standings
+* limit   - rows per table (default 20)
+* mode    - table (default, server-side HTML, cached 5 minutes) or iframe
+* height  - iframe height in pixels (mode="iframe" only, default 900)
+
+Examples:
+  [leagueledger league="irish-rover" view="teams" stage="halfway"]
+  [leagueledger league="irish-rover" view="players" limit="10"]
+  [leagueledger league="irish-rover" mode="iframe" height="1200"]
+
+No plugin? Paste the iframe from the league's admin page into a "Custom HTML" block instead.

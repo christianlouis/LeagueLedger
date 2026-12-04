@@ -1,0 +1,171 @@
+<?php
+/**
+ * Plugin Name:       LeagueLedger League Table
+ * Plugin URI:        https://www.leagueledger.net/
+ * Description:       Shows a LeagueLedger quiz league table (teams and individual players) with the shortcode [leagueledger league="your-league"].
+ * Version:           1.0.0
+ * Requires at least: 5.8
+ * Requires PHP:      7.4
+ * Author:            LeagueLedger
+ * License:           Proprietary
+ * Text Domain:       leagueledger
+ *
+ * Shortcode attributes:
+ *   league   (required) league slug, e.g. "irish-rover"
+ *   view     teams | players | both            (default: both)
+ *   season   season id, "current" or "all"     (default: current)
+ *   stage    full | halfway                    (default: full)
+ *   limit    rows per table                    (default: 20)
+ *   mode     table | iframe                    (default: table)
+ *   height   iframe height in px, mode=iframe  (default: 900)
+ *   server   LeagueLedger base URL             (default: https://app.leagueledger.net)
+ *
+ * mode="table" renders plain HTML on the server (cached for 5 minutes, good for
+ * SEO and themes); mode="iframe" embeds the hosted widget instead.
+ */
+
+if (!defined('ABSPATH')) {
+    exit;
+}
+
+const LEAGUELEDGER_DEFAULT_SERVER = 'https://app.leagueledger.net';
+const LEAGUELEDGER_CACHE_SECONDS = 300;
+
+function leagueledger_query_args(array $atts): array
+{
+    $args = array(
+        'season' => sanitize_text_field($atts['season']),
+        'stage'  => $atts['stage'] === 'halfway' ? 'halfway' : 'full',
+    );
+    return array_filter($args, 'strlen');
+}
+
+function leagueledger_fetch(string $server, string $league, array $args)
+{
+    $url = trailingslashit($server) . 'api/public/leagues/' . rawurlencode($league) . '/standings';
+    $url = add_query_arg($args, $url);
+    $cache_key = 'leagueledger_' . md5($url);
+    $cached = get_transient($cache_key);
+    if ($cached !== false) {
+        return $cached;
+    }
+    $response = wp_remote_get($url, array('timeout' => 8, 'headers' => array('Accept' => 'application/json')));
+    if (is_wp_error($response) || wp_remote_retrieve_response_code($response) !== 200) {
+        return null;
+    }
+    $data = json_decode(wp_remote_retrieve_body($response), true);
+    if (!is_array($data)) {
+        return null;
+    }
+    set_transient($cache_key, $data, LEAGUELEDGER_CACHE_SECONDS);
+    return $data;
+}
+
+function leagueledger_render_table(array $rows, string $kind, int $limit): string
+{
+    if (empty($rows)) {
+        return '<p class="leagueledger-empty">' . esc_html__('No results yet.', 'leagueledger') . '</p>';
+    }
+    $is_players = $kind === 'players';
+    $html  = '<table class="leagueledger-table leagueledger-' . esc_attr($kind) . '"><thead><tr>';
+    $html .= '<th>#</th><th>' . esc_html($is_players ? __('Player', 'leagueledger') : __('Team', 'leagueledger')) . '</th>';
+    $html .= '<th>' . esc_html__('League points', 'leagueledger') . '</th>';
+    $html .= '<th>' . esc_html__('Wins', 'leagueledger') . '</th>';
+    $html .= '<th>' . esc_html__('Nights', 'leagueledger') . '</th>';
+    if ($is_players) {
+        $html .= '<th>' . esc_html__('Played for', 'leagueledger') . '</th>';
+    }
+    $html .= '</tr></thead><tbody>';
+    foreach (array_slice($rows, 0, $limit) as $row) {
+        $html .= '<tr>';
+        $html .= '<td>' . esc_html((string) ($row['rank'] ?? '')) . '</td>';
+        $html .= '<td>' . esc_html((string) ($row['name'] ?? '')) . '</td>';
+        $html .= '<td><strong>' . esc_html((string) ($row['league_points'] ?? 0)) . '</strong></td>';
+        $html .= '<td>' . esc_html((string) ($row['wins'] ?? 0)) . '</td>';
+        $html .= '<td>' . esc_html((string) ($row['quiz_nights'] ?? 0)) . '</td>';
+        if ($is_players) {
+            $teams = isset($row['teams']) && is_array($row['teams']) ? $row['teams'] : array();
+            $html .= '<td>' . esc_html(implode(', ', array_map('strval', $teams))) . '</td>';
+        }
+        $html .= '</tr>';
+    }
+    return $html . '</tbody></table>';
+}
+
+function leagueledger_shortcode($atts): string
+{
+    $atts = shortcode_atts(array(
+        'league' => '',
+        'view'   => 'both',
+        'season' => 'current',
+        'stage'  => 'full',
+        'limit'  => '20',
+        'mode'   => 'table',
+        'height' => '900',
+        'server' => LEAGUELEDGER_DEFAULT_SERVER,
+    ), $atts, 'leagueledger');
+
+    $league = sanitize_title($atts['league']);
+    if ($league === '') {
+        return '<p class="leagueledger-error">' . esc_html__('LeagueLedger: please set league="your-league-slug".', 'leagueledger') . '</p>';
+    }
+    $server = esc_url_raw(untrailingslashit($atts['server']));
+    if ($server === '' || stripos($server, 'https://') !== 0) {
+        $server = LEAGUELEDGER_DEFAULT_SERVER;
+    }
+    $view  = in_array($atts['view'], array('teams', 'players', 'both'), true) ? $atts['view'] : 'both';
+    $limit = max(1, min(200, (int) $atts['limit']));
+    $args  = leagueledger_query_args($atts);
+
+    if ($atts['mode'] === 'iframe') {
+        $src = add_query_arg(array_merge($args, array('view' => $view, 'limit' => $limit)),
+            $server . '/embed/leagues/' . rawurlencode($league));
+        $height = max(200, min(5000, (int) $atts['height']));
+        return '<iframe class="leagueledger-iframe" src="' . esc_url($src) . '" style="width:100%;border:0;height:'
+            . esc_attr((string) $height) . 'px" loading="lazy" title="' . esc_attr($league) . '"></iframe>';
+    }
+
+    $data = leagueledger_fetch($server, $league, $args);
+    if ($data === null) {
+        return '<p class="leagueledger-error">' . esc_html__('The league table is not available right now.', 'leagueledger') . '</p>';
+    }
+
+    $title = isset($data['season']['name']) ? $data['season']['name'] : ($data['league']['name'] ?? $league);
+    if (!empty($data['is_halfway'])) {
+        $title .= ' · ' . __('Halfway standings', 'leagueledger');
+    }
+    $html  = '<div class="leagueledger">';
+    $html .= '<p class="leagueledger-period"><strong>' . esc_html($title) . '</strong>';
+    if (!empty($data['from']) && !empty($data['to'])) {
+        $html .= ' · ' . esc_html(mysql2date(get_option('date_format'), $data['from'])) . ' – '
+            . esc_html(mysql2date(get_option('date_format'), $data['to']));
+    }
+    $html .= '</p>';
+    if ($view === 'teams' || $view === 'both') {
+        if ($view === 'both') {
+            $html .= '<h3>' . esc_html__('Teams', 'leagueledger') . '</h3>';
+        }
+        $html .= leagueledger_render_table($data['teams'] ?? array(), 'teams', $limit);
+    }
+    if ($view === 'players' || $view === 'both') {
+        if ($view === 'both') {
+            $html .= '<h3>' . esc_html__('Players', 'leagueledger') . '</h3>';
+        }
+        $html .= leagueledger_render_table($data['players'] ?? array(), 'players', $limit);
+    }
+    $html .= '<p class="leagueledger-credit"><small><a href="' . esc_url($server . '/leaderboard/') . '" target="_blank" rel="noopener">LeagueLedger</a></small></p>';
+    return $html . '</div>';
+}
+add_shortcode('leagueledger', 'leagueledger_shortcode');
+
+function leagueledger_styles(): void
+{
+    $css = '.leagueledger-table{width:100%;border-collapse:collapse;margin:0 0 1.5em}'
+        . '.leagueledger-table th{background:#123c30;color:#fff;text-align:left;padding:6px 8px}'
+        . '.leagueledger-table td{padding:6px 8px;border-top:1px solid #c7c8b4}'
+        . '.leagueledger-table tbody tr:first-child td{background:rgba(245,192,103,.25);font-weight:600}';
+    wp_register_style('leagueledger', false, array(), '1.0.0');
+    wp_enqueue_style('leagueledger');
+    wp_add_inline_style('leagueledger', $css);
+}
+add_action('wp_enqueue_scripts', 'leagueledger_styles');

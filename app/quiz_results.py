@@ -38,6 +38,8 @@ class ResultRow:
     rank: Optional[int] = None
     score: Optional[float] = None
     team_id: Optional[int] = None
+    # Player names for the individual table; None = leave players untouched.
+    players: Optional[List[str]] = None
 
 
 # --------------------------------------------------------------------------- #
@@ -254,7 +256,16 @@ def replace_results(
         db.add(result)
         booked.append(result)
     db.flush()
-    db.expire(event, ["results"])
+    if any(row.players is not None for row in rows):
+        from .players import book_manual_players, parse_player_names
+
+        book_manual_players(
+            db,
+            event,
+            [(team.id, parse_player_names(row.players)) for row, team in zip(rows, teams, strict=True)],
+            source=event.source or MANUAL_SOURCE,
+        )
+    db.expire(event, ["results", "players"])
     return booked
 
 
@@ -366,6 +377,7 @@ def league_standings(
     league_id: int,
     cutoff: Optional[datetime] = None,
     venue: Optional[str] = None,
+    until: Optional[datetime] = None,
 ) -> List[dict]:
     """League table built from the placements of every quiz night.
 
@@ -391,6 +403,8 @@ def league_standings(
     )
     if cutoff:
         result_query = result_query.filter(Event.event_date >= cutoff)
+    if until:
+        result_query = result_query.filter(Event.event_date < until)
     if venue_key:
         result_query = result_query.filter(func.lower(func.trim(Event.location)) == venue.strip().lower())
 
@@ -417,6 +431,8 @@ def league_standings(
     )
     if cutoff:
         qr_query = qr_query.filter(QRRedemption.redeemed_at >= cutoff)
+    if until:
+        qr_query = qr_query.filter(QRRedemption.redeemed_at < until)
     if venue_key:
         qr_query = (
             qr_query.join(QRCode, QRCode.id == QRRedemption.qr_code_id)
@@ -434,7 +450,7 @@ def league_standings(
         stats = totals.get(team.id)
         qr = qr_points.get(team.id, 0.0)
         has_activity = stats is not None or team.id in qr_points
-        if venue_key and not has_activity:
+        if (venue_key or cutoff or until) and not has_activity:
             continue
         if team.is_active is False and not has_activity:
             continue
@@ -480,3 +496,48 @@ def timeframe_cutoff(timeframe: str) -> Optional[datetime]:
     if timeframe == "month":
         return datetime.now() - timedelta(days=30)
     return None
+
+
+def find_quiz_night(db: Session, league_id: int, venue: str, day, only_without_results: bool = False):
+    """The manual quiz night of ``league_id`` at ``venue`` on ``day`` (a date), if any.
+
+    Player check-ins create the night before the quizmaster types the
+    results; the results form then fills that same night instead of creating
+    a second one.
+    """
+    start = datetime.combine(day, datetime.min.time())
+    candidates = (
+        db.query(Event)
+        .filter(
+            Event.league_id == league_id,
+            Event.event_date >= start,
+            Event.event_date < start + timedelta(days=1),
+            (Event.source == None) | (Event.source == MANUAL_SOURCE),  # noqa: E711
+        )
+        .order_by(Event.id)
+        .all()
+    )
+    key = normalize_venue(venue)
+    for event in candidates:
+        if normalize_venue(event.location) != key:
+            continue
+        if only_without_results and event.results:
+            continue
+        return event
+    return None
+
+
+def find_or_create_quiz_night(db: Session, league: League, venue: str, day, name: Optional[str] = None) -> Event:
+    event = find_quiz_night(db, league.id, venue, day)
+    if event is not None:
+        return event
+    event = Event(
+        league_id=league.id,
+        name=(name or f"Quiz night {day.strftime('%d.%m.%Y')}")[:100],
+        location=" ".join(venue.split())[:200],
+        event_date=datetime.combine(day, datetime.min.time()),
+        source=MANUAL_SOURCE,
+    )
+    db.add(event)
+    db.flush()
+    return event

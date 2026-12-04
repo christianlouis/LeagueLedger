@@ -38,7 +38,13 @@
           "team_id": {"type": "integer", "description": "LeagueLedger team ID; must belong to the league."},
           "points": {"type": "number", "minimum": 0, "description": "Quiz points the team scored that night. LeagueLedger derives the placement (1, 2, 2, 4 ...) and the league points from them."},
           "rank": {"type": ["integer", "null"], "minimum": 1, "description": "Deprecated and ignored: the placement is always derived from points."},
-          "score": {"type": ["number", "null"], "description": "Raw quiz score, informational only."}
+          "score": {"type": ["number", "null"], "description": "Raw quiz score, informational only."},
+          "players": {
+            "type": ["array", "null"],
+            "maxItems": 20,
+            "items": {"type": "string", "maxLength": 100},
+            "description": "Optional player names for the individual table. Omit to keep the night's players, [] clears them."
+          }
         }
       }
     }

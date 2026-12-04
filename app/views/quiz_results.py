@@ -58,6 +58,18 @@ class TeamResultPayload(BaseModel):
     # Accepted for compatibility but ignored: placements follow ``points``.
     rank: Optional[int] = Field(default=None, ge=1)
     score: Optional[float] = None  # informational only
+    # Optional player names for the individual table. Omit to leave the
+    # night's players untouched; send [] to clear them.
+    players: Optional[List[str]] = Field(default=None, max_length=20)
+
+    @field_validator("players")
+    @classmethod
+    def player_names_short(cls, players):
+        if players is not None:
+            for name in players:
+                if not isinstance(name, str) or len(name) > 100:
+                    raise ValueError("player names must be strings of at most 100 characters")
+        return players
 
 
 class QuizResultsPayload(BaseModel):
@@ -168,6 +180,7 @@ async def receive_quiz_results(request: Request, db: Session = Depends(get_db)):
             points=item.points,
             rank=item.rank,
             score=item.score,
+            players=item.players,
         )
         for item in payload.results
     ]

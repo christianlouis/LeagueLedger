@@ -1,0 +1,164 @@
+#!/usr/bin/env python3
+"""Player check-in: scan the table QR code, pick your team, done.
+
+The QR code is permanent per league and venue (print it once, stick it on
+the tables). Scanning it on a quiz night records the player for the team
+they play with *tonight*, which feeds the individual player table even when
+people switch teams. The link is signed so nobody can make up check-in links
+for other leagues or venues.
+"""
+import base64
+import hmac
+import io
+from datetime import date
+from typing import Optional
+from urllib.parse import quote, urlencode
+
+import qrcode
+from fastapi import APIRouter, Depends, Query, Request
+from fastapi.responses import HTMLResponse, RedirectResponse
+from sqlalchemy.orm import Session
+
+from ..db import SessionLocal
+from ..models import League, User
+from ..players import record_user_attendance
+from ..quiz_results import can_enter_results, find_or_create_quiz_night, normalize_venue
+from ..security_config import get_secret_key, sign_value
+from ..team_claim import TeamChoiceError, claimable_teams, resolve_team_choice, user_teams
+from ..templates_config import templates
+from ..utils.rate_limit import RateLimiter, client_key
+from .quizmaster import csrf_token, csrf_valid
+
+router = APIRouter()
+
+PURPOSE = "checkin"
+checkin_limiter = RateLimiter(max_requests=10, window_seconds=60)
+SIG_LENGTH = 24
+
+
+def get_db():
+    db = SessionLocal()
+    try:
+        yield db
+    finally:
+        db.close()
+
+
+def checkin_signature(league_id: int, venue: str) -> str:
+    return sign_value(get_secret_key(), PURPOSE, f"{league_id}:{normalize_venue(venue)}")[:SIG_LENGTH]
+
+
+def signature_ok(league_id: int, venue: str, sig: Optional[str]) -> bool:
+    return bool(sig) and hmac.compare_digest(checkin_signature(league_id, venue), str(sig))
+
+
+def checkin_path(league: League, venue: str) -> str:
+    return f"/checkin/{league.slug}?" + urlencode({"venue": venue, "sig": checkin_signature(league.id, venue)})
+
+
+def _context(request, user, league, venue, sig, **extra):
+    ctx = {
+        "request": request,
+        "user": user,
+        "league": league,
+        "venue": venue,
+        "sig": sig,
+        "today": date.today(),
+        "csrf_token": csrf_token(request),
+    }
+    ctx.update(extra)
+    return ctx
+
+
+def _load(db: Session, slug: str, venue: str, sig: Optional[str]):
+    league = db.query(League).filter(League.slug == slug, League.is_active == True).first()
+    venue = " ".join((venue or "").split())
+    if league is None or not venue or not signature_ok(league.id, venue, sig):
+        return None, venue
+    return league, venue
+
+
+def _invalid(request, user):
+    return templates.TemplateResponse(
+        "error.html",
+        {"request": request, "user": user, "error_title": "Invalid check-in code",
+         "error_message": "This check-in code is not valid. Please scan the code on your table again."},
+        status_code=404,
+    )
+
+
+@router.get("/poster", response_class=HTMLResponse)
+def checkin_poster(request: Request, league_id: int = Query(...), venue: str = Query(..., max_length=200),
+                   db: Session = Depends(get_db)):
+    """Printable A4 poster with the permanent check-in QR code (quizmasters only)."""
+    user = db.get(User, request.session.get("user_id") or 0)
+    league = db.get(League, league_id)
+    venue = " ".join(venue.split())
+    if user is None:
+        return RedirectResponse(url="/auth/login?next=" + quote(str(request.url.path) + "?" + request.url.query),
+                                status_code=303)
+    if league is None or not venue or not can_enter_results(db, user, league.id, venue):
+        return RedirectResponse(url="/quizmaster/", status_code=303)
+    url = str(request.base_url).rstrip("/") + checkin_path(league, venue)
+    image = qrcode.make(url, box_size=12, border=2)
+    buffer = io.BytesIO()
+    image.save(buffer, format="PNG")
+    data_uri = "data:image/png;base64," + base64.b64encode(buffer.getvalue()).decode("ascii")
+    return templates.TemplateResponse(
+        "checkin/poster.html",
+        {"request": request, "user": user, "league": league, "venue": venue, "url": url, "qr_data_uri": data_uri},
+    )
+
+
+@router.get("/{slug}", response_class=HTMLResponse)
+def checkin_page(request: Request, slug: str, venue: str = Query("", max_length=200),
+                 sig: Optional[str] = Query(None, max_length=64), db: Session = Depends(get_db)):
+    user = db.get(User, request.session.get("user_id") or 0)
+    league, venue = _load(db, slug, venue, sig)
+    if league is None:
+        return _invalid(request, user)
+    if user is None:
+        return RedirectResponse(url="/auth/login?next=" + quote(checkin_path(league, venue), safe=""), status_code=303)
+    mine = user_teams(db, user, league.id)
+    return templates.TemplateResponse(
+        "checkin/checkin.html",
+        _context(request, user, league, venue, sig, my_teams=mine,
+                 open_teams=claimable_teams(db, league.id, exclude_ids=[team.id for team in mine])),
+    )
+
+
+@router.post("/{slug}", response_class=HTMLResponse)
+async def checkin_submit(request: Request, slug: str, db: Session = Depends(get_db)):
+    user = db.get(User, request.session.get("user_id") or 0)
+    form = await request.form()
+    league, venue = _load(db, slug, form.get("venue") or "", form.get("sig"))
+    if league is None:
+        return _invalid(request, user)
+    if user is None:
+        return RedirectResponse(url="/auth/login?next=" + quote(checkin_path(league, venue), safe=""), status_code=303)
+    sig = form.get("sig")
+    error = None
+    if not csrf_valid(request, form.get("csrf_token")):
+        error = "Your form expired. Please try again."
+    elif not checkin_limiter.allow(client_key(request)):
+        error = "Too many attempts. Please wait a minute and try again."
+    if error is None:
+        try:
+            team = resolve_team_choice(db, user, league.id, form.get("team_id"), form.get("new_team_name"))
+            event = find_or_create_quiz_night(db, league, venue, date.today())
+            record_user_attendance(db, event, user, team.id, source="checkin")
+            db.commit()
+            return templates.TemplateResponse(
+                "checkin/success.html",
+                _context(request, user, league, venue, sig, team=team, event=event),
+            )
+        except TeamChoiceError as exc:
+            db.rollback()
+            error = exc.message
+    mine = user_teams(db, user, league.id)
+    return templates.TemplateResponse(
+        "checkin/checkin.html",
+        _context(request, user, league, venue, sig, error=error, my_teams=mine,
+                 open_teams=claimable_teams(db, league.id, exclude_ids=[team.id for team in mine])),
+        status_code=400,
+    )

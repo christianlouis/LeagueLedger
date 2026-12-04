@@ -36,6 +36,19 @@
               · <a class="text-irish-green hover:underline" href="/leaderboard/?league_id={{ scope.league.id }}">{{ _("Leaderboard") }}</a>
             </span>
           </li>
+          <li class="pb-3 text-sm text-gray-700">
+            <i class="fas fa-qrcode mr-1"></i>{{ _("Player check-in poster:") }}
+            {% for venue in checkin_venues[scope.league.id] %}
+              <a class="text-irish-green hover:underline ml-1" target="_blank" rel="noopener" href="/checkin/poster?league_id={{ scope.league.id }}&amp;venue={{ venue|urlencode }}">{{ venue }}</a>{% if not loop.last %},{% endif %}
+            {% endfor %}
+            {% if scope.all_venues %}
+            <form method="get" action="/checkin/poster" target="_blank" class="inline-flex gap-2 ml-1 mt-1">
+              <input type="hidden" name="league_id" value="{{ scope.league.id }}">
+              <input type="text" name="venue" required maxlength="200" placeholder="{{ _('Venue') }}" class="border border-gray-300 rounded px-2 py-1 text-sm">
+              <button type="submit" class="text-irish-green font-semibold hover:underline">{{ _("Create") }}</button>
+            </form>
+            {% endif %}
+          </li>
         {% endfor %}
       </ul>
     </div>

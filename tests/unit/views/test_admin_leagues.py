@@ -422,3 +422,63 @@ def test_main_app_routes_leagues_before_generic_admin():
     for url in ("/admin/leagues", "/admin/leagues/new", "/admin/leagues/1"):
         response = client.get(url)
         assert response.status_code == 401, url
+
+
+# --- Seasons ----------------------------------------------------------------------
+
+def test_admin_manages_seasons(client, users, session_factory):
+    from app.models import Season
+
+    token = as_admin(client, users)
+    league_id = users["default_league"]
+    response = client.post(
+        f"/admin/leagues/{league_id}/seasons",
+        data={"name": "Rover League 2027", "start_date": "2027-01-01", "end_date": "2027-12-31", "csrf_token": token},
+        follow_redirects=False,
+    )
+    assert response.status_code == 303
+    page = client.get(f"/admin/leagues/{league_id}")
+    assert "Rover League 2027" in page.text
+    assert "halfway standings until 30.06.2027" in page.text  # flash
+    assert "/embed/leagues/default" in page.text  # embed snippet
+
+    session = session_factory()
+    season = session.query(Season).filter_by(league_id=league_id).one()
+    assert season.halfway_date is None
+    session.close()
+
+    client.post(
+        f"/admin/leagues/{league_id}/seasons/{season.id}",
+        data={"name": "Rover League 2027", "start_date": "2027-01-01", "end_date": "2027-12-31",
+              "halfway_date": "2027-06-24", "csrf_token": token},
+        follow_redirects=False,
+    )
+    session = session_factory()
+    assert str(session.get(Season, season.id).halfway_date) == "2027-06-24"
+    session.close()
+
+    bad = client.post(
+        f"/admin/leagues/{league_id}/seasons",
+        data={"name": "Broken", "start_date": "2027-05-01", "end_date": "2027-01-01", "csrf_token": token},
+        follow_redirects=False,
+    )
+    assert bad.status_code == 303
+    assert "cannot end before it starts" in client.get(f"/admin/leagues/{league_id}").text
+
+    client.post(f"/admin/leagues/{league_id}/seasons/{season.id}/delete", data={"csrf_token": token},
+                follow_redirects=False)
+    session = session_factory()
+    assert session.query(Season).count() == 0
+    session.close()
+
+
+def test_season_routes_need_admin_and_csrf(client, users):
+    login(client, users["player"])
+    assert client.post(f"/admin/leagues/{users['default_league']}/seasons",
+                       data={"name": "X", "start_date": "2027-01-01", "end_date": "2027-12-31"},
+                       follow_redirects=False).status_code in (302, 303, 401, 403)
+    token = as_admin(client, users)
+    assert token
+    assert client.post(f"/admin/leagues/{users['default_league']}/seasons",
+                       data={"name": "X", "start_date": "2027-01-01", "end_date": "2027-12-31",
+                             "csrf_token": "wrong"}).status_code == 403
