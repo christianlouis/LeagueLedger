@@ -15,6 +15,7 @@ import io
 import json
 import os
 import re
+import threading
 from collections import OrderedDict
 from dataclasses import asdict, dataclass
 from functools import lru_cache
@@ -142,12 +143,18 @@ def _fit(draw, text: str, kind: str, size: int, max_width: int, max_lines: int =
 
 
 def _ellipsize(draw, lines, font, max_width, max_lines):
+    """Cut to ``max_lines`` and shorten every line that is still too wide (one giant word)."""
+    truncated = len(lines) > max_lines
     lines = lines[:max_lines]
-    last = lines[-1]
-    while last and _width(draw, last + "…", font) > max_width:
-        last = last[:-1]
-    lines[-1] = last.rstrip() + "…"
-    return lines
+    out = []
+    for index, line in enumerate(lines):
+        needs_mark = (truncated and index == len(lines) - 1) or _width(draw, line, font) > max_width
+        if needs_mark:
+            while line and _width(draw, line + "…", font) > max_width:
+                line = line[:-1]
+            line = line.rstrip() + "…"
+        out.append(line)
+    return out
 
 
 def _centered(draw, y: int, text: str, font, fill, width: int) -> None:
@@ -239,6 +246,7 @@ def _background(size: tuple, base: tuple) -> Image.Image:
 
 _CACHE: "OrderedDict[str, bytes]" = OrderedDict()
 _CACHE_SIZE = 64
+_CACHE_LOCK = threading.Lock()  # renders run in the threadpool
 
 
 def render_night(card: NightCard, brand: Brand, fmt: str = "square", lang: str = "de") -> bytes:
@@ -249,14 +257,16 @@ def render_night(card: NightCard, brand: Brand, fmt: str = "square", lang: str =
     key = hashlib.sha256(json.dumps(
         [asdict(card), brand.background, brand.accent, fmt, lang], sort_keys=True, default=str).encode()
         + (brand.logo_png or b"")).hexdigest()
-    cached = _CACHE.get(key)
-    if cached is not None:
-        _CACHE.move_to_end(key)
-        return cached
+    with _CACHE_LOCK:
+        cached = _CACHE.get(key)
+        if cached is not None:
+            _CACHE.move_to_end(key)
+            return cached
     png = _render_night(card, brand, fmt, lang)
-    _CACHE[key] = png
-    if len(_CACHE) > _CACHE_SIZE:
-        _CACHE.popitem(last=False)
+    with _CACHE_LOCK:
+        _CACHE[key] = png
+        if len(_CACHE) > _CACHE_SIZE:
+            _CACHE.popitem(last=False)
     return png
 
 

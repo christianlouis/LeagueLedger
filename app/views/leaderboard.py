@@ -5,6 +5,7 @@ Leaderboard views: team table and individual player table, per season.
 from urllib.parse import urlencode
 
 from fastapi import APIRouter, Depends, Query, Request
+from fastapi.concurrency import run_in_threadpool
 from fastapi.responses import HTMLResponse, Response
 from sqlalchemy.orm import Session
 
@@ -164,11 +165,18 @@ async def night_share_image(request: Request, event_id: int, fmt: str, download:
     is_draft = event.status == STATUS_DRAFT
     if is_draft and not can_edit_event(db, user, event):
         return Response(status_code=404)
-    lang = request.query_params.get("lang") or request_language(request)
-    lang = "en" if lang == "en" else "de"
+    explicit_lang = request.query_params.get("lang")
+    lang = "en" if (explicit_lang or request_language(request)) == "en" else "de"
     card = night_card(event, night_rows(event), host=request.url.hostname)
-    png = render_night(card, Brand.from_venue(venue_brand(db, event.league_id, event.location)), fmt, lang)
-    headers = {"Cache-Control": "private, no-store" if is_draft else "public, max-age=300"}
+    brand = Brand.from_venue(venue_brand(db, event.league_id, event.location))
+    png = await run_in_threadpool(render_night, card, brand, fmt, lang)
+    # Without ?lang= the labels follow the session/Accept-Language, so shared
+    # caches must not reuse the image across visitors.
+    if is_draft:
+        cache = "private, no-store"
+    else:
+        cache = "public, max-age=300" if explicit_lang in ("de", "en") else "private, max-age=300"
+    headers = {"Cache-Control": cache, "Vary": "Accept-Language, Cookie"}
     if download:
         headers["Content-Disposition"] = f'attachment; filename="{share_filename(event, fmt)}"'
     return Response(content=png, media_type="image/png", headers=headers)

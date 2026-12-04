@@ -11,7 +11,7 @@ from typing import List, Optional
 from sqlalchemy.orm import Session
 
 from .models import Event, VenueBrand
-from .quiz_results import event_placements, league_standings
+from .quiz_results import event_placements, league_standings, normalize_venue
 from .seasons import current_season
 
 SHARE_TOP = 3
@@ -76,12 +76,15 @@ def share_text(event: Event, rows: List[dict], table_url: str, lang: str = "de")
 
 
 def venue_brand(db: Session, league_id: int, venue: Optional[str]) -> Optional[VenueBrand]:
-    """The brand row of a venue, matched like everywhere else: case and spaces ignored."""
-    key = " ".join((venue or "").split()).lower()
+    """The brand row of a venue, matched like the venue rights (``normalize_venue``).
+
+    ``logo_png`` is deferred, so only the matched row's logo is ever loaded.
+    """
+    key = normalize_venue(venue)
     if not key:
         return None
     for brand in db.query(VenueBrand).filter(VenueBrand.league_id == league_id).all():
-        if " ".join(brand.venue.split()).lower() == key:
+        if normalize_venue(brand.venue) == key:
             return brand
     return None
 

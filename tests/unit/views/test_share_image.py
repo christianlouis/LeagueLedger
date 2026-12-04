@@ -131,3 +131,38 @@ def test_normalize_logo_rejects_garbage():
     with pytest.raises(ValueError):
         normalize_logo(b"<svg></svg>")
     assert Image.open(io.BytesIO(normalize_logo(logo_bytes(size=(100, 50))))).size == (100, 50)
+
+
+def test_every_name_line_fits():
+    from PIL import ImageDraw
+
+    from app.share_image import _fit
+    draw = ImageDraw.Draw(Image.new("RGB", (10, 10)))
+    font, lines = _fit(draw, "W" * 90 + " Club", "bold", 66, 600, max_lines=2, min_size=24)
+    assert lines and all(draw.textlength(line, font=font) <= 600 for line in lines)
+
+
+def test_brand_matches_venue_like_the_rights(db_session, rover):
+    from app.night_report import venue_brand
+    db_session.add(VenueBrand(league_id=rover["league"].id, venue="Große Freiheit", background_color="#000000"))
+    db_session.commit()
+    assert venue_brand(db_session, rover["league"].id, "GROSSE  FREIHEIT") is not None
+
+
+def test_image_without_explicit_language_is_not_shared_cached(client, db_session, rover):
+    event = night(db_session, rover["league"])
+    assert "public" in client.get(f"/leaderboard/nights/{event.id}/share-square.png?lang=en").headers["cache-control"]
+    assert "private" in client.get(f"/leaderboard/nights/{event.id}/share-square.png").headers["cache-control"]
+
+
+def test_preview_finds_the_venue_night_behind_other_venues(db_session, rover):
+    from app.views.quizmaster import _latest_night
+    rover_night = night(db_session, rover["league"])
+    for day in range(1, 60):
+        other = Event(name="Pub Quiz", league_id=rover["league"].id, location="Elsewhere", source="manual",
+                      event_date=datetime(2027, 3, 1, 19), status="published")
+        db_session.add(other)
+        db_session.flush()
+        replace_results(db_session, other, rover["league"], [ResultRow(f"T{day}", None, round_scores=[1, 1])])
+    db_session.commit()
+    assert _latest_night(db_session, rover["league"].id, "irish rover").id == rover_night.id

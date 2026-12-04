@@ -5,6 +5,7 @@ from datetime import date, datetime
 from typing import List, Optional
 
 from fastapi import APIRouter, Depends, Request
+from fastapi.concurrency import run_in_threadpool
 from fastapi.responses import HTMLResponse, RedirectResponse, Response
 from sqlalchemy.orm import Session
 
@@ -25,6 +26,7 @@ from ..quiz_results import (
     is_publican,
     is_quizmaster,
     league_venues,
+    normalize_venue,
     quizmaster_scopes,
     record_change,
     refresh_night_key,
@@ -693,10 +695,18 @@ async def update_venue_quizmaster(request: Request, grant_id: int, db: Session =
 # --------------------------------------------------------------------------- #
 
 def _latest_night(db: Session, league_id: int, venue: str) -> Optional[Event]:
-    key = venue.strip().lower()
-    events = (db.query(Event).filter(Event.league_id == league_id, Event.status == STATUS_PUBLISHED)
-              .order_by(Event.event_date.desc()).limit(50).all())
-    return next((e for e in events if (e.location or "").strip().lower() == key and e.results), None)
+    """Newest published night with results at this venue (venue matched like the rights)."""
+    key = normalize_venue(venue)
+    candidates = (
+        db.query(Event.id, Event.location)
+        .filter(Event.league_id == league_id, Event.status == STATUS_PUBLISHED,
+                Event.results.any())
+        .order_by(Event.event_date.desc(), Event.id.desc())
+    )
+    for event_id, location in candidates:
+        if normalize_venue(location) == key:
+            return db.get(Event, event_id)
+    return None
 
 
 @router.post("/venue/brand", response_class=HTMLResponse)
@@ -757,5 +767,5 @@ async def venue_brand_preview(request: Request, db: Session = Depends(get_db)):
                                   {"placement": 2, "team": "Pub Fiction", "quiz_points": 45},
                                   {"placement": 3, "team": "Brainiacs", "quiz_points": 41}])
     fmt = "story" if request.query_params.get("format") == "story" else "square"
-    png = render_night(card, Brand.from_venue(venue_brand(db, league.id, venue)), fmt)
+    png = await run_in_threadpool(render_night, card, Brand.from_venue(venue_brand(db, league.id, venue)), fmt)
     return Response(content=png, media_type="image/png", headers={"Cache-Control": "private, no-store"})
