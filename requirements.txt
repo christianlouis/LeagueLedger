@@ -2,6 +2,10 @@
 fastapi>=0.103.1
 uvicorn>=0.23.2
 starlette>=0.27.0
+# fastapi 0.165 calls opentelemetry._logs.get_logger(name, version, provider), which
+# opentelemetry-api 1.46.0 changed to keyword-only: every request fails with a
+# TypeError. Remove this cap once fastapi supports the new signature.
+opentelemetry-api<1.46
 httpx>=0.25.0  # HTTP client for making requests
 
 # Database
