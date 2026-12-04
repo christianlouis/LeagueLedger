@@ -469,3 +469,57 @@ msgstr "Entwurf"
 
 msgid "Rounds on the score sheet"
 msgstr "Runden auf dem Bewertungsbogen"
+
+msgid "Is this a team you already know?"
+msgstr "Kennst Du dieses Team schon?"
+
+msgid "New name \"%(name)s\" looks like: %(matches)s"
+msgstr "Neuer Name \"%(name)s\" sieht aus wie: %(matches)s"
+
+msgid "Correct the name below to book the existing team, or confirm that these are new teams."
+msgstr "Korrigier den Namen unten, dann wird das bestehende Team gebucht, oder bestätige, dass es neue Teams sind."
+
+msgid "Yes, these are new teams"
+msgstr "Ja, das sind neue Teams"
+
+msgid "Teams & duplicates"
+msgstr "Teams & Dubletten"
+
+msgid "On paper the same team often writes its name differently. Merge such teams so the year table stays correct. The merged spelling is remembered: next time it books the remaining team automatically."
+msgstr "Auf Papier schreibt dasselbe Team seinen Namen oft anders. Führ solche Teams zusammen, damit die Jahrestabelle stimmt. Die alte Schreibweise merkt sich LeagueLedger und bucht beim nächsten Mal automatisch das richtige Team."
+
+msgid "Teams merged."
+msgstr "Teams zusammengeführt."
+
+msgid "Possible duplicates"
+msgstr "Mögliche Dubletten"
+
+msgid "Merge into \"%(name)s\""
+msgstr "In \"%(name)s\" zusammenführen"
+
+msgid "Merge two teams"
+msgstr "Zwei Teams zusammenführen"
+
+msgid "Merge this team"
+msgstr "Dieses Team"
+
+msgid "into this team (stays)"
+msgstr "in dieses Team (bleibt)"
+
+msgid "Merge"
+msgstr "Zusammenführen"
+
+msgid "Numbers in brackets: quiz nights with a result. Results, players, QR points and members move to the team that stays."
+msgstr "Zahl in Klammern: Quizabende mit Ergebnis. Ergebnisse, Spieler, QR-Punkte und Mitglieder wandern zum Team, das bleibt."
+
+msgid "Pick two different teams."
+msgstr "Wähl zwei verschiedene Teams."
+
+msgid "Only teams of the same league can be merged."
+msgstr "Nur Teams derselben Liga lassen sich zusammenführen."
+
+msgid "Both teams have a result on the same quiz night (%(team)s). Fix that night first."
+msgstr "Beide Teams haben ein Ergebnis am selben Abend (%(team)s). Korrigier zuerst diesen Abend."
+
+msgid "Team not found."
+msgstr "Team nicht gefunden."

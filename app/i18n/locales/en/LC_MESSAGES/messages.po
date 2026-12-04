@@ -337,3 +337,57 @@ msgstr "Draft"
 
 msgid "Rounds on the score sheet"
 msgstr "Rounds on the score sheet"
+
+msgid "Is this a team you already know?"
+msgstr "Is this a team you already know?"
+
+msgid "New name \"%(name)s\" looks like: %(matches)s"
+msgstr "New name \"%(name)s\" looks like: %(matches)s"
+
+msgid "Correct the name below to book the existing team, or confirm that these are new teams."
+msgstr "Correct the name below to book the existing team, or confirm that these are new teams."
+
+msgid "Yes, these are new teams"
+msgstr "Yes, these are new teams"
+
+msgid "Teams & duplicates"
+msgstr "Teams & duplicates"
+
+msgid "On paper the same team often writes its name differently. Merge such teams so the year table stays correct. The merged spelling is remembered: next time it books the remaining team automatically."
+msgstr "On paper the same team often writes its name differently. Merge such teams so the year table stays correct. The merged spelling is remembered: next time it books the remaining team automatically."
+
+msgid "Teams merged."
+msgstr "Teams merged."
+
+msgid "Possible duplicates"
+msgstr "Possible duplicates"
+
+msgid "Merge into \"%(name)s\""
+msgstr "Merge into \"%(name)s\""
+
+msgid "Merge two teams"
+msgstr "Merge two teams"
+
+msgid "Merge this team"
+msgstr "Merge this team"
+
+msgid "into this team (stays)"
+msgstr "into this team (stays)"
+
+msgid "Merge"
+msgstr "Merge"
+
+msgid "Numbers in brackets: quiz nights with a result. Results, players, QR points and members move to the team that stays."
+msgstr "Numbers in brackets: quiz nights with a result. Results, players, QR points and members move to the team that stays."
+
+msgid "Pick two different teams."
+msgstr "Pick two different teams."
+
+msgid "Only teams of the same league can be merged."
+msgstr "Only teams of the same league can be merged."
+
+msgid "Both teams have a result on the same quiz night (%(team)s). Fix that night first."
+msgstr "Both teams have a result on the same quiz night (%(team)s). Fix that night first."
+
+msgid "Team not found."
+msgstr "Team not found."

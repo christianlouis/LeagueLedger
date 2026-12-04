@@ -9,7 +9,7 @@ from fastapi.responses import HTMLResponse, RedirectResponse
 from sqlalchemy.orm import Session
 
 from ..db import SessionLocal
-from ..models import Event, League, Team, User
+from ..models import Event, EventResult, League, Team, User
 from ..players import event_team_players, parse_player_names
 from ..quiz_results import (
     MANUAL_SOURCE,
@@ -26,6 +26,7 @@ from ..quiz_results import (
     refresh_night_key,
     replace_results,
 )
+from ..team_merge import SIMILARITY_THRESHOLD, TeamMergeError, find_by_alias, merge_teams, similar_teams, similarity
 from ..templates_config import templates
 
 router = APIRouter()
@@ -166,7 +167,26 @@ def error_message(code: str):
     return ERROR_MESSAGES.get(key, ERROR_MESSAGES["no_results"]), {"team": team}
 
 
-def _form_context(request, db, user, scopes, *, event=None, values=None, rows=None, errors=None):
+def lookalike_warnings(db: Session, league_id: Optional[int], rows: List[dict]) -> List[dict]:
+    """New team names that look like an existing team ("Meintest Du ...?")."""
+    if not league_id:
+        return []
+    warnings = []
+    for row in rows:
+        name = " ".join((row.get("team_name") or "").split())
+        if not name:
+            continue
+        exact = db.query(Team).filter(Team.league_id == league_id, Team.name == name).first()
+        if exact is not None or find_by_alias(db, league_id, name) is not None:
+            continue
+        matches = similar_teams(db, league_id, name)
+        if matches:
+            warnings.append({"name": name, "matches": [team.name for team in matches]})
+    return warnings
+
+
+def _form_context(request, db, user, scopes, *, event=None, values=None, rows=None, errors=None,
+                  warnings=None):
     values = values or {}
     league_id = values.get("league_id") or (scopes[0].league.id if scopes else None)
     selected_scope = next((s for s in scopes if s.league.id == league_id), scopes[0] if scopes else None)
@@ -195,6 +215,7 @@ def _form_context(request, db, user, scopes, *, event=None, values=None, rows=No
         "values": values,
         "rows": rows,
         "errors": errors or [],
+        "warnings": warnings or [],
         "event": event,
         "csrf_token": csrf_token(request),
     }
@@ -253,6 +274,7 @@ async def _read_submission(request: Request, db: Session, event: Optional[Event]
     form = await request.form()
     values = {
         "publish": form.get("action") != "draft",
+        "confirm_new": form.get("confirm_new") == "1",
         "_csrf_ok": csrf_valid(request, form.get("csrf_token")),
         "league_id": None,
         "venue": " ".join((form.get("venue") or "").split()),
@@ -310,6 +332,12 @@ async def create_results(request: Request, db: Session = Depends(get_db)):
     scopes = quizmaster_scopes(db, user)
     values, rows = await _read_submission(request, db)
     errors = _validate_header(db, user, values)
+    warnings = [] if errors or values["confirm_new"] else lookalike_warnings(db, values["league_id"], rows)
+    if warnings:
+        return templates.TemplateResponse(
+            "quizmaster/results_form.html",
+            _form_context(request, db, user, scopes, values=values, rows=rows, warnings=warnings),
+        )
     if not errors:
         # Reuse the night that player check-ins already opened, if any.
         event = find_quiz_night(db, values["league_id"], values["venue"], values["_date"].date(),
@@ -385,6 +413,12 @@ async def update_results(request: Request, event_id: int, db: Session = Depends(
     scopes = quizmaster_scopes(db, user)
     values, rows = await _read_submission(request, db, event)
     errors = _validate_header(db, user, values)
+    warnings = [] if errors or values["confirm_new"] else lookalike_warnings(db, values["league_id"], rows)
+    if warnings:
+        return templates.TemplateResponse(
+            "quizmaster/results_form.html",
+            _form_context(request, db, user, scopes, event=event, values=values, rows=rows, warnings=warnings),
+        )
     if not errors:
         try:
             _save(db, user, event, values, rows)
@@ -398,3 +432,102 @@ async def update_results(request: Request, event_id: int, db: Session = Depends(
                       errors=[error_message(code) for code in errors]),
         status_code=403 if errors in (["csrf"], ["not_allowed"]) else 400,
     )
+
+
+# --------------------------------------------------------------------------- #
+# Teams: spot and merge duplicates
+# --------------------------------------------------------------------------- #
+
+MERGE_ERRORS = {
+    "same_team": "Pick two different teams.",
+    "different_league": "Only teams of the same league can be merged.",
+    "same_night": "Both teams have a result on the same quiz night (%(team)s). Fix that night first.",
+    "unknown_team": "Team not found.",
+}
+
+
+def can_merge_teams(db: Session, user: Optional[User], league_id: int) -> bool:
+    """Admins merge teams; venue owners (publicans) get this right later."""
+    return bool(user and user.is_admin)
+
+
+def duplicate_candidates(teams: List[Team]) -> List[tuple]:
+    pairs = []
+    for index, first in enumerate(teams):
+        for second in teams[index + 1:]:
+            score = similarity(first.name, second.name)
+            if score >= SIMILARITY_THRESHOLD:
+                pairs.append((score, first, second))
+    pairs.sort(key=lambda pair: -pair[0])
+    return [(first, second) for _, first, second in pairs[:20]]
+
+
+def _teams_page(request, db, user, league, *, error=None, merged=None, status_code=200):
+    teams = (
+        db.query(Team).filter(Team.league_id == league.id).order_by(Team.name).all()
+        if league else []
+    )
+    nights = {}
+    if teams:
+        from sqlalchemy import func as sa_func
+        nights = dict(
+            db.query(EventResult.team_id, sa_func.count(EventResult.id))
+            .filter(EventResult.team_id.in_([team.id for team in teams]))
+            .group_by(EventResult.team_id)
+            .all()
+        )
+    leagues = db.query(League).filter(League.is_active == True).order_by(League.name).all()  # noqa: E712
+    return templates.TemplateResponse(
+        "quizmaster/teams.html",
+        {"request": request, "user": user, "league": league, "leagues": leagues, "teams": teams,
+         "nights": nights, "candidates": duplicate_candidates(teams), "error": error, "merged": merged,
+         "csrf_token": csrf_token(request)},
+        status_code=status_code,
+    )
+
+
+def _pick_league(db: Session, league_id: Optional[int]) -> Optional[League]:
+    if league_id:
+        return db.get(League, league_id)
+    return db.query(League).filter(League.is_active == True).order_by(League.name).first()  # noqa: E712
+
+
+@router.get("/teams", response_class=HTMLResponse)
+async def teams_page(request: Request, league_id: Optional[int] = None, db: Session = Depends(get_db)):
+    user = current_user(request, db)
+    if not user:
+        return login_redirect(request)
+    league = _pick_league(db, league_id)
+    if league is None or not can_merge_teams(db, user, league.id):
+        return RedirectResponse(url="/quizmaster/", status_code=303)
+    return _teams_page(request, db, user, league, merged=request.query_params.get("merged"))
+
+
+@router.post("/teams/merge", response_class=HTMLResponse)
+async def merge_teams_view(request: Request, db: Session = Depends(get_db)):
+    user = current_user(request, db)
+    if not user:
+        return login_redirect(request)
+    form = await request.form()
+    try:
+        source = db.get(Team, int(form.get("source_id") or 0))
+        target = db.get(Team, int(form.get("target_id") or 0))
+    except ValueError:
+        source = target = None
+    league = db.get(League, (target or source).league_id) if (target or source) else None
+    if league is None or not can_merge_teams(db, user, league.id):
+        return RedirectResponse(url="/quizmaster/", status_code=303)
+    if not csrf_valid(request, form.get("csrf_token")):
+        return _teams_page(request, db, user, league, error=("Your form expired. Please try again.", {}),
+                           status_code=403)
+    if source is None or target is None:
+        return _teams_page(request, db, user, league, error=(MERGE_ERRORS["unknown_team"], {}), status_code=400)
+    try:
+        merge_teams(db, source, target)
+        db.commit()
+    except TeamMergeError as exc:
+        db.rollback()
+        key, _, detail = str(exc).partition(":")
+        return _teams_page(request, db, user, league, error=(MERGE_ERRORS.get(key, MERGE_ERRORS["unknown_team"]),
+                                                             {"team": detail}), status_code=400)
+    return RedirectResponse(url=f"/quizmaster/teams?league_id={league.id}&merged={target.id}", status_code=303)

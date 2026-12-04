@@ -66,3 +66,22 @@ break ties (like goal difference in the Bundesliga).
   `placement_points` takes a list such as `[10, 8, 6, 5, 4, 3, 2, 1]` (or
   `10, 8, 6, ...`); the last value applies to every lower placement. Leave it
   empty for the default. `qr_points_tiebreaker` switches the QR tiebreaker.
+
+## Same team, different spelling
+
+On paper teams write their name differently from night to night. LeagueLedger
+helps in three ways:
+
+* **Trivial differences never create a new team.** Case, umlauts
+  (`Bärs` = `Baers`), accents, punctuation and a leading *The/Die/Der/Das/Team*
+  are ignored when matching a typed name.
+* **Look-alike names ask first.** If a new name looks like an existing team
+  (e.g. *Quizly Bears* vs. *Quizzly Bears*), the form shows "Is this a team you
+  already know?". Correct the name to book the existing team, or tick
+  **Yes, these are new teams** and save again.
+* **Merge duplicates.** Admins open **Teams & duplicates** on the quizmaster
+  page (`/quizmaster/teams`). It lists likely duplicates and merges two teams:
+  results, players, QR points and members move to the team that stays, and the
+  old spelling is remembered as an alias, so it books the right team next time.
+  Two teams that both have a result on the same quiz night cannot be merged;
+  fix that night first.

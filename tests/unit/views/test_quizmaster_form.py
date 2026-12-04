@@ -224,3 +224,43 @@ def test_draft_stays_out_of_standings_until_published(client, db_session, setup)
     assert db_session.get(Event, event.id).status == "published"
     table = {entry["name"]: entry["league_points"] for entry in league_standings(db_session, setup["rover"].id)}
     assert table == {"Quizzly Bears": 10, "New Team": 8}
+
+
+# --- Look-alike team names and merging ----------------------------------------
+
+def test_lookalike_team_name_asks_before_creating(client, db_session, setup):
+    login(client, setup["qm"])
+    token, _ = form_token(client)
+    data = submission(token, setup["rover"], team_name=["Quizly Bears"], points=["10"])
+    response = client.post("/quizmaster/results/new?lang=en", data=data, follow_redirects=False)
+    assert response.status_code == 200
+    assert "looks like: Quizzly Bears" in response.text
+    assert db_session.query(Event).count() == 0
+
+    data["confirm_new"] = "1"
+    response = client.post("/quizmaster/results/new", data=data, follow_redirects=False)
+    assert response.status_code == 303
+    assert db_session.query(Team).filter_by(name="Quizly Bears").count() == 1
+
+
+def test_admin_merges_teams_from_teams_page(client, db_session, setup):
+    admin = User(username="christian", email="c@example.com", is_admin=True)
+    dup = Team(name="Quizzly Bärs", league_id=setup["rover"].id)
+    db_session.add_all([admin, dup])
+    db_session.commit()
+    login(client, admin)
+    token, page = form_token(client, f"/quizmaster/teams?league_id={setup['rover'].id}&lang=en")
+    assert "Possible duplicates" in page.text
+    keep = db_session.query(Team).filter_by(name="Quizzly Bears").one()
+    response = client.post("/quizmaster/teams/merge",
+                           data={"csrf_token": token, "source_id": str(dup.id), "target_id": str(keep.id)},
+                           follow_redirects=False)
+    assert response.status_code == 303
+    db_session.expire_all()
+    assert db_session.query(Team).filter_by(league_id=setup["rover"].id).count() == 1
+
+
+def test_quizmaster_without_admin_cannot_merge(client, db_session, setup):
+    login(client, setup["qm"])
+    response = client.get(f"/quizmaster/teams?league_id={setup['rover'].id}", follow_redirects=False)
+    assert response.status_code == 303

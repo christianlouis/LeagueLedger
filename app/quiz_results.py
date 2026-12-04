@@ -263,6 +263,13 @@ def resolve_team(db: Session, league: League, row: ResultRow) -> Team:
     )
     if team:
         return team
+    from .team_merge import find_by_alias
+
+    # Same name written differently ("Quizzly Bärs") or a remembered alias
+    # from an earlier merge: book the existing team instead of a new one.
+    team = find_by_alias(db, league.id, row.team_name)
+    if team:
+        return team
     team = Team(name=row.team_name, league_id=league.id, is_active=True, is_public=True)
     db.add(team)
     db.flush()

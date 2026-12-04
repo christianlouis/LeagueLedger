@@ -191,6 +191,26 @@ class Team(Base):
     __table_args__ = (UniqueConstraint('league_id', 'name', name='_league_team_name_uc'),)
 
 
+class TeamAlias(Base):
+    """Another spelling of a team's name in a league ("Quizzly Bärs").
+
+    Written when two teams are merged: the merged team's name points to the
+    team that stays, so typing the old spelling again books the right team.
+    ``name_key`` is the normalised spelling (see ``app.team_merge.name_key``).
+    """
+    __tablename__ = "team_aliases"
+    id = Column(Integer, primary_key=True, index=True)
+    league_id = Column(Integer, ForeignKey("leagues.id"), nullable=False, index=True)
+    team_id = Column(Integer, ForeignKey("teams.id", ondelete="CASCADE"), nullable=False, index=True)
+    name = Column(String(100), nullable=False)
+    name_key = Column(String(100), nullable=False)
+    created_at = Column(DateTime, server_default=func.now())
+
+    team = relationship("Team")
+
+    __table_args__ = (UniqueConstraint('league_id', 'name_key', name='_league_alias_key_uc'),)
+
+
 class TeamJoinRequest(Base):
     __tablename__ = "team_join_requests"
     id = Column(Integer, primary_key=True, index=True)
