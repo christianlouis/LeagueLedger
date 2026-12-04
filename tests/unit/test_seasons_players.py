@@ -363,3 +363,43 @@ def test_second_claimer_joins_instead_of_becoming_captain(db, league):
     db.commit()
     captains = db.query(TeamMembership).filter_by(team_id=typed.id, is_captain=True).all()
     assert [m.user_id for m in captains] == [alice.id]
+
+
+def test_deleted_player_is_not_republished_by_a_later_roster(db, league):
+    from app.players import deleted_name_key
+
+    user = User(username="Matin", email="del@example.com")
+    db.add(user)
+    db.commit()
+    event = night(db, league, date(2027, 1, 14), [ResultRow("A", 40, players=["Matin", "Neil"])])
+    # What account deletion does to the row (see auth.delete_account):
+    row = db.query(EventPlayer).filter_by(user_id=user.id).one()
+    row.name, row.name_key = f"deleted_user_{user.id}", deleted_name_key(row.name_key)
+    user.username, user.is_active = f"deleted_user_{user.id}", False
+    # A typed player who happens to be called like the placeholder does not collide.
+    db.add(EventPlayer(event_id=event.id, team_id=row.team_id, name=f"deleted_user_{user.id}",
+                       name_key=f"deleted_user_{user.id}", source="manual"))
+    db.commit()
+    replace_results(db, event, league, [ResultRow("A", 41, players=["matin", "Neil"])])
+    db.commit()
+    names = [p["name"] for p in player_standings(db, league.id)]
+    assert "Matin" not in names and "matin" not in names and "Neil" in names
+
+
+def test_moving_a_checkin_night_updates_its_key(db, league):
+    from app.quiz_results import night_key, refresh_night_key
+
+    event = find_or_create_quiz_night(db, league, "Irish Rover", date(2027, 1, 14))
+    db.commit()
+    event.event_date = datetime(2027, 1, 15)
+    refresh_night_key(db, event)
+    db.commit()
+    assert event.external_id == night_key(league.id, "Irish Rover", date(2027, 1, 15))
+    # A new check-in for the old slot opens a fresh night instead of the moved one.
+    fresh = find_or_create_quiz_night(db, league, "Irish Rover", date(2027, 1, 14))
+    assert fresh.id != event.id
+    # Moving onto a slot whose key is taken drops the key instead of failing.
+    event.event_date = datetime(2027, 1, 14)
+    refresh_night_key(db, event)
+    db.commit()
+    assert event.external_id is None

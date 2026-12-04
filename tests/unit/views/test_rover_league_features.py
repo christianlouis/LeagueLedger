@@ -350,7 +350,7 @@ def test_deleting_account_anonymises_player_rows(client, factory, rover):
     db = factory()
     player = db.query(EventPlayer).filter_by(user_id=rover["matin"]).one()
     assert player.name == f"deleted_user_{rover['matin']}"
-    assert "matin" not in player.name_key
+    assert "matin" not in player.name_key and player.name_key.startswith("#deleted:")
     db.close()
     players = client.get("/api/public/leagues/irish-rover/standings").json()["players"]
     assert all("matin" not in p["name"] for p in players)

@@ -7,6 +7,7 @@ earned on the nights they actually played - whichever team that was.
 """
 from __future__ import annotations
 
+import hashlib
 from datetime import datetime
 from typing import Dict, Iterable, List, Optional, Sequence
 
@@ -26,6 +27,19 @@ def clean_name(value: Optional[str]) -> str:
 
 def name_key(value: Optional[str]) -> str:
     return clean_name(value).casefold()
+
+
+DELETED_KEY_PREFIX = "#deleted:"
+
+
+def deleted_name_key(key: str) -> str:
+    """Placeholder key for the player row of a deleted account.
+
+    The original name is not kept; only a one-way hash of it, so a later roster
+    that still lists the person (a corrected webhook delivery) is recognised
+    and not re-published as an unlinked player.
+    """
+    return DELETED_KEY_PREFIX + hashlib.sha256(key.encode("utf-8")).hexdigest()[:24]
 
 
 def parse_player_names(value) -> List[str]:
@@ -115,6 +129,8 @@ def book_manual_players(
     db.flush()
 
     for key, (team_id, name) in wanted.items():
+        if deleted_name_key(key) in by_key:
+            continue  # the person deleted their account; never re-publish the name
         player = by_key.get(key)
         if player is not None:
             player.team_id = team_id

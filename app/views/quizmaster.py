@@ -21,6 +21,7 @@ from ..quiz_results import (
     is_quizmaster,
     league_venues,
     quizmaster_scopes,
+    refresh_night_key,
     replace_results,
 )
 from ..templates_config import templates
@@ -260,6 +261,7 @@ def _save(db, user, event, values, rows):
     event.source = MANUAL_SOURCE
     if event.quizmaster_id is None:
         event.quizmaster_id = user.id
+    refresh_night_key(db, event)
     db.flush()
     replace_results(db, event, league, rows_to_results(rows), entered_by=user.id)
     db.commit()

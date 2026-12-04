@@ -114,9 +114,8 @@ def embed_standings(
     }
     if league is None:
         return HTMLResponse("<p>Unknown league.</p>", status_code=404, headers=headers)
-    if limit is None:
-        # The printed halfway table hangs on the pub wall: show every row.
-        limit = MAX_LIMIT if print_view else EMBED_DEFAULT_LIMIT
+    if limit is None and not print_view:
+        limit = EMBED_DEFAULT_LIMIT  # the printed table hangs on the pub wall: no cap
     timeframe, season = _timeframe(season, timeframe)
     window = standings_window(db, league, timeframe, season, stage)
     tables = build_tables(db, league, window, venue=venue,

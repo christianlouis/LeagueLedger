@@ -561,11 +561,31 @@ def find_or_create_quiz_night(db: Session, league: League, venue: str, day, name
             db.flush()
     except IntegrityError:
         # Another check-in opened the same night a moment ago.
-        existing = db.query(Event).filter(Event.source == MANUAL_SOURCE, Event.external_id == key).first()
+        # Locking (current) read: on MySQL REPEATABLE READ a plain SELECT would
+        # still use the snapshot taken before the other request committed.
+        existing = (
+            db.query(Event)
+            .filter(Event.source == MANUAL_SOURCE, Event.external_id == key)
+            .with_for_update()
+            .first()
+        )
         if existing is None:
             raise
         return existing
     return event
+
+
+def refresh_night_key(db: Session, event: Event) -> None:
+    """Keep a check-in night's key in step after its league, venue or date was edited."""
+    if not (event.external_id or "").startswith(NIGHT_KEY_PREFIX) or event.event_date is None:
+        return
+    key = night_key(event.league_id, event.location or "", event.event_date.date())
+    if key == event.external_id:
+        return
+    taken = db.query(Event.id).filter(
+        Event.source == event.source, Event.external_id == key, Event.id != event.id
+    ).first()
+    event.external_id = None if taken else key
 
 
 def adoptable_checkin_night(db: Session, league_id: int, venue: str, day) -> Optional[Event]:
