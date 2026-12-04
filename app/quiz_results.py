@@ -624,7 +624,22 @@ def league_standings(
     if until:
         qr_query = qr_query.filter(QRRedemption.redeemed_at < until)
     if around_event is not None:
-        qr_query = qr_query.filter(QRRedemption.redeemed_at < around_event.event_date)
+        qr_cutoff = around_event.event_date
+        if include_event:
+            # Redemptions of this night count; those of the next night do not.
+            next_night = (
+                db.query(Event.event_date)
+                .filter(Event.league_id == league_id, published_only(), Event.id != around_event.id,
+                        or_(Event.event_date > around_event.event_date,
+                            and_(Event.event_date == around_event.event_date, Event.id > around_event.id)))
+                .order_by(Event.event_date, Event.id)
+                .first()
+            )
+            qr_cutoff = next_night[0] if next_night else None
+            if qr_cutoff is not None and qr_cutoff == around_event.event_date:
+                qr_cutoff = around_event.event_date + timedelta(microseconds=1)
+        if qr_cutoff is not None:
+            qr_query = qr_query.filter(QRRedemption.redeemed_at < qr_cutoff)
     if venue_key:
         qr_query = (
             qr_query.join(QRCode, QRCode.id == QRRedemption.qr_code_id)

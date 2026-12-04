@@ -69,6 +69,10 @@ def find_by_alias(db: Session, league_id: int, name: str) -> Optional[Team]:
     alias = db.query(TeamAlias).filter(TeamAlias.league_id == league_id, TeamAlias.name_key == key).first()
     if alias is not None and alias.team is not None:
         return alias.team
+    # Aliases stored with an older key rule: compare against their spelling.
+    for alias in db.query(TeamAlias).filter(TeamAlias.league_id == league_id).all():
+        if alias.team is not None and name_key(alias.name) == key:
+            return alias.team
     for team in db.query(Team).filter(Team.league_id == league_id).all():
         if name_key(team.name) == key:
             return team

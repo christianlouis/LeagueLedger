@@ -177,3 +177,12 @@ def test_team_choice_uses_alias_of_merged_team(db, rover):
 def test_name_key_keeps_real_letters_and_normalises_combining_marks():
     assert name_key("Quiz α") != name_key("Quiz β")
     assert name_key("Bärs") == name_key("Bärs") == "baers"
+
+
+def test_alias_stored_with_old_key_rule_still_resolves(db, rover):
+    team = Team(name="Quizzly Bears", league_id=rover.id)
+    db.add(team)
+    db.flush()
+    db.add(TeamAlias(league_id=rover.id, team_id=team.id, name="Quiz α", name_key="quiz"))
+    db.commit()
+    assert find_by_alias(db, rover.id, "Quiz α").id == team.id
