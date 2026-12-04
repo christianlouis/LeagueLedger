@@ -68,3 +68,20 @@ def test_share_text_lists_top_three_with_ties():
     text = share_text(FakeEvent(), rows, "https://x/n/1", lang="en")
     assert text.splitlines() == ["🍀 Pub Quiz @ Irish Rover, 07.01.2027", "🥇 A (40 points)", "🥈 B (35 points)",
                                  "🥈 C (35 points)", "Results & table: https://x/n/1"]
+
+
+def test_two_nights_on_the_same_day_keep_their_own_movement(db_session, rover):
+    from app.models import Team
+    from app.night_report import table_movement
+
+    night(db_session, rover, 7, [("Quizzly Bears", [9, 9], None), ("Pub Fiction", [8, 8], None)])
+    early = night(db_session, rover, 21, [("Pub Fiction", [10, 10], None), ("Quizzly Bears", [5, 5], None)])
+    late = Event(name="Late Quiz", league_id=rover.id, location="Other Pub", source="manual",
+                 event_date=datetime(2027, 1, 21, 21), status="published")
+    db_session.add(late)
+    db_session.flush()
+    replace_results(db_session, late, rover, [ResultRow("Latecomers", None, round_scores=[10, 10])])
+    db_session.commit()
+    latecomers = db_session.query(Team).filter_by(name="Latecomers").one().id
+    assert latecomers not in table_movement(db_session, early)["teams"]
+    assert table_movement(db_session, late)["teams"][latecomers]["change"] is None

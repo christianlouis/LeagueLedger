@@ -129,12 +129,14 @@ def merge_teams(db: Session, source: Team, target: Team) -> Team:
     db.query(TeamAchievement).filter(TeamAchievement.team_id == source.id).update(
         {TeamAchievement.team_id: target.id}, synchronize_session=False)
 
-    # A QR code can only be redeemed once per team: keep the target's row.
+    # A QR code counts once per team: the target's row keeps the team credit.
+    # The duplicate is detached from the team, not deleted, so the user's own
+    # points and the once-per-user guard (and the audit trail) stay intact.
     target_codes = {row[0] for row in db.query(QRRedemption.qr_code_id).filter(
         QRRedemption.team_id == target.id, QRRedemption.qr_code_id.isnot(None))}
     for redemption in db.query(QRRedemption).filter(QRRedemption.team_id == source.id).all():
         if redemption.qr_code_id is not None and redemption.qr_code_id in target_codes:
-            db.delete(redemption)
+            redemption.team_id = None
         else:
             redemption.team_id = target.id
 
@@ -147,7 +149,16 @@ def merge_teams(db: Session, source: Team, target: Team) -> Team:
             membership.is_captain = False
     db.query(TeamJoinRequest).filter(TeamJoinRequest.team_id == source.id).delete(synchronize_session=False)
     if target.owner_id is None and source.owner_id is not None:
+        # The inherited owner must be able to manage the team, which checks
+        # for a captain membership, not just owner_id.
         target.owner_id = source.owner_id
+        db.flush()
+        owner_membership = db.query(TeamMembership).filter(
+            TeamMembership.team_id == target.id, TeamMembership.user_id == source.owner_id).first()
+        if owner_membership is None:
+            db.add(TeamMembership(user_id=source.owner_id, team_id=target.id, is_captain=True))
+        else:
+            owner_membership.is_captain = True
 
     for alias in db.query(TeamAlias).filter(TeamAlias.team_id == source.id).all():
         alias.team_id = target.id

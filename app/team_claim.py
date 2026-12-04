@@ -80,6 +80,12 @@ def resolve_team_choice(db: Session, user: User, league_id: int, team_id: Option
             .filter(Team.league_id == league_id, func.lower(Team.name) == name.casefold())
             .first()
         )
+        if existing is None:
+            from .team_merge import find_by_alias
+
+            # Old spelling of a merged team or the same name written differently:
+            # pick the existing team (membership checks below) instead of a new one.
+            existing = find_by_alias(db, league_id, name)
         if existing is not None:
             team_id = str(existing.id)
         else:

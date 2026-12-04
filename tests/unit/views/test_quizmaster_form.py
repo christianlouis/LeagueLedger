@@ -132,6 +132,29 @@ def test_quizmaster_edits_own_event(client, db_session, setup):
     assert [(r.team.name, r.points) for r in db_session.query(EventResult)] == [("Quizzly Bears", 3.0)]
 
 
+def test_edit_keeps_saved_round_layout_after_league_change(client, db_session, setup):
+    setup["rover"].result_rounds = 2
+    db_session.commit()
+    login(client, setup["qm"])
+    token, _ = form_token(client)
+    client.post("/quizmaster/results/new", data=submission(
+        token, setup["rover"], team_name=["Quizzly Bears"], points=[""], round_1=["4"], round_2=["5"]))
+    event = db_session.query(Event).one()
+    setup["rover"].result_rounds = 0
+    db_session.commit()
+
+    edit_url = f"/quizmaster/events/{event.id}/edit"
+    token, page = form_token(client, edit_url)
+    assert 'name="round_2"' in page.text
+    response = client.post(edit_url, data=submission(
+        token, setup["rover"], team_name=["Quizzly Bears"], points=["9"], round_1=["4"], round_2=["5"]),
+        follow_redirects=False)
+    assert response.status_code == 303
+    db_session.expire_all()
+    result = db_session.query(EventResult).one()
+    assert result.round_scores == [4, 5] and result.points == 9
+
+
 def test_other_user_cannot_edit_event(client, db_session, setup):
     event = Event(name="Quiz", league_id=setup["rover"].id, location="Irish Rover",
                   event_date=date.today(), source="manual", quizmaster_id=setup["qm"].id)

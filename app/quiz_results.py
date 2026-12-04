@@ -13,7 +13,7 @@ from dataclasses import dataclass, field
 from datetime import datetime, timedelta
 from typing import Dict, Iterable, List, Optional, Sequence
 
-from sqlalchemy import func, or_
+from sqlalchemy import and_, func, or_
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
@@ -239,7 +239,9 @@ def validate_rows(rows: Iterable[ResultRow]) -> List[ResultRow]:
                 row.round_scores = None
         if row.round_scores is not None:
             total = sum(value or 0 for value in row.round_scores)
-            total = int(total) if float(total).is_integer() else round(total, 2)
+            # Strip float artifacts (0.1 + 0.2) without losing submitted precision.
+            total = round(total, 9)
+            total = int(total) if float(total).is_integer() else total
             if row.points is not None and abs(float(row.points) - total) > 1e-6:
                 raise ResultValidationError(f"sum_mismatch:{name}")
             row.points = total
@@ -547,6 +549,8 @@ def league_standings(
     cutoff: Optional[datetime] = None,
     venue: Optional[str] = None,
     until: Optional[datetime] = None,
+    around_event: Optional[Event] = None,
+    include_event: bool = True,
 ) -> List[dict]:
     """League table built from the placements of every quiz night.
 
@@ -559,6 +563,10 @@ def league_standings(
     Results from every quizmaster (manual entry and webhooks) count towards the
     same league. With ``venue`` only quiz nights (and event-bound QR codes) at
     that venue are counted.
+
+    With ``around_event`` only nights up to that event count, ordered by
+    (event_date, id) so two nights on the same day stay apart; the event itself
+    counts only with ``include_event``. QR points then count up to its start.
     """
     league = db.get(League, league_id)
     table = placement_table(league)
@@ -575,6 +583,12 @@ def league_standings(
         result_query = result_query.filter(Event.event_date >= cutoff)
     if until:
         result_query = result_query.filter(Event.event_date < until)
+    if around_event is not None:
+        same_time = Event.event_date == around_event.event_date
+        id_bound = Event.id <= around_event.id if include_event else Event.id < around_event.id
+        result_query = result_query.filter(
+            or_(Event.event_date < around_event.event_date, and_(same_time, id_bound))
+        )
     if venue_key:
         result_query = result_query.filter(func.lower(func.trim(Event.location)) == venue.strip().lower())
 
@@ -603,6 +617,8 @@ def league_standings(
         qr_query = qr_query.filter(QRRedemption.redeemed_at >= cutoff)
     if until:
         qr_query = qr_query.filter(QRRedemption.redeemed_at < until)
+    if around_event is not None:
+        qr_query = qr_query.filter(QRRedemption.redeemed_at < around_event.event_date)
     if venue_key:
         qr_query = (
             qr_query.join(QRCode, QRCode.id == QRRedemption.qr_code_id)
@@ -620,7 +636,7 @@ def league_standings(
         stats = totals.get(team.id)
         qr = qr_points.get(team.id, 0.0)
         has_activity = stats is not None or team.id in qr_points
-        if (venue_key or cutoff or until) and not has_activity:
+        if (venue_key or cutoff or until or around_event is not None) and not has_activity:
             continue
         if team.is_active is False and not has_activity:
             continue

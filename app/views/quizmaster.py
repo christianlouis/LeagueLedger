@@ -50,6 +50,16 @@ def league_rounds(league: Optional[League]) -> int:
     return max(0, min(rounds, MAX_RESULT_ROUNDS))
 
 
+def event_rounds(event: Optional[Event], league: Optional[League]) -> int:
+    """Rounds for the form: a saved night keeps its own layout, so changing the
+    league setting later neither breaks the sum check nor drops round scores."""
+    if event is not None and event.id is not None:
+        saved = [len(r.round_scores) for r in event.results if r.round_scores]
+        if saved:
+            return max(0, min(max(saved), MAX_RESULT_ROUNDS))
+    return league_rounds(league)
+
+
 def get_db():
     db = SessionLocal()
     try:
@@ -204,7 +214,8 @@ def _form_context(request, db, user, scopes, *, event=None, values=None, rows=No
             .order_by(Team.name)
             .all()
         )
-    rounds = league_rounds(event.league if event is not None else (selected_scope.league if selected_scope else None))
+    rounds = event_rounds(event, event.league if event is not None
+                          else (selected_scope.league if selected_scope else None))
     rows = list(rows or [])
     while len(rows) < DEFAULT_ROWS:
         rows.append({"team_name": "", "points": ""})
@@ -296,7 +307,7 @@ async def _read_submission(request: Request, db: Session, event: Optional[Event]
     except ValueError:
         values["league_id"] = None
     league = event.league if event is not None else (db.get(League, values["league_id"]) if values["league_id"] else None)
-    return values, parse_rows(form, league_rounds(league))
+    return values, parse_rows(form, event_rounds(event, league))
 
 
 def _validate_header(db, user, values) -> List[str]:
