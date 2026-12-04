@@ -5,11 +5,12 @@ from datetime import date, datetime
 from typing import List, Optional
 
 from fastapi import APIRouter, Depends, Request
-from fastapi.responses import HTMLResponse, RedirectResponse
+from fastapi.responses import HTMLResponse, RedirectResponse, Response
 from sqlalchemy.orm import Session
 
 from ..db import SessionLocal
-from ..models import Event, EventChange, EventResult, League, LeagueQuizmaster, Team, User, VenuePublican
+from ..models import Event, EventChange, EventResult, League, LeagueQuizmaster, Team, User, VenueBrand, VenuePublican
+from ..night_report import night_card, night_rows, venue_brand
 from ..players import event_team_players, parse_player_names
 from ..quiz_results import (
     MANUAL_SOURCE,
@@ -29,6 +30,15 @@ from ..quiz_results import (
     refresh_night_key,
     replace_results,
     visible_events_query,
+)
+from ..share_image import (
+    DEFAULT_ACCENT,
+    DEFAULT_BACKGROUND,
+    Brand,
+    NightCard,
+    normalize_logo,
+    render_night,
+    valid_color,
 )
 from ..team_merge import SIMILARITY_THRESHOLD, TeamMergeError, find_by_alias, merge_teams, similar_teams, similarity
 from ..templates_config import templates
@@ -556,6 +566,9 @@ VENUE_MESSAGES = {
     "unknown_user": "No account with this username or email. Ask the person to register first, then add them.",
     "already": "This person is already a quizmaster here.",
     "csrf": "Your form expired. Please try again.",
+    "brand_saved": "Share image look saved.",
+    "logo_invalid": "The logo could not be read. Please upload a PNG, JPEG or WebP image up to 5 MB.",
+    "color_invalid": "Please pick colours as #rrggbb.",
 }
 
 
@@ -582,10 +595,14 @@ def _venue_page(request, db, user, league, venue, *, message=None, error=None, s
         grant for grant in db.query(VenuePublican).filter(VenuePublican.league_id == league.id).all()
         if grant.venue.strip().lower() == venue_key
     ]
+    brand = venue_brand(db, league.id, venue)
     return templates.TemplateResponse(
         "quizmaster/venue.html",
         {"request": request, "user": user, "league": league, "venue": venue, "grants": grants,
-         "publicans": publicans, "message": message, "error": error, "csrf_token": csrf_token(request)},
+         "publicans": publicans, "message": message, "error": error, "csrf_token": csrf_token(request),
+         "brand": brand, "brand_background": (brand and valid_color(brand.background_color)) or DEFAULT_BACKGROUND,
+         "brand_accent": (brand and valid_color(brand.accent_color)) or DEFAULT_ACCENT,
+         "brand_version": int(brand.updated_at.timestamp()) if brand and brand.updated_at else 0},
         status_code=status_code,
     )
 
@@ -669,3 +686,76 @@ async def update_venue_quizmaster(request: Request, grant_id: int, db: Session =
     grant.can_merge_teams = form.get("can_merge_teams") == "1"
     db.commit()
     return _venue_redirect(league_id, venue, "updated")
+
+
+# --------------------------------------------------------------------------- #
+# Venue: look of the share images (colours + logo)
+# --------------------------------------------------------------------------- #
+
+def _latest_night(db: Session, league_id: int, venue: str) -> Optional[Event]:
+    key = venue.strip().lower()
+    events = (db.query(Event).filter(Event.league_id == league_id, Event.status == STATUS_PUBLISHED)
+              .order_by(Event.event_date.desc()).limit(50).all())
+    return next((e for e in events if (e.location or "").strip().lower() == key and e.results), None)
+
+
+@router.post("/venue/brand", response_class=HTMLResponse)
+async def save_venue_brand(request: Request, db: Session = Depends(get_db)):
+    user = current_user(request, db)
+    if not user:
+        return login_redirect(request)
+    form = await request.form()
+    league_id, venue = _venue_from(form)
+    league = db.get(League, league_id) if league_id else None
+    if league is None or not can_manage_venue(db, user, league.id, venue):
+        return RedirectResponse(url="/quizmaster/", status_code=303)
+    if not csrf_valid(request, form.get("csrf_token")):
+        return _venue_page(request, db, user, league, venue, error=VENUE_MESSAGES["csrf"], status_code=403)
+    background = valid_color(form.get("background_color"))
+    accent = valid_color(form.get("accent_color"))
+    if not background or not accent:
+        return _venue_page(request, db, user, league, venue, error=VENUE_MESSAGES["color_invalid"], status_code=400)
+    logo_png = None
+    upload = form.get("logo")
+    if upload is not None and getattr(upload, "filename", ""):
+        data = await upload.read(5 * 1024 * 1024 + 1)
+        try:
+            logo_png = normalize_logo(data)
+        except ValueError:
+            return _venue_page(request, db, user, league, venue, error=VENUE_MESSAGES["logo_invalid"],
+                               status_code=400)
+    brand = venue_brand(db, league.id, venue)
+    if brand is None:
+        brand = VenueBrand(league_id=league.id, venue=venue[:200])
+        db.add(brand)
+    brand.background_color = background
+    brand.accent_color = accent
+    if logo_png is not None:
+        brand.logo_png = logo_png
+    elif form.get("remove_logo") == "1":
+        brand.logo_png = None
+    brand.updated_at = datetime.utcnow()
+    db.commit()
+    return _venue_redirect(league.id, venue, "brand_saved")
+
+
+@router.get("/venue/brand-preview.png")
+async def venue_brand_preview(request: Request, db: Session = Depends(get_db)):
+    """The share image of the venue's latest night (or sample teams) in the saved look."""
+    user = current_user(request, db)
+    league_id, venue = _venue_from(request.query_params)
+    league = db.get(League, league_id) if league_id else None
+    if league is None or not can_manage_venue(db, user, league.id, venue):
+        return Response(status_code=404)
+    event = _latest_night(db, league.id, venue)
+    if event is not None:
+        card = night_card(event, night_rows(event), host=request.url.hostname)
+    else:
+        card = NightCard(venue=venue, date_label=date.today().strftime("%d.%m.%Y"), quizmaster=user.username,
+                         league=league.name, footer_url=request.url.hostname,
+                         winners=[{"placement": 1, "team": "Quizzly Bears", "quiz_points": 48},
+                                  {"placement": 2, "team": "Pub Fiction", "quiz_points": 45},
+                                  {"placement": 3, "team": "Brainiacs", "quiz_points": 41}])
+    fmt = "story" if request.query_params.get("format") == "story" else "square"
+    png = render_night(card, Brand.from_venue(venue_brand(db, league.id, venue)), fmt)
+    return Response(content=png, media_type="image/png", headers={"Cache-Control": "private, no-store"})

@@ -61,5 +61,38 @@
       <p class="text-xs text-gray-500">{{ _("Building quizzes with Quizarium is optional. Quizmasters can use any tool and only enter the results here.") }}</p>
     </form>
   </div>
+
+  <div class="bg-kdq-card rounded-lg shadow-sm p-4 border border-kdq-rule" id="share-look">
+    <h2 class="font-bold text-lg mb-1">{{ _("Share image") }}</h2>
+    <p class="text-sm text-gray-600 mb-3">{{ _("Every night page offers a winners image for Instagram, Facebook and WhatsApp. Here you set your pub's colours and logo for it.") }}</p>
+    <div class="grid md:grid-cols-2 gap-4">
+      <form method="post" action="/quizmaster/venue/brand" enctype="multipart/form-data" class="space-y-3">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+        <input type="hidden" name="league_id" value="{{ league.id }}">
+        <input type="hidden" name="venue" value="{{ venue }}">
+        <label class="flex items-center gap-3">
+          <input type="color" name="background_color" value="{{ brand_background }}" class="h-10 w-14 border border-gray-300 rounded">
+          <span class="text-sm font-semibold text-gray-700">{{ _("Background colour") }}</span>
+        </label>
+        <label class="flex items-center gap-3">
+          <input type="color" name="accent_color" value="{{ brand_accent }}" class="h-10 w-14 border border-gray-300 rounded">
+          <span class="text-sm font-semibold text-gray-700">{{ _("Accent colour (frame, first place)") }}</span>
+        </label>
+        <label class="block">
+          <span class="text-sm font-semibold text-gray-700">{{ _("Logo (PNG with transparent background works best)") }}</span>
+          <input type="file" name="logo" accept="image/png,image/jpeg,image/webp" class="mt-1 block w-full text-sm">
+        </label>
+        {% if brand and brand.logo_png %}
+        <label class="text-sm flex items-center gap-2"><input type="checkbox" name="remove_logo" value="1"> {{ _("Remove logo (use the LeagueLedger emblem)") }}</label>
+        {% endif %}
+        <button type="submit" class="bg-kdq-gold text-kdq-deep font-bold px-5 py-3 rounded-md hover:bg-kdq-gold-hover">{{ _("Save look") }}</button>
+      </form>
+      <div>
+        <img src="/quizmaster/venue/brand-preview.png?league_id={{ league.id }}&amp;venue={{ venue|urlencode }}&amp;v={{ brand_version }}"
+             alt="{{ _('Preview of the share image') }}" class="w-full max-w-xs rounded-md border border-kdq-rule" loading="lazy">
+        <p class="text-xs text-gray-500 mt-1">{{ _("Preview with your latest night.") }}</p>
+      </div>
+    </div>
+  </div>
 </div>
 {% endblock %}

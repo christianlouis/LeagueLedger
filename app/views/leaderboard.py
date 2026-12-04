@@ -13,7 +13,8 @@ from ..league_context import get_active_leagues, resolve_selected_league
 from ..league_tables import build_tables, standings_window
 from ..i18n import request_language
 from ..models import Event, User
-from ..night_report import night_rows, share_text, table_movement
+from ..night_report import night_card, night_rows, share_filename, share_text, table_movement, venue_brand
+from ..share_image import FORMATS, Brand, render_night
 from ..quiz_results import STATUS_DRAFT, can_edit_event, recent_result_events
 from ..seasons import STAGE_FULL, STAGE_HALFWAY, halfway_date
 from ..templates_config import templates
@@ -139,5 +140,35 @@ async def show_night(request: Request, event_id: int, db: Session = Depends(get_
          "has_tiebreak": any(row["tiebreak"] is not None for row in rows),
          "is_draft": is_draft, "table_url": table_url,
          "share_text": share_text(event, rows, f"{base}/leaderboard/nights/{event.id}",
-                                  lang=request_language(request))},
+                                  lang=request_language(request)),
+         "image_lang": request_language(request)},
     )
+
+
+@router.get("/nights/{event_id}/share-{fmt}.png")
+async def night_share_image(request: Request, event_id: int, fmt: str, download: bool = False,
+                            db: Session = Depends(get_db)):
+    """The winners of a night as a PNG for Instagram, Facebook or WhatsApp.
+
+    Same visibility as the night page: published nights are public, drafts
+    only render for the people who may edit them. Shows team names and quiz
+    points only, never players.
+    """
+    if fmt not in FORMATS:
+        return Response(status_code=404)
+    event = db.get(Event, event_id)
+    if event is None or not event.results:
+        return Response(status_code=404)
+    user_id = request.session.get("user_id")
+    user = db.get(User, user_id) if user_id else None
+    is_draft = event.status == STATUS_DRAFT
+    if is_draft and not can_edit_event(db, user, event):
+        return Response(status_code=404)
+    lang = request.query_params.get("lang") or request_language(request)
+    lang = "en" if lang == "en" else "de"
+    card = night_card(event, night_rows(event), host=request.url.hostname)
+    png = render_night(card, Brand.from_venue(venue_brand(db, event.league_id, event.location)), fmt, lang)
+    headers = {"Cache-Control": "private, no-store" if is_draft else "public, max-age=300"}
+    if download:
+        headers["Content-Disposition"] = f'attachment; filename="{share_filename(event, fmt)}"'
+    return Response(content=png, media_type="image/png", headers=headers)
