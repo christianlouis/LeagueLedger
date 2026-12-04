@@ -56,6 +56,25 @@
   <p class="text-xs text-gray-500">{{ _("Table: position in %(season)s after this night, arrows show the change.", season=movement.season.name) }}</p>
   {% endif %}
 
+  {% if rows %}
+  <div class="bg-kdq-card rounded-lg shadow-sm p-4 border border-kdq-rule">
+    <h2 class="font-bold mb-2"><i class="fas fa-image mr-1"></i>{{ _("Winners image for social media") }}</h2>
+    <div class="flex flex-col sm:flex-row gap-4">
+      <img src="/leaderboard/nights/{{ event.id }}/share-square.png?lang={{ image_lang }}" alt="{{ _('Winners image') }}"
+           class="w-full sm:w-64 rounded-md border border-kdq-rule" loading="lazy">
+      <div class="flex flex-col gap-3 justify-center">
+        <button type="button" id="share-image" data-src="/leaderboard/nights/{{ event.id }}/share-square.png?lang={{ image_lang }}"
+                class="hidden bg-kdq-gold text-kdq-deep font-bold px-4 py-2 rounded-md hover:bg-kdq-gold-hover">{{ _("Share image") }}</button>
+        <a href="/leaderboard/nights/{{ event.id }}/share-square.png?lang={{ image_lang }}&amp;download=1" download
+           class="border-2 border-kdq-gold text-kdq-deep font-bold px-4 py-2 rounded-md hover:bg-yellow-50 text-center">{{ _("Download post (square)") }}</a>
+        <a href="/leaderboard/nights/{{ event.id }}/share-story.png?lang={{ image_lang }}&amp;download=1" download
+           class="border-2 border-kdq-gold text-kdq-deep font-bold px-4 py-2 rounded-md hover:bg-yellow-50 text-center">{{ _("Download story (portrait)") }}</a>
+        <p class="text-xs text-gray-500">{{ _("Shows team names and points only, no players.") }}</p>
+      </div>
+    </div>
+  </div>
+  {% endif %}
+
   {% if not is_draft %}
   <div class="bg-kdq-card rounded-lg shadow-sm p-4 border border-kdq-rule">
     <h2 id="share-heading" class="font-bold mb-2"><i class="fab fa-whatsapp mr-1"></i>{{ _("Share the result") }}</h2>
@@ -69,6 +88,19 @@
   {% endif %}
 </div>
 <script>
+  (function () {
+    var shareButton = document.getElementById('share-image');
+    if (!shareButton || !navigator.canShare) return;
+    var probe = new File([''], 'x.png', { type: 'image/png' });
+    if (!navigator.canShare({ files: [probe] })) return;
+    shareButton.classList.remove('hidden');
+    shareButton.addEventListener('click', function () {
+      fetch(shareButton.dataset.src).then(function (r) { return r.blob(); }).then(function (blob) {
+        var file = new File([blob], 'sieger.png', { type: 'image/png' });
+        return navigator.share({ files: [file] });
+      }).catch(function () {});
+    });
+  })();
   (function () {
     var button = document.getElementById('copy-share');
     if (!button) return;
