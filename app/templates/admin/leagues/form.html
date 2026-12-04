@@ -65,6 +65,16 @@
             </div>
 
             <div class="grid grid-cols-1 md:grid-cols-3 gap-4 items-start">
+                <label for="result_rounds" class="block text-sm font-medium text-gray-700">Rounds on the score sheet</label>
+                <div class="md:col-span-2">
+                    <input type="number" id="result_rounds" name="result_rounds" value="{{ values.result_rounds }}" min="0" max="12"
+                           class="border {% if errors.result_rounds %}border-red-500{% else %}border-gray-300{% endif %} rounded-md px-3 py-2 w-32 focus:outline-none focus:ring-2 focus:ring-kdq-focus">
+                    <p class="text-xs text-gray-500 mt-1">Optional. With e.g. 6 the results form asks for points per round, like the paper score sheet. Empty or 0 = only a total per team.</p>
+                    {{ field_error('result_rounds') }}
+                </div>
+            </div>
+
+            <div class="grid grid-cols-1 md:grid-cols-3 gap-4 items-start">
                 <label for="description" class="block text-sm font-medium text-gray-700">Description</label>
                 <div class="md:col-span-2">
                     <textarea id="description" name="description" rows="4" maxlength="{{ limits.description_max }}"

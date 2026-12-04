@@ -289,3 +289,216 @@ msgstr "Ties: quiz points, then QR points, then wins."
 
 msgid "Ties: quiz points, then wins. QR points are shown for information only."
 msgstr "Ties: quiz points, then wins. QR points are shown for information only."
+
+msgid "Copy the score sheet row by row: team name, points per round and the deviation in the estimate question. The total, the placement and the league points are calculated automatically. On equal points the smaller estimate deviation wins."
+msgstr "Copy the score sheet row by row: team name, points per round and the deviation in the estimate question. The total, the placement and the league points are calculated automatically. On equal points the smaller estimate deviation wins."
+
+msgid "Draft, not visible in the league table yet"
+msgstr "Draft, not visible in the league table yet"
+
+msgid "R%(number)s"
+msgstr "R%(number)s"
+
+msgid "Total"
+msgstr "Total"
+
+msgid "Deviation in the estimate question (tie-break)"
+msgstr "Deviation in the estimate question (tie-break)"
+
+msgid "Estimate ±"
+msgstr "Estimate ±"
+
+msgid "Players (optional)"
+msgstr "Players (optional)"
+
+msgid "Round %(number)s"
+msgstr "Round %(number)s"
+
+msgid "Estimate deviation"
+msgstr "Estimate deviation"
+
+msgid "Save as draft"
+msgstr "Save as draft"
+
+msgid "Publish results"
+msgstr "Publish results"
+
+msgid "A draft is only visible to you. The league table, the public page and the embed show the night once you publish it."
+msgstr "A draft is only visible to you. The league table, the public page and the embed show the night once you publish it."
+
+msgid "The rounds of team %(team)s do not add up to the total. Check the score sheet or leave the total empty."
+msgstr "The rounds of team %(team)s do not add up to the total. Check the score sheet or leave the total empty."
+
+msgid "The estimate deviation must not be negative (%(team)s)."
+msgstr "The estimate deviation must not be negative (%(team)s)."
+
+msgid "Draft"
+msgstr "Draft"
+
+msgid "Rounds on the score sheet"
+msgstr "Rounds on the score sheet"
+
+msgid "Is this a team you already know?"
+msgstr "Is this a team you already know?"
+
+msgid "New name \"%(name)s\" looks like: %(matches)s"
+msgstr "New name \"%(name)s\" looks like: %(matches)s"
+
+msgid "Correct the name below to book the existing team, or confirm that these are new teams."
+msgstr "Correct the name below to book the existing team, or confirm that these are new teams."
+
+msgid "Yes, these are new teams"
+msgstr "Yes, these are new teams"
+
+msgid "Teams & duplicates"
+msgstr "Teams & duplicates"
+
+msgid "On paper the same team often writes its name differently. Merge such teams so the year table stays correct. The merged spelling is remembered: next time it books the remaining team automatically."
+msgstr "On paper the same team often writes its name differently. Merge such teams so the year table stays correct. The merged spelling is remembered: next time it books the remaining team automatically."
+
+msgid "Teams merged."
+msgstr "Teams merged."
+
+msgid "Possible duplicates"
+msgstr "Possible duplicates"
+
+msgid "Merge into \"%(name)s\""
+msgstr "Merge into \"%(name)s\""
+
+msgid "Merge two teams"
+msgstr "Merge two teams"
+
+msgid "Merge this team"
+msgstr "Merge this team"
+
+msgid "into this team (stays)"
+msgstr "into this team (stays)"
+
+msgid "Merge"
+msgstr "Merge"
+
+msgid "Numbers in brackets: quiz nights with a result. Results, players, QR points and members move to the team that stays."
+msgstr "Numbers in brackets: quiz nights with a result. Results, players, QR points and members move to the team that stays."
+
+msgid "Pick two different teams."
+msgstr "Pick two different teams."
+
+msgid "Only teams of the same league can be merged."
+msgstr "Only teams of the same league can be merged."
+
+msgid "Both teams have a result on the same quiz night (%(team)s). Fix that night first."
+msgstr "Both teams have a result on the same quiz night (%(team)s). Fix that night first."
+
+msgid "Team not found."
+msgstr "Team not found."
+
+msgid "Manage %(venue)s"
+msgstr "Manage %(venue)s"
+
+msgid "Changes"
+msgstr "Changes"
+
+msgid "created"
+msgstr "created"
+
+msgid "draft"
+msgstr "draft"
+
+msgid "updated"
+msgstr "updated"
+
+msgid "published"
+msgstr "published"
+
+msgid "unpublished"
+msgstr "unpublished"
+
+msgid "Your venue: add quizmasters and decide what they may do. Every quizmaster enters the results of their own nights."
+msgstr "Your venue: add quizmasters and decide what they may do. Every quizmaster enters the results of their own nights."
+
+msgid "Publicans"
+msgstr "Publicans"
+
+msgid "Publicans see and correct every night here, manage quizmasters and merge duplicate teams."
+msgstr "Publicans see and correct every night here, manage quizmasters and merge duplicate teams."
+
+msgid "Quizmasters"
+msgstr "Quizmasters"
+
+msgid "may correct all nights"
+msgstr "may correct all nights"
+
+msgid "may merge teams"
+msgstr "may merge teams"
+
+msgid "Save"
+msgstr "Save"
+
+msgid "Remove"
+msgstr "Remove"
+
+msgid "all venues of the league (managed by the admins)"
+msgstr "all venues of the league (managed by the admins)"
+
+msgid "No quizmasters yet."
+msgstr "No quizmasters yet."
+
+msgid "Add quizmaster"
+msgstr "Add quizmaster"
+
+msgid "Username or email of their LeagueLedger account"
+msgstr "Username or email of their LeagueLedger account"
+
+msgid "may correct all nights at this venue, not only their own"
+msgstr "may correct all nights at this venue, not only their own"
+
+msgid "may merge duplicate teams"
+msgstr "may merge duplicate teams"
+
+msgid "Building quizzes with Quizarium is optional. Quizmasters can use any tool and only enter the results here."
+msgstr "Building quizzes with Quizarium is optional. Quizmasters can use any tool and only enter the results here."
+
+msgid "Quizmaster added."
+msgstr "Quizmaster added."
+
+msgid "Rights saved."
+msgstr "Rights saved."
+
+msgid "Quizmaster removed."
+msgstr "Quizmaster removed."
+
+msgid "No account with this username or email. Ask the person to register first, then add them."
+msgstr "No account with this username or email. Ask the person to register first, then add them."
+
+msgid "This person is already a quizmaster here."
+msgstr "This person is already a quizmaster here."
+
+msgid "League table"
+msgstr "League table"
+
+msgid "Place"
+msgstr "Place"
+
+msgid "Table"
+msgstr "Table"
+
+msgid "new"
+msgstr "new"
+
+msgid "Table: position in %(season)s after this night, arrows show the change."
+msgstr "Table: position in %(season)s after this night, arrows show the change."
+
+msgid "Share the result"
+msgstr "Share the result"
+
+msgid "Copy text"
+msgstr "Copy text"
+
+msgid "Open in WhatsApp"
+msgstr "Open in WhatsApp"
+
+msgid "Copied."
+msgstr "Copied."
+
+msgid "Night page"
+msgstr "Night page"

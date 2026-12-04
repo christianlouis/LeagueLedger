@@ -15,6 +15,7 @@ from app.quiz_results import (
     competition_ranks,
     compute_signature,
     league_standings,
+    night_ranks,
     parse_placement_points,
     placement_table,
     points_for_placement,
@@ -301,3 +302,37 @@ def test_migration_adds_league_scoring_columns_on_legacy_schema():
         row = conn.execute(text("SELECT placement_points, qr_points_tiebreaker FROM leagues")).one()
     assert {"placement_points", "qr_points_tiebreaker"} <= columns
     assert row[0] is None and not row[1]
+
+
+def test_night_ranks_use_estimate_as_tiebreak():
+    assert night_ranks([(30, 12), (30, 5), (28, 1)]) == [2, 1, 3]
+    # a team with an estimate beats a team without; two without share
+    assert night_ranks([(30, None), (30, 40), (30, None)]) == [2, 1, 2]
+    # equal deviations still share
+    assert night_ranks([(30, 5), (30, 5), (31, None)]) == [2, 2, 1]
+
+
+def test_assign_ranks_sums_rounds_and_checks_total():
+    from app.quiz_results import ResultValidationError, validate_rows
+    rows = validate_rows([ResultRow("A", None, round_scores=[5, 6, None]), ResultRow("B", 11, round_scores=[5, 6])])
+    assert [(r.points, r.rank) for r in rows] == [(11, 1), (11, 1)]
+    with pytest.raises(ResultValidationError, match="sum_mismatch"):
+        validate_rows([ResultRow("A", 12, round_scores=[5, 6])])
+
+
+def test_score_sheet_migration_adds_columns():
+    from app.db_migrations import add_score_sheet_columns
+    engine = create_engine("sqlite:///:memory:")
+    with engine.connect() as conn:
+        conn.execute(text("CREATE TABLE events (id INTEGER PRIMARY KEY, name VARCHAR(100))"))
+        conn.execute(text("CREATE TABLE event_results (id INTEGER PRIMARY KEY)"))
+        conn.execute(text("CREATE TABLE leagues (id INTEGER PRIMARY KEY)"))
+        conn.execute(text("INSERT INTO events (id, name) VALUES (1, 'old night')"))
+        conn.commit()
+        add_score_sheet_columns(conn, bind=engine)
+        add_score_sheet_columns(conn, bind=engine)  # idempotent
+        inspector = inspect(engine)
+        assert "status" in {c["name"] for c in inspector.get_columns("events")}
+        assert {"round_scores", "tiebreak"} <= {c["name"] for c in inspector.get_columns("event_results")}
+        assert "result_rounds" in {c["name"] for c in inspector.get_columns("leagues")}
+        assert conn.execute(text("SELECT status FROM events WHERE id = 1")).scalar() == "published"

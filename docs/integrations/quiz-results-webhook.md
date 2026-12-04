@@ -88,7 +88,7 @@ Machine-readable: [`quiz-results.schema.json`](quiz-results.schema.json) (JSON S
 | `venue` | yes | Venue name. A "venue league" (e.g. *Irish Rover*) collects all quizmasters hosting there; the leaderboard can filter by venue. |
 | `name`, `date` | yes | Title and start (ISO 8601). Stored as venue-local time. |
 | `quizmaster` | no | Shown on the leaderboard; `email` links a LeagueLedger user if one exists. |
-| `results[]` | yes | 1–200 entries. `team_id` (must be in the league) or `team_name` (case-insensitive match in the league, created if new). `points` ≥ 0 are the **quiz points** the team scored that night. `rank` is accepted but **ignored**: the placement is always derived from `points` (competition ranking 1, 2, 2, 4). `score` is optional and informational only. `players` (optional, up to 20 names of at most 100 characters) feeds the individual player table: each listed player gets the team's league points for that night; omit it to leave the night's players untouched, send `[]` to clear them. A team may appear only once. |
+| `results[]` | yes | 1–200 entries. `team_id` (must be in the league) or `team_name` (case-insensitive match in the league, created if new). `points` ≥ 0 are the **quiz points** the team scored that night. `rank` is accepted but **ignored**: the placement is always derived from `points` (competition ranking 1, 2, 2, 4). `score` is optional and informational only. `players` (optional, up to 20 names of at most 100 characters) feeds the individual player table: each listed player gets the team's league points for that night; omit it to leave the night's players untouched, send `[]` to clear them. `rounds` (optional, up to 20 non-negative numbers) are the points per round; when sent they must add up to `points` (otherwise `422 invalid_results` with `sum_mismatch`). `tiebreak` (optional, ≥ 0) is the deviation in the estimate question: on equal `points` the smaller deviation takes the better placement, a team with a deviation beats one without. A team may appear only once. |
 
 Unknown extra fields are ignored (forward compatible).
 
@@ -131,9 +131,13 @@ time of the response.
 League points are awarded **by placement** per quiz night; quiz points are only
 the tiebreaker (like goal difference in football).
 
-* Placement per quiz night from the quiz points, highest first. Equal quiz
-  points share the placement and both get its league points; the next
+* Placement per quiz night from the quiz points, highest first. On equal quiz
+  points the smaller estimate deviation (`tiebreak`) wins. Teams that are
+  still equal share the placement and both get its league points; the next
   placement is skipped (1, 2, 2, 4).
+* Only **published** nights count. Nights saved as a draft in the
+  quizmaster form stay out of the tables, the public API and the embed;
+  webhook deliveries are always published.
 * Placement table per league (`leagues.placement_points`, JSON list). Default:
 
   | Placement | 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 and below |

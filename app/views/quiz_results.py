@@ -18,6 +18,7 @@ from ..db import SessionLocal
 from ..models import Event, League, User
 from ..quiz_results import (
     SIGNATURE_HEADER,
+    STATUS_PUBLISHED,
     TIMESTAMP_HEADER,
     ResultRow,
     ResultValidationError,
@@ -62,6 +63,17 @@ class TeamResultPayload(BaseModel):
     # Optional player names for the individual table. Omit to leave the
     # night's players untouched; send [] to clear them.
     players: Optional[List[str]] = Field(default=None, max_length=20)
+    # Optional points per round; when sent they must add up to ``points``.
+    rounds: Optional[List[float]] = Field(default=None, max_length=20)
+    # Optional estimate-question deviation; the smaller one wins a tie on points.
+    tiebreak: Optional[float] = Field(default=None, ge=0)
+
+    @field_validator("rounds")
+    @classmethod
+    def rounds_not_negative(cls, rounds):
+        if rounds is not None and any(value < 0 for value in rounds):
+            raise ValueError("round points must not be negative")
+        return rounds
 
     @field_validator("players")
     @classmethod
@@ -180,6 +192,7 @@ async def receive_quiz_results(request: Request, db: Session = Depends(get_db)):
     event.quizmaster_name = quizmaster.name or (quizmaster_user.username if quizmaster_user else None)
     event.quizmaster_id = quizmaster_user.id if quizmaster_user else None
     event.payload_hash = fingerprint
+    event.status = STATUS_PUBLISHED
 
     rows = [
         ResultRow(
@@ -189,6 +202,8 @@ async def receive_quiz_results(request: Request, db: Session = Depends(get_db)):
             rank=item.rank,
             score=item.score,
             players=item.players,
+            round_scores=item.rounds,
+            tiebreak=item.tiebreak,
         )
         for item in payload.results
     ]

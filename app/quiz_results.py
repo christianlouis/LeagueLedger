@@ -9,15 +9,26 @@ import json
 import logging
 import os
 import time
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from datetime import datetime, timedelta
 from typing import Dict, Iterable, List, Optional, Sequence
 
-from sqlalchemy import func
+from sqlalchemy import func, or_
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
-from .models import Event, EventResult, League, LeagueQuizmaster, QRCode, QRRedemption, Team, User
+from .models import (
+    Event,
+    EventChange,
+    EventResult,
+    League,
+    LeagueQuizmaster,
+    QRCode,
+    QRRedemption,
+    Team,
+    User,
+    VenuePublican,
+)
 
 SIGNATURE_HEADER = "X-LeagueLedger-Signature"
 TIMESTAMP_HEADER = "X-LeagueLedger-Timestamp"
@@ -41,6 +52,10 @@ class ResultRow:
     team_id: Optional[int] = None
     # Player names for the individual table; None = leave players untouched.
     players: Optional[List[str]] = None
+    # Points per round from the score sheet; ``points`` is then their sum.
+    round_scores: Optional[List[float]] = None
+    # Estimate-question deviation; the smaller one wins a tie on points.
+    tiebreak: Optional[float] = None
 
 
 # --------------------------------------------------------------------------- #
@@ -117,13 +132,37 @@ def competition_ranks(scores: Sequence[float]) -> List[int]:
     return ranks
 
 
+def night_ranks(entries: Sequence[tuple]) -> List[int]:
+    """Placements of one quiz night from ``(quiz_points, tiebreak)`` pairs.
+
+    More quiz points rank higher. On equal points the smaller estimate
+    deviation (``tiebreak``) wins; a team with a deviation beats one without.
+    Teams that are still equal share the placement (1, 2, 2, 4).
+    """
+    keys = [
+        (float(points or 0), float("inf") if tiebreak is None else float(tiebreak))
+        for points, tiebreak in entries
+    ]
+    order = sorted(range(len(keys)), key=lambda i: (-keys[i][0], keys[i][1]))
+    ranks = [0] * len(keys)
+    previous_key = None
+    previous_rank = 0
+    for position, index in enumerate(order, start=1):
+        if keys[index] != previous_key:
+            previous_rank = position
+            previous_key = keys[index]
+        ranks[index] = previous_rank
+    return ranks
+
+
 def assign_ranks(rows: List[ResultRow]) -> List[ResultRow]:
-    """Set each row's placement from its quiz points (1, 2, 2, 4).
+    """Set each row's placement from its quiz points and tie-break (1, 2, 2, 4).
 
     Placements are always derived from the points so that league points stay
     reproducible; a rank sent by the client is ignored.
     """
-    for row, rank in zip(rows, competition_ranks([row.points for row in rows]), strict=True):
+    ranks = night_ranks([(row.points, row.tiebreak) for row in rows])
+    for row, rank in zip(rows, ranks, strict=True):
         row.rank = rank
     return rows
 
@@ -193,10 +232,23 @@ def validate_rows(rows: Iterable[ResultRow]) -> List[ResultRow]:
         name = " ".join((row.team_name or "").split())
         if not name and not row.team_id:
             continue
+        if row.round_scores is not None:
+            if any(value is not None and value < 0 for value in row.round_scores):
+                raise ResultValidationError(f"negative_points:{name}")
+            if all(value is None for value in row.round_scores):
+                row.round_scores = None
+        if row.round_scores is not None:
+            total = sum(value or 0 for value in row.round_scores)
+            total = int(total) if float(total).is_integer() else round(total, 2)
+            if row.points is not None and abs(float(row.points) - total) > 1e-6:
+                raise ResultValidationError(f"sum_mismatch:{name}")
+            row.points = total
         if row.points is None:
             raise ResultValidationError(f"missing_points:{name}")
         if row.points < 0:
             raise ResultValidationError(f"negative_points:{name}")
+        if row.tiebreak is not None and row.tiebreak < 0:
+            raise ResultValidationError(f"negative_tiebreak:{name}")
         key = row.team_id or name.casefold()
         if key in seen:
             raise ResultValidationError(f"duplicate_team:{name or row.team_id}")
@@ -220,6 +272,13 @@ def resolve_team(db: Session, league: League, row: ResultRow) -> Team:
         .filter(Team.league_id == league.id, func.lower(Team.name) == row.team_name.lower())
         .first()
     )
+    if team:
+        return team
+    from .team_merge import find_by_alias
+
+    # Same name written differently ("Quizzly Bärs") or a remembered alias
+    # from an earlier merge: book the existing team instead of a new one.
+    team = find_by_alias(db, league.id, row.team_name)
     if team:
         return team
     team = Team(name=row.team_name, league_id=league.id, is_active=True, is_public=True)
@@ -251,6 +310,8 @@ def replace_results(
             rank=row.rank,
             points=float(row.points),
             score=row.score,
+            round_scores=list(row.round_scores) if row.round_scores is not None else None,
+            tiebreak=row.tiebreak,
             source=event.source or MANUAL_SOURCE,
             entered_by=entered_by,
         )
@@ -282,10 +343,39 @@ class QuizmasterScope:
     league: League
     venues: List[str]
     all_venues: bool = False
+    # Venues where the user is the publican (owner); a subset of ``venues``.
+    publican_venues: List[str] = field(default_factory=list)
+
+
+def _venue_in(venue: Optional[str], venues: Iterable[str]) -> bool:
+    return normalize_venue(venue) in {normalize_venue(v) for v in venues}
+
+
+def publican_grants(db: Session, user: Optional[User]) -> List[VenuePublican]:
+    if user is None:
+        return []
+    return (
+        db.query(VenuePublican)
+        .join(League, League.id == VenuePublican.league_id)
+        .filter(VenuePublican.user_id == user.id, League.is_active == True)  # noqa: E712
+        .all()
+    )
+
+
+def is_publican(db: Session, user: Optional[User], league_id: int, venue: Optional[str]) -> bool:
+    if user is None or not venue:
+        return False
+    return any(
+        grant.league_id == league_id and normalize_venue(grant.venue) == normalize_venue(venue)
+        for grant in publican_grants(db, user)
+    )
 
 
 def quizmaster_scopes(db: Session, user: User) -> List[QuizmasterScope]:
-    """Leagues (and venues) a user may enter results for."""
+    """Leagues (and venues) a user may enter results for.
+
+    Quizmasters get the venues of their grants, publicans the venues they own.
+    """
     if user is None:
         return []
     if user.is_admin:
@@ -305,7 +395,14 @@ def quizmaster_scopes(db: Session, user: User) -> List[QuizmasterScope]:
             scope.all_venues = True
         elif grant.venue.strip() not in scope.venues:
             scope.venues.append(grant.venue.strip())
-    return list(scopes.values())
+    for grant in publican_grants(db, user):
+        scope = scopes.setdefault(grant.league_id, QuizmasterScope(league=grant.league, venues=[]))
+        venue = grant.venue.strip()
+        if venue not in scope.venues:
+            scope.venues.append(venue)
+        if venue not in scope.publican_venues:
+            scope.publican_venues.append(venue)
+    return sorted(scopes.values(), key=lambda scope: scope.league.name.casefold())
 
 
 def is_quizmaster(db: Session, user: Optional[User]) -> bool:
@@ -313,7 +410,9 @@ def is_quizmaster(db: Session, user: Optional[User]) -> bool:
         return False
     if user.is_admin:
         return True
-    return db.query(LeagueQuizmaster.id).filter(LeagueQuizmaster.user_id == user.id).first() is not None
+    if db.query(LeagueQuizmaster.id).filter(LeagueQuizmaster.user_id == user.id).first() is not None:
+        return True
+    return db.query(VenuePublican.id).filter(VenuePublican.user_id == user.id).first() is not None
 
 
 def can_enter_results(db: Session, user: Optional[User], league_id: int, venue: str) -> bool:
@@ -322,28 +421,94 @@ def can_enter_results(db: Session, user: Optional[User], league_id: int, venue: 
             continue
         if scope.all_venues:
             return True
-        return normalize_venue(venue) in {normalize_venue(v) for v in scope.venues}
+        return _venue_in(venue, scope.venues)
     return False
 
 
+def _quizmaster_grants(db: Session, user: User, league_id: int, venue: Optional[str]) -> List[LeagueQuizmaster]:
+    """The user's quizmaster grants that cover ``venue`` in the league."""
+    grants = db.query(LeagueQuizmaster).filter(
+        LeagueQuizmaster.user_id == user.id, LeagueQuizmaster.league_id == league_id).all()
+    return [
+        grant for grant in grants
+        if not (grant.venue or "").strip() or normalize_venue(grant.venue) == normalize_venue(venue)
+    ]
+
+
 def can_edit_event(db: Session, user: Optional[User], event: Event) -> bool:
+    """Who may change a night's results.
+
+    The quizmaster who owns the night, the publican of its venue, a quizmaster
+    the publican allowed to correct every night of the venue, and admins.
+    Nights delivered by a webhook are corrected by a new delivery instead.
+    """
     if user is None or event.source not in (None, MANUAL_SOURCE):
         return False
     if user.is_admin:
         return True
-    return event.quizmaster_id == user.id and can_enter_results(
-        db, user, event.league_id, event.location or ""
-    )
+    if is_publican(db, user, event.league_id, event.location):
+        return True
+    grants = _quizmaster_grants(db, user, event.league_id, event.location or "")
+    if not grants:
+        return False
+    return event.quizmaster_id == user.id or any(grant.can_edit_all_nights for grant in grants)
+
+
+def can_merge_teams(db: Session, user: Optional[User], league_id: int) -> bool:
+    """Admins, publicans of a venue in the league and quizmasters with that right."""
+    if user is None:
+        return False
+    if user.is_admin:
+        return True
+    if any(grant.league_id == league_id for grant in publican_grants(db, user)):
+        return True
+    return db.query(LeagueQuizmaster.id).filter(
+        LeagueQuizmaster.user_id == user.id, LeagueQuizmaster.league_id == league_id,
+        LeagueQuizmaster.can_merge_teams == True,  # noqa: E712
+    ).first() is not None
+
+
+def visible_events_query(db: Session, user: User):
+    """Quiz nights shown on the quizmaster page: own nights plus every night of owned venues."""
+    query = db.query(Event).filter(Event.results.any() | (Event.status == STATUS_DRAFT))
+    if user.is_admin:
+        return query
+    conditions = [Event.quizmaster_id == user.id]
+    for grant in publican_grants(db, user):
+        conditions.append((Event.league_id == grant.league_id)
+                          & (func.lower(func.trim(Event.location)) == grant.venue.strip().lower()))
+    for grant in db.query(LeagueQuizmaster).filter(LeagueQuizmaster.user_id == user.id,
+                                                   LeagueQuizmaster.can_edit_all_nights == True).all():  # noqa: E712
+        condition = Event.league_id == grant.league_id
+        if (grant.venue or "").strip():
+            condition = condition & (func.lower(func.trim(Event.location)) == grant.venue.strip().lower())
+        conditions.append(condition)
+    return query.filter(or_(*conditions))
+
+
+def record_change(db: Session, event: Event, user: Optional[User], action: str, summary: str = "") -> None:
+    db.add(EventChange(event_id=event.id, user_id=user.id if user else None, action=action,
+                       summary=(summary or "")[:255] or None))
 
 
 # --------------------------------------------------------------------------- #
 # Standings
 # --------------------------------------------------------------------------- #
 
+STATUS_DRAFT = "draft"
+STATUS_PUBLISHED = "published"
+
+
+def published_only():
+    """Filter for nights that count: drafts stay hidden until published."""
+    return (Event.status == STATUS_PUBLISHED) | (Event.status == None)  # noqa: E711
+
+
 def league_venues(db: Session, league_id: int) -> List[str]:
     rows = (
         db.query(Event.location)
         .filter(Event.league_id == league_id, Event.location.isnot(None), Event.location != "")
+        .filter(published_only())
         .join(EventResult, EventResult.event_id == Event.id)
         .distinct()
         .all()
@@ -355,7 +520,7 @@ def event_placements(event: Event) -> List[tuple]:
     """``(result, placement, league_points)`` for every result of ``event``."""
     results = list(event.results)
     table = placement_table(event.league)
-    placements = competition_ranks([float(result.points or 0) for result in results])
+    placements = night_ranks([(result.points, result.tiebreak) for result in results])
     return [
         (result, placement, points_for_placement(table, placement))
         for result, placement in zip(results, placements, strict=True)
@@ -401,9 +566,10 @@ def league_standings(
     venue_key = normalize_venue(venue) if venue else None
 
     result_query = (
-        db.query(EventResult.event_id, EventResult.team_id, EventResult.points)
+        db.query(EventResult.event_id, EventResult.team_id, EventResult.points, EventResult.tiebreak)
         .join(Event, Event.id == EventResult.event_id)
         .filter(Event.league_id == league_id)
+        .filter(published_only())
     )
     if cutoff:
         result_query = result_query.filter(Event.event_date >= cutoff)
@@ -413,13 +579,13 @@ def league_standings(
         result_query = result_query.filter(func.lower(func.trim(Event.location)) == venue.strip().lower())
 
     nights: Dict[int, List[tuple]] = {}
-    for event_id, team_id, points in result_query.all():
-        nights.setdefault(event_id, []).append((team_id, float(points or 0)))
+    for event_id, team_id, points, tiebreak in result_query.all():
+        nights.setdefault(event_id, []).append((team_id, float(points or 0), tiebreak))
 
     totals: Dict[int, dict] = {}
     for rows in nights.values():
-        placements = competition_ranks([points for _, points in rows])
-        for (team_id, points), placement in zip(rows, placements, strict=True):
+        placements = night_ranks([(points, tiebreak) for _, points, tiebreak in rows])
+        for (team_id, points, _), placement in zip(rows, placements, strict=True):
             stats = totals.setdefault(team_id, {"league": 0.0, "quiz": 0.0, "wins": 0, "nights": 0})
             stats["league"] += points_for_placement(table, placement)
             stats["quiz"] += points
@@ -487,6 +653,7 @@ def recent_result_events(db: Session, league_id: int, venue: Optional[str] = Non
         db.query(Event)
         .filter(Event.league_id == league_id)
         .filter(Event.results.any())
+        .filter(published_only())
         .order_by(Event.event_date.desc(), Event.id.desc())
     )
     if venue:
