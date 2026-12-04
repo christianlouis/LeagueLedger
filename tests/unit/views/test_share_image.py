@@ -166,3 +166,13 @@ def test_preview_finds_the_venue_night_behind_other_venues(db_session, rover):
         replace_results(db_session, other, rover["league"], [ResultRow(f"T{day}", None, round_scores=[1, 1])])
     db_session.commit()
     assert _latest_night(db_session, rover["league"].id, "irish rover").id == rover_night.id
+
+
+def test_wide_wordmark_logo_uses_the_width():
+    from app.share_image import _logo_image
+    wide = io.BytesIO()
+    Image.new("RGBA", (400, 95), (255, 255, 255, 0)).save(wide, format="PNG")
+    logo = _logo_image(Brand(logo_png=wide.getvalue()), 190, max_width=880)
+    assert logo.width > 700 and logo.height <= 190
+    square = _logo_image(Brand(logo_png=wide.getvalue()), 190)
+    assert square.width <= 190
