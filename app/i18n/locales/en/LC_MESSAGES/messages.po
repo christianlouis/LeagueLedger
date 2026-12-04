@@ -502,3 +502,6 @@ msgstr "Copied."
 
 msgid "Night page"
 msgstr "Night page"
+
+msgid "The teams changed while merging. Please reload and try again."
+msgstr "The teams changed while merging. Please reload and try again."

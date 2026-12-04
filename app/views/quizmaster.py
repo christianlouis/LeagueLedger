@@ -6,6 +6,7 @@ from typing import List, Optional
 
 from fastapi import APIRouter, Depends, Request
 from fastapi.responses import HTMLResponse, RedirectResponse
+from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
 from ..db import SessionLocal
@@ -24,6 +25,7 @@ from ..quiz_results import (
     is_publican,
     is_quizmaster,
     league_venues,
+    normalize_venue,
     quizmaster_scopes,
     record_change,
     refresh_night_key,
@@ -460,6 +462,7 @@ MERGE_ERRORS = {
     "different_league": "Only teams of the same league can be merged.",
     "same_night": "Both teams have a result on the same quiz night (%(team)s). Fix that night first.",
     "unknown_team": "Team not found.",
+    "conflict": "The teams changed while merging. Please reload and try again.",
 }
 
 
@@ -537,6 +540,10 @@ async def merge_teams_view(request: Request, db: Session = Depends(get_db)):
     try:
         merge_teams(db, source, target)
         db.commit()
+    except IntegrityError:
+        # Someone booked a result for one of the teams at the same moment.
+        db.rollback()
+        return _teams_page(request, db, user, league, error=(MERGE_ERRORS["conflict"], {}), status_code=409)
     except TeamMergeError as exc:
         db.rollback()
         key, _, detail = str(exc).partition(":")
@@ -572,15 +579,15 @@ def can_manage_venue(db: Session, user: Optional[User], league_id: int, venue: s
 
 
 def _venue_page(request, db, user, league, venue, *, message=None, error=None, status_code=200):
-    venue_key = venue.strip().lower()
+    venue_key = normalize_venue(venue)
     grants = [
         grant for grant in db.query(LeagueQuizmaster).filter(LeagueQuizmaster.league_id == league.id).all()
-        if not (grant.venue or "").strip() or grant.venue.strip().lower() == venue_key
+        if not (grant.venue or "").strip() or normalize_venue(grant.venue) == venue_key
     ]
     grants.sort(key=lambda grant: (grant.user.username or "").casefold() if grant.user else "")
     publicans = [
         grant for grant in db.query(VenuePublican).filter(VenuePublican.league_id == league.id).all()
-        if grant.venue.strip().lower() == venue_key
+        if normalize_venue(grant.venue) == venue_key
     ]
     return templates.TemplateResponse(
         "quizmaster/venue.html",
@@ -634,7 +641,7 @@ async def add_venue_quizmaster(request: Request, db: Session = Depends(get_db)):
         return _venue_page(request, db, user, league, venue, error=VENUE_MESSAGES["unknown_user"], status_code=400)
     existing = db.query(LeagueQuizmaster).filter(
         LeagueQuizmaster.league_id == league.id, LeagueQuizmaster.user_id == target.id).all()
-    if any(not (g.venue or "").strip() or g.venue.strip().lower() == venue.lower() for g in existing):
+    if any(not (g.venue or "").strip() or normalize_venue(g.venue) == normalize_venue(venue) for g in existing):
         return _venue_page(request, db, user, league, venue, error=VENUE_MESSAGES["already"], status_code=400)
     db.add(LeagueQuizmaster(
         league_id=league.id, user_id=target.id, venue=venue, created_by=user.id,
@@ -656,7 +663,7 @@ async def update_venue_quizmaster(request: Request, grant_id: int, db: Session =
     # Publicans manage the grants of their own venue only; league-wide grants
     # (no venue) belong to the admins.
     if (grant is None or grant.league_id != league_id or not (grant.venue or "").strip()
-            or grant.venue.strip().lower() != venue.lower()
+            or normalize_venue(grant.venue) != normalize_venue(venue)
             or not can_manage_venue(db, user, league_id, venue)):
         return RedirectResponse(url="/quizmaster/", status_code=303)
     if not csrf_valid(request, form.get("csrf_token")):

@@ -384,3 +384,59 @@ def test_admin_delete_removes_player_rows(client, factory, rover, monkeypatch):
     assert db.query(EventPlayer).filter_by(team_id=nerds).count() == 0
     assert db.query(EventPlayer).filter_by(name="Padraic").count() == 1
     db.close()
+
+
+def test_deleting_account_removes_quizmaster_and_publican_roles(client, factory, rover):
+    from app.models import VenuePublican
+
+    db = factory()
+    db.add(LeagueQuizmaster(league_id=rover["league"], user_id=rover["ralf"], venue="Irish Rover"))
+    db.add(VenuePublican(league_id=rover["league"], user_id=rover["ralf"], venue="Irish Rover"))
+    db.commit()
+    db.close()
+    login(client, rover["ralf"])
+    assert client.post("/auth/delete-account", headers={"Origin": ORIGIN}).status_code == 200
+    db = factory()
+    assert db.query(LeagueQuizmaster).filter_by(user_id=rover["ralf"]).count() == 0
+    assert db.query(VenuePublican).filter_by(user_id=rover["ralf"]).count() == 0
+    db.close()
+
+
+def test_admin_delete_clears_roles_and_audit_references(client, factory, rover, monkeypatch):
+    from app.models import EventChange, EventResult, VenuePublican
+    from app.views import admin as admin_view
+
+    monkeypatch.setattr(admin_view, "SessionLocal", factory)
+
+    def override():
+        db = factory()
+        try:
+            yield db
+        finally:
+            db.close()
+
+    main.app.dependency_overrides[admin_view.get_db] = override
+    db = factory()
+    db.add(User(username="boss", email="boss@example.com", is_active=True, is_admin=True))
+    ralf, neil, event_id = rover["ralf"], rover["neil"], rover["event"]
+    db.add(VenuePublican(league_id=rover["league"], user_id=ralf, venue="Irish Rover"))
+    db.add(LeagueQuizmaster(league_id=rover["league"], user_id=neil, venue="Irish Rover", created_by=ralf))
+    db.add(EventChange(event_id=event_id, user_id=ralf, action="edit", summary="fixed a score"))
+    event = db.get(Event, event_id)
+    event.quizmaster_id = ralf
+    for result in db.query(EventResult).filter_by(event_id=event_id):
+        result.entered_by = ralf
+    db.commit()
+    boss = db.query(User).filter_by(username="boss").one().id
+    db.close()
+    login(client, boss)
+    assert client.get(f"/admin/user/{ralf}/delete").status_code == 303
+    db = factory()
+    assert db.get(User, ralf) is None
+    assert db.query(VenuePublican).filter_by(user_id=ralf).count() == 0
+    assert db.query(LeagueQuizmaster).filter_by(user_id=neil).one().created_by is None
+    change = db.query(EventChange).filter_by(event_id=event_id).one()
+    assert change.user_id is None and change.summary == "fixed a score"
+    assert db.get(Event, event_id).quizmaster_id is None
+    assert all(r.entered_by is None for r in db.query(EventResult).filter_by(event_id=event_id))
+    db.close()

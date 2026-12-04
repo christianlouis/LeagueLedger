@@ -631,3 +631,6 @@ msgstr "Kopiert."
 
 msgid "Night page"
 msgstr "Abendseite"
+
+msgid "The teams changed while merging. Please reload and try again."
+msgstr "Die Teams haben sich beim Zusammenführen geändert. Bitte neu laden und nochmal versuchen."

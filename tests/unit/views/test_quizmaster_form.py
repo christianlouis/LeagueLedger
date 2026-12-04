@@ -260,6 +260,31 @@ def test_admin_merges_teams_from_teams_page(client, db_session, setup):
     assert db_session.query(Team).filter_by(league_id=setup["rover"].id).count() == 1
 
 
+def test_merge_race_returns_conflict_instead_of_500(client, db_session, setup, monkeypatch):
+    from sqlalchemy.exc import IntegrityError
+
+    from app.views import quizmaster as quizmaster_view
+
+    def racing_merge(db, source, target):
+        raise IntegrityError("INSERT", {}, Exception("duplicate key"))
+
+    monkeypatch.setattr(quizmaster_view, "merge_teams", racing_merge)
+    admin = User(username="christian", email="c@example.com", is_admin=True)
+    dup = Team(name="Quizzly Bärs", league_id=setup["rover"].id)
+    db_session.add_all([admin, dup])
+    db_session.commit()
+    login(client, admin)
+    token, _ = form_token(client, f"/quizmaster/teams?league_id={setup['rover'].id}&lang=en")
+    keep = db_session.query(Team).filter_by(name="Quizzly Bears").one()
+    response = client.post("/quizmaster/teams/merge?lang=en",
+                           data={"csrf_token": token, "source_id": str(dup.id), "target_id": str(keep.id)},
+                           follow_redirects=False)
+    assert response.status_code == 409
+    assert "The teams changed while merging" in response.text
+    db_session.expire_all()
+    assert db_session.query(Team).filter_by(league_id=setup["rover"].id).count() == 2
+
+
 def test_quizmaster_without_admin_cannot_merge(client, db_session, setup):
     login(client, setup["qm"])
     response = client.get(f"/quizmaster/teams?league_id={setup['rover'].id}", follow_redirects=False)
