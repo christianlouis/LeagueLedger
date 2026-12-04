@@ -2,7 +2,6 @@
 from fastapi import FastAPI, Request, Depends, Form
 from fastapi.staticfiles import StaticFiles
 from fastapi.responses import HTMLResponse, RedirectResponse
-from fastapi.templating import Jinja2Templates
 from fastapi.middleware.cors import CORSMiddleware
 from pathlib import Path
 import os
@@ -168,8 +167,9 @@ app.mount("/static", StaticFiles(directory="app/static"), name="static")
 # Configure static files
 static.configure_static_files(app)
 
-# Setup Jinja2 templates
-templates = Jinja2Templates(directory="app/templates")
+# Templates: the shared instance from templates_config (has ``_()`` and the
+# legacy TemplateResponse(name, context) signature). A plain Jinja2Templates
+# here made every 404 crash into a 500.
 
 # Handle exceptions
 @app.exception_handler(404)
