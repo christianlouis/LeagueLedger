@@ -320,3 +320,67 @@ def test_quizmaster_form_books_players_and_reuses_checkin_night(client, factory,
     db.close()
     edit = client.get(f"/quizmaster/events/{night_id}/edit")
     assert "neil, Padraic" in edit.text or "Padraic, neil" in edit.text
+
+
+def test_print_view_shows_all_rows_by_default(client, rover, monkeypatch):
+    from app.views import public
+
+    monkeypatch.setattr(public, "EMBED_DEFAULT_LIMIT", 1)
+    framed = client.get("/embed/leagues/irish-rover?view=teams").text
+    printed = client.get("/embed/leagues/irish-rover?view=teams&print=1").text
+    assert "Quizzly Bears" in framed and "Nerds" not in framed
+    assert "Quizzly Bears" in printed and "Nerds" in printed
+    capped = client.get("/embed/leagues/irish-rover?view=teams&print=1&limit=1").text
+    assert "Nerds" not in capped
+
+
+def test_wordpress_plugin_uses_safe_fetch_and_host_allowlist():
+    from pathlib import Path
+
+    source = Path("integrations/wordpress/leagueledger/leagueledger.php").read_text()
+    assert "wp_safe_remote_get(" in source
+    assert "wp_remote_get(" not in source.replace("wp_safe_remote_get(", "")
+    assert "leagueledger_allowed_hosts" in source
+
+
+def test_deleting_account_anonymises_player_rows(client, factory, rover):
+    login(client, rover["matin"])
+    response = client.post("/auth/delete-account", headers={"Origin": ORIGIN})
+    assert response.status_code == 200, response.text
+    db = factory()
+    player = db.query(EventPlayer).filter_by(user_id=rover["matin"]).one()
+    assert player.name == f"deleted_user_{rover['matin']}"
+    assert "matin" not in player.name_key
+    db.close()
+    players = client.get("/api/public/leagues/irish-rover/standings").json()["players"]
+    assert all("matin" not in p["name"] for p in players)
+    assert all(not p["name"].startswith("deleted_user_") for p in players)
+
+
+def test_admin_delete_removes_player_rows(client, factory, rover, monkeypatch):
+    from app.views import admin as admin_view
+
+    monkeypatch.setattr(admin_view, "SessionLocal", factory)
+
+    def override():
+        db = factory()
+        try:
+            yield db
+        finally:
+            db.close()
+
+    main.app.dependency_overrides[admin_view.get_db] = override
+    db = factory()
+    db.add(User(username="boss", email="boss@example.com", is_active=True, is_admin=True))
+    db.commit()
+    boss = db.query(User).filter_by(username="boss").one().id
+    nerds = db.query(Team).filter_by(name="Neil's Nerds").one().id
+    db.close()
+    login(client, boss)
+    assert client.get(f"/admin/user/{rover['matin']}/delete").status_code == 303
+    assert client.get(f"/admin/team/{nerds}/delete").status_code == 303
+    db = factory()
+    assert db.query(EventPlayer).filter_by(user_id=rover["matin"]).count() == 0
+    assert db.query(EventPlayer).filter_by(team_id=nerds).count() == 0
+    assert db.query(EventPlayer).filter_by(name="Padraic").count() == 1
+    db.close()

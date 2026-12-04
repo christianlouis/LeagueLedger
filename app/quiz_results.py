@@ -14,6 +14,7 @@ from datetime import datetime, timedelta
 from typing import Dict, Iterable, List, Optional, Sequence
 
 from sqlalchemy import func
+from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
 from .models import Event, EventResult, League, LeagueQuizmaster, QRCode, QRRedemption, Team, User
@@ -256,15 +257,18 @@ def replace_results(
         db.add(result)
         booked.append(result)
     db.flush()
-    if any(row.players is not None for row in rows):
-        from .players import book_manual_players, parse_player_names
+    from .players import book_manual_players, parse_player_names
 
-        book_manual_players(
-            db,
-            event,
-            [(team.id, parse_player_names(row.players)) for row, team in zip(rows, teams, strict=True)],
-            source=event.source or MANUAL_SOURCE,
-        )
+    # Only teams that sent a roster get it replaced; ``players`` omitted for a
+    # team keeps that team's typed players, an explicit [] clears them.
+    book_manual_players(
+        db,
+        event,
+        [(team.id, parse_player_names(row.players))
+         for row, team in zip(rows, teams, strict=True) if row.players is not None],
+        source=event.source or MANUAL_SOURCE,
+        result_team_ids=[team.id for team in teams],
+    )
     db.expire(event, ["results", "players"])
     return booked
 
@@ -498,46 +502,75 @@ def timeframe_cutoff(timeframe: str) -> Optional[datetime]:
     return None
 
 
-def find_quiz_night(db: Session, league_id: int, venue: str, day, only_without_results: bool = False):
-    """The manual quiz night of ``league_id`` at ``venue`` on ``day`` (a date), if any.
+NIGHT_KEY_PREFIX = "night:"
 
-    Player check-ins create the night before the quizmaster types the
-    results; the results form then fills that same night instead of creating
-    a second one.
+
+def night_key(league_id: int, venue: str, day) -> str:
+    """Stable identity of a check-in night, stored in ``Event.external_id``.
+
+    Together with the unique ``(source, external_id)`` index it stops two
+    simultaneous first check-ins from opening two nights.
+    """
+    digest = hashlib.sha256(normalize_venue(venue).encode("utf-8")).hexdigest()[:16]
+    return f"{NIGHT_KEY_PREFIX}{league_id}:{day.isoformat()}:{digest}"
+
+
+def find_quiz_night(db: Session, league_id: int, venue: str, day, only_without_results: bool = False,
+                    manual_only: bool = True):
+    """The quiz night of ``league_id`` at ``venue`` on ``day`` (a date), if any.
+
+    Player check-ins create the night before the results arrive; the results
+    form and the webhook then fill that same night instead of creating a
+    second one. ``manual_only=False`` also finds nights imported by a webhook
+    (used by the check-in, so players join the imported results).
     """
     start = datetime.combine(day, datetime.min.time())
-    candidates = (
-        db.query(Event)
-        .filter(
-            Event.league_id == league_id,
-            Event.event_date >= start,
-            Event.event_date < start + timedelta(days=1),
-            (Event.source == None) | (Event.source == MANUAL_SOURCE),  # noqa: E711
-        )
-        .order_by(Event.id)
-        .all()
+    query = db.query(Event).filter(
+        Event.league_id == league_id,
+        Event.event_date >= start,
+        Event.event_date < start + timedelta(days=1),
     )
+    if manual_only:
+        query = query.filter((Event.source == None) | (Event.source == MANUAL_SOURCE))  # noqa: E711
+    candidates = query.order_by(Event.id).all()
     key = normalize_venue(venue)
-    for event in candidates:
-        if normalize_venue(event.location) != key:
-            continue
-        if only_without_results and event.results:
-            continue
-        return event
-    return None
+    matches = [event for event in candidates if normalize_venue(event.location) == key]
+    if only_without_results:
+        matches = [event for event in matches if not event.results]
+    # Prefer a night that already has results (e.g. imported by the webhook).
+    matches.sort(key=lambda event: (0 if event.results else 1, event.id))
+    return matches[0] if matches else None
 
 
 def find_or_create_quiz_night(db: Session, league: League, venue: str, day, name: Optional[str] = None) -> Event:
-    event = find_quiz_night(db, league.id, venue, day)
+    event = find_quiz_night(db, league.id, venue, day, manual_only=False)
     if event is not None:
         return event
+    key = night_key(league.id, venue, day)
     event = Event(
         league_id=league.id,
         name=(name or f"Quiz night {day.strftime('%d.%m.%Y')}")[:100],
         location=" ".join(venue.split())[:200],
         event_date=datetime.combine(day, datetime.min.time()),
         source=MANUAL_SOURCE,
+        external_id=key,
     )
-    db.add(event)
-    db.flush()
+    try:
+        with db.begin_nested():
+            db.add(event)
+            db.flush()
+    except IntegrityError:
+        # Another check-in opened the same night a moment ago.
+        existing = db.query(Event).filter(Event.source == MANUAL_SOURCE, Event.external_id == key).first()
+        if existing is None:
+            raise
+        return existing
     return event
+
+
+def adoptable_checkin_night(db: Session, league_id: int, venue: str, day) -> Optional[Event]:
+    """A night opened by check-ins (no results yet) that a webhook delivery may take over."""
+    event = find_quiz_night(db, league_id, venue, day, only_without_results=True)
+    if event is not None and (event.external_id or "").startswith(NIGHT_KEY_PREFIX):
+        return event
+    return None

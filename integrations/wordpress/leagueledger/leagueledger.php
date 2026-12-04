@@ -40,6 +40,29 @@ function leagueledger_query_args(array $atts): array
     return array_filter($args, 'strlen');
 }
 
+/**
+ * Only fetch from LeagueLedger servers the site admin allows.
+ *
+ * Any post author can write a shortcode, so the server attribute must not turn
+ * the WordPress host into a proxy for arbitrary URLs. Allowed: the default
+ * server plus hosts added through the 'leagueledger_allowed_hosts' filter.
+ * Anything else falls back to the default server.
+ */
+function leagueledger_allowed_server($value): string
+{
+    $server = esc_url_raw(untrailingslashit((string) $value), array('https'));
+    $host = $server !== '' ? wp_parse_url($server, PHP_URL_HOST) : null;
+    $port = $server !== '' ? wp_parse_url($server, PHP_URL_PORT) : null;
+    $path = $server !== '' ? (string) wp_parse_url($server, PHP_URL_PATH) : '';
+    $allowed = (array) apply_filters('leagueledger_allowed_hosts',
+        array(wp_parse_url(LEAGUELEDGER_DEFAULT_SERVER, PHP_URL_HOST)));
+    $allowed = array_map('strtolower', $allowed);
+    if (!$host || $port || ($path !== '' && $path !== '/') || !in_array(strtolower($host), $allowed, true)) {
+        return LEAGUELEDGER_DEFAULT_SERVER;
+    }
+    return 'https://' . strtolower($host);
+}
+
 function leagueledger_fetch(string $server, string $league, array $args)
 {
     $url = trailingslashit($server) . 'api/public/leagues/' . rawurlencode($league) . '/standings';
@@ -49,7 +72,12 @@ function leagueledger_fetch(string $server, string $league, array $args)
     if ($cached !== false) {
         return $cached;
     }
-    $response = wp_remote_get($url, array('timeout' => 8, 'headers' => array('Accept' => 'application/json')));
+    // wp_safe_remote_get refuses private/loopback addresses and odd ports.
+    $response = wp_safe_remote_get($url, array(
+        'timeout' => 8,
+        'redirection' => 0,
+        'headers' => array('Accept' => 'application/json'),
+    ));
     if (is_wp_error($response) || wp_remote_retrieve_response_code($response) !== 200) {
         return null;
     }
@@ -109,10 +137,7 @@ function leagueledger_shortcode($atts): string
     if ($league === '') {
         return '<p class="leagueledger-error">' . esc_html__('LeagueLedger: please set league="your-league-slug".', 'leagueledger') . '</p>';
     }
-    $server = esc_url_raw(untrailingslashit($atts['server']));
-    if ($server === '' || stripos($server, 'https://') !== 0) {
-        $server = LEAGUELEDGER_DEFAULT_SERVER;
-    }
+    $server = leagueledger_allowed_server($atts['server']);
     $view  = in_array($atts['view'], array('teams', 'players', 'both'), true) ? $atts['view'] : 'both';
     $limit = max(1, min(200, (int) $atts['limit']));
     $args  = leagueledger_query_args($atts);

@@ -29,6 +29,7 @@ api_router = APIRouter()
 embed_router = APIRouter()
 
 MAX_LIMIT = 200
+EMBED_DEFAULT_LIMIT = 20
 WORDPRESS_PLUGIN_DIR = Path(__file__).resolve().parents[2] / "integrations" / "wordpress" / "leagueledger"
 PUBLIC_CACHE = "public, max-age=60"
 
@@ -102,7 +103,7 @@ def embed_standings(
     stage: str = Query(STAGE_FULL, pattern="^(full|halfway)$"),
     view: str = Query("both", pattern="^(teams|players|both)$"),
     venue: Optional[str] = Query(None, max_length=200),
-    limit: int = Query(20, ge=1, le=MAX_LIMIT),
+    limit: Optional[int] = Query(None, ge=1, le=MAX_LIMIT),
     print_view: bool = Query(False, alias="print"),
     db: Session = Depends(get_db),
 ):
@@ -113,6 +114,9 @@ def embed_standings(
     }
     if league is None:
         return HTMLResponse("<p>Unknown league.</p>", status_code=404, headers=headers)
+    if limit is None:
+        # The printed halfway table hangs on the pub wall: show every row.
+        limit = MAX_LIMIT if print_view else EMBED_DEFAULT_LIMIT
     timeframe, season = _timeframe(season, timeframe)
     window = standings_window(db, league, timeframe, season, stage)
     tables = build_tables(db, league, window, venue=venue,

@@ -11,7 +11,7 @@ from datetime import datetime
 from typing import Dict, Iterable, List, Optional, Sequence
 
 from sqlalchemy import func
-from sqlalchemy.orm import Session
+from sqlalchemy.orm import Session, joinedload
 
 from .models import Event, EventPlayer, EventResult, League, User
 
@@ -57,13 +57,25 @@ def find_user_for_name(db: Session, name: str) -> Optional[User]:
     return db.query(User).filter(func.lower(User.username) == name.casefold()).first()
 
 
+SELF_REGISTERED = ("checkin", "qr")
+
+
 def _player_hidden(user: Optional[User]) -> bool:
+    """Linked players are listed only if their points are explicitly public.
+
+    The player table is anonymous (leaderboard, embed, JSON API), so every
+    other setting ("friends", "private", anything unknown) and every
+    deactivated or deleted account is left out.
+    """
     if user is None:
         return False
+    if user.is_active is False:
+        return True
     try:
-        return (user.get_privacy_settings() or {}).get("points") == "private"
+        setting = (user.get_privacy_settings() or {}).get("points", "public")
     except Exception:  # pragma: no cover - malformed JSON in the column
-        return False
+        return True
+    return setting != "public"
 
 
 def book_manual_players(
@@ -71,13 +83,20 @@ def book_manual_players(
     event: Event,
     team_players: Sequence[tuple],
     source: str,
+    result_team_ids: Optional[Iterable[int]] = None,
 ) -> None:
-    """Replace the typed-in players of ``event`` with ``team_players``.
+    """Replace the typed-in rosters of the teams in ``team_players``.
 
-    ``team_players`` is a list of ``(team_id, [names])``. Players that checked
-    in or claimed a QR code themselves are kept; if the quizmaster lists the
-    same person, the quizmaster's team assignment wins.
+    ``team_players`` is a list of ``(team_id, [names])`` for the teams whose
+    roster was sent; teams that are not listed keep their typed players
+    (a webhook may send ``players`` for some teams only). Players who checked
+    in or claimed a QR code themselves are always kept; if the quizmaster lists
+    the same person, the quizmaster's team assignment wins. With
+    ``result_team_ids``, typed players of teams that no longer have a result
+    that night are removed.
     """
+    replaced_teams = {team_id for team_id, _ in team_players}
+    result_teams = set(result_team_ids) if result_team_ids is not None else None
     existing = db.query(EventPlayer).filter(EventPlayer.event_id == event.id).all()
     by_key = {player.name_key: player for player in existing}
     wanted: Dict[str, tuple] = {}
@@ -87,11 +106,11 @@ def book_manual_players(
             if key and key not in wanted:
                 wanted[key] = (team_id, name)
 
-    self_registered = {"checkin", "qr"}
     for key, player in by_key.items():
-        if key in wanted:
+        if key in wanted or player.source in SELF_REGISTERED:
             continue
-        if player.source not in self_registered:
+        team_gone = result_teams is not None and player.team_id not in result_teams
+        if player.team_id in replaced_teams or team_gone:
             db.delete(player)
     db.flush()
 
@@ -99,7 +118,7 @@ def book_manual_players(
         player = by_key.get(key)
         if player is not None:
             player.team_id = team_id
-            if player.source not in self_registered:
+            if player.source not in SELF_REGISTERED:
                 player.name = name
             continue
         user = find_user_for_name(db, name)
@@ -141,6 +160,8 @@ def record_user_attendance(db: Session, event: Event, user: User, team_id: int, 
     else:
         player.user_id = user.id
         player.team_id = team_id
+        # Now self-registered: a later results save must not drop this player.
+        player.source = source
     db.flush()
     return player
 
@@ -177,6 +198,7 @@ def player_standings(
     )
     player_query = (
         db.query(EventPlayer)
+        .options(joinedload(EventPlayer.user), joinedload(EventPlayer.team))
         .join(Event, Event.id == EventPlayer.event_id)
         .filter(Event.league_id == league_id)
     )
@@ -208,9 +230,12 @@ def player_standings(
         if _player_hidden(player.user):
             continue
         key = f"u{player.user_id}" if player.user_id else f"n{player.name_key}"
+        # Linked players always show their *current* username, so renamed
+        # and anonymised accounts never leak an old name from the snapshot.
+        display_name = player.user.username if player.user is not None else player.name
         entry = players.setdefault(key, {
             "key": key,
-            "name": player.name,
+            "name": display_name,
             "user_id": player.user_id,
             "league_points": 0.0,
             "quiz_points": 0.0,
