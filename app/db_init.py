@@ -56,6 +56,8 @@ async def init_db():
     await asyncio.to_thread(init_system_settings)
     # Make sure there is exactly the admin the operator configured
     await asyncio.to_thread(bootstrap_admin)
+    # Let that admin sign in through the operator's own IdP (ADMIN_OAUTH_PROVIDER)
+    await asyncio.to_thread(prepare_admin_oauth)
 
 
 # Accounts and passwords that releases up to v0.1.1 seeded automatically in every
@@ -145,6 +147,39 @@ def get_configured_admin_email():
     return email or None
 
 
+def prepare_admin_oauth(db: Session = None):
+    """Reserve the ADMIN_EMAIL account for the operator's own login provider.
+
+    Admin accounts are never linked to a newly seen OAuth identity by e-mail
+    (see ``app.auth.linking``). An operator who wants to log in through their
+    own IdP sets ``ADMIN_OAUTH_PROVIDER`` (e.g. ``authentik``). This marks the
+    admin account with that provider but no subject yet, so the first login
+    via that provider binds its subject - and only if the provider vouches for
+    the e-mail (``email_verified`` or ``OAUTH_TRUSTED_EMAIL_PROVIDERS``).
+    Accounts already bound to a provider are left alone. Returns the user that
+    was marked, else None.
+    """
+    provider = os.getenv("ADMIN_OAUTH_PROVIDER", "").strip().lower()
+    email = get_configured_admin_email()
+    if not provider or not email:
+        return None
+    own_session = db is None
+    if own_session:
+        db = SessionLocal()
+    try:
+        user = db.query(User).filter(User.email == email, User.is_admin == True).first()  # noqa: E712
+        if user is None or user.oauth_provider:
+            return None
+        user.oauth_provider = provider
+        user.oauth_id = None
+        db.commit()
+        logger.info("Admin %s may now sign in via %s (ADMIN_OAUTH_PROVIDER).", user.username, provider)
+        return user
+    finally:
+        if own_session:
+            db.close()
+
+
 def bootstrap_admin(db: Session = None):
     """Create or promote the first admin from ADMIN_EMAIL. Fails closed.
 
@@ -152,8 +187,9 @@ def bootstrap_admin(db: Session = None):
     * ADMIN_EMAIL unset       -> no admin is created; a warning is logged.
     * A user with that email exists (e.g. after a first OIDC login) -> promoted.
     * Otherwise a local account is created. The password is ADMIN_PASSWORD or,
-      if unset, a random one that is logged exactly once. The same email can
-      also sign in via Authentik/OIDC, which links to this account by email.
+      if unset, a random one that is logged exactly once. To sign in with the
+      same email via Authentik/OIDC instead, set ADMIN_OAUTH_PROVIDER (see
+      ``prepare_admin_oauth``); admin accounts are never linked by e-mail alone.
 
     Returns the admin user that was created/promoted, else None.
     """

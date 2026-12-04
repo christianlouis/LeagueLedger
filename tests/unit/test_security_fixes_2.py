@@ -67,6 +67,46 @@ def test_admin_can_rebind_own_provider_with_verified_email(db, data):
     assert result.user.id == data["admin"] and result.user.oauth_id == "ak-1"
 
 
+def test_admin_oauth_provider_lets_operator_admin_sign_in_via_own_idp(db, data, monkeypatch):
+    from app import db_init
+
+    monkeypatch.setenv("ADMIN_EMAIL", "boss@example.com")
+    monkeypatch.setenv("ADMIN_OAUTH_PROVIDER", "Authentik")
+    monkeypatch.setenv("OAUTH_TRUSTED_EMAIL_PROVIDERS", "authentik")
+    # Without the reservation the admin is refused (rule 3) ...
+    with pytest.raises(OAuthLinkError):
+        resolve_oauth_user(db, "authentik", oauth_info("boss@example.com", verified=False, subject="ak-9"))
+    marked = db_init.prepare_admin_oauth(db)
+    assert marked is not None and marked.oauth_provider == "authentik" and not marked.oauth_id
+    # ... other providers still cannot take the account over ...
+    with pytest.raises(OAuthLinkError):
+        resolve_oauth_user(db, "google", oauth_info("boss@example.com", verified=True, subject="g-1"))
+    # ... the operator's IdP binds its subject on the first login, then matches by identity.
+    result = resolve_oauth_user(db, "authentik", oauth_info("boss@example.com", verified=False, subject="ak-9"))
+    assert result.user.id == data["admin"] and result.user.oauth_id == "ak-9"
+    assert result.user.hashed_password  # password login keeps working
+    with pytest.raises(OAuthLinkError):
+        resolve_oauth_user(db, "authentik", oauth_info("boss@example.com", verified=True, subject="ak-other"))
+    # Once bound, a restart leaves the account alone.
+    assert db_init.prepare_admin_oauth(db) is None
+
+
+def test_admin_oauth_provider_needs_admin_email_and_skips_bound_accounts(db, data, monkeypatch):
+    from app import db_init
+
+    monkeypatch.setenv("ADMIN_OAUTH_PROVIDER", "authentik")
+    monkeypatch.delenv("ADMIN_EMAIL", raising=False)
+    assert db_init.prepare_admin_oauth(db) is None
+    monkeypatch.setenv("ADMIN_EMAIL", "player@example.com")  # not an admin
+    assert db_init.prepare_admin_oauth(db) is None
+    admin = db.get(User, data["admin"])
+    admin.oauth_provider, admin.oauth_id = "google", "g-7"
+    db.commit()
+    monkeypatch.setenv("ADMIN_EMAIL", "boss@example.com")
+    assert db_init.prepare_admin_oauth(db) is None
+    assert db.get(User, data["admin"]).oauth_provider == "google"
+
+
 def test_trusted_provider_setting_counts_as_verified(db, data, monkeypatch):
     monkeypatch.setenv("OAUTH_TRUSTED_EMAIL_PROVIDERS", "authentik")
     result = resolve_oauth_user(db, "authentik", oauth_info("player@example.com", verified=False, subject="ak-7"))
