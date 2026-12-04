@@ -604,3 +604,30 @@ msgstr "Kein Konto mit diesem Benutzernamen oder dieser E-Mail. Die Person muss 
 
 msgid "This person is already a quizmaster here."
 msgstr "Diese Person ist hier schon Quizmaster."
+
+msgid "League table"
+msgstr "Tabelle"
+
+msgid "Place"
+msgstr "Platz"
+
+msgid "new"
+msgstr "neu"
+
+msgid "Table: position in %(season)s after this night, arrows show the change."
+msgstr "Tabelle: Platz in %(season)s nach diesem Abend, die Pfeile zeigen die Veränderung."
+
+msgid "Share the result"
+msgstr "Ergebnis teilen"
+
+msgid "Copy text"
+msgstr "Text kopieren"
+
+msgid "Open in WhatsApp"
+msgstr "In WhatsApp öffnen"
+
+msgid "Copied."
+msgstr "Kopiert."
+
+msgid "Night page"
+msgstr "Abendseite"

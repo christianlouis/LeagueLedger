@@ -472,3 +472,33 @@ msgstr "No account with this username or email. Ask the person to register first
 
 msgid "This person is already a quizmaster here."
 msgstr "This person is already a quizmaster here."
+
+msgid "League table"
+msgstr "League table"
+
+msgid "Place"
+msgstr "Place"
+
+msgid "Table"
+msgstr "Table"
+
+msgid "new"
+msgstr "new"
+
+msgid "Table: position in %(season)s after this night, arrows show the change."
+msgstr "Table: position in %(season)s after this night, arrows show the change."
+
+msgid "Share the result"
+msgstr "Share the result"
+
+msgid "Copy text"
+msgstr "Copy text"
+
+msgid "Open in WhatsApp"
+msgstr "Open in WhatsApp"
+
+msgid "Copied."
+msgstr "Copied."
+
+msgid "Night page"
+msgstr "Night page"
