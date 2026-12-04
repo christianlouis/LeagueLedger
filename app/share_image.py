@@ -189,8 +189,12 @@ def normalize_logo(data: bytes) -> bytes:
     return out.getvalue()
 
 
-def _logo_image(brand: Brand, side: int) -> Image.Image:
-    """The venue logo fitted into a ``side`` x ``side`` box.
+def _logo_image(brand: Brand, side: int, max_width: Optional[int] = None) -> Image.Image:
+    """The venue logo fitted into a ``max_width`` x ``side`` box (square if no width).
+
+    Wide wordmarks (e.g. the Irish Rover's "IRISH ROVER" lettering) use the
+    full width instead of shrinking to a tiny strip; small logos are scaled
+    up by at most 2x.
 
     A logo with transparency sits directly on the background. An opaque logo
     (e.g. a JPEG) gets rounded corners so it reads as a deliberate badge. The
@@ -198,7 +202,8 @@ def _logo_image(brand: Brand, side: int) -> Image.Image:
     """
     if brand.logo_png:
         logo = Image.open(io.BytesIO(brand.logo_png)).convert("RGBA")
-        logo.thumbnail((side, side), Image.LANCZOS)
+        scale = min((max_width or side) / logo.width, side / logo.height, 2.0)
+        logo = logo.resize((max(1, round(logo.width * scale)), max(1, round(logo.height * scale))), Image.LANCZOS)
         alpha = logo.getchannel("A")
         if alpha.getextrema()[0] == 255:  # fully opaque: round the corners
             mask = Image.new("L", logo.size, 0)
@@ -288,7 +293,7 @@ def _render_night(card: NightCard, brand: Brand, fmt: str, lang: str) -> bytes:
     y = 120 if story else 64
     crowded = len(card.winners) > 3
     logo_side = (300 if story else 190) if not crowded else (240 if story else 130)
-    logo = _logo_image(brand, logo_side)
+    logo = _logo_image(brand, logo_side, max_width=inner - 40)
     image.paste(logo, ((width - logo.width) // 2, y + (logo_side - logo.height) // 2), logo)
     y += logo_side + (48 if story else 26)
 
