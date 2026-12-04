@@ -11,8 +11,10 @@
     
     <div class="mt-4 md:mt-0">
       <form method="get" action="/leaderboard/" class="flex flex-col sm:flex-row gap-3">
+        <input type="hidden" name="view" value="{{ view }}">
         <select name="league_id"
                 onchange="this.form.submit()"
+                aria-label="{{ _('League') }}"
                 class="border border-gray-300 rounded-md px-3 py-2 focus:outline-none focus:ring-2 focus:ring-kdq-focus bg-white">
           {% for league in leagues %}
             <option value="{{ league.id }}" {% if selected_league and selected_league.id == league.id %}selected{% endif %}>
@@ -31,65 +33,89 @@
           {% endfor %}
         </select>
         {% endif %}
-        <select name="timeframe" 
-                onchange="this.form.submit()" 
+        <select name="season"
+                onchange="this.form.submit()"
+                aria-label="{{ _('Season') }}"
                 class="border border-gray-300 rounded-md px-3 py-2 focus:outline-none focus:ring-2 focus:ring-kdq-focus bg-white">
-          <option value="all" {% if timeframe == "all" %}selected{% endif %}>{{ _("All Time") }}</option>
+          {% for season in seasons %}
+            <option value="{{ season.id }}" {% if window.season and window.season.id == season.id %}selected{% endif %}>{{ season.name }}</option>
+          {% endfor %}
+          <option value="all" {% if not window.season and timeframe == "all" %}selected{% endif %}>{{ _("All Time") }}</option>
           <option value="month" {% if timeframe == "month" %}selected{% endif %}>{{ _("This Month") }}</option>
           <option value="week" {% if timeframe == "week" %}selected{% endif %}>{{ _("This Week") }}</option>
         </select>
+        {% if window.season %}<input type="hidden" name="stage" value="{{ stage }}">{% endif %}
       </form>
     </div>
   </div>
-  
+
+  <!-- Teams / players switch and season stage -->
+  <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+    <nav class="inline-flex rounded-md border border-kdq-rule overflow-hidden" aria-label="{{ _('Table') }}">
+      <a href="{{ url_with(view='teams') }}" class="px-4 py-2 font-semibold {% if view == 'teams' %}bg-irish-green text-white{% else %}bg-kdq-card text-irish-green hover:bg-gray-50{% endif %}">
+        <i class="fas fa-users mr-1"></i>{{ _("Teams") }}
+      </a>
+      <a href="{{ url_with(view='players') }}" class="px-4 py-2 font-semibold border-l border-kdq-rule {% if view == 'players' %}bg-irish-green text-white{% else %}bg-kdq-card text-irish-green hover:bg-gray-50{% endif %}">
+        <i class="fas fa-user mr-1"></i>{{ _("Players") }}
+      </a>
+    </nav>
+    {% if window.season %}
+    <nav class="inline-flex rounded-md border border-kdq-rule overflow-hidden" aria-label="{{ _('Season stage') }}">
+      <a href="{{ url_with(stage='full') }}" class="px-4 py-2 text-sm font-semibold {% if stage == 'full' %}bg-irish-green text-white{% else %}bg-kdq-card text-irish-green hover:bg-gray-50{% endif %}">
+        {{ _("Whole season") }}
+      </a>
+      <a href="{{ url_with(stage='halfway') }}" class="px-4 py-2 text-sm font-semibold border-l border-kdq-rule {% if stage == 'halfway' %}bg-irish-green text-white{% else %}bg-kdq-card text-irish-green hover:bg-gray-50{% endif %}">
+        {{ _("Halfway standings") }}{% if halfway_end %} ({{ halfway_end.strftime("%d.%m.") }}){% endif %}
+      </a>
+    </nav>
+    {% endif %}
+  </div>
+
   <!-- Podium (on larger screens) -->
   <div class="hidden md:flex justify-center items-end space-x-8 mb-12">
-    <!-- 2nd Place -->
     {% if top_teams[1] %}
       <div class="flex flex-col items-center">
         <div class="w-20 h-20 rounded-full bg-kdq-card shadow-sm flex items-center justify-center mb-4 border border-kdq-rule">
           <span class="text-4xl font-bold text-gray-500">2</span>
         </div>
-        <div class="bg-gray-100 w-32 h-32 flex flex-col items-center justify-center rounded-t-lg">
+        <div class="bg-gray-100 w-32 h-32 flex flex-col items-center justify-center rounded-t-lg px-2 text-center">
           <p class="font-bold text-lg">{{ top_teams[1].name }}</p>
           <p class="text-irish-green font-bold">{{ top_teams[1].league_points }} {{ _("pts") }}</p>
         </div>
       </div>
     {% endif %}
-    
-    <!-- 1st Place -->
     {% if top_teams[0] %}
       <div class="flex flex-col items-center">
         <div class="w-24 h-24 rounded-full bg-golden-ale shadow-md flex items-center justify-center mb-4">
           <span class="text-5xl font-bold text-kdq-deep">1</span>
         </div>
-        <div class="bg-gray-100 w-36 h-40 flex flex-col items-center justify-center rounded-t-lg shadow-md">
+        <div class="bg-gray-100 w-36 h-40 flex flex-col items-center justify-center rounded-t-lg shadow-md px-2 text-center">
           <p class="font-bold text-xl">{{ top_teams[0].name }}</p>
           <p class="text-irish-green font-bold text-xl">{{ top_teams[0].league_points }} {{ _("pts") }}</p>
         </div>
       </div>
     {% endif %}
-    
-    <!-- 3rd Place -->
     {% if top_teams[2] %}
       <div class="flex flex-col items-center">
         <div class="w-16 h-16 rounded-full bg-kdq-rust shadow-md flex items-center justify-center mb-4">
           <span class="text-3xl font-bold text-white">3</span>
         </div>
-        <div class="bg-gray-100 w-28 h-28 flex flex-col items-center justify-center rounded-t-lg">
+        <div class="bg-gray-100 w-28 h-28 flex flex-col items-center justify-center rounded-t-lg px-2 text-center">
           <p class="font-bold">{{ top_teams[2].name }}</p>
           <p class="text-irish-green font-bold">{{ top_teams[2].league_points }} {{ _("pts") }}</p>
         </div>
       </div>
     {% endif %}
   </div>
-  
-  <!-- Timeframe Indicator -->
+
   <div class="bg-irish-green bg-opacity-10 text-irish-green px-4 py-3 rounded-md text-center font-bold mb-6">
-    {{ _("Showing %(timeframe)s rankings", timeframe=_(time_label)) }}{% if selected_venue %} · {{ selected_venue }}{% endif %}
+    {{ _("Showing %(timeframe)s rankings", timeframe=_(time_label)) }}{% if window.season and stage == "halfway" %} · {{ _("Halfway standings") }}{% endif %}{% if selected_venue %} · {{ selected_venue }}{% endif %}
+    {% if window.cutoff and window.label_end %}
+      <span class="block text-sm font-normal">{{ window.cutoff.strftime("%d.%m.%Y") }} – {{ window.label_end.strftime("%d.%m.%Y") }}</span>
+    {% endif %}
   </div>
-  
-  <!-- Leaderboard Table -->
+
+  {% if view == "teams" %}
   <div class="bg-kdq-card rounded-lg shadow-sm overflow-x-auto border border-kdq-rule">
     <table class="min-w-full">
       <thead class="bg-irish-green text-white">
@@ -117,7 +143,6 @@
             <td class="py-3 px-3 text-right text-gray-500 hidden md:table-cell">{{ team.qr_points }}</td>
           </tr>
         {% endfor %}
-        
         {% if not teams %}
           <tr>
             <td colspan="7" class="py-8 text-center text-gray-500">{{ _("No teams found. Start a quiz league to see rankings here!") }}</td>
@@ -134,7 +159,52 @@
       {% endif %}
     </p>
   </div>
-  
+  {% else %}
+  <div class="bg-kdq-card rounded-lg shadow-sm overflow-x-auto border border-kdq-rule">
+    <table class="min-w-full">
+      <thead class="bg-irish-green text-white">
+        <tr>
+          <th class="py-3 px-3 text-left">{{ _("Rank") }}</th>
+          <th class="py-3 px-3 text-left">{{ _("Player") }}</th>
+          <th class="py-3 px-3 text-right">{{ _("League points") }}</th>
+          <th class="py-3 px-3 text-right hidden sm:table-cell">{{ _("Quiz points") }}</th>
+          <th class="py-3 px-3 text-right hidden sm:table-cell">{{ _("Wins") }}</th>
+          <th class="py-3 px-3 text-right">{{ _("Nights") }}</th>
+          <th class="py-3 px-3 text-left hidden md:table-cell">{{ _("Played for") }}</th>
+        </tr>
+      </thead>
+      <tbody class="divide-y divide-gray-200">
+        {% for player in players %}
+          <tr class="{% if player.rank == 1 %}bg-golden-ale bg-opacity-10{% endif %} hover:bg-gray-50">
+            <td class="py-3 px-3 font-bold">{{ player.rank }}</td>
+            <td class="py-3 px-3">
+              {% if player.user_id %}<a href="/auth/user/{{ player.user_id }}" class="text-irish-green hover:underline">{{ player.name }}</a>{% else %}{{ player.name }}{% endif %}
+            </td>
+            <td class="py-3 px-3 text-right font-bold">{{ player.league_points }}</td>
+            <td class="py-3 px-3 text-right text-gray-700 hidden sm:table-cell">{{ player.quiz_points }}</td>
+            <td class="py-3 px-3 text-right text-gray-600 hidden sm:table-cell">{{ player.wins }}</td>
+            <td class="py-3 px-3 text-right text-gray-600">{{ player.quiz_nights }}</td>
+            <td class="py-3 px-3 text-gray-600 text-sm hidden md:table-cell">{{ player.teams|join(", ") }}</td>
+          </tr>
+        {% endfor %}
+        {% if not players %}
+          <tr>
+            <td colspan="7" class="py-8 text-center text-gray-500">{{ _("No players recorded yet. Players appear here once the quizmaster lists them with the results or they check in with the QR code at their table.") }}</td>
+          </tr>
+        {% endif %}
+      </tbody>
+    </table>
+    <p class="px-4 py-3 text-xs text-gray-500 border-t border-gray-100">
+      {{ _("Every player gets the league points their team scored on each night they played, whichever team that was. Ties: quiz points, then wins.") }}
+    </p>
+  </div>
+  {% endif %}
+
+  <p class="text-sm text-gray-600 text-center">
+    <a href="/embed/leagues/{{ selected_league.slug }}?{{ embed_query }}&amp;print=1" target="_blank" rel="noopener" class="text-irish-green hover:underline"><i class="fas fa-print mr-1"></i>{{ _("Print view") }}</a>
+    · <a href="/api/public/leagues/{{ selected_league.slug }}/standings?{{ embed_query }}" class="text-irish-green hover:underline"><i class="fas fa-code mr-1"></i>JSON</a>
+  </p>
+
   {% if recent_events %}
   <div class="bg-kdq-card rounded-lg shadow-sm overflow-hidden border border-kdq-rule">
     <h2 class="font-bold text-lg p-4 pb-2">{{ _("Recent quiz nights") }}</h2>

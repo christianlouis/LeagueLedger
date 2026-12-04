@@ -1,0 +1,91 @@
+<!DOCTYPE html>
+<html lang="{{ 'de' if _('League points') == 'Ligapunkte' else 'en' }}">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex">
+  <title>{{ league.name }} · LeagueLedger</title>
+  <style>
+    :root { --forest:#123c30; --ink:#153e33; --muted:#486055; --card:#fffcef; --gold:#f5c067; --rule:#c7c8b4; }
+    * { box-sizing: border-box; }
+    body { margin: 0; padding: 12px; font-family: "DM Sans", system-ui, -apple-system, "Segoe UI", sans-serif; color: var(--ink); background: transparent; font-size: 15px; }
+    h1 { font-size: 1.25rem; margin: 0 0 2px; color: var(--forest); }
+    h2 { font-size: 1.05rem; margin: 18px 0 6px; color: var(--forest); }
+    .period { margin: 0 0 8px; color: var(--muted); font-size: .9rem; }
+    table { width: 100%; border-collapse: collapse; background: var(--card); border: 1px solid var(--rule); }
+    th { background: var(--forest); color: #fff; text-align: left; padding: 6px 8px; font-weight: 600; font-size: .85rem; }
+    td { padding: 6px 8px; border-top: 1px solid var(--rule); }
+    td.num, th.num { text-align: right; font-variant-numeric: tabular-nums; }
+    tr.first td { background: rgba(245,192,103,.25); font-weight: 600; }
+    .small { color: var(--muted); font-size: .8rem; }
+    .empty { padding: 12px; color: var(--muted); }
+    footer { margin-top: 10px; font-size: .75rem; color: var(--muted); }
+    footer a { color: var(--forest); }
+    @media (max-width: 480px) { .hide-sm { display: none; } }
+    {% if print_view %}
+    body { background: #fff; font-size: 13pt; padding: 0; }
+    h1 { font-size: 20pt; } h2 { font-size: 15pt; page-break-after: avoid; }
+    th { background: #000 !important; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+    td { padding: 5px 8px; }
+    .players { page-break-before: always; }
+    @page { margin: 14mm; }
+    {% endif %}
+  </style>
+</head>
+<body>
+  <h1>{{ league.name }}</h1>
+  <p class="period">
+    {% if window.season %}{{ window.season.name }}{% if window.stage == 'halfway' %} · {{ _("Halfway standings") }}{% endif %}{% else %}{{ _("All Time") }}{% endif %}
+    {% if window.cutoff and window.label_end %} · {{ window.cutoff.strftime("%d.%m.%Y") }} – {{ window.label_end.strftime("%d.%m.%Y") }}{% endif %}
+    {% if venue %} · {{ venue }}{% endif %}
+  </p>
+
+  {% if view in ("teams", "both") %}
+  {% if view == "both" %}<h2>{{ _("Teams") }}</h2>{% endif %}
+  {% if teams %}
+  <table>
+    <thead><tr>
+      <th class="num">#</th><th>{{ _("Team") }}</th><th class="num">{{ _("League points") }}</th>
+      <th class="num hide-sm">{{ _("Quiz points") }}</th><th class="num hide-sm">{{ _("Wins") }}</th><th class="num">{{ _("Nights") }}</th>
+    </tr></thead>
+    <tbody>
+    {% for team in teams %}
+      <tr class="{% if team.rank == 1 %}first{% endif %}">
+        <td class="num">{{ team.rank }}</td><td>{{ team.name }}</td><td class="num"><strong>{{ team.league_points }}</strong></td>
+        <td class="num hide-sm">{{ team.quiz_points }}</td><td class="num hide-sm">{{ team.wins }}</td><td class="num">{{ team.quiz_nights }}</td>
+      </tr>
+    {% endfor %}
+    </tbody>
+  </table>
+  {% else %}<p class="empty">{{ _("No results yet.") }}</p>{% endif %}
+  {% endif %}
+
+  {% if view in ("players", "both") %}
+  <div class="{% if view == 'both' %}players{% endif %}">
+  {% if view == "both" %}<h2>{{ _("Players") }}</h2>{% endif %}
+  {% if players %}
+  <table>
+    <thead><tr>
+      <th class="num">#</th><th>{{ _("Player") }}</th><th class="num">{{ _("League points") }}</th>
+      <th class="num hide-sm">{{ _("Wins") }}</th><th class="num">{{ _("Nights") }}</th><th class="hide-sm">{{ _("Played for") }}</th>
+    </tr></thead>
+    <tbody>
+    {% for player in players %}
+      <tr class="{% if player.rank == 1 %}first{% endif %}">
+        <td class="num">{{ player.rank }}</td><td>{{ player.name }}</td><td class="num"><strong>{{ player.league_points }}</strong></td>
+        <td class="num hide-sm">{{ player.wins }}</td><td class="num">{{ player.quiz_nights }}</td><td class="hide-sm small">{{ player.teams|join(", ") }}</td>
+      </tr>
+    {% endfor %}
+    </tbody>
+  </table>
+  {% else %}<p class="empty">{{ _("No players recorded yet.") }}</p>{% endif %}
+  </div>
+  {% endif %}
+
+  <footer>
+    {{ _("League points per night by placement: %(table)s.", table=placement_table|join(", ")) }}
+    {% if not print_view %}<a href="{{ leaderboard_url }}" target="_blank" rel="noopener">LeagueLedger</a>{% else %}leagueledger.net{% endif %}
+  </footer>
+  {% if print_view %}<script>window.addEventListener("load", function () { window.print(); });</script>{% endif %}
+</body>
+</html>

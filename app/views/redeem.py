@@ -14,6 +14,9 @@ from ..templates_config import templates
 from ..league_context import get_default_league, qr_code_league_id
 from ..utils.rate_limit import RateLimiter, client_key
 from ..redemptions import RedemptionRefused, code_exhausted, redeem
+from ..players import record_user_attendance
+from ..team_claim import TeamChoiceError, claimable_teams, resolve_team_choice
+from ..team_claim import user_teams as list_user_teams
 
 router = APIRouter()
 
@@ -119,46 +122,21 @@ def redeem_code(code: str, request: Request, db: Session = Depends(get_db)):
     if not effective_league_id:
         effective_league_id = get_default_league(db).id
 
-    # Get only teams the user is a member of in the QR code's league, if logged in
-    user_teams = []
-    if user:
-        # Query teams where the user is a member using TeamMembership relation
-        user_teams = (
-            db.query(Team)
-            .join(TeamMembership, Team.id == TeamMembership.team_id)
-            .filter(
-                TeamMembership.user_id == user.id,
-                Team.league_id == effective_league_id
-            )
-            .all()
-        )
-    
-    # If user is not logged in or has no teams, instruct them to log in or join teams
+    # Not logged in: log in (or register) first and come straight back here.
     if not user:
-        return templates.TemplateResponse(
-            "error.html", 
-            {
-                "request": request,
-                "error_title": "Login Required",
-                "error_message": "You must be logged in to redeem QR codes. Please log in and try again.",
-                "user": None
-            }
-        )
-    elif not user_teams:
-        return templates.TemplateResponse(
-            "error.html", 
-            {
-                "request": request,
-                "error_title": "No Teams Available",
-                "error_message": "You are not a member of any teams in this league. Please join or create a team before redeeming this QR code.",
-                "user": user
-            }
-        )
+        return RedirectResponse(url=f"/auth/login?next=/redeem/{quote(code, safe='')}", status_code=303)
+
+    # Your teams in the code's league, plus teams nobody registered yet and
+    # the option to register a new team right here at the table.
+    user_teams = list_user_teams(db, user, effective_league_id)
+    open_teams = claimable_teams(db, effective_league_id, exclude_ids=[team.id for team in user_teams])
 
     return templates.TemplateResponse("redeem.html", {
         "request": request,
         "ticket": qr_code,  # Using the same template variable name for compatibility
         "user_teams": user_teams,
+        "my_teams": user_teams,
+        "open_teams": open_teams,
         "has_achievement": bool(qr_code.achievement_name),
         "base_url": BASE_URL,
         "user": user  # Add user to the context
@@ -193,24 +171,8 @@ async def apply_code(
     if not redeem_limiter.allow(client_key(request)):
         return rate_limited_response(request, user)
     
-    # Get form data
     form_data = await request.form()
-    try:
-        team_id = int(form_data.get("team_id", 0))
-    except (TypeError, ValueError):
-        team_id = 0
-    
-    if team_id <= 0:
-        return templates.TemplateResponse(
-            "error.html", 
-            {
-                "request": request,
-                "error_title": "Team Selection Required",
-                "error_message": "Please select a team to redeem this code.",
-                "user": user  # Add user to the context
-            }
-        )
-    
+
     # Get the QR code
     qr_code = db.query(QRCode).filter_by(code=code).first()
     if not qr_code:
@@ -236,49 +198,25 @@ async def apply_code(
             }
         )
 
-    # Verify the team exists
-    team = db.query(Team).filter_by(id=team_id).first()
-    if not team:
-        return templates.TemplateResponse(
-            "error.html",
-            {
-                "request": request,
-                "error_title": "Team Not Found",
-                "error_message": "The selected team could not be found.",
-                "user": user  # Add user to the context
-            }
-        )
-
     effective_league_id = qr_code_league_id(qr_code)
     if not effective_league_id:
         effective_league_id = get_default_league(db).id
 
-    if team.league_id != effective_league_id:
+    # Your team, a team nobody registered yet, or a brand-new team (app/team_claim.py).
+    try:
+        team = resolve_team_choice(db, user, effective_league_id,
+                                   form_data.get("team_id"), form_data.get("new_team_name"))
+    except TeamChoiceError as refused:
+        db.rollback()
         return templates.TemplateResponse(
             "error.html",
             {
                 "request": request,
-                "error_title": "Wrong League",
-                "error_message": "This QR code can only be redeemed by a team in its league.",
+                "error_title": "Team Selection Required",
+                "error_message": refused.message,
                 "user": user
-            }
-        )
-    
-    # Verify the user is a member of the selected team
-    is_team_member = db.query(TeamMembership).filter_by(
-        user_id=user.id, 
-        team_id=team.id
-    ).first() is not None
-    
-    if not is_team_member:
-        return templates.TemplateResponse(
-            "error.html",
-            {
-                "request": request,
-                "error_title": "Not a Team Member",
-                "error_message": "You can only redeem points for teams you are a member of.",
-                "user": user  # Add user to the context
-            }
+            },
+            status_code=400,
         )
 
     # Claim one use atomically and write the audit row (app/redemptions.py):
@@ -304,6 +242,11 @@ async def apply_code(
             status_code=refused.status_code,
         )
     
+    # A code handed out at a quiz night also puts the claiming player on
+    # that night's player list (individual table).
+    if qr_code.event is not None:
+        record_user_attendance(db, qr_code.event, user, team.id, source="qr")
+
     # Handle achievements if present
     if qr_code.achievement_name:
         achievement = TeamAchievement(

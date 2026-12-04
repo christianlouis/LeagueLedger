@@ -22,7 +22,7 @@ from .db import engine, get_db
 from . import models
 from .views import admin_leagues
 from .templates_config import templates
-from .views import qr, redeem, teams, admin, leaderboard, dashboard, static, pages, auth, convenience, setup, quiz_results, quizmaster
+from .views import qr, redeem, teams, admin, leaderboard, dashboard, static, pages, auth, convenience, setup, quiz_results, quizmaster, public, checkin
 from .db_init import init_db
 from .auth.middleware import SessionAuthBackend, on_auth_error
 from .csrf import OriginCheckMiddleware
@@ -193,6 +193,9 @@ app.include_router(admin_leagues.router, prefix="/admin/leagues", tags=["Admin"]
 app.include_router(admin.router, prefix="/admin", tags=["Admin"])
 app.include_router(leaderboard.router, prefix="/leaderboard", tags=["leaderboard"])
 app.include_router(dashboard.router, prefix="/dashboard", tags=["Dashboard"])
+app.include_router(public.api_router, prefix="/api/public", tags=["Public API"])  # read-only league tables (JSON)
+app.include_router(public.embed_router, tags=["Embed"])  # iframe widget for pub websites
+app.include_router(checkin.router, prefix="/checkin", tags=["Check-in"])  # player check-in per quiz night
 app.include_router(quiz_results.router, prefix="/api", tags=["Quiz results"])  # Signed result webhook (#187)
 app.include_router(quizmaster.router, prefix="/quizmaster", tags=["Quizmaster"])  # Manual result entry (#187)
 app.include_router(static.router, tags=["Static"])  # Include the static router

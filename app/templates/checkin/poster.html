@@ -1,0 +1,31 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{{ _("Player check-in") }} · {{ league.name }}</title>
+  <style>
+    body { font-family: "DM Sans", system-ui, sans-serif; color: #123c30; text-align: center; margin: 0; padding: 24px; }
+    h1 { font-size: 34pt; margin: 10mm 0 4mm; }
+    h2 { font-size: 18pt; margin: 0 0 8mm; font-weight: 500; }
+    img { width: 120mm; height: 120mm; image-rendering: pixelated; }
+    ol { text-align: left; display: inline-block; font-size: 15pt; line-height: 1.6; margin-top: 8mm; }
+    .url { font-size: 9pt; color: #486055; word-break: break-all; margin-top: 6mm; }
+    .noprint { margin-top: 10mm; }
+    @media print { .noprint { display: none; } @page { size: A4; margin: 12mm; } }
+  </style>
+</head>
+<body>
+  <h1>{{ _("Check in for the quiz league") }}</h1>
+  <h2>{{ league.name }} · {{ venue }}</h2>
+  <img src="{{ qr_data_uri }}" alt="QR code">
+  <br>
+  <ol>
+    <li>{{ _("Scan the code with your phone camera") }}</li>
+    <li>{{ _("Log in or create an account (once)") }}</li>
+    <li>{{ _("Pick the team you play for tonight") }}</li>
+  </ol>
+  <p class="url">{{ url }}</p>
+  <p class="noprint"><button onclick="window.print()">{{ _("Print") }}</button></p>
+</body>
+</html>

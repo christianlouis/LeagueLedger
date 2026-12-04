@@ -1,27 +1,23 @@
 #!/usr/bin/env python3
 """
-Leaderboard views for displaying team rankings.
+Leaderboard views: team table and individual player table, per season.
 """
-from fastapi import APIRouter, Depends, Request, Query
+from urllib.parse import urlencode
+
+from fastapi import APIRouter, Depends, Query, Request
 from fastapi.responses import HTMLResponse
 from sqlalchemy.orm import Session
-from sqlalchemy import func, desc
-from datetime import datetime, timedelta
 
 from ..db import SessionLocal
-from ..models import Team, TeamMembership, QRCode, QRRedemption, User
-from ..redemptions import counted_redemption_join
 from ..league_context import get_active_leagues, resolve_selected_league
-from ..quiz_results import (
-    league_standings,
-    league_venues,
-    placement_table,
-    recent_result_events,
-    timeframe_cutoff,
-)
+from ..league_tables import build_tables, standings_window
+from ..models import User
+from ..quiz_results import recent_result_events
+from ..seasons import STAGE_FULL, STAGE_HALFWAY, halfway_date
 from ..templates_config import templates
 
 router = APIRouter()
+
 
 def get_db():
     db = SessionLocal()
@@ -30,68 +26,87 @@ def get_db():
     finally:
         db.close()
 
+
 @router.get("/", response_class=HTMLResponse)
 async def show_leaderboard(
-    request: Request, 
-    timeframe: str = Query("all", pattern="^(week|month|all)$"),
+    request: Request,
+    timeframe: str = Query("season", pattern="^(season|week|month|all)$"),
     league_id: int = Query(None),
     venue: str = Query(None),
+    season: str = Query(None, max_length=20),
+    stage: str = Query(STAGE_FULL, pattern="^(full|halfway)$"),
+    view: str = Query("teams", pattern="^(teams|players)$"),
     db: Session = Depends(get_db)
 ):
-    """Show the leaderboard with team rankings."""
-    
-    # Get user from session for navbar
+    """Show the league table (teams) or the individual player table."""
     user = None
     user_id = request.session.get("user_id")
     if user_id:
-        user = db.query(User).get(user_id)
+        user = db.get(User, user_id)
 
+    if season in ("all", "week", "month"):
+        timeframe, season = season, None
     selected_league = resolve_selected_league(db, league_id)
     leagues = get_active_leagues(db)
-    
-    # Define cutoff date based on timeframe
-    if timeframe == "week":
+
+    window = standings_window(db, selected_league, timeframe, season, stage)
+    tables = build_tables(db, selected_league, window, venue=venue)
+    ranked_teams = tables["teams"]
+    if timeframe == "season" and window.season is None:
+        timeframe = "all"
+
+    if window.season is not None:
+        time_label = window.season.name
+    elif timeframe == "week":
         time_label = "This Week"
     elif timeframe == "month":
         time_label = "This Month"
     else:
-        timeframe = "all"  # Ensure valid value
         time_label = "All Time"
-    cutoff_date = timeframe_cutoff(timeframe)
 
-    venues = league_venues(db, selected_league.id)
-    selected_venue = venue if venue and venue in venues else None
+    table = tables["placement_table"]
+    placement_summary = ", ".join(f"{place}. {points}" for place, points in enumerate(table, start=1))
+    podium = ranked_teams if view == "teams" else tables["players"]
+    top_teams = (podium[:3] + [None, None, None])[:3]
 
-    # League table: league points by placement per quiz night (all
-    # quizmasters, manual entry or webhook); quiz points break ties. QR-code
-    # points are shown alongside and only rank if the league opts in.
-    ranked_teams = league_standings(db, selected_league.id, cutoff=cutoff_date, venue=selected_venue)
-    recent_events = recent_result_events(db, selected_league.id, venue=selected_venue)
+    params = {
+        "league_id": selected_league.id,
+        "season": (window.season.id if window.season is not None else timeframe),
+        "stage": window.stage,
+        "view": view,
+    }
+    if tables["selected_venue"]:
+        params["venue"] = tables["selected_venue"]
 
-    table = placement_table(selected_league)
-    placement_summary = ", ".join(
-        f"{place}. {points}" for place, points in enumerate(table, start=1)
-    )
-
-    # Get top 3 teams for podium display
-    top_teams = ranked_teams[:3] if len(ranked_teams) >= 3 else ranked_teams + [None] * (3 - len(ranked_teams))
+    def url_with(**overrides):
+        merged = {**params, **overrides}
+        return "/leaderboard/?" + urlencode({k: v for k, v in merged.items() if v not in (None, "")})
 
     return templates.TemplateResponse(
-        "leaderboard.html", 
+        "leaderboard.html",
         {
             "request": request,
             "teams": ranked_teams,
+            "players": tables["players"],
+            "view": view,
             "top_teams": top_teams,
             "timeframe": timeframe,
             "time_label": time_label,
             "leagues": leagues,
             "selected_league": selected_league,
-            "venues": venues,
-            "selected_venue": selected_venue,
-            "recent_events": recent_events,
+            "venues": tables["venues"],
+            "selected_venue": tables["selected_venue"],
+            "seasons": tables["seasons"],
+            "window": window,
+            "stage": window.stage,
+            "recent_events": recent_result_events(db, selected_league.id, venue=tables["selected_venue"]),
             "placement_table": table,
             "placement_summary": placement_summary,
             "qr_points_tiebreaker": bool(selected_league.qr_points_tiebreaker),
-            "user": user  # Add user to the context
+            "user": user,
+            "url_with": url_with,
+            "halfway_end": window.label_end if window.stage == STAGE_HALFWAY else (
+                halfway_date(window.season) if window.season is not None else None),
+            "embed_query": urlencode({k: v for k, v in params.items() if k != "league_id"}),
         }
     )

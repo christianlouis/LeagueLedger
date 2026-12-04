@@ -289,3 +289,138 @@ msgstr "Bei Gleichstand entscheiden die Quizpunkte, dann die QR-Punkte, dann die
 
 msgid "Ties: quiz points, then wins. QR points are shown for information only."
 msgstr "Bei Gleichstand entscheiden die Quizpunkte, dann die Siege. QR-Punkte werden nur informativ angezeigt."
+
+msgid "Season"
+msgstr "Saison"
+
+msgid "Table"
+msgstr "Tabelle"
+
+msgid "Players"
+msgstr "Spieler"
+
+msgid "Season stage"
+msgstr "Saisonabschnitt"
+
+msgid "Whole season"
+msgstr "Ganze Saison"
+
+msgid "Halfway standings"
+msgstr "Halbzeitstand"
+
+msgid "Player"
+msgstr "Spieler"
+
+msgid "Nights"
+msgstr "Abende"
+
+msgid "Played for"
+msgstr "Gespielt für"
+
+msgid "No players recorded yet. Players appear here once the quizmaster lists them with the results or they check in with the QR code at their table."
+msgstr "Noch keine Spieler erfasst. Spieler erscheinen hier, sobald der Quizmaster sie mit den Ergebnissen einträgt oder sie sich mit dem QR-Code am Tisch einchecken."
+
+msgid "Every player gets the league points their team scored on each night they played, whichever team that was. Ties: quiz points, then wins."
+msgstr "Jeder Spieler bekommt an jedem Abend, an dem er mitgespielt hat, die Ligapunkte seines Teams, egal für welches Team. Bei Gleichstand entscheiden die Quizpunkte, dann die Siege."
+
+msgid "Print view"
+msgstr "Druckansicht"
+
+msgid "No results yet."
+msgstr "Noch keine Ergebnisse."
+
+msgid "No players recorded yet."
+msgstr "Noch keine Spieler erfasst."
+
+msgid "League points per night by placement: %(table)s."
+msgstr "Ligapunkte pro Abend nach Platzierung: %(table)s."
+
+msgid "Which team are you playing for tonight?"
+msgstr "Für welches Team spielst Du heute?"
+
+msgid "Already on the score sheet, but not registered yet? That's us:"
+msgstr "Steht schon auf dem Ergebnisbogen, ist aber noch nicht registriert? Das sind wir:"
+
+msgid "— pick your team —"
+msgstr "— Team wählen —"
+
+msgid "Or register a new team:"
+msgstr "Oder neues Team anmelden:"
+
+msgid "Team name"
+msgstr "Teamname"
+
+msgid "Playing for a different team tonight?"
+msgstr "Heute in einem anderen Team?"
+
+msgid "Check in for tonight"
+msgstr "Für heute einchecken"
+
+msgid "Check in"
+msgstr "Einchecken"
+
+msgid "Checking in puts you in the individual player table: you get the league points your team scores tonight, whichever team you play for."
+msgstr "Mit dem Check-in landest Du in der Spielertabelle: Du bekommst die Ligapunkte, die Dein Team heute holt, egal in welchem Team Du spielst."
+
+msgid "You're checked in!"
+msgstr "Du bist eingecheckt!"
+
+msgid "%(user)s plays for %(team)s tonight."
+msgstr "%(user)s spielt heute für %(team)s."
+
+msgid "Wrong team? Scan again and pick another one."
+msgstr "Falsches Team? Einfach nochmal scannen und ein anderes wählen."
+
+msgid "Player table"
+msgstr "Spielertabelle"
+
+msgid "Team page"
+msgstr "Teamseite"
+
+msgid "Player check-in"
+msgstr "Spieler-Check-in"
+
+msgid "Check in for the quiz league"
+msgstr "Check-in für die Quizliga"
+
+msgid "Scan the code with your phone camera"
+msgstr "Code mit der Handykamera scannen"
+
+msgid "Log in or create an account (once)"
+msgstr "Einloggen oder Konto anlegen (einmalig)"
+
+msgid "Pick the team you play for tonight"
+msgstr "Team wählen, für das Du heute spielst"
+
+msgid "Print"
+msgstr "Drucken"
+
+msgid "Players (optional)"
+msgstr "Spieler (optional)"
+
+msgid "Players (optional), e.g. Anna, Ben, Chris"
+msgstr "Spieler (optional), z. B. Anna, Ben, Chris"
+
+msgid "Players are optional and feed the individual player table. Separate names with commas; use the same spelling every week. Players who checked in with the QR code are added automatically."
+msgstr "Spieler sind optional und füllen die Spielertabelle. Namen mit Komma trennen und jede Woche gleich schreiben. Wer per QR-Code eingecheckt hat, wird automatisch ergänzt."
+
+msgid "Player check-in poster:"
+msgstr "Check-in-Poster:"
+
+msgid "Create"
+msgstr "Erstellen"
+
+msgid "Please pick your team or type a new team name."
+msgstr "Bitte wähle Dein Team oder gib einen neuen Teamnamen ein."
+
+msgid "The team name is too short."
+msgstr "Der Teamname ist zu kurz."
+
+msgid "The selected team could not be found in this league."
+msgstr "Das gewählte Team gibt es in dieser Liga nicht."
+
+msgid "Your form expired. Please try again."
+msgstr "Das Formular ist abgelaufen. Bitte nochmal versuchen."
+
+msgid "Too many attempts. Please wait a minute and try again."
+msgstr "Zu viele Versuche. Bitte warte eine Minute."

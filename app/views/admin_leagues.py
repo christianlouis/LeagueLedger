@@ -28,7 +28,8 @@ from sqlalchemy.orm import Session
 from ..auth.permissions import require_admin
 from ..db import get_db
 from ..league_context import DEFAULT_LEAGUE_SLUG, slugify
-from ..models import Event, League, QRCode, QRSet, Team
+from ..models import Event, League, QRCode, QRSet, Season, Team
+from ..seasons import SeasonValidationError, halfway_date, validate_season
 from ..templates_config import templates
 
 router = APIRouter()
@@ -185,6 +186,10 @@ def _form_response(
             "values": values,
             "errors": errors or {},
             "csrf_token": get_csrf_token(request),
+            "seasons": list(league.seasons) if league else [],
+            "flash": _pop_flash(request),
+            "halfway_of": halfway_date,
+            "base_url": str(request.base_url).rstrip("/"),
             "limits": {
                 "name_min": NAME_MIN_LENGTH,
                 "name_max": NAME_MAX_LENGTH,
@@ -396,3 +401,111 @@ async def delete_league(
     db.commit()
     _flash(request, f"League \"{name}\" deleted.")
     return _redirect(LIST_URL)
+
+
+# --- Seasons ------------------------------------------------------------------
+
+SEASON_ERRORS = {
+    "name": "Please give the season a name (at least 2 characters).",
+    "dates": "Please enter a start and an end date.",
+    "end_before_start": "The season cannot end before it starts.",
+    "too_long": "A season can be at most three years long.",
+    "halfway_outside": "The halfway date must lie within the season.",
+}
+
+
+def _parse_day(value: str):
+    from datetime import date
+
+    value = (value or "").strip()
+    if not value:
+        return None
+    try:
+        return date.fromisoformat(value)
+    except ValueError:
+        return None
+
+
+def _apply_season_form(db: Session, request: Request, league: League, season: Optional[Season],
+                       name: str, start_date: str, end_date: str, halfway: str) -> None:
+    name = _clean(name)[:100]
+    start, end, half = _parse_day(start_date), _parse_day(end_date), _parse_day(halfway)
+    try:
+        validate_season(name, start, end, half)
+    except SeasonValidationError as exc:
+        _flash(request, SEASON_ERRORS.get(str(exc), "Invalid season."), kind="error")
+        return
+    if season is None:
+        season = Season(league_id=league.id)
+        db.add(season)
+    season.name = name
+    season.start_date = start
+    season.end_date = end
+    season.halfway_date = half
+    try:
+        db.commit()
+    except IntegrityError:
+        db.rollback()
+        _flash(request, "This league already has a season with that name.", kind="error")
+        return
+    _flash(request, f"Season \"{name}\" saved (halfway standings until {halfway_date(season).strftime('%d.%m.%Y')}).")
+
+
+@router.post("/{league_id:int}/seasons")
+@require_admin()
+async def create_season(
+    request: Request,
+    league_id: int,
+    name: str = Form(""),
+    start_date: str = Form(""),
+    end_date: str = Form(""),
+    halfway_date_value: str = Form("", alias="halfway_date"),
+    csrf_token: str = Form(""),
+    db: Session = Depends(get_db),
+):
+    verify_csrf_token(request, csrf_token)
+    league = _get_league_or_404(db, league_id)
+    _apply_season_form(db, request, league, None, name, start_date, end_date, halfway_date_value)
+    return _redirect(f"/admin/leagues/{league.id}#seasons")
+
+
+@router.post("/{league_id:int}/seasons/{season_id:int}")
+@require_admin()
+async def update_season(
+    request: Request,
+    league_id: int,
+    season_id: int,
+    name: str = Form(""),
+    start_date: str = Form(""),
+    end_date: str = Form(""),
+    halfway_date_value: str = Form("", alias="halfway_date"),
+    csrf_token: str = Form(""),
+    db: Session = Depends(get_db),
+):
+    verify_csrf_token(request, csrf_token)
+    league = _get_league_or_404(db, league_id)
+    season = db.query(Season).filter(Season.id == season_id, Season.league_id == league.id).first()
+    if season is None:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Season not found")
+    _apply_season_form(db, request, league, season, name, start_date, end_date, halfway_date_value)
+    return _redirect(f"/admin/leagues/{league.id}#seasons")
+
+
+@router.post("/{league_id:int}/seasons/{season_id:int}/delete")
+@require_admin()
+async def delete_season(
+    request: Request,
+    league_id: int,
+    season_id: int,
+    csrf_token: str = Form(""),
+    db: Session = Depends(get_db),
+):
+    """Delete a season. Only the date window goes; quiz nights and results stay."""
+    verify_csrf_token(request, csrf_token)
+    league = _get_league_or_404(db, league_id)
+    season = db.query(Season).filter(Season.id == season_id, Season.league_id == league.id).first()
+    if season is not None:
+        db.delete(season)
+        db.commit()
+        _flash(request, f"Season \"{season.name}\" deleted. Results are kept.")
+    return _redirect(f"/admin/leagues/{league.id}#seasons")

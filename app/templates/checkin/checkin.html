@@ -1,0 +1,25 @@
+{% extends "base.html" %}
+{% block content %}
+<div class="max-w-lg mx-auto px-4 space-y-4">
+  <div class="bg-kdq-card rounded-lg shadow-sm p-6 border border-kdq-rule">
+    <div class="text-center mb-4">
+      <i class="fas fa-user-check text-irish-green text-5xl mb-3"></i>
+      <h1 class="text-2xl font-bold text-irish-green">{{ _("Check in for tonight") }}</h1>
+      <p class="text-gray-600">{{ league.name }} · {{ venue }} · {{ today.strftime("%d.%m.%Y") }}</p>
+    </div>
+    {% if error %}
+      <div class="bg-red-100 border border-red-300 text-red-800 px-4 py-3 rounded-md mb-4" role="alert">{{ _(error) }}</div>
+    {% endif %}
+    <form method="post" action="/checkin/{{ league.slug }}" class="space-y-4">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+      <input type="hidden" name="venue" value="{{ venue }}">
+      <input type="hidden" name="sig" value="{{ sig }}">
+      {% include "partials/team_picker.html" %}
+      <button type="submit" class="w-full bg-kdq-gold hover:bg-kdq-gold-hover text-kdq-deep font-bold text-lg py-4 rounded-md transition">
+        <i class="fas fa-check mr-2"></i>{{ _("Check in") }}
+      </button>
+    </form>
+  </div>
+  <p class="text-sm text-gray-600 text-center">{{ _("Checking in puts you in the individual player table: you get the league points your team scores tonight, whichever team you play for.") }}</p>
+</div>
+{% endblock %}

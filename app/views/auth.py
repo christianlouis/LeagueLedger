@@ -32,6 +32,9 @@ from ..utils.uploads import (
 
 logger = logging.getLogger(__name__)
 
+# Session key: where to send the user after login (QR claim, player check-in).
+LOGIN_NEXT_KEY = "login_next"
+
 router = APIRouter(tags=["Auth"])
 
 # Brute-force protection (#68): per targeted account (main defence) and a
@@ -58,6 +61,12 @@ async def login_page(request: Request, error: Optional[str] = None, message: Opt
         if not message:
             message = "You are already logged in."
     
+    # Remember where to go after login (QR claim, check-in); survives the
+    # OAuth round trip and the register -> verify -> login detour.
+    requested_next = request.query_params.get("next")
+    if requested_next and safe_next_url(requested_next, ""):
+        request.session[LOGIN_NEXT_KEY] = safe_next_url(requested_next, "")
+
     # Get available OAuth providers for the login screen
     oauth_providers = oauth_manager.get_available_providers()
     
@@ -139,6 +148,7 @@ async def login_post(
     db.commit()
     
     # Set session data (fresh session: drop the pre-login state)
+    pending_next = request.session.get(LOGIN_NEXT_KEY)
     request.session.clear()
     request.session["user_id"] = user.id
     request.session["username"] = user.username
@@ -151,7 +161,7 @@ async def login_post(
         request.session["remember_me"] = True
     
     # Redirect to dashboard or previously requested page
-    next_page = safe_next_url(request.query_params.get("next"), "/dashboard")
+    next_page = safe_next_url(request.query_params.get("next") or pending_next, "/dashboard")
     return RedirectResponse(next_page, status_code=HTTP_303_SEE_OTHER)
 
 @router.get("/register", response_class=HTMLResponse)
@@ -451,6 +461,7 @@ async def oauth_callback(
             )
 
         # Set session data (fresh session: drop the pre-login state)
+        pending_next = request.session.get(LOGIN_NEXT_KEY)
         request.session.clear()
         request.session["user_id"] = user.id
         request.session["username"] = user.username
@@ -459,7 +470,7 @@ async def oauth_callback(
         request.session["oauth_provider"] = provider_id  # Store the provider for possible UI customization
         
         # Redirect to dashboard or the requested next page
-        next_page = safe_next_url(request.query_params.get("next"), "/dashboard")
+        next_page = safe_next_url(request.query_params.get("next") or pending_next, "/dashboard")
         return RedirectResponse(next_page, status_code=HTTP_303_SEE_OTHER)
         
     except Exception as e:

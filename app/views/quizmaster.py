@@ -10,13 +10,16 @@ from sqlalchemy.orm import Session
 
 from ..db import SessionLocal
 from ..models import Event, League, Team, User
+from ..players import event_team_players, parse_player_names
 from ..quiz_results import (
     MANUAL_SOURCE,
     ResultRow,
     ResultValidationError,
     can_edit_event,
     can_enter_results,
+    find_quiz_night,
     is_quizmaster,
+    league_venues,
     quizmaster_scopes,
     replace_results,
 )
@@ -88,11 +91,13 @@ def _parse_float(value: str) -> Optional[float]:
 def parse_rows(form) -> List[dict]:
     names = form.getlist("team_name")
     points = form.getlist("points")
+    players = form.getlist("players")
     rows = []
     for index, name in enumerate(names):
         rows.append({
             "team_name": (name or "").strip(),
             "points": points[index] if index < len(points) else "",
+            "players": (players[index] if index < len(players) else "").strip(),
         })
     return rows
 
@@ -108,7 +113,8 @@ def rows_to_results(rows: List[dict]) -> List[ResultRow]:
             points = _parse_float(row["points"])
         except ValueError as err:
             raise ResultValidationError(f"invalid_number:{row['team_name']}") from err
-        results.append(ResultRow(team_name=row["team_name"], points=points))
+        results.append(ResultRow(team_name=row["team_name"], points=points,
+                                 players=parse_player_names(row.get("players", ""))))
     return results
 
 
@@ -189,6 +195,8 @@ async def quizmaster_home(request: Request, db: Session = Depends(get_db)):
         "quizmaster/index.html",
         {"request": request, "user": user, "scopes": scopes, "events": events,
          "can_edit": {event.id: can_edit_event(db, user, event) for event in events},
+         "checkin_venues": {scope.league.id: (scope.venues or league_venues(db, scope.league.id))
+                            for scope in scopes},
          "saved": request.query_params.get("saved")},
         status_code=200 if scopes else 403,
     )
@@ -266,8 +274,12 @@ async def create_results(request: Request, db: Session = Depends(get_db)):
     values, rows = await _read_submission(request)
     errors = _validate_header(db, user, values)
     if not errors:
-        event = Event()
-        db.add(event)
+        # Reuse the night that player check-ins already opened, if any.
+        event = find_quiz_night(db, values["league_id"], values["venue"], values["_date"].date(),
+                                only_without_results=True)
+        if event is None:
+            event = Event()
+            db.add(event)
         try:
             _save(db, user, event, values, rows)
             return RedirectResponse(url=f"/quizmaster/?saved={event.id}", status_code=303)
@@ -298,8 +310,10 @@ def _event_rows(event: Event) -> List[dict]:
             return ""
         return str(int(value)) if float(value).is_integer() else str(value)
 
+    players = event_team_players(event)
     return [
-        {"team_name": result.team.name, "points": fmt(result.points)}
+        {"team_name": result.team.name, "points": fmt(result.points),
+         "players": ", ".join(players.get(result.team_id, []))}
         for result in event.results
     ]
 

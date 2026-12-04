@@ -64,11 +64,14 @@
       </div>
       <div id="result-rows" class="space-y-2">
         {% for row in rows %}
-          <div class="grid grid-cols-12 gap-2 result-row">
+          <div class="grid grid-cols-12 gap-2 result-row pb-2 border-b border-gray-100">
             <input type="text" name="team_name" value="{{ row.team_name }}" list="team-options" maxlength="100" autocomplete="off"
                    aria-label="{{ _('Team') }}" class="col-span-8 border border-gray-300 rounded-md px-3 py-3 focus:outline-none focus:ring-2 focus:ring-kdq-focus">
             <input type="text" name="points" value="{{ row.points }}" inputmode="decimal" pattern="[0-9]+([.,][0-9]+)?"
                    aria-label="{{ _('Quiz points') }}" class="col-span-4 border border-gray-300 rounded-md px-2 py-3 text-right focus:outline-none focus:ring-2 focus:ring-kdq-focus">
+            <input type="text" name="players" value="{{ row.players or '' }}" maxlength="1000" autocomplete="off"
+                   aria-label="{{ _('Players (optional)') }}" placeholder="{{ _('Players (optional), e.g. Anna, Ben, Chris') }}"
+                   class="col-span-12 border border-gray-200 rounded-md px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-kdq-focus">
           </div>
         {% endfor %}
       </div>
@@ -79,6 +82,7 @@
         <i class="fas fa-plus mr-1"></i>{{ _("Add team") }}
       </button>
       <p class="text-xs text-gray-500 mt-2">{{ _("New team names are created in the league automatically.") }}</p>
+      <p class="text-xs text-gray-500 mt-1">{{ _("Players are optional and feed the individual player table. Separate names with commas; use the same spelling every week. Players who checked in with the QR code are added automatically.") }}</p>
     </div>
 
     <button type="submit" class="w-full bg-kdq-gold text-kdq-deep font-bold text-lg py-4 rounded-md hover:bg-kdq-gold-hover transition">

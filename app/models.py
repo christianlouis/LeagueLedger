@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-from sqlalchemy import Column, Integer, String, ForeignKey, Boolean, DateTime, Text, Float, UniqueConstraint, JSON
+from sqlalchemy import Column, Integer, String, ForeignKey, Boolean, Date, DateTime, Text, Float, UniqueConstraint, JSON
 from sqlalchemy.orm import relationship
 from sqlalchemy.sql import func
 from sqlalchemy.ext.declarative import declarative_base
@@ -136,9 +136,34 @@ class League(Base):
     qr_sets = relationship("QRSet", back_populates="league")
     qr_codes = relationship("QRCode", back_populates="league")
     events = relationship("Event", back_populates="league")
+    seasons = relationship("Season", back_populates="league", order_by="Season.start_date.desc()",
+                           cascade="all, delete-orphan")
 
     def __repr__(self):
         return f"<League {self.name}>"
+
+
+class Season(Base):
+    """A league season, e.g. "Rover League 2027" from 1 January to 31 December.
+
+    Standings can be shown for the whole season or up to ``halfway_date``
+    (the "halfway standings" announced mid-season). Both dates are inclusive.
+    """
+    __tablename__ = "seasons"
+    id = Column(Integer, primary_key=True, index=True)
+    league_id = Column(Integer, ForeignKey("leagues.id"), nullable=False, index=True)
+    name = Column(String(100), nullable=False)
+    start_date = Column(Date, nullable=False)
+    end_date = Column(Date, nullable=False)
+    halfway_date = Column(Date, nullable=True)
+    created_at = Column(DateTime, server_default=func.now())
+
+    league = relationship("League", back_populates="seasons")
+
+    __table_args__ = (UniqueConstraint('league_id', 'name', name='_league_season_name_uc'),)
+
+    def __repr__(self):
+        return f"<Season {self.name} {self.start_date}..{self.end_date}>"
 
 
 class Team(Base):
@@ -335,6 +360,12 @@ class Event(Base):
         cascade="all, delete-orphan",
         order_by="EventResult.rank",
     )
+    players = relationship(
+        "EventPlayer",
+        back_populates="event",
+        cascade="all, delete-orphan",
+        order_by="EventPlayer.name",
+    )
 
     __table_args__ = (UniqueConstraint('source', 'external_id', name='_event_source_external_uc'),)
 
@@ -356,6 +387,33 @@ class EventResult(Base):
     team = relationship("Team")
 
     __table_args__ = (UniqueConstraint('event_id', 'team_id', name='_event_team_result_uc'),)
+
+
+class EventPlayer(Base):
+    """One player at one quiz night, playing for one team.
+
+    This is what makes the individual player table work even when people
+    switch teams from week to week: a player is tied to a team per night, not
+    for good. Players are either registered users (QR check-in or QR claim)
+    or plain names typed in by the quizmaster / sent by the webhook.
+    ``name_key`` is the normalised name used to recognise the same player on
+    other nights; a user-linked row also matches by ``user_id``.
+    """
+    __tablename__ = "event_players"
+    id = Column(Integer, primary_key=True, index=True)
+    event_id = Column(Integer, ForeignKey("events.id", ondelete="CASCADE"), nullable=False, index=True)
+    team_id = Column(Integer, ForeignKey("teams.id"), nullable=False, index=True)
+    user_id = Column(Integer, ForeignKey("users.id"), nullable=True, index=True)
+    name = Column(String(100), nullable=False)
+    name_key = Column(String(100), nullable=False, index=True)
+    source = Column(String(30), nullable=False, default="manual")  # manual | checkin | qr | webhook sender
+    created_at = Column(DateTime, server_default=func.now())
+
+    event = relationship("Event", back_populates="players")
+    team = relationship("Team")
+    user = relationship("User")
+
+    __table_args__ = (UniqueConstraint('event_id', 'name_key', name='_event_player_name_uc'),)
 
 
 class LeagueQuizmaster(Base):

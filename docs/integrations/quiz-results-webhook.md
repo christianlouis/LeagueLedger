@@ -73,7 +73,7 @@ Machine-readable: [`quiz-results.schema.json`](quiz-results.schema.json) (JSON S
   "date": "2026-11-27T20:00:00+01:00",
   "quizmaster": {"name": "Christian", "email": "christian@example.com"},
   "results": [
-    {"team_name": "Quizzly Bears", "points": 48.5},
+    {"team_name": "Quizzly Bears", "points": 48.5, "players": ["Anna", "Ben", "Chris"]},
     {"team_name": "Trivia Newton John", "points": 45},
     {"team_id": 17, "points": 45}
   ]
@@ -88,7 +88,7 @@ Machine-readable: [`quiz-results.schema.json`](quiz-results.schema.json) (JSON S
 | `venue` | yes | Venue name. A "venue league" (e.g. *Irish Rover*) collects all quizmasters hosting there; the leaderboard can filter by venue. |
 | `name`, `date` | yes | Title and start (ISO 8601). Stored as venue-local time. |
 | `quizmaster` | no | Shown on the leaderboard; `email` links a LeagueLedger user if one exists. |
-| `results[]` | yes | 1–200 entries. `team_id` (must be in the league) or `team_name` (case-insensitive match in the league, created if new). `points` ≥ 0 are the **quiz points** the team scored that night. `rank` is accepted but **ignored**: the placement is always derived from `points` (competition ranking 1, 2, 2, 4). `score` is optional and informational only. A team may appear only once. |
+| `results[]` | yes | 1–200 entries. `team_id` (must be in the league) or `team_name` (case-insensitive match in the league, created if new). `points` ≥ 0 are the **quiz points** the team scored that night. `rank` is accepted but **ignored**: the placement is always derived from `points` (competition ranking 1, 2, 2, 4). `score` is optional and informational only. `players` (optional, up to 20 names of at most 100 characters) feeds the individual player table: each listed player gets the team's league points for that night; omit it to leave the night's players untouched, send `[]` to clear them. A team may appear only once. |
 
 Unknown extra fields are ignored (forward compatible).
 
