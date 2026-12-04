@@ -19,7 +19,7 @@ from ..db import SessionLocal, Base
 from ..models import (
     User, League, Team, TeamMembership, QRCode, QRSet, TeamAchievement, Event,
     OAuthAccount, TeamJoinRequest, EventAttendee, UserPoints, QRRedemption,
-    EventResult, LeagueQuizmaster, EventPlayer
+    EventResult, LeagueQuizmaster, EventPlayer, VenuePublican
 )
 from ..templates_config import templates
 from ..auth.permissions import require_admin
@@ -38,6 +38,7 @@ MODELS = {
     'event': (Event, "Events"),
     'event_result': (EventResult, "Event Results"),
     'league_quizmaster': (LeagueQuizmaster, "League Quizmasters"),
+    'venue_publican': (VenuePublican, "Venue Publicans"),
     'oauth_account': (OAuthAccount, "OAuth Accounts"),
     'team_join_request': (TeamJoinRequest, "Team Join Requests"),
     'event_attendee': (EventAttendee, "Event Attendees"),

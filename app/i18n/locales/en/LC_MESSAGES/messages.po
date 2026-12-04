@@ -391,3 +391,114 @@ msgstr "Both teams have a result on the same quiz night (%(team)s). Fix that nig
 
 msgid "Team not found."
 msgstr "Team not found."
+
+msgid "Manage %(venue)s"
+msgstr "Manage %(venue)s"
+
+msgid "Changes"
+msgstr "Changes"
+
+msgid "created"
+msgstr "created"
+
+msgid "draft"
+msgstr "draft"
+
+msgid "updated"
+msgstr "updated"
+
+msgid "published"
+msgstr "published"
+
+msgid "unpublished"
+msgstr "unpublished"
+
+msgid "Your venue: add quizmasters and decide what they may do. Every quizmaster enters the results of their own nights."
+msgstr "Your venue: add quizmasters and decide what they may do. Every quizmaster enters the results of their own nights."
+
+msgid "Publicans"
+msgstr "Publicans"
+
+msgid "Publicans see and correct every night here, manage quizmasters and merge duplicate teams."
+msgstr "Publicans see and correct every night here, manage quizmasters and merge duplicate teams."
+
+msgid "Quizmasters"
+msgstr "Quizmasters"
+
+msgid "may correct all nights"
+msgstr "may correct all nights"
+
+msgid "may merge teams"
+msgstr "may merge teams"
+
+msgid "Save"
+msgstr "Save"
+
+msgid "Remove"
+msgstr "Remove"
+
+msgid "all venues of the league (managed by the admins)"
+msgstr "all venues of the league (managed by the admins)"
+
+msgid "No quizmasters yet."
+msgstr "No quizmasters yet."
+
+msgid "Add quizmaster"
+msgstr "Add quizmaster"
+
+msgid "Username or email of their LeagueLedger account"
+msgstr "Username or email of their LeagueLedger account"
+
+msgid "may correct all nights at this venue, not only their own"
+msgstr "may correct all nights at this venue, not only their own"
+
+msgid "may merge duplicate teams"
+msgstr "may merge duplicate teams"
+
+msgid "Building quizzes with Quizarium is optional. Quizmasters can use any tool and only enter the results here."
+msgstr "Building quizzes with Quizarium is optional. Quizmasters can use any tool and only enter the results here."
+
+msgid "Quizmaster added."
+msgstr "Quizmaster added."
+
+msgid "Rights saved."
+msgstr "Rights saved."
+
+msgid "Quizmaster removed."
+msgstr "Quizmaster removed."
+
+msgid "No account with this username or email. Ask the person to register first, then add them."
+msgstr "No account with this username or email. Ask the person to register first, then add them."
+
+msgid "This person is already a quizmaster here."
+msgstr "This person is already a quizmaster here."
+
+msgid "League table"
+msgstr "League table"
+
+msgid "Place"
+msgstr "Place"
+
+msgid "Table"
+msgstr "Table"
+
+msgid "new"
+msgstr "new"
+
+msgid "Table: position in %(season)s after this night, arrows show the change."
+msgstr "Table: position in %(season)s after this night, arrows show the change."
+
+msgid "Share the result"
+msgstr "Share the result"
+
+msgid "Copy text"
+msgstr "Copy text"
+
+msgid "Open in WhatsApp"
+msgstr "Open in WhatsApp"
+
+msgid "Copied."
+msgstr "Copied."
+
+msgid "Night page"
+msgstr "Night page"

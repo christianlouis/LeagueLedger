@@ -523,3 +523,111 @@ msgstr "Beide Teams haben ein Ergebnis am selben Abend (%(team)s). Korrigier zue
 
 msgid "Team not found."
 msgstr "Team nicht gefunden."
+
+msgid "Manage %(venue)s"
+msgstr "%(venue)s verwalten"
+
+msgid "Changes"
+msgstr "Änderungen"
+
+msgid "created"
+msgstr "angelegt"
+
+msgid "draft"
+msgstr "als Entwurf gespeichert"
+
+msgid "updated"
+msgstr "geändert"
+
+msgid "published"
+msgstr "veröffentlicht"
+
+msgid "unpublished"
+msgstr "zurück auf Entwurf"
+
+msgid "Your venue: add quizmasters and decide what they may do. Every quizmaster enters the results of their own nights."
+msgstr "Dein Laden: Leg Quizmaster an und entscheide, was sie dürfen. Jeder Quizmaster trägt die Ergebnisse seiner eigenen Abende ein."
+
+msgid "Publicans"
+msgstr "Publicans"
+
+msgid "Publicans see and correct every night here, manage quizmasters and merge duplicate teams."
+msgstr "Publicans sehen und korrigieren jeden Abend hier, verwalten die Quizmaster und führen doppelte Teams zusammen."
+
+msgid "Quizmasters"
+msgstr "Quizmaster"
+
+msgid "may correct all nights"
+msgstr "darf alle Abende korrigieren"
+
+msgid "may merge teams"
+msgstr "darf Teams zusammenführen"
+
+msgid "Save"
+msgstr "Speichern"
+
+msgid "Remove"
+msgstr "Entfernen"
+
+msgid "all venues of the league (managed by the admins)"
+msgstr "alle Venues der Liga (verwalten die Admins)"
+
+msgid "No quizmasters yet."
+msgstr "Noch keine Quizmaster."
+
+msgid "Add quizmaster"
+msgstr "Quizmaster hinzufügen"
+
+msgid "Username or email of their LeagueLedger account"
+msgstr "Benutzername oder E-Mail des LeagueLedger-Kontos"
+
+msgid "may correct all nights at this venue, not only their own"
+msgstr "darf alle Abende hier korrigieren, nicht nur die eigenen"
+
+msgid "may merge duplicate teams"
+msgstr "darf doppelte Teams zusammenführen"
+
+msgid "Building quizzes with Quizarium is optional. Quizmasters can use any tool and only enter the results here."
+msgstr "Quizarium zum Quizbauen ist optional. Quizmaster können jedes Werkzeug nutzen und tragen hier nur die Ergebnisse ein."
+
+msgid "Quizmaster added."
+msgstr "Quizmaster hinzugefügt."
+
+msgid "Rights saved."
+msgstr "Rechte gespeichert."
+
+msgid "Quizmaster removed."
+msgstr "Quizmaster entfernt."
+
+msgid "No account with this username or email. Ask the person to register first, then add them."
+msgstr "Kein Konto mit diesem Benutzernamen oder dieser E-Mail. Die Person muss sich erst registrieren, dann kannst Du sie hinzufügen."
+
+msgid "This person is already a quizmaster here."
+msgstr "Diese Person ist hier schon Quizmaster."
+
+msgid "League table"
+msgstr "Tabelle"
+
+msgid "Place"
+msgstr "Platz"
+
+msgid "new"
+msgstr "neu"
+
+msgid "Table: position in %(season)s after this night, arrows show the change."
+msgstr "Tabelle: Platz in %(season)s nach diesem Abend, die Pfeile zeigen die Veränderung."
+
+msgid "Share the result"
+msgstr "Ergebnis teilen"
+
+msgid "Copy text"
+msgstr "Text kopieren"
+
+msgid "Open in WhatsApp"
+msgstr "In WhatsApp öffnen"
+
+msgid "Copied."
+msgstr "Kopiert."
+
+msgid "Night page"
+msgstr "Abendseite"

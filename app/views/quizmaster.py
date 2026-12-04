@@ -9,7 +9,7 @@ from fastapi.responses import HTMLResponse, RedirectResponse
 from sqlalchemy.orm import Session
 
 from ..db import SessionLocal
-from ..models import Event, EventResult, League, Team, User
+from ..models import Event, EventChange, EventResult, League, LeagueQuizmaster, Team, User, VenuePublican
 from ..players import event_team_players, parse_player_names
 from ..quiz_results import (
     MANUAL_SOURCE,
@@ -19,12 +19,16 @@ from ..quiz_results import (
     ResultValidationError,
     can_edit_event,
     can_enter_results,
+    can_merge_teams,
     find_quiz_night,
+    is_publican,
     is_quizmaster,
     league_venues,
     quizmaster_scopes,
+    record_change,
     refresh_night_key,
     replace_results,
+    visible_events_query,
 )
 from ..team_merge import SIMILARITY_THRESHOLD, TeamMergeError, find_by_alias, merge_teams, similar_teams, similarity
 from ..templates_config import templates
@@ -217,6 +221,11 @@ def _form_context(request, db, user, scopes, *, event=None, values=None, rows=No
         "errors": errors or [],
         "warnings": warnings or [],
         "event": event,
+        "changes": (
+            db.query(EventChange).filter(EventChange.event_id == event.id)
+            .order_by(EventChange.created_at.desc(), EventChange.id.desc()).limit(20).all()
+            if event is not None and event.id else []
+        ),
         "csrf_token": csrf_token(request),
     }
 
@@ -241,14 +250,12 @@ async def quizmaster_home(request: Request, db: Session = Depends(get_db)):
     scopes = quizmaster_scopes(db, user)
     events = []
     if scopes:
-        query = db.query(Event).filter(Event.results.any() | (Event.status == STATUS_DRAFT))
-        if not user.is_admin:
-            query = query.filter(Event.quizmaster_id == user.id)
-        events = query.order_by(Event.event_date.desc(), Event.id.desc()).limit(20).all()
+        events = visible_events_query(db, user).order_by(Event.event_date.desc(), Event.id.desc()).limit(20).all()
     return templates.TemplateResponse(
         "quizmaster/index.html",
         {"request": request, "user": user, "scopes": scopes, "events": events,
          "can_edit": {event.id: can_edit_event(db, user, event) for event in events},
+         "can_merge": {scope.league.id: can_merge_teams(db, user, scope.league.id) for scope in scopes},
          "checkin_venues": {scope.league.id: (scope.venues or league_venues(db, scope.league.id))
                             for scope in scopes},
          "saved": request.query_params.get("saved")},
@@ -309,6 +316,8 @@ def _validate_header(db, user, values) -> List[str]:
 
 def _save(db, user, event, values, rows):
     league = db.get(League, values["league_id"])
+    is_new = event.id is None or not event.results
+    was_status = None if is_new else event.status
     event.league_id = league.id
     event.name = values["name"][:100]
     event.location = values["venue"][:200]
@@ -320,7 +329,15 @@ def _save(db, user, event, values, rows):
         event.quizmaster_id = user.id
     refresh_night_key(db, event)
     db.flush()
-    replace_results(db, event, league, rows_to_results(rows), entered_by=user.id)
+    booked = replace_results(db, event, league, rows_to_results(rows), entered_by=user.id)
+    summary = f"{len(booked)} teams"
+    if was_status is None:
+        action = "created" if event.status == STATUS_PUBLISHED else "draft"
+    elif was_status != event.status:
+        action = "published" if event.status == STATUS_PUBLISHED else "unpublished"
+    else:
+        action = "updated"
+    record_change(db, event, user, action, summary)
     db.commit()
 
 
@@ -446,11 +463,6 @@ MERGE_ERRORS = {
 }
 
 
-def can_merge_teams(db: Session, user: Optional[User], league_id: int) -> bool:
-    """Admins merge teams; venue owners (publicans) get this right later."""
-    return bool(user and user.is_admin)
-
-
 def duplicate_candidates(teams: List[Team]) -> List[tuple]:
     pairs = []
     for index, first in enumerate(teams):
@@ -531,3 +543,129 @@ async def merge_teams_view(request: Request, db: Session = Depends(get_db)):
         return _teams_page(request, db, user, league, error=(MERGE_ERRORS.get(key, MERGE_ERRORS["unknown_team"]),
                                                              {"team": detail}), status_code=400)
     return RedirectResponse(url=f"/quizmaster/teams?league_id={league.id}&merged={target.id}", status_code=303)
+
+
+# --------------------------------------------------------------------------- #
+# Venue: publicans manage their quizmasters
+# --------------------------------------------------------------------------- #
+
+VENUE_MESSAGES = {
+    "added": "Quizmaster added.",
+    "updated": "Rights saved.",
+    "removed": "Quizmaster removed.",
+    "unknown_user": "No account with this username or email. Ask the person to register first, then add them.",
+    "already": "This person is already a quizmaster here.",
+    "csrf": "Your form expired. Please try again.",
+}
+
+
+def _venue_from(params) -> tuple:
+    try:
+        league_id = int(params.get("league_id") or 0)
+    except ValueError:
+        league_id = 0
+    return league_id, " ".join((params.get("venue") or "").split())
+
+
+def can_manage_venue(db: Session, user: Optional[User], league_id: int, venue: str) -> bool:
+    return bool(user and venue and (user.is_admin or is_publican(db, user, league_id, venue)))
+
+
+def _venue_page(request, db, user, league, venue, *, message=None, error=None, status_code=200):
+    venue_key = venue.strip().lower()
+    grants = [
+        grant for grant in db.query(LeagueQuizmaster).filter(LeagueQuizmaster.league_id == league.id).all()
+        if not (grant.venue or "").strip() or grant.venue.strip().lower() == venue_key
+    ]
+    grants.sort(key=lambda grant: (grant.user.username or "").casefold() if grant.user else "")
+    publicans = [
+        grant for grant in db.query(VenuePublican).filter(VenuePublican.league_id == league.id).all()
+        if grant.venue.strip().lower() == venue_key
+    ]
+    return templates.TemplateResponse(
+        "quizmaster/venue.html",
+        {"request": request, "user": user, "league": league, "venue": venue, "grants": grants,
+         "publicans": publicans, "message": message, "error": error, "csrf_token": csrf_token(request)},
+        status_code=status_code,
+    )
+
+
+def _venue_redirect(league_id: int, venue: str, message: str) -> RedirectResponse:
+    from urllib.parse import urlencode
+    query = urlencode({"league_id": league_id, "venue": venue, "msg": message})
+    return RedirectResponse(url=f"/quizmaster/venue?{query}", status_code=303)
+
+
+@router.get("/venue", response_class=HTMLResponse)
+async def venue_page(request: Request, db: Session = Depends(get_db)):
+    user = current_user(request, db)
+    if not user:
+        return login_redirect(request)
+    league_id, venue = _venue_from(request.query_params)
+    league = db.get(League, league_id) if league_id else None
+    if league is None or not can_manage_venue(db, user, league.id, venue):
+        return RedirectResponse(url="/quizmaster/", status_code=303)
+    message = VENUE_MESSAGES.get(request.query_params.get("msg") or "")
+    return _venue_page(request, db, user, league, venue, message=message)
+
+
+@router.post("/venue/quizmasters", response_class=HTMLResponse)
+async def add_venue_quizmaster(request: Request, db: Session = Depends(get_db)):
+    user = current_user(request, db)
+    if not user:
+        return login_redirect(request)
+    form = await request.form()
+    league_id, venue = _venue_from(form)
+    league = db.get(League, league_id) if league_id else None
+    if league is None or not can_manage_venue(db, user, league.id, venue):
+        return RedirectResponse(url="/quizmaster/", status_code=303)
+    if not csrf_valid(request, form.get("csrf_token")):
+        return _venue_page(request, db, user, league, venue, error=VENUE_MESSAGES["csrf"], status_code=403)
+    login = (form.get("account") or "").strip()
+    target = None
+    if login:
+        target = (
+            db.query(User)
+            .filter((User.username == login) | (User.email == login.lower()))
+            .filter(User.is_active != False)  # noqa: E712
+            .first()
+        )
+    if target is None:
+        return _venue_page(request, db, user, league, venue, error=VENUE_MESSAGES["unknown_user"], status_code=400)
+    existing = db.query(LeagueQuizmaster).filter(
+        LeagueQuizmaster.league_id == league.id, LeagueQuizmaster.user_id == target.id).all()
+    if any(not (g.venue or "").strip() or g.venue.strip().lower() == venue.lower() for g in existing):
+        return _venue_page(request, db, user, league, venue, error=VENUE_MESSAGES["already"], status_code=400)
+    db.add(LeagueQuizmaster(
+        league_id=league.id, user_id=target.id, venue=venue, created_by=user.id,
+        can_edit_all_nights=form.get("can_edit_all_nights") == "1",
+        can_merge_teams=form.get("can_merge_teams") == "1",
+    ))
+    db.commit()
+    return _venue_redirect(league.id, venue, "added")
+
+
+@router.post("/venue/quizmasters/{grant_id}", response_class=HTMLResponse)
+async def update_venue_quizmaster(request: Request, grant_id: int, db: Session = Depends(get_db)):
+    user = current_user(request, db)
+    if not user:
+        return login_redirect(request)
+    form = await request.form()
+    grant = db.get(LeagueQuizmaster, grant_id)
+    league_id, venue = _venue_from(form)
+    # Publicans manage the grants of their own venue only; league-wide grants
+    # (no venue) belong to the admins.
+    if (grant is None or grant.league_id != league_id or not (grant.venue or "").strip()
+            or grant.venue.strip().lower() != venue.lower()
+            or not can_manage_venue(db, user, league_id, venue)):
+        return RedirectResponse(url="/quizmaster/", status_code=303)
+    if not csrf_valid(request, form.get("csrf_token")):
+        return _venue_page(request, db, user, grant.league, venue, error=VENUE_MESSAGES["csrf"], status_code=403)
+    if form.get("action") == "remove":
+        db.delete(grant)
+        db.commit()
+        return _venue_redirect(league_id, venue, "removed")
+    grant.can_edit_all_nights = form.get("can_edit_all_nights") == "1"
+    grant.can_merge_teams = form.get("can_merge_teams") == "1"
+    db.commit()
+    return _venue_redirect(league_id, venue, "updated")

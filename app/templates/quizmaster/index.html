@@ -34,7 +34,8 @@
             <span class="text-sm text-gray-600">
               {% if scope.all_venues %}{{ _("All venues") }}{% else %}{{ scope.venues|join(", ") }}{% endif %}
               · <a class="text-irish-green hover:underline" href="/leaderboard/?league_id={{ scope.league.id }}">{{ _("Leaderboard") }}</a>
-              {% if user.is_admin %}· <a class="text-irish-green hover:underline" href="/quizmaster/teams?league_id={{ scope.league.id }}">{{ _("Teams & duplicates") }}</a>{% endif %}
+              {% if can_merge[scope.league.id] %}· <a class="text-irish-green hover:underline" href="/quizmaster/teams?league_id={{ scope.league.id }}">{{ _("Teams & duplicates") }}</a>{% endif %}
+              {% for venue in scope.publican_venues %}· <a class="text-irish-green hover:underline font-semibold" href="/quizmaster/venue?league_id={{ scope.league.id }}&amp;venue={{ venue|urlencode }}"><i class="fas fa-beer mr-1"></i>{{ _("Manage %(venue)s", venue=venue) }}</a>{% endfor %}
             </span>
           </li>
           <li class="pb-3 text-sm text-gray-700">
@@ -69,6 +70,7 @@
                   {% if event.source and event.source != "manual" %}<span class="ml-1 text-xs bg-gray-200 rounded px-1">{{ event.source }}</span>{% endif %}
                 </p>
               </div>
+              <a href="/leaderboard/nights/{{ event.id }}" class="shrink-0 text-irish-green hover:underline"><i class="fab fa-whatsapp mr-1"></i>{{ _("Night page") }}</a>
               {% if can_edit[event.id] %}
                 <a href="/quizmaster/events/{{ event.id }}/edit" class="shrink-0 text-irish-green hover:underline"><i class="fas fa-pen mr-1"></i>{{ _("Edit") }}</a>
               {% endif %}

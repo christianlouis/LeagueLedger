@@ -129,6 +129,10 @@ def run_migrations(engine):
 
         # Score-sheet entry: rounds, estimate tie-break, draft/published nights
         add_score_sheet_columns(connection)
+
+        # Publicans: extra rights for quizmasters (venue_publicans and
+        # event_changes are new tables created by create_all)
+        add_quizmaster_right_columns(connection)
         
         print("Migrations completed successfully")
         
@@ -515,3 +519,27 @@ def add_score_sheet_columns(connection, bind=None):
                     connection.commit()
     except Exception as e:
         print(f"Error adding score sheet columns: {str(e)}")
+
+
+QUIZMASTER_RIGHT_COLUMNS = {
+    'can_edit_all_nights': 'BOOLEAN NOT NULL DEFAULT FALSE',
+    'can_merge_teams': 'BOOLEAN NOT NULL DEFAULT FALSE',
+    'created_by': 'INTEGER NULL',
+}
+
+
+def add_quizmaster_right_columns(connection, bind=None):
+    """Add the publican-granted extra rights to league_quizmasters."""
+    bind = bind or engine
+    try:
+        inspector = inspect(bind)
+        if 'league_quizmasters' not in inspector.get_table_names():
+            return
+        columns = [col['name'] for col in inspector.get_columns('league_quizmasters')]
+        for column_name, ddl in QUIZMASTER_RIGHT_COLUMNS.items():
+            if column_name not in columns:
+                print(f"Adding {column_name} column to league_quizmasters table")
+                connection.execute(text(f"ALTER TABLE league_quizmasters ADD COLUMN {column_name} {ddl}"))
+                connection.commit()
+    except Exception as e:
+        print(f"Error adding quizmaster right columns: {str(e)}")
