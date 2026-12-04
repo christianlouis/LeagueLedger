@@ -9,15 +9,26 @@ import json
 import logging
 import os
 import time
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from datetime import datetime, timedelta
 from typing import Dict, Iterable, List, Optional, Sequence
 
-from sqlalchemy import func
+from sqlalchemy import func, or_
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
-from .models import Event, EventResult, League, LeagueQuizmaster, QRCode, QRRedemption, Team, User
+from .models import (
+    Event,
+    EventChange,
+    EventResult,
+    League,
+    LeagueQuizmaster,
+    QRCode,
+    QRRedemption,
+    Team,
+    User,
+    VenuePublican,
+)
 
 SIGNATURE_HEADER = "X-LeagueLedger-Signature"
 TIMESTAMP_HEADER = "X-LeagueLedger-Timestamp"
@@ -332,10 +343,39 @@ class QuizmasterScope:
     league: League
     venues: List[str]
     all_venues: bool = False
+    # Venues where the user is the publican (owner); a subset of ``venues``.
+    publican_venues: List[str] = field(default_factory=list)
+
+
+def _venue_in(venue: Optional[str], venues: Iterable[str]) -> bool:
+    return normalize_venue(venue) in {normalize_venue(v) for v in venues}
+
+
+def publican_grants(db: Session, user: Optional[User]) -> List[VenuePublican]:
+    if user is None:
+        return []
+    return (
+        db.query(VenuePublican)
+        .join(League, League.id == VenuePublican.league_id)
+        .filter(VenuePublican.user_id == user.id, League.is_active == True)  # noqa: E712
+        .all()
+    )
+
+
+def is_publican(db: Session, user: Optional[User], league_id: int, venue: Optional[str]) -> bool:
+    if user is None or not venue:
+        return False
+    return any(
+        grant.league_id == league_id and normalize_venue(grant.venue) == normalize_venue(venue)
+        for grant in publican_grants(db, user)
+    )
 
 
 def quizmaster_scopes(db: Session, user: User) -> List[QuizmasterScope]:
-    """Leagues (and venues) a user may enter results for."""
+    """Leagues (and venues) a user may enter results for.
+
+    Quizmasters get the venues of their grants, publicans the venues they own.
+    """
     if user is None:
         return []
     if user.is_admin:
@@ -355,7 +395,14 @@ def quizmaster_scopes(db: Session, user: User) -> List[QuizmasterScope]:
             scope.all_venues = True
         elif grant.venue.strip() not in scope.venues:
             scope.venues.append(grant.venue.strip())
-    return list(scopes.values())
+    for grant in publican_grants(db, user):
+        scope = scopes.setdefault(grant.league_id, QuizmasterScope(league=grant.league, venues=[]))
+        venue = grant.venue.strip()
+        if venue not in scope.venues:
+            scope.venues.append(venue)
+        if venue not in scope.publican_venues:
+            scope.publican_venues.append(venue)
+    return sorted(scopes.values(), key=lambda scope: scope.league.name.casefold())
 
 
 def is_quizmaster(db: Session, user: Optional[User]) -> bool:
@@ -363,7 +410,9 @@ def is_quizmaster(db: Session, user: Optional[User]) -> bool:
         return False
     if user.is_admin:
         return True
-    return db.query(LeagueQuizmaster.id).filter(LeagueQuizmaster.user_id == user.id).first() is not None
+    if db.query(LeagueQuizmaster.id).filter(LeagueQuizmaster.user_id == user.id).first() is not None:
+        return True
+    return db.query(VenuePublican.id).filter(VenuePublican.user_id == user.id).first() is not None
 
 
 def can_enter_results(db: Session, user: Optional[User], league_id: int, venue: str) -> bool:
@@ -372,18 +421,74 @@ def can_enter_results(db: Session, user: Optional[User], league_id: int, venue: 
             continue
         if scope.all_venues:
             return True
-        return normalize_venue(venue) in {normalize_venue(v) for v in scope.venues}
+        return _venue_in(venue, scope.venues)
     return False
 
 
+def _quizmaster_grants(db: Session, user: User, league_id: int, venue: Optional[str]) -> List[LeagueQuizmaster]:
+    """The user's quizmaster grants that cover ``venue`` in the league."""
+    grants = db.query(LeagueQuizmaster).filter(
+        LeagueQuizmaster.user_id == user.id, LeagueQuizmaster.league_id == league_id).all()
+    return [
+        grant for grant in grants
+        if not (grant.venue or "").strip() or normalize_venue(grant.venue) == normalize_venue(venue)
+    ]
+
+
 def can_edit_event(db: Session, user: Optional[User], event: Event) -> bool:
+    """Who may change a night's results.
+
+    The quizmaster who owns the night, the publican of its venue, a quizmaster
+    the publican allowed to correct every night of the venue, and admins.
+    Nights delivered by a webhook are corrected by a new delivery instead.
+    """
     if user is None or event.source not in (None, MANUAL_SOURCE):
         return False
     if user.is_admin:
         return True
-    return event.quizmaster_id == user.id and can_enter_results(
-        db, user, event.league_id, event.location or ""
-    )
+    if is_publican(db, user, event.league_id, event.location):
+        return True
+    grants = _quizmaster_grants(db, user, event.league_id, event.location or "")
+    if not grants:
+        return False
+    return event.quizmaster_id == user.id or any(grant.can_edit_all_nights for grant in grants)
+
+
+def can_merge_teams(db: Session, user: Optional[User], league_id: int) -> bool:
+    """Admins, publicans of a venue in the league and quizmasters with that right."""
+    if user is None:
+        return False
+    if user.is_admin:
+        return True
+    if any(grant.league_id == league_id for grant in publican_grants(db, user)):
+        return True
+    return db.query(LeagueQuizmaster.id).filter(
+        LeagueQuizmaster.user_id == user.id, LeagueQuizmaster.league_id == league_id,
+        LeagueQuizmaster.can_merge_teams == True,  # noqa: E712
+    ).first() is not None
+
+
+def visible_events_query(db: Session, user: User):
+    """Quiz nights shown on the quizmaster page: own nights plus every night of owned venues."""
+    query = db.query(Event).filter(Event.results.any() | (Event.status == STATUS_DRAFT))
+    if user.is_admin:
+        return query
+    conditions = [Event.quizmaster_id == user.id]
+    for grant in publican_grants(db, user):
+        conditions.append((Event.league_id == grant.league_id)
+                          & (func.lower(func.trim(Event.location)) == grant.venue.strip().lower()))
+    for grant in db.query(LeagueQuizmaster).filter(LeagueQuizmaster.user_id == user.id,
+                                                   LeagueQuizmaster.can_edit_all_nights == True).all():  # noqa: E712
+        condition = Event.league_id == grant.league_id
+        if (grant.venue or "").strip():
+            condition = condition & (func.lower(func.trim(Event.location)) == grant.venue.strip().lower())
+        conditions.append(condition)
+    return query.filter(or_(*conditions))
+
+
+def record_change(db: Session, event: Event, user: Optional[User], action: str, summary: str = "") -> None:
+    db.add(EventChange(event_id=event.id, user_id=user.id if user else None, action=action,
+                       summary=(summary or "")[:255] or None))
 
 
 # --------------------------------------------------------------------------- #

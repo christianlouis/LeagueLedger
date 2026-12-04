@@ -34,7 +34,8 @@
             <span class="text-sm text-gray-600">
               {% if scope.all_venues %}{{ _("All venues") }}{% else %}{{ scope.venues|join(", ") }}{% endif %}
               · <a class="text-irish-green hover:underline" href="/leaderboard/?league_id={{ scope.league.id }}">{{ _("Leaderboard") }}</a>
-              {% if user.is_admin %}· <a class="text-irish-green hover:underline" href="/quizmaster/teams?league_id={{ scope.league.id }}">{{ _("Teams & duplicates") }}</a>{% endif %}
+              {% if can_merge[scope.league.id] %}· <a class="text-irish-green hover:underline" href="/quizmaster/teams?league_id={{ scope.league.id }}">{{ _("Teams & duplicates") }}</a>{% endif %}
+              {% for venue in scope.publican_venues %}· <a class="text-irish-green hover:underline font-semibold" href="/quizmaster/venue?league_id={{ scope.league.id }}&amp;venue={{ venue|urlencode }}"><i class="fas fa-beer mr-1"></i>{{ _("Manage %(venue)s", venue=venue) }}</a>{% endfor %}
             </span>
           </li>
           <li class="pb-3 text-sm text-gray-700">

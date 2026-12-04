@@ -157,6 +157,17 @@
     </div>
     <p class="text-xs text-gray-500">{{ _("A draft is only visible to you. The league table, the public page and the embed show the night once you publish it.") }}</p>
   </form>
+
+  {% if changes %}
+  <div class="bg-kdq-card rounded-lg shadow-sm p-4 border border-kdq-rule" id="change-log">
+    <h2 class="font-bold mb-2">{{ _("Changes") }}</h2>
+    <ul class="text-sm text-gray-700 space-y-1">
+      {% for change in changes %}
+      <li>{{ change.created_at.strftime("%d.%m.%Y %H:%M") }} · {{ change.user.username if change.user else "?" }} · {{ _(change.action) }}{% if change.summary %} ({{ change.summary }}){% endif %}</li>
+      {% endfor %}
+    </ul>
+  </div>
+  {% endif %}
 </div>
 <script>
   document.getElementById('add-row').addEventListener('click', function () {
