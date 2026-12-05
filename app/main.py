@@ -22,7 +22,7 @@ from . import models
 from .views import admin_leagues
 from .views import admin_pubs
 from .templates_config import templates
-from .views import qr, redeem, teams, admin, leaderboard, dashboard, static, pages, auth, convenience, setup, quiz_results, quizmaster, public, checkin
+from .views import qr, redeem, teams, admin, leaderboard, leagues, dashboard, static, pages, auth, convenience, setup, quiz_results, quizmaster, public, checkin
 from .db_init import init_db
 from .auth.middleware import SessionAuthBackend, on_auth_error
 from .csrf import OriginCheckMiddleware
@@ -204,6 +204,7 @@ app.include_router(admin_pubs.groups_router, prefix="/admin/pub-groups", tags=["
 app.include_router(admin.router, prefix="/admin", tags=["Admin"])
 app.include_router(admin_pubs.public_router, prefix="/leaderboard", tags=["leaderboard"])  # group tables
 app.include_router(leaderboard.router, prefix="/leaderboard", tags=["leaderboard"])
+app.include_router(leagues.router, prefix="/leagues", tags=["leagues"])  # public league page (#212)
 app.include_router(dashboard.router, prefix="/dashboard", tags=["Dashboard"])
 app.include_router(public.api_router, prefix="/api/public", tags=["Public API"])  # read-only league tables (JSON)
 app.include_router(public.embed_router, tags=["Embed"])  # iframe widget for pub websites

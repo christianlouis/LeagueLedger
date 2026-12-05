@@ -1,11 +1,10 @@
 """Helper functions for team views and actions"""
-from sqlalchemy.orm import Session
-from sqlalchemy import func
-from datetime import datetime, timedelta
-import random
+from datetime import datetime
 
-from ...models import Team, TeamMembership, User, QRRedemption
-from ...redemptions import counted_redemption_join, team_points
+from sqlalchemy.orm import Session
+
+from ...models import TeamMembership, User
+from ...redemptions import team_points
 
 def get_team_members_with_details(db: Session, team_id: int):
     """Get team members with additional details"""
@@ -15,20 +14,12 @@ def get_team_members_with_details(db: Session, team_id: int):
     for membership in memberships:
         member = db.query(User).filter_by(id=membership.user_id).first()
         if member:
-            # Use joined_at if available, otherwise use placeholder
-            joined_date = membership.joined_at or datetime.now() - timedelta(days=random.randint(30, 180))
-            if isinstance(joined_date, datetime):
-                month_name = joined_date.strftime("%b")
-                year = joined_date.strftime("%Y")
-            else:
-                month_name = "Apr"
-                year = "2023"
-                
+            joined = membership.joined_at if isinstance(membership.joined_at, datetime) else None
             team_members.append({
                 "user": member,
                 "is_admin": membership.is_admin,
                 "is_captain": membership.is_captain,
-                "joined": f"{month_name} {year}"
+                "joined": joined.strftime("%m/%Y") if joined else None,
             })
     
     return team_members
@@ -66,95 +57,3 @@ def check_user_permissions(db: Session, user, team_id: int, team):
 def get_team_total_points(db: Session, team_id: int):
     """Get total points for a team"""
     return team_points(db, team_id)
-
-def calculate_team_rank(db: Session, team_id: int):
-    """Calculate team rank based on points"""
-    try:
-        team = db.query(Team).filter(Team.id == team_id).first()
-        if not team:
-            return 1
-
-        # First, get the aggregated points for teams in the same league
-        team_points = db.query(
-            Team.id.label("team_id"),
-            func.sum(QRRedemption.points).label('total')
-        ).outerjoin(
-            QRRedemption,
-            counted_redemption_join()
-        ).filter(
-            Team.league_id == team.league_id
-        ).group_by(Team.id).all()
-        
-        # Sort them by points (descending)
-        sorted_teams = sorted(team_points, key=lambda x: x.total or 0, reverse=True)
-        
-        # Find our team's position
-        team_rank = 1
-        for idx, team_data in enumerate(sorted_teams):
-            if team_data.team_id == team_id:
-                team_rank = idx + 1
-                break
-        
-        return team_rank
-    except Exception as e:
-        print(f"Error calculating team rank: {e}")
-        return 1  # Default to 1st place on error
-
-def get_team_points_history(db: Session, team_id: int):
-    """Get points history for a team"""
-    # Default values
-    points_this_month = 65
-    point_change = 15
-    point_change_positive = True
-    
-    # Try to get actual data if available
-    try:
-        now = datetime.now()
-        first_day_of_month = datetime(now.year, now.month, 1)
-        
-        points_this_month = team_points(db, team_id, since=first_day_of_month)
-    except Exception as e:
-        print(f"Error calculating monthly points: {e}")
-    
-    return points_this_month, point_change, point_change_positive
-
-def get_team_activities():
-    """Get team activities (currently returns mock data)"""
-    return [
-        {
-            "type": "points",
-            "points": 15,
-            "event": "Music Trivia Night",
-            "date": "September 12, 2023"
-        },
-        {
-            "type": "join",
-            "user": "Robert Brown",
-            "date": "July 28, 2023"
-        },
-        {
-            "type": "achievement",
-            "achievement": "1st place",
-            "event": "History Night",
-            "date": "July 15, 2023"
-        },
-        {
-            "type": "points",
-            "points": 20,
-            "event": "Movie Trivia Night",
-            "date": "July 1, 2023"
-        }
-    ]
-
-def get_team_age(team):
-    """Calculate team age"""
-    created_at = getattr(team, 'created_at', None)
-    
-    if created_at and isinstance(created_at, datetime):
-        days_ago = (datetime.now() - created_at).days
-        founded_date_str = created_at.strftime("%B %d, %Y")
-    else:
-        days_ago = 164  # Default fallback
-        founded_date_str = "March 22, 2023"  # Default fallback
-    
-    return days_ago, founded_date_str

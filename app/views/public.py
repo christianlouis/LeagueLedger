@@ -135,7 +135,7 @@ def embed_standings(
             "venue": tables["selected_venue"],
             "print_view": print_view,
             "placement_table": tables["placement_table"],
-            "leaderboard_url": f"{str(request.base_url).rstrip('/')}/leaderboard/?league_id={league.id}",
+            "leaderboard_url": f"{str(request.base_url).rstrip('/')}/leagues/{league.slug}",
         },
     )
     response.headers.update(headers)
