@@ -35,6 +35,15 @@
       <input type="text" name="venue" maxlength="200" class="mt-1 w-full border border-gray-300 rounded-md px-3 py-2">
     </label>
     {% endif %}
+    {% set mail_lang = current_language() %}
+    <label class="block">
+      <span class="text-sm font-semibold text-gray-700">{{ _("Language of the invitation e-mail") }}</span>
+      <select name="language" class="mt-1 w-full border border-gray-300 rounded-md px-3 py-2">
+        <option value="de" lang="de"{% if mail_lang == 'de' %} selected{% endif %}>Deutsch</option>
+        <option value="en" lang="en"{% if mail_lang == 'en' %} selected{% endif %}>English</option>
+      </select>
+      <span class="block text-xs text-gray-500 mt-1">{{ _("If the address already has an account with a language set, that language is used.") }}</span>
+    </label>
     {% if "quizmaster" in p.roles %}
     <label class="text-sm flex items-center gap-2"><input type="checkbox" name="can_edit_all_nights" value="1"> {{ _("Quizmaster may correct all nights at this venue, not only their own") }}</label>
     <label class="text-sm flex items-center gap-2"><input type="checkbox" name="can_merge_teams" value="1"> {{ _("Quizmaster may merge duplicate teams") }}</label>

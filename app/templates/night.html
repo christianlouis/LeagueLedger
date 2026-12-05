@@ -1,4 +1,7 @@
 {% extends "base.html" %}
+{% block extra_head %}
+{% import "partials/language.html" as language with context %}{{ language.hreflang(page_url) }}
+{% endblock %}
 {% block content %}
 <div class="max-w-4xl mx-auto px-4 space-y-4">
   <div>

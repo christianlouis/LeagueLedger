@@ -43,10 +43,6 @@ msgstr "Dashboard"
 msgid "Admin"
 msgstr "Admin"
 
-#: app/templates/base.html:66
-msgid "Logout"
-msgstr "Logout"
-
 #: app/templates/base.html:71
 msgid "Sign In"
 msgstr "Sign In"
@@ -699,8 +695,8 @@ msgstr "Username updated successfully"
 msgid "Password changed successfully"
 msgstr "Password changed successfully"
 
-msgid "Password has been reset successfully. Please login with your new password."
-msgstr "Password has been reset successfully. Please login with your new password."
+msgid "Your password has been reset. Please log in with your new password."
+msgstr "Your password has been reset. Please log in with your new password."
 
 msgid "Privacy settings updated successfully"
 msgstr "Privacy settings updated successfully"
@@ -834,8 +830,8 @@ msgstr "Declined: %(user)s's request to join %(team)s"
 msgid "LeagueLedger is your ultimate companion for tracking pub quiz team achievements. We aim to provide a fun and engaging platform for quiz enthusiasts to connect, compete, and celebrate their knowledge."
 msgstr "LeagueLedger is your ultimate companion for tracking pub quiz team achievements. We aim to provide a fun and engaging platform for quiz enthusiasts to connect, compete, and celebrate their knowledge."
 
-msgid "As a pub quiz master, you can generate printout QR codes for your top-ranking teams, distribute them, and let teams redeem them for points on our website."
-msgstr "As a pub quiz master, you can generate printout QR codes for your top-ranking teams, distribute them, and let teams redeem them for points on our website."
+msgid "As a quizmaster, you can print QR codes for your top teams, hand them out, and let the teams redeem them for points on our website."
+msgstr "As a quizmaster, you can print QR codes for your top teams, hand them out, and let the teams redeem them for points on our website."
 
 msgid "As a pub quiz team member, you can redeem QR codes, create a team name, invite other members, and use social logins for easy access."
 msgstr "As a pub quiz team member, you can redeem QR codes, create a team name, invite other members, and use social logins for easy access."
@@ -1419,11 +1415,11 @@ msgstr "Continue with Facebook"
 msgid "Sign in with LinkedIn"
 msgstr "Sign in with LinkedIn"
 
-msgid "Login with GitHub"
-msgstr "Login with GitHub"
+msgid "Sign in with GitHub"
+msgstr "Sign in with GitHub"
 
-msgid "Login with GMX, WEB.DE, or other email providers via netID"
-msgstr "Login with GMX, WEB.DE, or other email providers via netID"
+msgid "Sign in with GMX, WEB.DE or other e-mail providers via netID"
+msgstr "Sign in with GMX, WEB.DE or other e-mail providers via netID"
 
 msgid "Sign in with netID"
 msgstr "Sign in with netID"
@@ -1440,8 +1436,8 @@ msgstr "Control who can see different parts of your profile information. Your in
 msgid "Full Name"
 msgstr "Full Name"
 
-msgid "Teams Membership"
-msgstr "Teams Membership"
+msgid "Team memberships"
+msgstr "Team memberships"
 
 msgid "Points & Leaderboard Position"
 msgstr "Points & Leaderboard Position"
@@ -2400,9 +2396,6 @@ msgstr "Available Teams"
 msgid "Join Team"
 msgstr "Join Team"
 
-msgid "Login to Join"
-msgstr "Login to Join"
-
 msgid "No teams available yet."
 msgstr "No teams available yet."
 
@@ -3155,17 +3148,17 @@ msgstr "Welcome aboard!"
 msgid "You are now %(role)s for every venue of the league %(place)s."
 msgstr "You are now %(role)s for every venue of the league %(place)s."
 
-msgid "You already were %(role)s for every venue of the league %(place)s."
-msgstr "You already were %(role)s for every venue of the league %(place)s."
+msgid "You were already %(role)s for every venue of the league %(place)s."
+msgstr "You were already %(role)s for every venue of the league %(place)s."
 
 msgid "You are now %(role)s at %(place)s."
 msgstr "You are now %(role)s at %(place)s."
 
-msgid "You already were %(role)s at %(place)s."
-msgstr "You already were %(role)s at %(place)s."
+msgid "You were already %(role)s at %(place)s."
+msgstr "You were already %(role)s at %(place)s."
 
-msgid "There already is an account with %(email)s. Log in with it to accept the invitation (forgot the password? You can reset it on the login page)."
-msgstr "There already is an account with %(email)s. Log in with it to accept the invitation (forgot the password? You can reset it on the login page)."
+msgid "There is already an account with %(email)s. Log in with it to accept the invitation (forgot your password? You can reset it on the login page)."
+msgstr "There is already an account with %(email)s. Log in with it to accept the invitation (forgot your password? You can reset it on the login page)."
 
 msgid "To the quizmaster area"
 msgstr "To the quizmaster area"
@@ -3322,3 +3315,19 @@ msgstr "Usernames have 3 to 30 characters: letters, numbers, underscores and hyp
 
 msgid "The password is too long."
 msgstr "The password is too long."
+
+# Language preference (bilingual LeagueLedger)
+msgid "Language of the invitation e-mail"
+msgstr "Language of the invitation e-mail"
+
+msgid "If the address already has an account with a language set, that language is used."
+msgstr "If the address already has an account with a language set, that language is used."
+
+msgid "Used for the pages and for e-mails we send you, e.g. when someone wants to join your team."
+msgstr "Used for the pages and for e-mails we send you, e.g. when someone wants to join your team."
+
+msgid "Please choose a language from the list."
+msgstr "Please choose a language from the list."
+
+msgid "Language saved."
+msgstr "Language saved."

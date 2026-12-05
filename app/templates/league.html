@@ -7,6 +7,7 @@
 {% if og_image %}<meta property="og:image" content="{{ og_image }}">
 <meta name="twitter:card" content="summary_large_image">{% endif %}
 <link rel="canonical" href="{{ page_url }}">
+{% import "partials/language.html" as language with context %}{{ language.hreflang(page_url) }}
 {% endblock %}
 {% block content %}
 <div class="max-w-4xl mx-auto px-4 space-y-6">

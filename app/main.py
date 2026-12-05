@@ -27,7 +27,7 @@ from .views import qr, redeem, teams, admin, leaderboard, leagues, dashboard, st
 from .db_init import init_db
 from .auth.middleware import SessionAuthBackend, on_auth_error
 from .csrf import OriginCheckMiddleware
-from .i18n import SUPPORTED_LANGUAGES
+from .language import apply_language_switch
 from .security_config import get_allowed_origins, get_secret_key, session_cookie_secure
 
 # Configure logging
@@ -51,13 +51,9 @@ async def add_template_globals(request: Request, call_next):
     the session is available and ``AuthenticationMiddleware`` has already
     loaded the user - no second DB query per request.
     """
-    # ``?lang=en`` / ``?lang=de`` switches the UI language and sticks for the
-    # rest of the session (#216).
-    requested = request.query_params.get("lang")
-    if requested:
-        lang = requested.split("-")[0].split("_")[0].strip().lower()
-        if lang in SUPPORTED_LANGUAGES:
-            request.session["language"] = lang
+    # ``?lang=en`` / ``?lang=de`` switches the UI language: it sticks for the
+    # session and, for a logged-in user, becomes their stored preference.
+    apply_language_switch(request)
     user = request.scope.get("user")
     request.state.user = user if getattr(user, "is_authenticated", False) else None
     return await call_next(request)

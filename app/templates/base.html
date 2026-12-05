@@ -1,4 +1,5 @@
 <!DOCTYPE html>
+{% import "partials/language.html" as language with context %}
 <html lang="{{ current_language() }}">
 <head>
     <meta charset="UTF-8">
@@ -107,6 +108,7 @@
                     <a href="/leaderboard" class="hover:text-golden-ale transition">{{ _("Leaderboard") }}</a>
                     <a href="/dashboard/scan" class="hover:text-golden-ale transition">{{ _("Scan QR Code") }}</a>
                     
+                    {{ language.switch() }}
                     {% if user %}
                         <div class="relative dropdown">
                             <button class="dropdown-toggle flex items-center space-x-1 hover:text-golden-ale transition">
@@ -133,7 +135,7 @@
                                 {% endif %}
                                 <div class="border-t border-kdq-rule my-1"></div>
                                 <a href="/auth/logout" class="block px-4 py-2 text-sm text-kdq-ink hover:bg-kdq-sage">
-                                    <i class="fas fa-sign-out-alt mr-2"></i> {{ _("Logout") }}
+                                    <i class="fas fa-sign-out-alt mr-2"></i> {{ _("Log out") }}
                                 </a>
                             </div>
                         </div>
@@ -144,6 +146,7 @@
                 
                 <!-- Mobile menu button -->
                 <div class="md:hidden flex items-center space-x-4">
+                    {{ language.switch() }}
                     <button id="mobile-menu-button" class="text-kdq-paper hover:text-golden-ale transition" aria-label="{{ _("Menu") }}">
                         <i class="fas fa-bars text-2xl"></i>
                     </button>
@@ -166,7 +169,7 @@
                         {% if user.is_admin %}
                             <a href="/admin" class="hover:text-golden-ale transition py-2">Admin</a>
                         {% endif %}
-                        <a href="/auth/logout" class="hover:text-golden-ale transition py-2">{{ _("Logout") }}</a>
+                        <a href="/auth/logout" class="hover:text-golden-ale transition py-2">{{ _("Log out") }}</a>
                     {% else %}
                         <a href="/auth/login" class="bg-kdq-gold hover:bg-kdq-gold-hover text-kdq-deep font-bold px-4 py-2 rounded-md transition text-center">{{ _("Sign In") }}</a>
                     {% endif %}
