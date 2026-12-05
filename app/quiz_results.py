@@ -524,6 +524,11 @@ def record_change(db: Session, event: Event, user: Optional[User], action: str, 
 
 STATUS_DRAFT = "draft"
 STATUS_PUBLISHED = "published"
+# Season plan (issue #213): a night announced in advance has no results yet.
+# Neither status counts anywhere; entering results turns a planned night into
+# a draft or published one. Cancelled nights stay visible to managers only.
+STATUS_PLANNED = "planned"
+STATUS_CANCELLED = "cancelled"
 
 
 def published_only():
@@ -755,6 +760,9 @@ def find_quiz_night(db: Session, league_id: int, venue: str, day, only_without_r
     )
     if manual_only:
         query = query.filter((Event.source == None) | (Event.source == MANUAL_SOURCE))  # noqa: E711
+    # A cancelled night never takes check-ins or results; a night that happens
+    # after all gets a fresh event (the cancelled one gave up its night key).
+    query = query.filter((Event.status == None) | (Event.status != STATUS_CANCELLED))  # noqa: E711
     candidates = query.order_by(Event.id).all()
     key = normalize_venue(venue)
     matches = [event for event in candidates if normalize_venue(event.location) == key]

@@ -369,3 +369,21 @@ def test_setup_elevation_requires_configured_admin_email(client, data, db_factor
     monkeypatch.setenv("ADMIN_EMAIL", "Player@Example.com")
     resp = client.post("/setup/elevate", headers={"Origin": ORIGIN})
     assert resp.status_code == 200 and resp.json()["success"]
+
+
+def test_cancelled_night_cannot_get_qr_codes(client, data, db_factory):
+    db = db_factory()
+    night = Event(name="Called off", league_id=data["league"], event_date=datetime.now(), status="cancelled")
+    open_night = Event(name="On tonight", league_id=data["league"], event_date=datetime.now())
+    db.add_all([night, open_night])
+    db.commit()
+    night_id = night.id
+    db.close()
+    login(client, data["admin"])
+    code = qr_view.make_admin_code(data["set"])
+    page = client.get(f"/qr/admin-link/{code}").text
+    assert "On tonight" in page and "Called off" not in page
+    dashboard = client.get(f"/qr/?league_id={data['league']}").text
+    assert "Called off" not in dashboard
+    resp = client.post(f"/qr/admin-link/{code}", data={"event_id": str(night_id)}, headers={"Origin": ORIGIN})
+    assert resp.status_code == 400

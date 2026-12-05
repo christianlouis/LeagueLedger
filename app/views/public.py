@@ -14,14 +14,19 @@ import io
 import zipfile
 from pathlib import Path
 from typing import Optional
+from urllib.parse import quote
 
+from babel.dates import format_date
 from fastapi import APIRouter, Depends, Query, Request
 from fastapi.responses import HTMLResponse, JSONResponse, Response
 from sqlalchemy.orm import Session
 
+from ..calendar_feed import public_base_url
 from ..db import SessionLocal
+from ..i18n import request_language
 from ..league_tables import build_tables, standings_window, tables_json
 from ..models import League
+from ..schedule import has_time, next_nights_json, upcoming_nights
 from ..seasons import STAGE_FULL
 from ..templates_config import templates
 
@@ -32,6 +37,8 @@ MAX_LIMIT = 200
 EMBED_DEFAULT_LIMIT = 20
 WORDPRESS_PLUGIN_DIR = Path(__file__).resolve().parents[2] / "integrations" / "wordpress" / "leagueledger"
 PUBLIC_CACHE = "public, max-age=60"
+NEXT_NIGHTS_JSON = 5
+NEXT_NIGHTS_EMBED = 3
 
 
 def get_db():
@@ -55,6 +62,10 @@ def _league_by_slug(db: Session, slug: str) -> Optional[League]:
         League.pub_group_id.is_(None)).first()
 
 
+def _calendar_url(request: Request, league: League) -> str:
+    return f"{public_base_url(request)}/leagues/{quote(league.slug, safe='')}/calendar.ics"
+
+
 def _timeframe(season: Optional[str], timeframe: Optional[str]) -> tuple:
     if season in ("all", "week", "month"):
         return season, None
@@ -73,6 +84,7 @@ def list_public_leagues(db: Session = Depends(get_db)):
 
 @api_router.get("/leagues/{slug}/standings")
 def public_standings(
+    request: Request,
     slug: str,
     season: Optional[str] = Query(None, max_length=20),
     timeframe: Optional[str] = Query(None, pattern="^(season|week|month|all)$"),
@@ -93,6 +105,8 @@ def public_standings(
         {"id": s.id, "name": s.name, "start_date": s.start_date.isoformat(), "end_date": s.end_date.isoformat()}
         for s in league.seasons
     ]
+    data["next_nights"] = next_nights_json(upcoming_nights(db, league.id, venue=venue, limit=NEXT_NIGHTS_JSON))
+    data["calendar_url"] = _calendar_url(request, league)
     return JSONResponse(data, headers=_public_headers())
 
 
@@ -123,6 +137,14 @@ def embed_standings(
     tables = build_tables(db, league, window, venue=venue,
                           include_teams=view in ("teams", "both"),
                           include_players=view in ("players", "both"))
+    base = str(request.base_url).rstrip("/")
+    lang = request_language(request)
+    next_nights = [
+        {"label": format_date(night.event_date.date(), "EEE, dd.MM.yyyy", locale=lang),
+         "time": night.event_date.strftime("%H:%M") if has_time(night) else None,
+         "venue": night.location, "name": night.name}
+        for night in upcoming_nights(db, league.id, venue=venue, limit=NEXT_NIGHTS_EMBED)
+    ]
     response = templates.TemplateResponse(
         "embed/standings.html",
         {
@@ -135,7 +157,9 @@ def embed_standings(
             "venue": tables["selected_venue"],
             "print_view": print_view,
             "placement_table": tables["placement_table"],
-            "leaderboard_url": f"{str(request.base_url).rstrip('/')}/leagues/{league.slug}",
+            "leaderboard_url": f"{base}/leagues/{league.slug}",
+            "next_nights": next_nights,
+            "calendar_url": _calendar_url(request, league),
         },
     )
     response.headers.update(headers)

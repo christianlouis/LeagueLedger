@@ -19,6 +19,7 @@
     tr.first td { background: rgba(245,192,103,.25); font-weight: 600; }
     .small { color: var(--muted); font-size: .8rem; }
     .empty { padding: 12px; color: var(--muted); }
+    .next { margin: 0 0 10px; padding: 6px 8px; background: var(--card); border-left: 4px solid var(--gold); font-size: .9rem; }
     footer { margin-top: 10px; font-size: .75rem; color: var(--muted); }
     footer a { color: var(--forest); }
     @media (max-width: 480px) { .hide-sm { display: none; } }
@@ -39,6 +40,16 @@
     {% if window.cutoff and window.label_end %} · {{ window.cutoff.strftime("%d.%m.%Y") }} – {{ window.label_end.strftime("%d.%m.%Y") }}{% endif %}
     {% if venue %} · {{ venue }}{% endif %}
   </p>
+
+  {% if next_nights and not print_view %}
+  <div class="next">
+    <strong>{{ _("Next quiz night:") }}</strong>
+    {{ next_nights[0].label }}{% if next_nights[0].time %}, {{ next_nights[0].time }}{% endif %}{% if next_nights[0].venue %} · {{ next_nights[0].venue }}{% endif %}
+    {% if next_nights|length > 1 %}<span class="small"> · {{ _("Then:") }} {% for night in next_nights[1:] %}{{ night.label }}{% if night.time %}, {{ night.time }}{% endif %}{% if not loop.last %}; {% endif %}{% endfor %}</span>{% endif %}
+  </div>
+  {% elif next_nights %}
+  <p class="period">{{ _("Next quiz night:") }} {{ next_nights[0].label }}{% if next_nights[0].time %}, {{ next_nights[0].time }}{% endif %}{% if next_nights[0].venue %} · {{ next_nights[0].venue }}{% endif %}</p>
+  {% endif %}
 
   {% if view in ("teams", "both") %}
   {% if view == "both" %}<h2>{{ _("Teams") }}</h2>{% endif %}
@@ -84,7 +95,8 @@
 
   <footer>
     {{ _("League points per night by placement: %(table)s.", table=placement_table|join(", ")) }}
-    {% if not print_view %}<a href="{{ leaderboard_url }}" target="_blank" rel="noopener">LeagueLedger</a>{% else %}leagueledger.net{% endif %}
+    {% if not print_view %}<a href="{{ leaderboard_url }}" target="_blank" rel="noopener">LeagueLedger</a>
+    · <a href="{{ calendar_url }}" target="_blank" rel="noopener">{{ _("Subscribe to calendar") }}</a>{% else %}leagueledger.net{% endif %}
   </footer>
   {% if print_view %}<script>window.addEventListener("load", function () { window.print(); });</script>{% endif %}
 </body>

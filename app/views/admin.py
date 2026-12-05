@@ -22,6 +22,7 @@ from ..models import (
     EventResult, LeagueQuizmaster, EventPlayer, VenuePublican, EventChange, PubPublican
 )
 from ..templates_config import templates
+from ..quiz_results import STATUS_CANCELLED
 from ..auth.permissions import require_admin
 
 router = APIRouter()
@@ -163,12 +164,13 @@ def get_event_statistics(db: Session) -> Dict[str, Any]:
     today = datetime.now().date()
     stats["past_events"] = db.query(Event).filter(Event.event_date < today).count()
     
-    # Upcoming events
-    stats["upcoming_events_count"] = db.query(Event).filter(Event.event_date >= today).count()
+    # Upcoming events (cancelled nights are not coming up)
+    not_cancelled = Event.status != STATUS_CANCELLED
+    stats["upcoming_events_count"] = db.query(Event).filter(Event.event_date >= today, not_cancelled).count()
     
     # List of upcoming events
     upcoming_events = db.query(Event).filter(
-        Event.event_date >= today
+        Event.event_date >= today, not_cancelled
     ).order_by(Event.event_date).limit(5).all()
     
     stats["upcoming_events"] = upcoming_events

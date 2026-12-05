@@ -2956,3 +2956,134 @@ msgstr "You are an admin of this team"
 
 msgid "You are the owner of this team"
 msgstr "You are the owner of this team"
+msgid "Season plan"
+msgstr "Season plan"
+
+msgid "Plan your quiz nights in advance. Planned nights appear on the league page, in the embed widget and in the calendar feed. When you enter the results, they are booked on the planned night."
+msgstr "Plan your quiz nights in advance. Planned nights appear on the league page, in the embed widget and in the calendar feed. When you enter the results, they are booked on the planned night."
+
+msgid "Show"
+msgstr "Show"
+
+msgid "Calendar feed to subscribe to:"
+msgstr "Calendar feed to subscribe to:"
+
+msgid "Plan a series"
+msgstr "Plan a series"
+
+msgid "First date"
+msgstr "First date"
+
+msgid "Start time"
+msgstr "Start time"
+
+msgid "Every ... days"
+msgstr "Every ... days"
+
+msgid "Until (e.g. season end)"
+msgstr "Until (e.g. season end)"
+
+msgid "or number of dates"
+msgstr "or number of dates"
+
+msgid "If you fill in both, the series stops at whichever comes first. Days that already have a quiz night at this venue are skipped."
+msgstr "If you fill in both, the series stops at whichever comes first. Days that already have a quiz night at this venue are skipped."
+
+msgid "Plan nights"
+msgstr "Plan nights"
+
+msgid "Upcoming quiz nights"
+msgstr "Upcoming quiz nights"
+
+msgid "Cancelled"
+msgstr "Cancelled"
+
+msgid "New date"
+msgstr "New date"
+
+msgid "New time"
+msgstr "New time"
+
+msgid "Move"
+msgstr "Move"
+
+msgid "Cancel night"
+msgstr "Cancel night"
+
+msgid "Restore night"
+msgstr "Restore night"
+
+msgid "No quiz nights planned yet."
+msgstr "No quiz nights planned yet."
+
+msgid "Next quiz night:"
+msgstr "Next quiz night:"
+
+msgid "Then:"
+msgstr "Then:"
+
+msgid "Subscribe to calendar"
+msgstr "Subscribe to calendar"
+
+msgid "Cancelled: %(name)s"
+msgstr "Cancelled: %(name)s"
+
+msgid "%(created)s quiz nights planned."
+msgstr "%(created)s quiz nights planned."
+
+msgid "%(created)s quiz nights planned, %(skipped)s dates skipped because a night already exists."
+msgstr "%(created)s quiz nights planned, %(skipped)s dates skipped because a night already exists."
+
+msgid "Quiz night moved."
+msgstr "Quiz night moved."
+
+msgid "Quiz night cancelled."
+msgstr "Quiz night cancelled."
+
+msgid "Quiz night restored."
+msgstr "Quiz night restored."
+
+msgid "You may not plan nights for this league and venue."
+msgstr "You may not plan nights for this league and venue."
+
+msgid "Please enter a name for the quiz nights."
+msgstr "Please enter a name for the quiz nights."
+
+msgid "Please enter a valid time (HH:MM)."
+msgstr "Please enter a valid time (HH:MM)."
+
+msgid "The first date must not be in the past."
+msgstr "The first date must not be in the past."
+
+msgid "The interval must be between 1 and %(max)s days."
+msgstr "The interval must be between 1 and %(max)s days."
+
+msgid "Please enter an end date or the number of dates."
+msgstr "Please enter an end date or the number of dates."
+
+msgid "Please plan between 1 and %(max)s dates."
+msgstr "Please plan between 1 and %(max)s dates."
+
+msgid "The end date is before the first date."
+msgstr "The end date is before the first date."
+
+msgid "Please plan at most three years ahead."
+msgstr "Please plan at most three years ahead."
+
+msgid "That would be more than %(max)s dates. Please choose a shorter period or a longer interval."
+msgstr "That would be more than %(max)s dates. Please choose a shorter period or a longer interval."
+
+msgid "Only planned nights without results can be changed."
+msgstr "Only planned nights without results can be changed."
+
+msgid "There is already a quiz night at this venue on that day."
+msgstr "There is already a quiz night at this venue on that day."
+
+msgid "Players have already checked in for this night, so it cannot be cancelled."
+msgstr "Players have already checked in for this night, so it cannot be cancelled."
+
+msgid "Players have already checked in for this night, so only its time can be changed, not its day."
+msgstr "Players have already checked in for this night, so only its time can be changed, not its day."
+
+msgid "This night is in the past and can no longer be restored."
+msgstr "This night is in the past and can no longer be restored."

@@ -288,7 +288,8 @@ async def quizmaster_home(request: Request, db: Session = Depends(get_db)):
 
 
 @router.get("/results/new", response_class=HTMLResponse)
-async def new_results_form(request: Request, league_id: Optional[int] = None, db: Session = Depends(get_db)):
+async def new_results_form(request: Request, league_id: Optional[int] = None, venue: Optional[str] = None,
+                           event_date: Optional[str] = None, db: Session = Depends(get_db)):
     user = current_user(request, db)
     if not user:
         return login_redirect(request)
@@ -296,6 +297,14 @@ async def new_results_form(request: Request, league_id: Optional[int] = None, db
     if not scopes:
         return RedirectResponse(url="/quizmaster/", status_code=303)
     values = _default_values(user, scopes, league_id)
+    # Prefill from the season plan ("Enter results" on a planned night).
+    venue = " ".join((venue or "").split())[:200]
+    if venue and values["league_id"] and can_enter_results(db, user, values["league_id"], venue):
+        values["venue"] = venue
+    try:
+        values["event_date"] = date.fromisoformat((event_date or "")[:10]).isoformat()
+    except ValueError:
+        pass
     return templates.TemplateResponse(
         "quizmaster/results_form.html", _form_context(request, db, user, scopes, values=values)
     )
@@ -345,7 +354,9 @@ def _save(db, user, event, values, rows):
     event.league_id = league.id
     event.name = values["name"][:100]
     event.location = values["venue"][:200]
-    event.event_date = values["_date"]
+    # The form only has a day: a planned night (or webhook night) keeps its time.
+    if event.event_date is None or event.event_date.date() != values["_date"].date():
+        event.event_date = values["_date"]
     event.quizmaster_name = values["quizmaster_name"] or user.username
     event.source = MANUAL_SOURCE
     event.status = STATUS_PUBLISHED if values.get("publish", True) else STATUS_DRAFT

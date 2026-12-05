@@ -106,7 +106,8 @@ def test_get_event_statistics(db_session):
     now = datetime.now()
     past_event = Event(name="Past Quiz", event_date=now - timedelta(days=1))
     future_event = Event(name="Future Quiz", event_date=now + timedelta(days=7))
-    db_session.add_all([past_event, future_event])
+    cancelled = Event(name="Cancelled Quiz", event_date=now + timedelta(days=3), status="cancelled")
+    db_session.add_all([past_event, future_event, cancelled])
     db_session.commit()
     db_session.add_all([
         EventAttendee(event_id=past_event.id, user_id=users[0].id),
@@ -116,7 +117,7 @@ def test_get_event_statistics(db_session):
 
     stats = get_event_statistics(db_session)
 
-    assert stats["total_events"] == 2
+    assert stats["total_events"] == 3
     assert stats["past_events"] == 1
     assert stats["upcoming_events_count"] == 1
     assert [event.name for event in stats["upcoming_events"]] == ["Future Quiz"]

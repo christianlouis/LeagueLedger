@@ -1,0 +1,119 @@
+{% extends "base.html" %}
+{% block content %}
+<div class="max-w-3xl mx-auto px-4 space-y-5">
+  <div>
+    <a href="/quizmaster/" class="text-irish-green hover:underline text-sm"><i class="fas fa-arrow-left mr-1"></i>{{ _("Quizmaster") }}</a>
+    <h1 class="text-2xl md:text-3xl font-garamond font-bold text-irish-green">{{ _("Season plan") }}</h1>
+    <p class="text-gray-600 text-sm">{{ _("Plan your quiz nights in advance. Planned nights appear on the league page, in the embed widget and in the calendar feed. When you enter the results, they are booked on the planned night.") }}</p>
+  </div>
+
+  {% if message %}<div class="bg-green-100 border border-green-300 text-green-800 px-4 py-3 rounded-md"><i class="fas fa-check-circle mr-2"></i>{{ _(message, **message_params) }}</div>{% endif %}
+  {% if error %}<div class="bg-red-100 border border-red-300 text-red-800 px-4 py-3 rounded-md" role="alert">{{ _(error, **error_params) }}</div>{% endif %}
+
+  {% if scopes|length > 1 %}
+  <form method="get" action="/quizmaster/schedule" class="flex flex-wrap items-end gap-2">
+    <label class="block">
+      <span class="text-sm font-semibold text-gray-700">{{ _("League") }}</span>
+      <select name="league_id" class="mt-1 border border-gray-300 rounded-md px-3 py-2 bg-white">
+        {% for s in scopes %}<option value="{{ s.league.id }}" {% if scope and s.league.id == scope.league.id %}selected{% endif %}>{{ s.league.name }}</option>{% endfor %}
+      </select>
+    </label>
+    <button type="submit" class="px-4 py-2 rounded-md border border-irish-green text-irish-green font-semibold">{{ _("Show") }}</button>
+  </form>
+  {% endif %}
+
+  {% if scope %}
+  <div class="bg-kdq-card rounded-lg shadow-sm p-4 border border-kdq-rule text-sm">
+    <i class="fas fa-calendar-alt mr-1"></i>{{ _("Calendar feed to subscribe to:") }}
+    <a class="text-irish-green hover:underline break-all" href="{{ feed_url }}">{{ feed_url }}</a>
+  </div>
+
+  <form method="post" action="/quizmaster/schedule/series" class="bg-kdq-card rounded-lg shadow-sm p-4 border border-kdq-rule space-y-4">
+    <h2 class="font-bold text-lg">{{ _("Plan a series") }}</h2>
+    <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+    <input type="hidden" name="league_id" value="{{ scope.league.id }}">
+    <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+      <label class="block">
+        <span class="text-sm font-semibold text-gray-700">{{ _("Venue") }}</span>
+        {% if not scope.all_venues and scope.venues|length == 1 %}
+          <input type="text" name="venue" value="{{ scope.venues[0] }}" readonly class="mt-1 w-full border border-gray-200 bg-gray-50 rounded-md px-3 py-2">
+        {% else %}
+          <input type="text" name="venue" value="{{ values.venue }}" required list="schedule-venues" maxlength="{{ venue_max }}" class="mt-1 w-full border border-gray-300 rounded-md px-3 py-2">
+          <datalist id="schedule-venues">{% for venue in scope.venues %}<option value="{{ venue }}">{% endfor %}</datalist>
+        {% endif %}
+      </label>
+      <label class="block">
+        <span class="text-sm font-semibold text-gray-700">{{ _("Name") }}</span>
+        <input type="text" name="name" value="{{ values.name }}" required maxlength="{{ name_max }}" class="mt-1 w-full border border-gray-300 rounded-md px-3 py-2">
+      </label>
+      <label class="block">
+        <span class="text-sm font-semibold text-gray-700">{{ _("First date") }}</span>
+        <input type="date" name="start_date" value="{{ values.start_date }}" required class="mt-1 w-full border border-gray-300 rounded-md px-3 py-2">
+      </label>
+      <label class="block">
+        <span class="text-sm font-semibold text-gray-700">{{ _("Start time") }}</span>
+        <input type="time" name="start_time" value="{{ values.start_time }}" required class="mt-1 w-full border border-gray-300 rounded-md px-3 py-2">
+      </label>
+      <label class="block">
+        <span class="text-sm font-semibold text-gray-700">{{ _("Every ... days") }}</span>
+        <input type="number" name="interval_days" value="{{ values.interval_days }}" required min="1" max="{{ max_interval }}" class="mt-1 w-full border border-gray-300 rounded-md px-3 py-2">
+      </label>
+      <div></div>
+      <label class="block">
+        <span class="text-sm font-semibold text-gray-700">{{ _("Until (e.g. season end)") }}</span>
+        <input type="date" name="until" value="{{ values.until }}" class="mt-1 w-full border border-gray-300 rounded-md px-3 py-2">
+      </label>
+      <label class="block">
+        <span class="text-sm font-semibold text-gray-700">{{ _("or number of dates") }}</span>
+        <input type="number" name="count" value="{{ values.count }}" min="1" max="{{ max_nights }}" class="mt-1 w-full border border-gray-300 rounded-md px-3 py-2">
+      </label>
+    </div>
+    <p class="text-xs text-gray-600">{{ _("If you fill in both, the series stops at whichever comes first. Days that already have a quiz night at this venue are skipped.") }}</p>
+    <button type="submit" class="bg-kdq-gold text-kdq-deep font-bold px-5 py-3 rounded-md hover:bg-kdq-gold-hover transition"><i class="fas fa-calendar-plus mr-2"></i>{{ _("Plan nights") }}</button>
+  </form>
+
+  <div class="bg-kdq-card rounded-lg shadow-sm overflow-hidden border border-kdq-rule">
+    <h2 class="font-bold text-lg p-4 pb-2">{{ _("Upcoming quiz nights") }}</h2>
+    {% if nights %}
+    <ul class="divide-y divide-gray-100">
+      {% for night in nights %}
+      <li class="px-4 py-3 space-y-2 {% if night.status != status_planned %}bg-gray-50 text-gray-500{% endif %}" id="night-{{ night.id }}">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <p class="font-semibold">
+            {{ night.event_date.strftime("%d.%m.%Y") }}{% if night.event_date.strftime("%H:%M") != "00:00" %} · {{ night.event_date.strftime("%H:%M") }}{% endif %}
+            · {{ night.name }} · {{ night.location or "" }}
+            {% if night.status != status_planned %}<span class="ml-1 text-xs font-semibold uppercase bg-red-100 text-red-800 rounded px-1">{{ _("Cancelled") }}</span>{% endif %}
+          </p>
+          {% if night.status == status_planned %}
+          <a class="text-irish-green hover:underline text-sm" href="/quizmaster/results/new?league_id={{ night.league_id }}&amp;venue={{ (night.location or '')|urlencode }}&amp;event_date={{ night.event_date.strftime('%Y-%m-%d') }}"><i class="fas fa-pen mr-1"></i>{{ _("Enter results") }}</a>
+          {% endif %}
+        </div>
+        {% if night.status == status_planned %}
+        <div class="flex flex-wrap items-end gap-3 text-sm">
+          <form method="post" action="/quizmaster/schedule/{{ night.id }}/move" class="flex flex-wrap items-end gap-2">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+            <input type="date" name="date" value="{{ night.event_date.strftime('%Y-%m-%d') }}" required aria-label="{{ _('New date') }}" class="border border-gray-300 rounded px-2 py-1">
+            <input type="time" name="time" value="{{ night.event_date.strftime('%H:%M') }}" required aria-label="{{ _('New time') }}" class="border border-gray-300 rounded px-2 py-1">
+            <button type="submit" class="text-irish-green font-semibold hover:underline">{{ _("Move") }}</button>
+          </form>
+          <form method="post" action="/quizmaster/schedule/{{ night.id }}/cancel">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+            <button type="submit" class="text-red-700 font-semibold hover:underline">{{ _("Cancel night") }}</button>
+          </form>
+        </div>
+        {% else %}
+        <form method="post" action="/quizmaster/schedule/{{ night.id }}/restore" class="text-sm">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+          <button type="submit" class="text-irish-green font-semibold hover:underline">{{ _("Restore night") }}</button>
+        </form>
+        {% endif %}
+      </li>
+      {% endfor %}
+    </ul>
+    {% else %}
+    <p class="px-4 pb-4 text-gray-500">{{ _("No quiz nights planned yet.") }}</p>
+    {% endif %}
+  </div>
+  {% endif %}
+</div>
+{% endblock %}

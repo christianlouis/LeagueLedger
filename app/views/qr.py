@@ -22,6 +22,7 @@ from pydantic import BaseModel
 from ..db import SessionLocal
 from ..models import QRCode, QRSet, Event, User
 from ..league_context import get_active_leagues, parse_league_id, resolve_selected_league
+from ..quiz_results import STATUS_CANCELLED
 from ..templates_config import templates
 from ..auth.permissions import get_admin_user
 from ..security_config import get_secret_key, sign_value, verify_signature
@@ -102,7 +103,9 @@ async def qr_dashboard(request: Request, db: Session = Depends(get_db)):
     # Get QR sets and events for the selected league
     qr_sets = db.query(QRSet).filter(QRSet.league_id == selected_league.id).all()
     
-    events = db.query(Event).filter(Event.league_id == selected_league.id).all()
+    # Cancelled nights cannot get QR codes.
+    events = db.query(Event).filter(Event.league_id == selected_league.id,
+                                    Event.status != STATUS_CANCELLED).all()
     
     return templates.TemplateResponse("qr/dashboard.html", {
         "request": request,
@@ -278,7 +281,9 @@ async def admin_link_page(request: Request, admin_code: str, db: Session = Depen
         raise HTTPException(status_code=404, detail="QR Set not found")
     
     # Fetch available events
-    events = db.query(Event).filter(Event.league_id == qr_set.league_id).all()
+    # Fetch available events (cancelled nights cannot get QR codes)
+    events = db.query(Event).filter(Event.league_id == qr_set.league_id,
+                                    Event.status != STATUS_CANCELLED).all()
     
     return templates.TemplateResponse("qr/admin_link.html", {
         "request": request,
@@ -332,6 +337,8 @@ async def process_admin_link(
     event = db.query(Event).filter(Event.id == event_id).first()
     if not event or event.league_id != qr_set.league_id:
         raise HTTPException(status_code=400, detail="Event does not belong to this QR set's league")
+    if event.status == STATUS_CANCELLED:
+        raise HTTPException(status_code=400, detail="Event is cancelled")
     
     # Update all QR codes in the set
     qr_codes = db.query(QRCode).filter(QRCode.qr_set_id == set_id).all()
