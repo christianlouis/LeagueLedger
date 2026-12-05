@@ -23,7 +23,7 @@ from .views import admin_leagues
 from .views import admin_pubs
 from .views import invitations
 from .templates_config import templates
-from .views import qr, redeem, teams, admin, leaderboard, leagues, dashboard, static, pages, auth, convenience, setup, quiz_results, quizmaster, public, checkin, schedule, calendar
+from .views import qr, redeem, teams, admin, leaderboard, leagues, dashboard, static, pages, auth, convenience, setup, quiz_results, quizmaster, public, checkin, schedule, calendar, health
 from .db_init import init_db
 from .auth.middleware import SessionAuthBackend, on_auth_error
 from .csrf import OriginCheckMiddleware
@@ -164,6 +164,9 @@ async def startup_db_client():
     if connected:
         # Once connected, initialize the database
         success = await initialize_database()
+        # Ready once startup is through, even after logged init warnings:
+        # /healthz then still checks the database on every probe.
+        health.mark_ready()
         if success:
             logger.info("Database setup completed successfully")
         else:
@@ -192,6 +195,7 @@ async def not_found_exception_handler(request: Request, exc):
     )
 
 # Routers
+app.include_router(health.router, tags=["Health"])  # /livez, /healthz for Kubernetes probes (#217)
 app.include_router(setup.router, tags=["Setup"])  # Setup router for initial admin setup
 app.include_router(pages.router, tags=["Pages"])  # Pages router for index and static pages
 app.include_router(auth.router, prefix="/auth", tags=["auth"])  # Include the auth router
