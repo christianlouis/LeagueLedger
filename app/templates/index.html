@@ -3,41 +3,41 @@
 <div class="max-w-4xl mx-auto">
   <!-- Hero Section -->
   <section class="w-full py-10 md:py-16 px-6 text-center bg-kdq-forest text-kdq-paper rounded-lg">
-    <h1 class="text-4xl md:text-6xl font-bold text-kdq-paper mb-4">PubQuiz League Tracker</h1>
-    <p class="text-xl md:text-2xl mb-8 max-w-3xl mx-auto">Track your team's triumphs across quiz nights and climb the leaderboard.</p>
+    <h1 class="text-4xl md:text-6xl font-bold text-kdq-paper mb-4">{{ _("PubQuiz League Tracker") }}</h1>
+    <p class="text-xl md:text-2xl mb-8 max-w-3xl mx-auto">{{ _("Track your team's triumphs across quiz nights and climb the leaderboard.") }}</p>
     <div class="flex flex-col sm:flex-row justify-center gap-4">
-      <a href="/teams/" class="bg-kdq-gold text-kdq-deep font-semibold px-6 py-3 rounded-md shadow-md hover:bg-kdq-gold-hover transition">Join a Team</a>
-      <a href="/dashboard" class="border-2 border-kdq-paper border-opacity-60 text-kdq-paper font-semibold px-6 py-3 rounded-md hover:bg-kdq-paper hover:bg-opacity-10 transition">My Dashboard</a>
+      <a href="/teams/" class="bg-kdq-gold text-kdq-deep font-semibold px-6 py-3 rounded-md shadow-md hover:bg-kdq-gold-hover transition">{{ _("Join a Team") }}</a>
+      <a href="/dashboard" class="border-2 border-kdq-paper border-opacity-60 text-kdq-paper font-semibold px-6 py-3 rounded-md hover:bg-kdq-paper hover:bg-opacity-10 transition">{{ _("My Dashboard") }}</a>
     </div>
   </section>
   
   <!-- Features -->
   <section class="w-full py-12 bg-kdq-card border border-kdq-rule rounded-lg my-8">
     <div class="container mx-auto px-4">
-      <h2 class="text-3xl font-bold text-irish-green text-center mb-10">How It Works</h2>
+      <h2 class="text-3xl font-bold text-irish-green text-center mb-10">{{ _("How It Works") }}</h2>
       <div class="grid grid-cols-1 md:grid-cols-3 gap-8">
         <div class="flex flex-col items-center text-center">
           <div class="bg-cream-white p-4 rounded-full mb-4">
             <i class="fas fa-users text-irish-green text-3xl"></i>
           </div>
-          <h3 class="text-xl font-semibold mb-2">Create or Join Teams</h3>
-          <p>Join existing quiz teams or create your own to start competing.</p>
+          <h3 class="text-xl font-semibold mb-2">{{ _("Create or Join Teams") }}</h3>
+          <p>{{ _("Join existing quiz teams or create your own to start competing.") }}</p>
         </div>
         
         <div class="flex flex-col items-center text-center">
           <div class="bg-cream-white p-4 rounded-full mb-4">
             <i class="fas fa-qrcode text-irish-green text-3xl"></i>
           </div>
-          <h3 class="text-xl font-semibold mb-2">Scan QR Codes</h3>
-          <p>Earn points by scanning QR codes distributed by quiz masters.</p>
+          <h3 class="text-xl font-semibold mb-2">{{ _("Scan QR Codes") }}</h3>
+          <p>{{ _("Earn points by scanning QR codes distributed by quiz masters.") }}</p>
         </div>
         
         <div class="flex flex-col items-center text-center">
           <div class="bg-cream-white p-4 rounded-full mb-4">
             <i class="fas fa-trophy text-irish-green text-3xl"></i>
           </div>
-          <h3 class="text-xl font-semibold mb-2">Climb the Leaderboard</h3>
-          <p>Track your progress and compete to be the top team in the league.</p>
+          <h3 class="text-xl font-semibold mb-2">{{ _("Climb the Leaderboard") }}</h3>
+          <p>{{ _("Track your progress and compete to be the top team in the league.") }}</p>
         </div>
       </div>
     </div>
@@ -45,9 +45,9 @@
   
   <!-- Call to Action -->
   <section class="w-full py-12 bg-irish-green rounded-lg shadow-md my-8 text-center">
-    <h2 class="text-3xl font-bold text-white mb-4">Ready to Join the League?</h2>
-    <p class="text-white text-xl mb-6">Get started now and track your pub quiz achievements!</p>
-    <a href="/register" class="bg-golden-ale text-black-stout font-semibold px-8 py-3 rounded-md shadow-md hover:bg-kdq-gold-hover transition">Sign Up Now</a>
+    <h2 class="text-3xl font-bold text-white mb-4">{{ _("Ready to Join the League?") }}</h2>
+    <p class="text-white text-xl mb-6">{{ _("Get started now and track your pub quiz achievements!") }}</p>
+    <a href="/register" class="bg-golden-ale text-black-stout font-semibold px-8 py-3 rounded-md shadow-md hover:bg-kdq-gold-hover transition">{{ _("Sign Up Now") }}</a>
   </section>
 </div>
 {% endblock %}

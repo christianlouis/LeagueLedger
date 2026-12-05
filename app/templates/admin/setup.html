@@ -1,6 +1,6 @@
 {% extends "base.html" %}
 
-{% block title %}LeagueLedger Setup{% endblock %}
+{% block title %}{{ _("LeagueLedger Setup") }}{% endblock %}
 
 {% block content %}
 <div class="container mx-auto px-4 py-8">
@@ -10,7 +10,7 @@
                 <!-- Header -->
                 <div class="bg-irish-green text-white p-4">
                     <h3 class="text-xl font-bold flex items-center">
-                        <i class="fas fa-tools mr-2"></i>LeagueLedger Setup
+                        <i class="fas fa-tools mr-2"></i>{{ _("LeagueLedger Setup") }}
                     </h3>
                 </div>
                 
@@ -19,7 +19,7 @@
                     <div class="bg-blue-50 border-l-4 border-blue-400 p-4 mb-6">
                         <div class="flex items-center">
                             <i class="fas fa-info-circle text-blue-500 mr-2"></i>
-                            <p>Welcome to the LeagueLedger setup page. This page is only available once during initial setup.</p>
+                            <p>{{ _("Welcome to the LeagueLedger setup page. This page is only available once during initial setup.") }}</p>
                         </div>
                     </div>
                     
@@ -27,39 +27,39 @@
                         <div class="bg-green-50 border-l-4 border-green-400 p-4 mb-6">
                             <div class="flex items-center">
                                 <i class="fas fa-check-circle text-green-500 mr-2"></i>
-                                <p><strong>Setup has been completed.</strong> The system has been configured with an administrator.</p>
+                                <p><strong>{{ _("Setup has been completed.") }}</strong> {{ _("The system has been configured with an administrator.") }}</p>
                             </div>
                         </div>
                         
                         {% if is_admin %}
-                        <p class="mb-4">You already have administrator privileges. You can:</p>
+                        <p class="mb-4">{{ _("You already have administrator privileges. You can:") }}</p>
                         <div class="flex justify-center">
                             <a href="/admin" class="bg-kdq-gold hover:bg-kdq-gold-hover text-kdq-deep font-bold py-2 px-4 rounded flex items-center">
-                                <i class="fas fa-cogs mr-2"></i>Go to Admin Dashboard
+                                <i class="fas fa-cogs mr-2"></i>{{ _("Go to Admin Dashboard") }}
                             </a>
                         </div>
                         {% else %}
-                        <p class="mb-4">This setup has already been completed by another user. Contact an administrator if you need admin access.</p>
+                        <p class="mb-4">{{ _("This setup has already been completed by another user. Contact an administrator if you need admin access.") }}</p>
                         {% endif %}
                     {% else %}
-                        <p class="mb-4">Welcome, <strong>{{ user.username }}</strong>!</p>
+                        <p class="mb-4">{{ _("Welcome,") }} <strong>{{ user.username }}</strong>!</p>
                         
                         <div class="my-6">
-                            <h4 class="text-lg font-bold text-irish-green mb-2">System Setup</h4>
+                            <h4 class="text-lg font-bold text-irish-green mb-2">{{ _("System Setup") }}</h4>
                             <p class="mb-2">
-                                You're about to be promoted to administrator. As an administrator, you will be able to:
+                                {{ _("You're about to be promoted to administrator. As an administrator, you will be able to:") }}
                             </p>
                             <ul class="list-disc pl-6 mb-4 space-y-1">
-                                <li>Access all administrative functions</li>
-                                <li>Manage users and teams</li>
-                                <li>Generate and manage QR codes</li>
-                                <li>Configure system settings</li>
+                                <li>{{ _("Access all administrative functions") }}</li>
+                                <li>{{ _("Manage users and teams") }}</li>
+                                <li>{{ _("Generate and manage QR codes") }}</li>
+                                <li>{{ _("Configure system settings") }}</li>
                             </ul>
                         </div>
                         
                         <div class="flex justify-center">
                             <button id="elevateBtn" class="bg-golden-ale hover:bg-kdq-gold-hover text-black-stout font-bold py-3 px-6 rounded flex items-center">
-                                <i class="fas fa-user-shield mr-2"></i>Make Me Administrator
+                                <i class="fas fa-user-shield mr-2"></i>{{ _("Make Me Administrator") }}
                             </button>
                         </div>
                     {% endif %}
@@ -69,13 +69,13 @@
                 <div class="bg-gray-50 px-6 py-4 border-t">
                     <div class="flex justify-between items-center">
                         <a href="/" class="border border-gray-300 text-gray-600 hover:bg-gray-100 font-semibold py-2 px-4 rounded flex items-center">
-                            <i class="fas fa-home mr-2"></i>Return to Home
+                            <i class="fas fa-home mr-2"></i>{{ _("Return to Home") }}
                         </a>
                         
                         {% if not setup_completed %}
                         <span class="text-gray-500 text-sm flex items-center">
                             <i class="fas fa-info-circle mr-1"></i>
-                            This page will be disabled after setup
+                            {{ _("This page will be disabled after setup") }}
                         </span>
                         {% endif %}
                     </div>
@@ -96,7 +96,7 @@
             <div class="bg-green-500 text-white px-4 py-3 sm:px-6">
                 <div class="flex items-center justify-between">
                     <h3 class="text-lg leading-6 font-medium text-white" id="successModalLabel">
-                        <i class="fas fa-check-circle mr-2"></i>Setup Complete
+                        <i class="fas fa-check-circle mr-2"></i>{{ _("Setup Complete") }}
                     </h3>
                     <button type="button" class="modalClose text-white hover:text-gray-200">
                         <i class="fas fa-times"></i>
@@ -107,15 +107,15 @@
                 <div class="text-center mb-4">
                     <i class="fas fa-user-shield text-green-500 text-5xl"></i>
                 </div>
-                <p class="mb-2">Congratulations! You have been successfully promoted to administrator.</p>
-                <p>You can now access all administrative functions of LeagueLedger.</p>
+                <p class="mb-2">{{ _("Congratulations! You have been successfully promoted to administrator.") }}</p>
+                <p>{{ _("You can now access all administrative functions of LeagueLedger.") }}</p>
             </div>
             <div class="bg-gray-50 px-4 py-3 sm:px-6 sm:flex sm:flex-row-reverse">
                 <a href="/admin" class="w-full inline-flex justify-center rounded-md border border-transparent shadow-sm px-4 py-2 bg-kdq-gold text-base font-medium text-kdq-deep hover:bg-kdq-gold-hover focus:outline-none sm:ml-3 sm:w-auto sm:text-sm">
-                    <i class="fas fa-cogs mr-2"></i>Go to Admin Dashboard
+                    <i class="fas fa-cogs mr-2"></i>{{ _("Go to Admin Dashboard") }}
                 </a>
                 <button type="button" class="modalClose mt-3 w-full inline-flex justify-center rounded-md border border-gray-300 shadow-sm px-4 py-2 bg-white text-base font-medium text-gray-700 hover:bg-gray-50 focus:outline-none sm:mt-0 sm:ml-3 sm:w-auto sm:text-sm">
-                    Close
+                    {{ _("Close") }}
                 </button>
             </div>
         </div>
@@ -133,7 +133,7 @@
             <div class="bg-red-500 text-white px-4 py-3 sm:px-6">
                 <div class="flex items-center justify-between">
                     <h3 class="text-lg leading-6 font-medium text-white" id="errorModalLabel">
-                        <i class="fas fa-exclamation-circle mr-2"></i>Error
+                        <i class="fas fa-exclamation-circle mr-2"></i>{{ _("Error") }}
                     </h3>
                     <button type="button" class="modalClose text-white hover:text-gray-200">
                         <i class="fas fa-times"></i>
@@ -141,11 +141,11 @@
                 </div>
             </div>
             <div class="bg-white px-4 pt-5 pb-4 sm:p-6 sm:pb-4">
-                <p id="errorMessage" class="text-red-600">An error occurred while processing your request.</p>
+                <p id="errorMessage" class="text-red-600">{{ _("An error occurred while processing your request.") }}</p>
             </div>
             <div class="bg-gray-50 px-4 py-3 sm:px-6 sm:flex sm:flex-row-reverse">
                 <button type="button" class="modalClose w-full inline-flex justify-center rounded-md border border-gray-300 shadow-sm px-4 py-2 bg-white text-base font-medium text-gray-700 hover:bg-gray-50 focus:outline-none sm:mt-0 sm:w-auto sm:text-sm">
-                    Close
+                    {{ _("Close") }}
                 </button>
             </div>
         </div>
@@ -184,7 +184,7 @@
             elevateBtn.addEventListener('click', function() {
                 // Disable button to prevent multiple submissions
                 elevateBtn.disabled = true;
-                elevateBtn.innerHTML = '<svg class="animate-spin -ml-1 mr-3 h-5 w-5 text-white" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24"><circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle><path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path></svg>Processing...';
+                elevateBtn.innerHTML = '<svg class="animate-spin -ml-1 mr-3 h-5 w-5 text-white" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24"><circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle><path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path></svg>' + {{ _("Processing...")|tojson }};
                 
                 // Send AJAX request
                 fetch('/setup/elevate', {
@@ -201,23 +201,23 @@
                         showModal(successModal);
                     } else {
                         // Show error modal
-                        errorMessage.textContent = data.message || 'An error occurred.';
+                        errorMessage.textContent = data.message || {{ _("An error occurred.")|tojson }};
                         showModal(errorModal);
                         
                         // Re-enable button
                         elevateBtn.disabled = false;
-                        elevateBtn.innerHTML = '<i class="fas fa-user-shield mr-2"></i>Make Me Administrator';
+                        elevateBtn.innerHTML = '<i class="fas fa-user-shield mr-2"></i>' + {{ _("Make Me Administrator")|tojson }};
                     }
                 })
                 .catch(error => {
                     console.error('Error:', error);
                     // Show error modal
-                    errorMessage.textContent = 'Network error. Please try again.';
+                    errorMessage.textContent = {{ _("Network error. Please try again.")|tojson }};
                     showModal(errorModal);
                     
                     // Re-enable button
                     elevateBtn.disabled = false;
-                    elevateBtn.innerHTML = '<i class="fas fa-user-shield mr-2"></i>Make Me Administrator';
+                    elevateBtn.innerHTML = '<i class="fas fa-user-shield mr-2"></i>' + {{ _("Make Me Administrator")|tojson }};
                 });
             });
         }

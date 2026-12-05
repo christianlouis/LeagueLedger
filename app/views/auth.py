@@ -22,6 +22,7 @@ from ..templates_config import templates
 from ..security import verify_password, get_password_hash
 from ..security_config import safe_next_url
 from ..utils.mail import send_password_reset_email
+from ..i18n import request_language, translate
 from ..utils.rate_limit import RateLimiter
 from ..utils.uploads import (
     MAX_UPLOAD_BYTES,
@@ -247,7 +248,8 @@ async def register_post(
                 email=email,
                 username=username,
                 verification_token=verification_token,
-                background_tasks=background_tasks
+                background_tasks=background_tasks,
+                lang=request_language(request),
             )
         except Exception as e:
             print(f"Failed to send verification email: {str(e)}")
@@ -295,7 +297,8 @@ async def verify_email(
         await send_welcome_email(
             email_to=user.email,
             username=user.username,
-            background_tasks=background_tasks
+            background_tasks=background_tasks,
+            lang=request_language(request),
         )
     except Exception as e:
         print(f"Failed to queue welcome email: {str(e)}")
@@ -336,8 +339,12 @@ async def resend_verification(
         time_since_last_email = datetime.utcnow() - user.last_verification_email_sent
         minutes_remaining = max(0, 60 - int(time_since_last_email.total_seconds() / 60))
         
+        cooldown_error = translate(
+            "Verification email was recently sent. Please wait %(minutes)s minutes before requesting another one.",
+            request_language(request),
+        ) % {"minutes": minutes_remaining}
         return RedirectResponse(
-            f"/auth/login?error=Verification+email+was+recently+sent.+Please+wait+{minutes_remaining}+minutes+before+requesting+another+one.", 
+            f"/auth/login?error={quote_plus(cooldown_error)}", 
             status_code=HTTP_303_SEE_OTHER
         )
     
@@ -358,7 +365,8 @@ async def resend_verification(
             email=user.email,
             username=user.username,
             verification_token=verification_token,
-            background_tasks=background_tasks
+            background_tasks=background_tasks,
+                lang=request_language(request),
         )
         
         return RedirectResponse(
@@ -834,6 +842,7 @@ async def forgot_password_post(
                 username=user.username,
                 reset_token=reset_token,
                 background_tasks=background_tasks,
+                lang=request_language(request),
             )
         except Exception as e:
             print(f"Failed to send password reset email: {str(e)}")

@@ -5,14 +5,14 @@
   <div class="bg-kdq-card rounded-lg shadow-sm p-6 mb-8 border border-kdq-rule">
     <div class="text-center mb-6">
       <i class="fas fa-qrcode text-irish-green text-5xl mb-4"></i>
-      <h1 class="text-2xl font-bold text-irish-green">QR Code Redemption</h1>
-      <p class="text-gray-600">Collect your points from the quiz master!</p>
+      <h1 class="text-2xl font-bold text-irish-green">{{ _("QR Code Redemption") }}</h1>
+      <p class="text-gray-600">{{ _("Collect your points from the quiz master!") }}</p>
     </div>
     
     <div class="mb-8 p-4 bg-irish-green bg-opacity-10 rounded-lg border border-irish-green text-center">
-      <p class="font-bold text-irish-green mb-1">Congratulations!</p>
-      <p class="text-lg">You've earned <span class="font-bold">{{ ticket.points }}</span> points</p>
-      <p class="text-sm text-gray-600 mt-2">Code: {{ ticket.code }}</p>
+      <p class="font-bold text-irish-green mb-1">{{ _("Congratulations!") }}</p>
+      <p class="text-lg">{{ _("You've earned %(points)s points", points=ticket.points) }}</p>
+      <p class="text-sm text-gray-600 mt-2">{{ _("Code: %(ticket_code)s", ticket_code=ticket.code) }}</p>
     </div>
     
     <form action="/redeem/apply/{{ ticket.code }}" method="post">
@@ -21,7 +21,7 @@
       </div>
 
       <button type="submit" class="w-full bg-kdq-gold hover:bg-kdq-gold-hover text-kdq-deep font-bold py-3 px-4 rounded-md transition">
-        Redeem Points
+        {{ _("Redeem Points") }}
       </button>
     </form>
     
@@ -29,15 +29,15 @@
   
   <!-- How It Works -->
   <div class="bg-kdq-card rounded-lg shadow-sm p-6 border border-kdq-rule">
-    <h3 class="text-xl font-semibold text-irish-green mb-4">How It Works</h3>
+    <h3 class="text-xl font-semibold text-irish-green mb-4">{{ _("How It Works") }}</h3>
     <div class="space-y-4">
       <div class="flex items-start">
         <div class="bg-cream-white p-2 rounded-full mr-3 mt-1">
           <span class="w-6 h-6 flex items-center justify-center text-irish-green font-bold">1</span>
         </div>
         <div>
-          <p class="font-medium">Scan QR Code</p>
-          <p class="text-gray-600 text-sm">Scan the QR code provided by your quiz master.</p>
+          <p class="font-medium">{{ _("Scan QR Code") }}</p>
+          <p class="text-gray-600 text-sm">{{ _("Scan the QR code provided by your quiz master.") }}</p>
         </div>
       </div>
       
@@ -46,8 +46,8 @@
           <span class="w-6 h-6 flex items-center justify-center text-irish-green font-bold">2</span>
         </div>
         <div>
-          <p class="font-medium">Select Your Team</p>
-          <p class="text-gray-600 text-sm">Choose which of your teams should receive these points.</p>
+          <p class="font-medium">{{ _("Select Your Team") }}</p>
+          <p class="text-gray-600 text-sm">{{ _("Choose which of your teams should receive these points.") }}</p>
         </div>
       </div>
       
@@ -56,8 +56,8 @@
           <span class="w-6 h-6 flex items-center justify-center text-irish-green font-bold">3</span>
         </div>
         <div>
-          <p class="font-medium">Climb the Leaderboard</p>
-          <p class="text-gray-600 text-sm">Watch your team rise in the rankings!</p>
+          <p class="font-medium">{{ _("Climb the Leaderboard") }}</p>
+          <p class="text-gray-600 text-sm">{{ _("Watch your team rise in the rankings!") }}</p>
         </div>
       </div>
     </div>

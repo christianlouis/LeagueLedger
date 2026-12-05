@@ -3,9 +3,9 @@
 <div class="max-w-5xl mx-auto">
     <div class="bg-kdq-card rounded-lg shadow-sm p-6 border border-kdq-rule">
         <div class="flex justify-between items-center mb-6">
-            <h1 class="text-2xl font-bold text-irish-green">Admin Panel</h1>
+            <h1 class="text-2xl font-bold text-irish-green">{{ _("Admin Panel") }}</h1>
             <a href="/admin/dashboard" class="bg-golden-ale text-black-stout px-4 py-2 rounded-md hover:bg-kdq-gold-hover transition flex items-center">
-                <i class="fas fa-chart-line mr-2"></i> Statistics Dashboard
+                <i class="fas fa-chart-line mr-2"></i> {{ _("Statistics Dashboard") }}
             </a>
         </div>
         
@@ -15,10 +15,10 @@
                 <h3 class="text-xl font-bold text-irish-green mb-3">{{ display_name }}</h3>
                 <div class="flex items-center justify-between mt-4">
                     <a href="/admin/{{ model_key }}" class="bg-kdq-gold text-kdq-deep px-4 py-2 rounded-md hover:bg-kdq-gold-hover transition font-semibold">
-                        Manage
+                        {{ _("Manage") }}
                     </a>
                     <a href="/admin/{{ model_key }}/new" class="text-irish-green hover:underline">
-                        <i class="fas fa-plus"></i> Add New
+                        <i class="fas fa-plus"></i> {{ _("Add New") }}
                     </a>
                 </div>
             </div>
@@ -26,25 +26,25 @@
         </div>
         
         <div class="mt-10 pt-6 border-t border-gray-200">
-            <h2 class="text-xl font-bold text-irish-green mb-4">Quick Actions</h2>
+            <h2 class="text-xl font-bold text-irish-green mb-4">{{ _("Quick Actions") }}</h2>
             <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
                 <a href="/admin/leagues" class="bg-kdq-gold text-kdq-deep px-4 py-3 rounded-md hover:bg-kdq-gold-hover transition flex items-center justify-center font-semibold">
-                    <i class="fas fa-trophy mr-2"></i> Manage Leagues
+                    <i class="fas fa-trophy mr-2"></i> {{ _("Manage Leagues") }}
                 </a>
                 <a href="/admin/pubs" class="bg-kdq-gold text-kdq-deep px-4 py-3 rounded-md hover:bg-kdq-gold-hover transition flex items-center justify-center font-semibold">
                     <i class="fas fa-beer mr-2"></i> Manage Pubs
                 </a>
                 <a href="/admin/dashboard" class="bg-golden-ale text-black-stout px-4 py-3 rounded-md hover:bg-kdq-gold-hover transition flex items-center justify-center">
-                    <i class="fas fa-chart-line mr-2"></i> Statistics Dashboard
+                    <i class="fas fa-chart-line mr-2"></i> {{ _("Statistics Dashboard") }}
                 </a>
                 <a href="/qr" class="bg-white border border-irish-green text-irish-green hover:bg-irish-green hover:text-white px-4 py-3 rounded-md transition flex items-center">
-                    <i class="fas fa-qrcode mr-2"></i> QR Code Dashboard
+                    <i class="fas fa-qrcode mr-2"></i> {{ _("QR Code Dashboard") }}
                 </a>
                 <a href="/qr/generate/10" class="bg-white border border-irish-green text-irish-green hover:bg-irish-green hover:text-white px-4 py-3 rounded-md transition flex items-center">
-                    <i class="fas fa-qrcode mr-2"></i> Generate QR Code (10 points)
+                    <i class="fas fa-qrcode mr-2"></i> {{ _("Generate QR Code (10 points)") }}
                 </a>
                 <a href="/teams/" class="bg-white border border-irish-green text-irish-green hover:bg-irish-green hover:text-white px-4 py-3 rounded-md transition flex items-center">
-                    <i class="fas fa-users mr-2"></i> View Teams
+                    <i class="fas fa-users mr-2"></i> {{ _("View Teams") }}
                 </a>
             </div>
         </div>

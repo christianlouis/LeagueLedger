@@ -14,6 +14,7 @@ from sqlalchemy.orm import Session
 
 from ..auth.permissions import require_admin
 from ..db import get_db
+from ..i18n import request_language, translate
 from ..league_context import slugify
 from ..models import League, Pub, PubGroup, PubGroupMember, PubPublican, User
 from ..pubs import group_members, group_standings, pub_groups_enabled
@@ -34,25 +35,32 @@ def _clean(value: Optional[str], limit: int) -> str:
     return " ".join((value or "").split())[:limit]
 
 
-def _flash(request: Request, message: str, kind: str = "success") -> None:
-    request.session[FLASH_KEY] = {"message": message, "kind": kind}
+def _t(request: Request, message: str, **kwargs) -> str:
+    """``message`` (an English msgid) in the request language, ``%(name)s`` filled in."""
+    text = translate(message, request_language(request))
+    return text % kwargs if kwargs else text
+
+
+def _flash(request: Request, message: str, kind: str = "success", **kwargs) -> None:
+    request.session[FLASH_KEY] = {"message": _t(request, message, **kwargs), "kind": kind}
 
 
 def _redirect(url: str) -> RedirectResponse:
     return RedirectResponse(url=url, status_code=status.HTTP_303_SEE_OTHER)
 
 
-def _validate(db: Session, model, name: str, slug: str, record_id: Optional[int] = None) -> Dict[str, str]:
+def _validate(request: Request, db: Session, model, name: str, slug: str,
+              record_id: Optional[int] = None) -> Dict[str, str]:
     errors: Dict[str, str] = {}
     if len(name) < 2:
-        errors["name"] = "Please enter a name (at least 2 characters)."
+        errors["name"] = _t(request, "Please enter a name (at least 2 characters).")
     if not SLUG_PATTERN.match(slug or ""):
-        errors["slug"] = "Use lowercase letters, digits and hyphens only."
+        errors["slug"] = _t(request, "Use lowercase letters, digits and hyphens only.")
     clash = db.query(model).filter(or_(func.lower(model.name) == name.casefold(), model.slug == slug))
     if record_id is not None:
         clash = clash.filter(model.id != record_id)
     if not errors and clash.first() is not None:
-        errors["name"] = "This name or slug is already taken."
+        errors["name"] = _t(request, "This name or slug is already taken.")
     return errors
 
 
@@ -123,9 +131,9 @@ async def create_pub(request: Request, name: str = Form(""), slug: str = Form(""
                      csrf_token: str = Form(""), db: Session = Depends(get_db)):
     verify_csrf_token(request, csrf_token)
     values = _pub_values(name, slug, city, website, is_active)
-    errors = _validate(db, Pub, values["name"], values["slug"])
+    errors = _validate(request, db, Pub, values["name"], values["slug"])
     if values["website"] and not values["website"].startswith(("https://", "http://")):
-        errors["website"] = "The website must start with https://"
+        errors["website"] = _t(request, "The website must start with https://")
     if errors:
         return _pub_page(request, db, None, values, errors, status_code=400)
     pub = Pub(name=values["name"], slug=values["slug"], city=values["city"] or None,
@@ -135,8 +143,8 @@ async def create_pub(request: Request, name: str = Form(""), slug: str = Form(""
         db.commit()
     except IntegrityError:
         db.rollback()
-        return _pub_page(request, db, None, values, {"name": "This name or slug is already taken."}, 400)
-    _flash(request, f"Pub \"{pub.name}\" created. Add its publicans and its league below.")
+        return _pub_page(request, db, None, values, {"name": _t(request, "This name or slug is already taken.")}, 400)
+    _flash(request, "Pub \"%(pub)s\" created. Add its publicans and its league below.", pub=pub.name)
     return _redirect(f"{PUBS_URL}/{pub.id}")
 
 
@@ -164,13 +172,13 @@ async def update_pub(request: Request, pub_id: int, name: str = Form(""), slug: 
     verify_csrf_token(request, csrf_token)
     pub = _get_pub(db, pub_id)
     values = _pub_values(name, slug, city, website, is_active)
-    errors = _validate(db, Pub, values["name"], values["slug"], record_id=pub.id)
+    errors = _validate(request, db, Pub, values["name"], values["slug"], record_id=pub.id)
     if values["name"] != pub.name and pub.leagues:
         # The name is the venue on quiz nights, quizmaster grants and branding;
         # renaming it would cut the publicans off from the existing records.
-        errors["name"] = "Unlink the pub's leagues before renaming it; its name is the venue of its quiz nights."
+        errors["name"] = _t(request, "Unlink the pub's leagues before renaming it; its name is the venue of its quiz nights.")
     if values["website"] and not values["website"].startswith(("https://", "http://")):
-        errors["website"] = "The website must start with https://"
+        errors["website"] = _t(request, "The website must start with https://")
     if errors:
         return _pub_page(request, db, pub, values, errors, status_code=400)
     pub.name, pub.slug = values["name"], values["slug"]
@@ -196,11 +204,11 @@ async def add_publican(request: Request, pub_id: int, identifier: str = Form("")
         _flash(request, "No active account with this username or e-mail. The publican must register first.",
                "error")
     elif any(link.user_id == user.id for link in pub.publicans):
-        _flash(request, f"{user.username} is already a publican of {pub.name}.", "error")
+        _flash(request, "%(user)s is already a publican of %(pub)s.", "error", user=user.username, pub=pub.name)
     else:
         db.add(PubPublican(pub_id=pub.id, user_id=user.id, created_by=request.session.get("user_id")))
         db.commit()
-        _flash(request, f"{user.username} is now a publican of {pub.name}.")
+        _flash(request, "%(user)s is now a publican of %(pub)s.", user=user.username, pub=pub.name)
     return _redirect(f"{PUBS_URL}/{pub.id}")
 
 
@@ -233,7 +241,7 @@ async def link_league(request: Request, pub_id: int, league_id: str = Form(""), 
     else:
         league.pub_id = pub.id
         db.commit()
-        _flash(request, f"League \"{league.name}\" now belongs to {pub.name}.")
+        _flash(request, "League \"%(league)s\" now belongs to %(pub)s.", league=league.name, pub=pub.name)
     return _redirect(f"{PUBS_URL}/{pub.id}")
 
 
@@ -247,7 +255,7 @@ async def unlink_league(request: Request, pub_id: int, league_id: int, csrf_toke
     if league is not None and league.pub_id == pub.id:
         league.pub_id = None
         db.commit()
-        _flash(request, f"League \"{league.name}\" no longer belongs to {pub.name}.")
+        _flash(request, "League \"%(league)s\" no longer belongs to %(pub)s.", league=league.name, pub=pub.name)
     return _redirect(f"{PUBS_URL}/{pub.id}")
 
 
@@ -264,7 +272,8 @@ async def create_house_league(request: Request, pub_id: int, csrf_token: str = F
     league = League(name=name, slug=slug, publisher_name=pub.name[:100], is_active=True, pub_id=pub.id)
     db.add(league)
     db.commit()
-    _flash(request, f"League \"{league.name}\" created for {pub.name}. Add a season on the league page.")
+    _flash(request, "League \"%(league)s\" created for %(pub)s. Add a season on the league page.", league=league.name,
+           pub=pub.name)
     return _redirect(f"{PUBS_URL}/{pub.id}")
 
 
@@ -325,14 +334,14 @@ async def create_group(request: Request, name: str = Form(""), slug: str = Form(
     _require_groups()
     verify_csrf_token(request, csrf_token)
     values = _group_values(name, slug, description, is_active, exchange_points)
-    errors = _validate(db, PubGroup, values["name"], values["slug"])
+    errors = _validate(request, db, PubGroup, values["name"], values["slug"])
     if errors:
         return _group_page(request, db, None, values, errors, status_code=400)
     group = PubGroup(**values)
     group.description = group.description or None
     db.add(group)
     db.commit()
-    _flash(request, f"Group \"{group.name}\" created.")
+    _flash(request, "Group \"%(group)s\" created.", group=group.name)
     return _redirect(f"{GROUPS_URL}/{group.id}")
 
 
@@ -356,7 +365,7 @@ async def update_group(request: Request, group_id: int, name: str = Form(""), sl
     verify_csrf_token(request, csrf_token)
     group = _get_group(db, group_id)
     values = _group_values(name, slug, description, is_active, exchange_points)
-    errors = _validate(db, PubGroup, values["name"], values["slug"], record_id=group.id)
+    errors = _validate(request, db, PubGroup, values["name"], values["slug"], record_id=group.id)
     if errors:
         return _group_page(request, db, group, values, errors, status_code=400)
     for key, value in values.items():
@@ -381,7 +390,7 @@ async def add_member(request: Request, group_id: int, pub_id: str = Form(""), cs
     if pub is not None and not any(member.pub_id == pub.id for member in group.members):
         db.add(PubGroupMember(group_id=group.id, pub_id=pub.id))
         db.commit()
-        _flash(request, f"{pub.name} joined {group.name}.")
+        _flash(request, "%(pub)s joined %(group)s.", pub=pub.name, group=group.name)
     return _redirect(f"{GROUPS_URL}/{group.id}")
 
 

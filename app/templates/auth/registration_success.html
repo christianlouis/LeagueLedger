@@ -4,22 +4,22 @@
   <div class="bg-kdq-card p-8 rounded-lg shadow-sm border border-kdq-rule">
     <div class="text-center">
       <i class="fas fa-check-circle text-green-500 text-5xl mb-4"></i>
-      <h1 class="text-2xl font-bold text-irish-green mb-3">Registration Successful!</h1>
+      <h1 class="text-2xl font-bold text-irish-green mb-3">{{ _("Registration Successful!") }}</h1>
       
       {% if email_verification_required %}
-        <p class="text-gray-600 mb-4">Your account has been created successfully.</p>
+        <p class="text-gray-600 mb-4">{{ _("Your account has been created successfully.") }}</p>
         <div class="bg-blue-50 p-4 rounded-md mb-6">
           <p class="text-blue-800">
             <i class="fas fa-envelope mr-2"></i>
-            Please check your email inbox to verify your email address before logging in.
+            {{ _("Please check your email inbox to verify your email address before logging in.") }}
           </p>
         </div>
       {% else %}
-        <p class="text-gray-600 mb-6">Your account has been created successfully.</p>
+        <p class="text-gray-600 mb-6">{{ _("Your account has been created successfully.") }}</p>
       {% endif %}
       
       <a href="/auth/login" class="inline-block bg-kdq-gold text-kdq-deep py-2 px-6 rounded-md hover:bg-kdq-gold-hover transition font-semibold">
-        Log In
+        {{ _("Log In") }}
       </a>
     </div>
   </div>

@@ -53,11 +53,11 @@ msgstr "Anmelden"
 
 #: app/templates/base.html:149
 msgid "Track your pub quiz team's progress."
-msgstr "Verfolgen Sie den Fortschritt Ihres Quiz-Teams."
+msgstr "Verfolge den Fortschritt deines Quiz-Teams."
 
 #: app/templates/base.html:149
 msgid "Scan QR codes to earn points."
-msgstr "Scannen Sie QR-Codes, um Punkte zu sammeln."
+msgstr "Scann QR-Codes und sammle Punkte."
 
 #: app/templates/base.html:155
 msgid "Navigation"
@@ -688,3 +688,2145 @@ msgstr "Das Logo konnte nicht gelesen werden. Bitte lade ein PNG-, JPEG- oder We
 
 msgid "Please pick colours as #rrggbb."
 msgstr "Bitte wähle Farben im Format #rrggbb."
+
+# --- #216: all templates, e-mails and user-facing messages translatable ---
+msgid "You are an admin"
+msgstr "Du bist Admin"
+
+msgid "Your email is verified"
+msgstr "Deine E-Mail-Adresse ist bestätigt"
+
+msgid "Page not found"
+msgstr "Seite nicht gefunden"
+
+msgid "Already Redeemed"
+msgstr "Schon eingelöst"
+
+msgid "This code has already been redeemed by your team."
+msgstr "Diesen Code hat dein Team schon eingelöst."
+
+msgid "This code has already been redeemed by you."
+msgstr "Diesen Code hast du schon eingelöst."
+
+msgid "Code Already Used"
+msgstr "Code schon benutzt"
+
+msgid "This QR code has already been redeemed."
+msgstr "Dieser QR-Code wurde schon eingelöst."
+
+msgid "Code Used Up"
+msgstr "Code aufgebraucht"
+
+msgid "This QR code has reached its maximum number of uses."
+msgstr "Dieser QR-Code ist aufgebraucht, er wurde schon so oft wie möglich eingelöst."
+
+msgid "This code has already been redeemed for this team."
+msgstr "Dieser Code wurde für dieses Team schon eingelöst."
+
+msgid "Too many login attempts. Please wait a few minutes and try again."
+msgstr "Zu viele Anmeldeversuche. Warte ein paar Minuten und probier es dann nochmal."
+
+msgid "Please verify your email address before logging in"
+msgstr "Bitte bestätige zuerst deine E-Mail-Adresse, dann kannst du dich anmelden"
+
+msgid "Passwords do not match"
+msgstr "Die Passwörter stimmen nicht überein"
+
+msgid "Username already taken"
+msgstr "Der Benutzername ist schon vergeben"
+
+msgid "Email already registered"
+msgstr "Diese E-Mail-Adresse ist schon registriert"
+
+msgid "An error occurred during registration"
+msgstr "Bei der Registrierung ist etwas schiefgelaufen"
+
+msgid "Invalid or expired verification link"
+msgstr "Der Bestätigungslink ist ungültig oder abgelaufen"
+
+msgid "Username must be at least 3 characters long"
+msgstr "Der Benutzername muss mindestens 3 Zeichen lang sein"
+
+msgid "Username must be less than 30 characters long"
+msgstr "Der Benutzername darf höchstens 29 Zeichen lang sein"
+
+msgid "Username can only contain letters, numbers, underscores and hyphens"
+msgstr "Der Benutzername darf nur Buchstaben, Ziffern, Unterstriche und Bindestriche enthalten"
+
+msgid "An error occurred while updating your username"
+msgstr "Beim Ändern deines Benutzernamens ist etwas schiefgelaufen"
+
+msgid "New passwords do not match"
+msgstr "Die neuen Passwörter stimmen nicht überein"
+
+msgid "OAuth users cannot change passwords this way"
+msgstr "Wenn du dich über einen externen Anbieter anmeldest, kannst du hier kein Passwort ändern"
+
+msgid "Current password is incorrect"
+msgstr "Dein aktuelles Passwort stimmt nicht"
+
+msgid "New password must be different from your current password"
+msgstr "Das neue Passwort muss sich von deinem aktuellen unterscheiden"
+
+msgid "Too many requests. Please wait a few minutes and try again."
+msgstr "Zu viele Anfragen. Warte ein paar Minuten und probier es dann nochmal."
+
+msgid "If your email is in our system, you will receive a password reset link shortly."
+msgstr "Wenn deine E-Mail-Adresse bei uns registriert ist, bekommst du gleich einen Link zum Zurücksetzen deines Passworts."
+
+msgid "An error occurred. Please try again later."
+msgstr "Da ist etwas schiefgelaufen. Bitte probier es später nochmal."
+
+msgid "Invalid or expired reset token."
+msgstr "Der Link zum Zurücksetzen ist ungültig oder abgelaufen."
+
+msgid "Passwords do not match."
+msgstr "Die Passwörter stimmen nicht überein."
+
+msgid "Admin accounts cannot be deleted through this page. Please contact the system administrator."
+msgstr "Admin-Konten lassen sich hier nicht löschen. Wende dich bitte an die Systemadministration."
+
+msgid "An error occurred while deleting your account. Please try again later."
+msgstr "Beim Löschen deines Kontos ist etwas schiefgelaufen. Bitte probier es später nochmal."
+
+msgid "User not found"
+msgstr "Benutzer nicht gefunden"
+
+msgid "Your account is already verified. Please log in."
+msgstr "Dein Konto ist schon bestätigt. Du kannst dich einfach anmelden."
+
+msgid "Verification email has been resent. Please check your inbox."
+msgstr "Wir haben dir die Bestätigungsmail nochmal geschickt. Schau in dein Postfach."
+
+msgid "Failed to send verification email. Please try again later."
+msgstr "Die Bestätigungsmail konnte nicht verschickt werden. Bitte probier es später nochmal."
+
+msgid "No authorization code received"
+msgstr "Kein Autorisierungscode erhalten"
+
+msgid "OAuth login failed: invalid state. Please try again."
+msgstr "Anmeldung fehlgeschlagen: ungültiger Status. Bitte probier es nochmal."
+
+msgid "Could not retrieve user information"
+msgstr "Deine Benutzerdaten konnten nicht abgerufen werden"
+
+msgid "OAuth login failed. Please try again."
+msgstr "Anmeldung fehlgeschlagen. Bitte probier es nochmal."
+
+msgid "Profile picture updated successfully"
+msgstr "Profilbild aktualisiert"
+
+msgid "Profile picture deleted successfully"
+msgstr "Profilbild gelöscht"
+
+msgid "No changes made to username"
+msgstr "Benutzername unverändert"
+
+msgid "Username updated successfully"
+msgstr "Benutzername geändert"
+
+msgid "Password changed successfully"
+msgstr "Passwort geändert"
+
+msgid "Password has been reset successfully. Please login with your new password."
+msgstr "Dein Passwort wurde zurückgesetzt. Melde dich jetzt mit dem neuen Passwort an."
+
+msgid "Privacy settings updated successfully"
+msgstr "Privatsphäre-Einstellungen gespeichert"
+
+msgid "Invalid check-in code"
+msgstr "Ungültiger Check-in-Code"
+
+msgid "This check-in code is not valid. Please scan the code on your table again."
+msgstr "Dieser Check-in-Code ist ungültig. Scann bitte nochmal den Code auf deinem Tisch."
+
+msgid "QR Code added to set"
+msgstr "QR-Code zum Set hinzugefügt"
+
+msgid "Too Many Attempts"
+msgstr "Zu viele Versuche"
+
+msgid "Invalid Code"
+msgstr "Ungültiger Code"
+
+msgid "This QR code is invalid or does not exist."
+msgstr "Dieser QR-Code ist ungültig oder existiert nicht."
+
+msgid "Expired Code"
+msgstr "Abgelaufener Code"
+
+msgid "This QR code has expired and can no longer be redeemed."
+msgstr "Dieser QR-Code ist abgelaufen und kann nicht mehr eingelöst werden."
+
+msgid "Login Required"
+msgstr "Anmeldung nötig"
+
+msgid "You must be logged in to redeem QR codes."
+msgstr "Zum Einlösen von QR-Codes musst du angemeldet sein."
+
+msgid "Team Selection Required"
+msgstr "Bitte Team wählen"
+
+msgid "The code you entered is invalid or does not exist."
+msgstr "Der eingegebene Code ist ungültig oder existiert nicht."
+
+msgid "This code has already been redeemed."
+msgstr "Dieser Code wurde schon eingelöst."
+
+msgid "Authentication required"
+msgstr "Anmeldung nötig"
+
+msgid "Setup has already been completed"
+msgstr "Die Einrichtung ist schon abgeschlossen"
+
+msgid "Only the account configured via ADMIN_EMAIL can complete setup."
+msgstr "Nur das über ADMIN_EMAIL festgelegte Konto kann die Einrichtung abschließen."
+
+msgid "Please verify your email address first."
+msgstr "Bitte bestätige zuerst deine E-Mail-Adresse."
+
+msgid "You have been successfully promoted to administrator"
+msgstr "Du bist jetzt Administrator"
+
+msgid "An error occurred during setup."
+msgstr "Bei der Einrichtung ist etwas schiefgelaufen."
+
+msgid "Team not found"
+msgstr "Team nicht gefunden"
+
+msgid "Invalid or expired join request"
+msgstr "Die Beitrittsanfrage ist ungültig oder abgelaufen"
+
+msgid "This request has already been processed"
+msgstr "Diese Anfrage wurde schon bearbeitet"
+
+msgid "You don't have permission to approve join requests"
+msgstr "Du darfst keine Beitrittsanfragen annehmen"
+
+msgid "Requesting user not found"
+msgstr "Die anfragende Person wurde nicht gefunden"
+
+msgid "You don't have permission to deny join requests"
+msgstr "Du darfst keine Beitrittsanfragen ablehnen"
+
+msgid "Team name already exists"
+msgstr "Diesen Teamnamen gibt es schon"
+
+msgid "You have joined the team successfully"
+msgstr "Du bist jetzt im Team"
+
+msgid "Your join request is pending approval"
+msgstr "Deine Beitrittsanfrage wartet noch auf Bestätigung"
+
+msgid "Your join request has been submitted for approval"
+msgstr "Deine Beitrittsanfrage ist raus und wartet auf Bestätigung"
+
+msgid "You are already a member of this team"
+msgstr "Du bist schon in diesem Team"
+
+msgid "Team owner cannot leave"
+msgstr "Wer das Team gegründet hat, kann es nicht verlassen"
+
+msgid "You are not a member of this team"
+msgstr "Du bist nicht in diesem Team"
+
+msgid "Successfully left the team"
+msgstr "Du hast das Team verlassen"
+
+msgid "Password Reset Request - LeagueLedger"
+msgstr "Passwort zurücksetzen - LeagueLedger"
+
+msgid "Team Join Request - %(requester)s wants to join %(team)s"
+msgstr "Beitrittsanfrage - %(requester)s möchte zu %(team)s"
+
+msgid "Verify Your Email Address - LeagueLedger"
+msgstr "Bestätige deine E-Mail-Adresse - LeagueLedger"
+
+msgid "Team Join Request Approved - %(team)s"
+msgstr "Beitrittsanfrage angenommen - %(team)s"
+
+msgid "Team Join Request Denied - %(team)s"
+msgstr "Beitrittsanfrage abgelehnt - %(team)s"
+
+msgid "Verification email was recently sent. Please wait %(minutes)s minutes before requesting another one."
+msgstr "Wir haben dir gerade erst eine Bestätigungsmail geschickt. Warte bitte noch %(minutes)s Minuten, bevor du eine neue anforderst."
+
+msgid "%(user)s is already a member of %(team)s"
+msgstr "%(user)s ist schon bei %(team)s"
+
+msgid "Approved: %(user)s is now part of %(team)s"
+msgstr "Angenommen: %(user)s gehört jetzt zu %(team)s"
+
+msgid "Declined: %(user)s's request to join %(team)s"
+msgstr "Abgelehnt: die Beitrittsanfrage von %(user)s für %(team)s"
+
+msgid "LeagueLedger is your ultimate companion for tracking pub quiz team achievements. We aim to provide a fun and engaging platform for quiz enthusiasts to connect, compete, and celebrate their knowledge."
+msgstr "LeagueLedger ist dein Begleiter für alles, was dein Pubquiz-Team erreicht. Hier kommen Quizfans zusammen, treten gegeneinander an und feiern ihr Wissen."
+
+msgid "As a pub quiz master, you can generate printout QR codes for your top-ranking teams, distribute them, and let teams redeem them for points on our website."
+msgstr "Als Quizmaster druckst du QR-Codes für deine besten Teams aus, verteilst sie, und die Teams lösen sie hier gegen Punkte ein."
+
+msgid "As a pub quiz team member, you can redeem QR codes, create a team name, invite other members, and use social logins for easy access."
+msgstr "Als Teammitglied löst du QR-Codes ein, gibst deinem Team einen Namen, lädst Mitspieler ein und meldest dich bequem über deinen Social-Login an."
+
+msgid "Our Mission"
+msgstr "Worum es uns geht"
+
+msgid "To enhance the pub quiz experience by providing a seamless and intuitive platform for tracking team progress, fostering friendly competition, and celebrating the spirit of trivia."
+msgstr "Wir wollen das Pubquiz noch besser machen: mit einer einfachen Plattform, die den Fortschritt deines Teams festhält, für freundschaftlichen Wettkampf sorgt und den Spaß am Quizzen feiert."
+
+msgid "Our Team"
+msgstr "Wer dahintersteckt"
+
+msgid "LeagueLedger is an Open-Source initiative and part of the KaufDeinQuiz platform. It is brought to you by Christian Louis IT Beratung und Medienproduktion, led by Christian Krakau-Louis, a team of dedicated quiz enthusiasts and software developers passionate about creating innovative solutions for the pub quiz community."
+msgstr "LeagueLedger ist ein Open-Source-Projekt und Teil der KaufDeinQuiz-Plattform. Dahinter steht Christian Louis IT Beratung und Medienproduktion unter der Leitung von Christian Krakau-Louis: ein Team aus Quizfans und Entwicklern, das mit Leidenschaft Werkzeuge für die Pubquiz-Community baut."
+
+msgid "License"
+msgstr "Lizenz"
+
+msgid "LeagueLedger is licensed under the Apache License 2.0. You can find the full license in our GitHub repository or upon request."
+msgstr "LeagueLedger steht unter der Apache License 2.0. Den vollständigen Lizenztext findest du in unserem GitHub-Repository oder bekommst ihn auf Anfrage."
+
+msgid "Last updated: April 2025"
+msgstr "Stand: April 2025"
+
+msgid "Admin Dashboard - LeagueLedger"
+msgstr "Admin-Dashboard - LeagueLedger"
+
+msgid "Admin Dashboard"
+msgstr "Admin-Dashboard"
+
+msgid "Manage All Models"
+msgstr "Alle Daten verwalten"
+
+msgid "Users"
+msgstr "Benutzer"
+
+msgid "Total: %(user_stats_total_users)s"
+msgstr "Gesamt: %(user_stats_total_users)s"
+
+msgid "Active:"
+msgstr "Aktiv:"
+
+msgid "Verified:"
+msgstr "Bestätigt:"
+
+msgid "Admins:"
+msgstr "Admins:"
+
+msgid "New (30d):"
+msgstr "Neu (30 T.):"
+
+msgid "Manage Users"
+msgstr "Benutzer verwalten"
+
+msgid "Total: %(team_stats_total_teams)s"
+msgstr "Gesamt: %(team_stats_total_teams)s"
+
+msgid "Public:"
+msgstr "Öffentlich:"
+
+msgid "Private:"
+msgstr "Privat:"
+
+msgid "Manage Teams"
+msgstr "Teams verwalten"
+
+msgid "Events"
+msgstr "Events"
+
+msgid "Total: %(event_stats_total_events)s"
+msgstr "Gesamt: %(event_stats_total_events)s"
+
+msgid "Past:"
+msgstr "Vergangen:"
+
+msgid "Upcoming:"
+msgstr "Anstehend:"
+
+msgid "Next event:"
+msgstr "Nächstes Event:"
+
+msgid "Manage Events"
+msgstr "Events verwalten"
+
+msgid "System"
+msgstr "System"
+
+msgid "Uptime:"
+msgstr "Laufzeit:"
+
+msgid "Errors:"
+msgstr "Fehler:"
+
+msgid "System Settings"
+msgstr "Systemeinstellungen"
+
+msgid "User Growth"
+msgstr "Benutzerwachstum"
+
+msgid "Team Sizes"
+msgstr "Teamgrößen"
+
+msgid "Upcoming Events"
+msgstr "Anstehende Events"
+
+msgid "Name"
+msgstr "Name"
+
+msgid "Location"
+msgstr "Ort"
+
+msgid "No upcoming events"
+msgstr "Keine anstehenden Events"
+
+msgid "Add Event"
+msgstr "Event hinzufügen"
+
+msgid "Top Events by Attendance"
+msgstr "Events mit den meisten Gästen"
+
+msgid "Event"
+msgstr "Event"
+
+msgid "Attendees"
+msgstr "Teilnehmende"
+
+msgid "No attendance data available"
+msgstr "Noch keine Teilnahmedaten"
+
+msgid "New Users"
+msgstr "Neue Benutzer"
+
+msgid "Teams by Member Count"
+msgstr "Teams nach Mitgliederzahl"
+
+msgid "Number of Members"
+msgstr "Anzahl Mitglieder"
+
+msgid "(Primary Key)"
+msgstr "(Primärschlüssel)"
+
+msgid "(Foreign Key)"
+msgstr "(Fremdschlüssel)"
+
+msgid "Auto-generated"
+msgstr "Wird automatisch erzeugt"
+
+msgid "-- None --"
+msgstr "-- Keine Auswahl --"
+
+msgid "Yes"
+msgstr "Ja"
+
+msgid "No"
+msgstr "Nein"
+
+msgid "Optional field"
+msgstr "Optionales Feld"
+
+msgid "Cancel"
+msgstr "Abbrechen"
+
+msgid "Update"
+msgstr "Aktualisieren"
+
+msgid "Back to %(display_name)s"
+msgstr "Zurück zu %(display_name)s"
+
+msgid "Back to Admin Dashboard"
+msgstr "Zurück zum Admin-Dashboard"
+
+msgid "Admin Panel"
+msgstr "Adminbereich"
+
+msgid "Statistics Dashboard"
+msgstr "Statistik-Dashboard"
+
+msgid "Manage"
+msgstr "Verwalten"
+
+msgid "Add New"
+msgstr "Neu anlegen"
+
+msgid "Quick Actions"
+msgstr "Schnellzugriff"
+
+msgid "Manage Leagues"
+msgstr "Ligen verwalten"
+
+msgid "QR Code Dashboard"
+msgstr "QR-Code-Dashboard"
+
+msgid "Generate QR Code (10 points)"
+msgstr "QR-Code erzeugen (10 Punkte)"
+
+msgid "View Teams"
+msgstr "Teams ansehen"
+
+msgid "Manage your %(name)s data"
+msgstr "Daten verwalten: %(name)s"
+
+msgid "Create New"
+msgstr "Neu anlegen"
+
+msgid "Are you sure you want to delete this record?"
+msgstr "Willst du diesen Eintrag wirklich löschen?"
+
+msgid "No records found"
+msgstr "Keine Einträge gefunden"
+
+msgid "Showing %(first)s-%(last)s of %(total)s records"
+msgstr "Einträge %(first)s-%(last)s von %(total)s"
+
+msgid "« Prev"
+msgstr "« Zurück"
+
+msgid "Next »"
+msgstr "Weiter »"
+
+msgid "Create League"
+msgstr "Liga anlegen"
+
+msgid "Edit League"
+msgstr "Liga bearbeiten"
+
+msgid "Please correct the highlighted fields."
+msgstr "Bitte korrigier die markierten Felder."
+
+msgid "Status:"
+msgstr "Status:"
+
+msgid "Active"
+msgstr "Aktiv"
+
+msgid "Archived"
+msgstr "Archiviert"
+
+msgid "· %(usage_teams)s teams · %(usage_events)s events · %(usage_qr_sets)s QR sets · %(usage_qr_codes)s QR codes"
+msgstr "· %(usage_teams)s Teams · %(usage_events)s Events · %(usage_qr_sets)s QR-Sets · %(usage_qr_codes)s QR-Codes"
+
+msgid "Slug"
+msgstr "Kürzel (Slug)"
+
+msgid "The default league's slug is fixed."
+msgstr "Das Kürzel der Standardliga lässt sich nicht ändern."
+
+msgid "Lower-case letters, digits and hyphens. Leave empty to derive it from the name."
+msgstr "Kleinbuchstaben, Ziffern und Bindestriche. Leer lassen, dann wird es aus dem Namen gebildet."
+
+msgid "Publisher"
+msgstr "Veranstalter"
+
+msgid "Optional, e.g. the venue or quizmaster running this league."
+msgstr "Optional, z. B. die Location oder der Quizmaster, der die Liga ausrichtet."
+
+msgid "Optional. With e.g. 6 the results form asks for points per round, like the paper score sheet. Empty or 0 = only a total per team."
+msgstr "Optional. Bei z. B. 6 fragt das Ergebnisformular die Punkte pro Runde ab, wie auf dem Bewertungsbogen. Leer oder 0 = nur eine Gesamtsumme pro Team."
+
+msgid "Description"
+msgstr "Beschreibung"
+
+msgid "Archive this league? It will be hidden from league selection; all data is kept."
+msgstr "Liga archivieren? Sie taucht dann nicht mehr in der Ligaauswahl auf, alle Daten bleiben erhalten."
+
+msgid "Archive league"
+msgstr "Liga archivieren"
+
+msgid "Restore league"
+msgstr "Liga wiederherstellen"
+
+msgid "Permanently delete this empty league?"
+msgstr "Diese leere Liga endgültig löschen?"
+
+msgid "Delete league"
+msgstr "Liga löschen"
+
+msgid "This league has data and can only be archived, not deleted."
+msgstr "In dieser Liga stecken schon Daten. Du kannst sie nur archivieren, nicht löschen."
+
+msgid "Seasons"
+msgstr "Saisons"
+
+msgid "A season is a date window for the tables, e.g. 1 Jan – 31 Dec. The halfway standings count every quiz night up to the halfway date (default: end of the month around the middle, i.e. 30 June for a calendar year). Deleting a season keeps all results."
+msgstr "Eine Saison ist ein Zeitraum für die Tabellen, z. B. 1. Jan. – 31. Dez. Der Halbzeitstand zählt alle Quizabende bis zum Halbzeitdatum (Standard: Monatsende um die Mitte herum, bei einem Kalenderjahr also der 30. Juni). Wenn du eine Saison löschst, bleiben alle Ergebnisse erhalten."
+
+msgid "Start"
+msgstr "Beginn"
+
+msgid "End"
+msgstr "Ende"
+
+msgid "Halfway"
+msgstr "Halbzeit"
+
+msgid "empty = %(date)s"
+msgstr "leer = %(date)s"
+
+msgid "empty = auto"
+msgstr "leer = automatisch"
+
+msgid "Print halfway"
+msgstr "Halbzeitstand drucken"
+
+msgid "Delete this season? Results are kept."
+msgstr "Diese Saison löschen? Die Ergebnisse bleiben erhalten."
+
+msgid "Delete season"
+msgstr "Saison löschen"
+
+msgid "No seasons yet: the tables show all time."
+msgstr "Noch keine Saisons: Die Tabellen zeigen alle Ergebnisse seit Beginn."
+
+msgid "New season"
+msgstr "Neue Saison"
+
+msgid "Halfway (optional)"
+msgstr "Halbzeit (optional)"
+
+msgid "Add season"
+msgstr "Saison hinzufügen"
+
+msgid "Show the table on your website"
+msgstr "Tabelle auf deiner Website zeigen"
+
+msgid "Paste this into any web page (WordPress: \"Custom HTML\" block), or use the"
+msgstr "Füg das in eine beliebige Webseite ein (WordPress: Block „Individuelles HTML“) oder nutz das"
+
+msgid "LeagueLedger WordPress plugin"
+msgstr "LeagueLedger-WordPress-Plugin"
+
+msgid "with the shortcode below."
+msgstr "mit dem Shortcode unten."
+
+msgid "WordPress shortcode:"
+msgstr "WordPress-Shortcode:"
+
+msgid "Back to Leagues"
+msgstr "Zurück zu den Ligen"
+
+msgid "Leagues"
+msgstr "Ligen"
+
+msgid "Create, edit and archive leagues (one per venue or quiz series)"
+msgstr "Ligen anlegen, bearbeiten und archivieren (eine pro Location oder Quizreihe)"
+
+msgid "New League"
+msgstr "Neue Liga"
+
+msgid "QR Sets"
+msgstr "QR-Sets"
+
+msgid "Status"
+msgstr "Status"
+
+msgid "Actions"
+msgstr "Aktionen"
+
+msgid "Default"
+msgstr "Standard"
+
+msgid "Archive"
+msgstr "Archivieren"
+
+msgid "Restore"
+msgstr "Wiederherstellen"
+
+msgid "Delete"
+msgstr "Löschen"
+
+msgid "No leagues found"
+msgstr "Keine Ligen gefunden"
+
+msgid "Leagues with teams, events or QR codes cannot be deleted; archive them instead. The default league holds data without an explicit league and cannot be archived or deleted."
+msgstr "Ligen mit Teams, Events oder QR-Codes lassen sich nicht löschen, archivier sie stattdessen. Die Standardliga sammelt alles ohne eigene Liga und kann weder archiviert noch gelöscht werden."
+
+msgid "LeagueLedger Setup"
+msgstr "LeagueLedger einrichten"
+
+msgid "Welcome to the LeagueLedger setup page. This page is only available once during initial setup."
+msgstr "Willkommen bei der Einrichtung von LeagueLedger. Diese Seite gibt es nur einmal, bei der Ersteinrichtung."
+
+msgid "Setup has been completed."
+msgstr "Die Einrichtung ist abgeschlossen."
+
+msgid "The system has been configured with an administrator."
+msgstr "Das System hat jetzt einen Administrator."
+
+msgid "You already have administrator privileges. You can:"
+msgstr "Du hast schon Adminrechte. Du kannst:"
+
+msgid "Go to Admin Dashboard"
+msgstr "Zum Admin-Dashboard"
+
+msgid "This setup has already been completed by another user. Contact an administrator if you need admin access."
+msgstr "Jemand anderes hat die Einrichtung schon abgeschlossen. Wenn du Adminrechte brauchst, melde dich bei einem Administrator."
+
+msgid "Welcome,"
+msgstr "Willkommen,"
+
+msgid "System Setup"
+msgstr "Systemeinrichtung"
+
+msgid "You're about to be promoted to administrator. As an administrator, you will be able to:"
+msgstr "Gleich bist du Administrator. Damit kannst du:"
+
+msgid "Access all administrative functions"
+msgstr "alle Adminfunktionen nutzen"
+
+msgid "Manage users and teams"
+msgstr "Benutzer und Teams verwalten"
+
+msgid "Generate and manage QR codes"
+msgstr "QR-Codes erzeugen und verwalten"
+
+msgid "Configure system settings"
+msgstr "Systemeinstellungen anpassen"
+
+msgid "Make Me Administrator"
+msgstr "Mach mich zum Administrator"
+
+msgid "Return to Home"
+msgstr "Zur Startseite"
+
+msgid "This page will be disabled after setup"
+msgstr "Nach der Einrichtung ist diese Seite nicht mehr erreichbar"
+
+msgid "Setup Complete"
+msgstr "Einrichtung abgeschlossen"
+
+msgid "Congratulations! You have been successfully promoted to administrator."
+msgstr "Glückwunsch! Du bist jetzt Administrator."
+
+msgid "You can now access all administrative functions of LeagueLedger."
+msgstr "Ab sofort kannst du alle Adminfunktionen von LeagueLedger nutzen."
+
+msgid "Close"
+msgstr "Schließen"
+
+msgid "Error"
+msgstr "Fehler"
+
+msgid "An error occurred while processing your request."
+msgstr "Bei deiner Anfrage ist etwas schiefgelaufen."
+
+msgid "Processing..."
+msgstr "Wird bearbeitet …"
+
+msgid "An error occurred."
+msgstr "Da ist etwas schiefgelaufen."
+
+msgid "Network error. Please try again."
+msgstr "Netzwerkfehler. Bitte probier es nochmal."
+
+msgid "Account Deleted"
+msgstr "Konto gelöscht"
+
+msgid "Your account has been successfully deleted. All your personal information has been removed from our system."
+msgstr "Dein Konto ist gelöscht. Alle deine persönlichen Daten wurden aus unserem System entfernt."
+
+msgid "We're sorry to see you go. You can always create a new account if you wish to return."
+msgstr "Schade, dass du gehst! Wenn du zurückkommen willst, kannst du jederzeit ein neues Konto anlegen."
+
+msgid "Return to Homepage"
+msgstr "Zur Startseite"
+
+msgid "Change Password"
+msgstr "Passwort ändern"
+
+msgid "Current Password"
+msgstr "Aktuelles Passwort"
+
+msgid "Enter your current password"
+msgstr "Dein aktuelles Passwort"
+
+msgid "New Password"
+msgstr "Neues Passwort"
+
+msgid "Enter your new password"
+msgstr "Dein neues Passwort"
+
+msgid "Password strength: Too weak"
+msgstr "Passwortstärke: zu schwach"
+
+msgid "Password strength: Medium"
+msgstr "Passwortstärke: mittel"
+
+msgid "Password strength: Strong"
+msgstr "Passwortstärke: stark"
+
+msgid "At least 8 characters"
+msgstr "Mindestens 8 Zeichen"
+
+msgid "At least one lowercase letter"
+msgstr "Mindestens ein Kleinbuchstabe"
+
+msgid "At least one uppercase letter"
+msgstr "Mindestens ein Großbuchstabe"
+
+msgid "At least one number"
+msgstr "Mindestens eine Ziffer"
+
+msgid "At least one special character"
+msgstr "Mindestens ein Sonderzeichen"
+
+msgid "Confirm New Password"
+msgstr "Neues Passwort bestätigen"
+
+msgid "Confirm your new password"
+msgstr "Neues Passwort wiederholen"
+
+msgid "New password is the same as your current password. Please choose a different password."
+msgstr "Das neue Passwort ist dasselbe wie dein aktuelles. Bitte nimm ein anderes."
+
+msgid "New passwords do not match."
+msgstr "Die neuen Passwörter stimmen nicht überein."
+
+msgid "New password must be different from your current password."
+msgstr "Das neue Passwort muss sich von deinem aktuellen unterscheiden."
+
+msgid "Password does not meet the strength requirements."
+msgstr "Das Passwort erfüllt die Anforderungen noch nicht."
+
+msgid "Reset Your Password"
+msgstr "Passwort zurücksetzen"
+
+msgid "Enter your email address and we'll send you a link to reset your password."
+msgstr "Gib deine E-Mail-Adresse ein, dann schicken wir dir einen Link zum Zurücksetzen deines Passworts."
+
+msgid "Email Address"
+msgstr "E-Mail-Adresse"
+
+msgid "Enter your email"
+msgstr "Deine E-Mail-Adresse"
+
+msgid "Send Reset Link"
+msgstr "Link schicken"
+
+msgid "Back to Login"
+msgstr "Zurück zur Anmeldung"
+
+msgid "Log In"
+msgstr "Anmelden"
+
+msgid "Didn't receive the verification email?"
+msgstr "Keine Bestätigungsmail bekommen?"
+
+msgid "Resend verification email to %(unverified_email)s"
+msgstr "Bestätigungsmail nochmal an %(unverified_email)s schicken"
+
+msgid "Username"
+msgstr "Benutzername"
+
+msgid "Password"
+msgstr "Passwort"
+
+msgid "Having trouble logging in? Make sure your browser accepts cookies."
+msgstr "Probleme beim Anmelden? Prüf, ob dein Browser Cookies zulässt."
+
+msgid "Remember me"
+msgstr "Angemeldet bleiben"
+
+msgid "Forgot Password?"
+msgstr "Passwort vergessen?"
+
+msgid "Don't have an account?"
+msgstr "Noch kein Konto?"
+
+msgid "Create an account"
+msgstr "Konto anlegen"
+
+msgid "Or sign in with"
+msgstr "Oder anmelden mit"
+
+msgid "Sign in with Google"
+msgstr "Mit Google anmelden"
+
+msgid "Continue with Facebook"
+msgstr "Weiter mit Facebook"
+
+msgid "Sign in with LinkedIn"
+msgstr "Mit LinkedIn anmelden"
+
+msgid "Login with GitHub"
+msgstr "Mit GitHub anmelden"
+
+msgid "Login with GMX, WEB.DE, or other email providers via netID"
+msgstr "Mit GMX, WEB.DE oder anderen E-Mail-Anbietern über netID anmelden"
+
+msgid "Sign in with netID"
+msgstr "Mit netID anmelden"
+
+msgid "Sign in with %(provider_name)s"
+msgstr "Mit %(provider_name)s anmelden"
+
+msgid "Privacy Settings"
+msgstr "Privatsphäre-Einstellungen"
+
+msgid "Control who can see different parts of your profile information. Your information can be visible to everyone, only members of your teams, or kept private (visible only to you and admins)."
+msgstr "Leg fest, wer welche Teile deines Profils sehen darf: alle, nur deine Teamkollegen oder niemand außer dir (und den Admins)."
+
+msgid "Full Name"
+msgstr "Vollständiger Name"
+
+msgid "Teams Membership"
+msgstr "Teammitgliedschaften"
+
+msgid "Points & Leaderboard Position"
+msgstr "Punkte & Platz in der Bestenliste"
+
+msgid "Achievements"
+msgstr "Erfolge"
+
+msgid "Event Attendance"
+msgstr "Event-Teilnahmen"
+
+msgid "Back to Profile"
+msgstr "Zurück zum Profil"
+
+msgid "Save Privacy Settings"
+msgstr "Privatsphäre-Einstellungen speichern"
+
+msgid "Note: Administrators can always view your complete profile information for support purposes."
+msgstr "Hinweis: Admins können für den Support immer dein komplettes Profil sehen."
+
+msgid "Profile Picture"
+msgstr "Profilbild"
+
+msgid "Change Picture"
+msgstr "Bild ändern"
+
+msgid "Remove Picture"
+msgstr "Bild entfernen"
+
+msgid "JPG/PNG only"
+msgstr "Nur JPG/PNG"
+
+msgid "Account Type"
+msgstr "Kontotyp"
+
+msgid "Administrator"
+msgstr "Administrator"
+
+msgid "User"
+msgstr "Benutzer"
+
+msgid "Member Since"
+msgstr "Dabei seit"
+
+msgid "Member since %(date)s"
+msgstr "Dabei seit %(date)s"
+
+msgid "Account Settings"
+msgstr "Kontoeinstellungen"
+
+msgid "Change your username (must be unique)"
+msgstr "Ändere deinen Benutzernamen (muss eindeutig sein)"
+
+msgid "Update your password to keep your account secure."
+msgstr "Ändere dein Passwort, damit dein Konto sicher bleibt."
+
+msgid "Control who can see your profile information."
+msgstr "Leg fest, wer dein Profil sehen darf."
+
+msgid "Manage Privacy Settings"
+msgstr "Privatsphäre verwalten"
+
+msgid "Danger Zone"
+msgstr "Gefahrenzone"
+
+msgid "Permanently delete your account and all of your data."
+msgstr "Lösch dein Konto und alle deine Daten endgültig."
+
+msgid "Are you sure you want to delete your account? This action cannot be undone."
+msgstr "Willst du dein Konto wirklich löschen? Das lässt sich nicht rückgängig machen."
+
+msgid "Delete Account"
+msgstr "Konto löschen"
+
+msgid "Create Account"
+msgstr "Konto anlegen"
+
+msgid "Confirm Password"
+msgstr "Passwort bestätigen"
+
+msgid "Already have an account?"
+msgstr "Schon ein Konto?"
+
+msgid "Log in"
+msgstr "Anmelden"
+
+msgid "Registration Successful!"
+msgstr "Registrierung geklappt!"
+
+msgid "Your account has been created successfully."
+msgstr "Dein Konto ist angelegt."
+
+msgid "Please check your email inbox to verify your email address before logging in."
+msgstr "Schau in dein Postfach und bestätige deine E-Mail-Adresse, dann kannst du dich anmelden."
+
+msgid "Set New Password"
+msgstr "Neues Passwort festlegen"
+
+msgid "Reset Password"
+msgstr "Passwort zurücksetzen"
+
+msgid "Password Reset Error"
+msgstr "Fehler beim Zurücksetzen"
+
+msgid "The password reset link is invalid or has expired."
+msgstr "Der Link zum Zurücksetzen ist ungültig oder abgelaufen."
+
+msgid "Please request a new password reset link."
+msgstr "Fordere bitte einen neuen Link an."
+
+msgid "Request New Password Reset"
+msgstr "Neuen Link anfordern"
+
+msgid "Verification Failed"
+msgstr "Bestätigung fehlgeschlagen"
+
+msgid "We couldn't verify your email address with the provided link."
+msgstr "Mit diesem Link konnten wir deine E-Mail-Adresse nicht bestätigen."
+
+msgid "If your verification link has expired, you can request a new one by logging in with your credentials."
+msgstr "Wenn dein Bestätigungslink abgelaufen ist, melde dich mit deinen Zugangsdaten an und fordere einen neuen an."
+
+msgid "Return to Login"
+msgstr "Zurück zur Anmeldung"
+
+msgid "Email Verified!"
+msgstr "E-Mail-Adresse bestätigt!"
+
+msgid "Your email has been successfully verified. You can now log in to your account."
+msgstr "Deine E-Mail-Adresse ist bestätigt. Du kannst dich jetzt anmelden."
+
+msgid "Profile Information"
+msgstr "Profilangaben"
+
+msgid "Email"
+msgstr "E-Mail"
+
+msgid "First Name"
+msgstr "Vorname"
+
+msgid "Statistics"
+msgstr "Statistik"
+
+msgid "Total Points"
+msgstr "Punkte gesamt"
+
+msgid "Captain"
+msgstr "Captain"
+
+msgid "Member"
+msgstr "Mitglied"
+
+msgid "View Team"
+msgstr "Zum Team"
+
+msgid "Achievements data will be shown here"
+msgstr "Hier erscheinen bald deine Erfolge"
+
+msgid "Recent Events"
+msgstr "Letzte Events"
+
+msgid "Recent events will be shown here"
+msgstr "Hier erscheinen bald deine letzten Events"
+
+msgid "LeagueLedger - Pub Quiz Tracking"
+msgstr "LeagueLedger - Deine Pubquiz-Liga"
+
+msgid "LeagueLedger Logo"
+msgstr "LeagueLedger-Logo"
+
+msgid "Menu"
+msgstr "Menü"
+
+msgid "© 2025 LeagueLedger. Licensed under Apache License 2.0"
+msgstr "© 2025 LeagueLedger. Lizenziert unter der Apache License 2.0"
+
+msgid "QR code"
+msgstr "QR-Code"
+
+msgid "Language"
+msgstr "Sprache"
+
+msgid "Welcome, %(user_username)s!"
+msgstr "Hallo %(user_username)s!"
+
+msgid "Here's your quiz league status"
+msgstr "So steht's in deiner Quizliga"
+
+msgid "Your Teams"
+msgstr "Deine Teams"
+
+msgid "Best Ranking"
+msgstr "Bester Platz"
+
+msgid "Recent Activity"
+msgstr "Letzte Aktivitäten"
+
+msgid "You redeemed a QR code for %(activity_points)s points"
+msgstr "Du hast einen QR-Code über %(activity_points)s Punkte eingelöst"
+
+msgid "Team: %(activity_team_name)s • %(activity_date)s"
+msgstr "Team: %(activity_team_name)s • %(activity_date)s"
+
+msgid "No recent activity to show"
+msgstr "Noch keine Aktivitäten"
+
+msgid "View All"
+msgstr "Alle ansehen"
+
+msgid "Rank: #%(rank)s"
+msgstr "Platz: #%(rank)s"
+
+msgid "N/A"
+msgstr "–"
+
+msgid "%(points)s pts"
+msgstr "%(points)s Pkt."
+
+msgid "You haven't joined any teams yet."
+msgstr "Du bist noch in keinem Team."
+
+msgid "%(points)s points • Rank #%(rank)s"
+msgstr "%(points)s Punkte • Platz #%(rank)s"
+
+msgid "View"
+msgstr "Ansehen"
+
+msgid "You haven't joined any teams yet"
+msgstr "Du bist noch in keinem Team"
+
+msgid "Redeem Code"
+msgstr "Code einlösen"
+
+msgid "Have a QR code from your quiz master? Scan or enter it here to claim points!"
+msgstr "Du hast einen QR-Code vom Quizmaster? Scann ihn oder tipp ihn hier ein und hol dir die Punkte!"
+
+msgid "Or enter code manually"
+msgstr "Oder Code eintippen"
+
+msgid "Submit"
+msgstr "Absenden"
+
+msgid "Leaderboard Preview"
+msgstr "Bestenliste (Vorschau)"
+
+msgid "View Full Leaderboard"
+msgstr "Ganze Bestenliste ansehen"
+
+msgid "Verify Your Email - LeagueLedger"
+msgstr "Bestätige deine E-Mail-Adresse - LeagueLedger"
+
+msgid "Email Verification"
+msgstr "E-Mail-Bestätigung"
+
+msgid "Hello %(username)s,"
+msgstr "Hallo %(username)s,"
+
+msgid "Thank you for creating an account with LeagueLedger, your pub quiz team tracking platform. We're excited to have you join our community!"
+msgstr "schön, dass du dich bei LeagueLedger angemeldet hast, der Plattform für dein Pubquiz-Team. Wir freuen uns, dass du dabei bist!"
+
+msgid "To ensure account security and complete your registration, please verify your email address by clicking the button below:"
+msgstr "Damit dein Konto sicher ist und die Registrierung abgeschlossen wird, bestätige bitte deine E-Mail-Adresse mit einem Klick auf den Button:"
+
+msgid "Verify My Email"
+msgstr "E-Mail-Adresse bestätigen"
+
+msgid "If the button above doesn't work, you can copy and paste this link into your browser:"
+msgstr "Falls der Button nicht funktioniert, kopier diesen Link in deinen Browser:"
+
+msgid "Complete your verification"
+msgstr "Bestätigung abschließen"
+
+msgid "This verification step helps us keep your account secure and allows you to:"
+msgstr "Die Bestätigung hält dein Konto sicher, und danach kannst du:"
+
+msgid "Create or join teams"
+msgstr "Teams gründen oder beitreten"
+
+msgid "Track your quiz night scores"
+msgstr "die Ergebnisse deiner Quizabende festhalten"
+
+msgid "Earn points and achievements"
+msgstr "Punkte und Erfolge sammeln"
+
+msgid "Climb the leaderboards"
+msgstr "in den Bestenlisten nach oben klettern"
+
+msgid "If you did not create an account with LeagueLedger, please disregard this email."
+msgstr "Wenn du dich nicht bei LeagueLedger angemeldet hast, kannst du diese Mail einfach ignorieren."
+
+msgid "Best regards,"
+msgstr "Viele Grüße"
+
+msgid "The LeagueLedger Team"
+msgstr "Dein LeagueLedger-Team"
+
+msgid "© 2025 LeagueLedger. All rights reserved."
+msgstr "© 2025 LeagueLedger. Alle Rechte vorbehalten."
+
+msgid "This email was sent to verify your account registration."
+msgstr "Du bekommst diese Mail, weil mit deiner Adresse ein Konto angelegt wurde."
+
+msgid "Team Join Request Update - LeagueLedger"
+msgstr "Neuigkeiten zu deiner Beitrittsanfrage - LeagueLedger"
+
+msgid "Team Request Approved"
+msgstr "Beitrittsanfrage angenommen"
+
+msgid "Team Request Status Update"
+msgstr "Neuigkeiten zu deiner Beitrittsanfrage"
+
+msgid "Welcome to the team!"
+msgstr "Willkommen im Team!"
+
+msgid "Your request to join"
+msgstr "Deine Beitrittsanfrage für"
+
+msgid "has been approved. You are now officially a member of the team."
+msgstr "wurde angenommen. Du bist jetzt offiziell im Team."
+
+msgid "As a team member, you can now:"
+msgstr "Als Teammitglied kannst du jetzt:"
+
+msgid "Participate in team events"
+msgstr "bei Team-Events mitmachen"
+
+msgid "Contribute to your team's score"
+msgstr "Punkte für dein Team holen"
+
+msgid "Earn points and achievements together"
+msgstr "gemeinsam Punkte und Erfolge sammeln"
+
+msgid "Track your team's performance on the leaderboard"
+msgstr "verfolgen, wie dein Team in der Bestenliste steht"
+
+msgid "Visit your dashboard to see your team's upcoming events and current standings."
+msgstr "Auf deinem Dashboard siehst du die nächsten Events und den aktuellen Stand deines Teams."
+
+msgid "has not been approved at this time."
+msgstr "wurde diesmal leider nicht angenommen."
+
+msgid "Don't worry - there are many teams in LeagueLedger that might be a better fit for you."
+msgstr "Kein Grund zur Sorge, bei LeagueLedger gibt es viele Teams, die vielleicht besser zu dir passen."
+
+msgid "What's next?"
+msgstr "Wie geht's weiter?"
+
+msgid "You can:"
+msgstr "Du kannst:"
+
+msgid "Request to join another team"
+msgstr "einem anderen Team beitreten"
+
+msgid "Create your own team"
+msgstr "dein eigenes Team gründen"
+
+msgid "Explore upcoming pub quiz events in your area"
+msgstr "Pubquiz-Abende in deiner Nähe entdecken"
+
+msgid "Go to My Dashboard"
+msgstr "Zu meinem Dashboard"
+
+msgid "Thank you for being part of the LeagueLedger community!"
+msgstr "Danke, dass du Teil der LeagueLedger-Community bist!"
+
+msgid "This email was sent to update you about your team join request."
+msgstr "Du bekommst diese Mail wegen deiner Beitrittsanfrage."
+
+msgid "Password Reset - LeagueLedger"
+msgstr "Passwort zurücksetzen - LeagueLedger"
+
+msgid "Password Reset"
+msgstr "Passwort zurücksetzen"
+
+msgid "We received a request to reset your password for your LeagueLedger account. You can set a new password by clicking the button below:"
+msgstr "Jemand möchte das Passwort für dein LeagueLedger-Konto zurücksetzen. Über den Button kannst du ein neues festlegen:"
+
+msgid "Reset My Password"
+msgstr "Passwort zurücksetzen"
+
+msgid "Security Note:"
+msgstr "Sicherheitshinweis:"
+
+msgid "This link will expire in 24 hours for your protection. If you did not request a password reset, please disregard this email and consider reviewing your account security."
+msgstr "Zu deiner Sicherheit ist der Link nur 24 Stunden gültig. Wenn du das nicht warst, ignorier diese Mail einfach und wirf am besten einen Blick auf die Sicherheit deines Kontos."
+
+msgid "Reset your password"
+msgstr "Passwort zurücksetzen"
+
+msgid "With LeagueLedger, you can continue to:"
+msgstr "Mit LeagueLedger kannst du weiterhin:"
+
+msgid "Track your team's progress in pub quiz events"
+msgstr "verfolgen, wie sich dein Team beim Pubquiz schlägt"
+
+msgid "View your rank on the leaderboard"
+msgstr "deinen Platz in der Bestenliste sehen"
+
+msgid "Manage your team memberships"
+msgstr "deine Teams verwalten"
+
+msgid "Redeem QR codes for points"
+msgstr "QR-Codes gegen Punkte einlösen"
+
+msgid "This email was sent in response to your password reset request."
+msgstr "Du bekommst diese Mail, weil das Zurücksetzen deines Passworts angefordert wurde."
+
+msgid "Team Join Request - LeagueLedger"
+msgstr "Beitrittsanfrage - LeagueLedger"
+
+msgid "Team Join Request"
+msgstr "Beitrittsanfrage"
+
+msgid "Hello %(captain_name)s,"
+msgstr "Hallo %(captain_name)s,"
+
+msgid "We hope this email finds you well."
+msgstr "es gibt Neuigkeiten für dein Team:"
+
+msgid "has requested to join your team"
+msgstr "möchte deinem Team"
+
+msgid "on LeagueLedger."
+msgstr "auf LeagueLedger beitreten."
+
+msgid "Message from %(requester_name)s:"
+msgstr "Nachricht von %(requester_name)s:"
+
+msgid "As the team captain, you can review this request and decide whether to approve or deny it."
+msgstr "Als Captain entscheidest du, ob du die Anfrage annimmst oder ablehnst."
+
+msgid "Approve Request"
+msgstr "Anfrage annehmen"
+
+msgid "Decline Request"
+msgstr "Anfrage ablehnen"
+
+msgid "If the buttons above don't work, you can copy and paste one of these links into your browser:"
+msgstr "Falls die Buttons nicht funktionieren, kopier einen dieser Links in deinen Browser:"
+
+msgid "To approve:"
+msgstr "Annehmen:"
+
+msgid "Accept team member"
+msgstr "Mitglied aufnehmen"
+
+msgid "To decline:"
+msgstr "Ablehnen:"
+
+msgid "Decline request"
+msgstr "Anfrage ablehnen"
+
+msgid "Thank you for being an active team captain in our community!"
+msgstr "Danke, dass du so ein engagierter Captain bist!"
+
+msgid "This message was sent regarding team management in your LeagueLedger account."
+msgstr "Du bekommst diese Mail, weil du in LeagueLedger ein Team verwaltest."
+
+msgid "Welcome to LeagueLedger"
+msgstr "Willkommen bei LeagueLedger"
+
+msgid "Welcome to LeagueLedger!"
+msgstr "Willkommen bei LeagueLedger!"
+
+msgid "Thank you for joining LeagueLedger! We're delighted to have you as part of our community of pub quiz enthusiasts."
+msgstr "Schön, dass du bei LeagueLedger dabei bist! Wir freuen uns, dass du jetzt zu unserer Pubquiz-Community gehörst."
+
+msgid "With your new account, you can:"
+msgstr "Mit deinem neuen Konto kannst du:"
+
+msgid "Join or create teams"
+msgstr "Teams beitreten oder gründen"
+
+msgid "- Connect with friends and form your pub quiz dream team"
+msgstr "- mit Freunden dein Pubquiz-Dreamteam zusammenstellen"
+
+msgid "Track your progress"
+msgstr "Fortschritt verfolgen"
+
+msgid "- Keep a record of all your quiz results in one place"
+msgstr "- alle deine Quizergebnisse an einem Ort sammeln"
+
+msgid "Earn achievements"
+msgstr "Erfolge sammeln"
+
+msgid "- Get recognition for your team's accomplishments"
+msgstr "- Anerkennung für das bekommen, was dein Team leistet"
+
+msgid "Compete on leaderboards"
+msgstr "In Bestenlisten antreten"
+
+msgid "- See how your team ranks against others"
+msgstr "- sehen, wo dein Team im Vergleich steht"
+
+msgid "Scan QR codes"
+msgstr "QR-Codes scannen"
+
+msgid "- Easily record your points after quiz nights"
+msgstr "- nach dem Quizabend ganz einfach deine Punkte eintragen"
+
+msgid "Getting Started"
+msgstr "So legst du los"
+
+msgid "The best way to begin is to either join an existing team or create your own. Visit your dashboard to get started!"
+msgstr "Am besten trittst du einem bestehenden Team bei oder gründest dein eigenes. Auf deinem Dashboard geht's los!"
+
+msgid "If you have any questions or need assistance, you can reply to this email or visit our help center."
+msgstr "Wenn du Fragen hast oder Hilfe brauchst, antworte einfach auf diese Mail oder schau in unsere Hilfe."
+
+msgid "We're excited to see you and your team climb the leaderboards!"
+msgstr "Wir sind gespannt, wie weit dein Team in der Bestenliste klettert!"
+
+msgid "This email was sent to welcome you to the LeagueLedger platform."
+msgstr "Du bekommst diese Mail, um dich bei LeagueLedger zu begrüßen."
+
+msgid "Debug Information:"
+msgstr "Debug-Informationen:"
+
+msgid "PubQuiz League Tracker"
+msgstr "Deine Pubquiz-Liga"
+
+msgid "Track your team's triumphs across quiz nights and climb the leaderboard."
+msgstr "Halt die Erfolge deines Teams über alle Quizabende fest und kletter in der Bestenliste nach oben."
+
+msgid "My Dashboard"
+msgstr "Mein Dashboard"
+
+msgid "How It Works"
+msgstr "So funktioniert's"
+
+msgid "Create or Join Teams"
+msgstr "Teams gründen oder beitreten"
+
+msgid "Join existing quiz teams or create your own to start competing."
+msgstr "Tritt einem Quizteam bei oder gründe dein eigenes und leg los."
+
+msgid "Scan QR Codes"
+msgstr "QR-Codes scannen"
+
+msgid "Earn points by scanning QR codes distributed by quiz masters."
+msgstr "Scann die QR-Codes vom Quizmaster und sammle Punkte."
+
+msgid "Climb the Leaderboard"
+msgstr "In der Bestenliste klettern"
+
+msgid "Track your progress and compete to be the top team in the league."
+msgstr "Verfolg deinen Fortschritt und kämpf um Platz eins in der Liga."
+
+msgid "Ready to Join the League?"
+msgstr "Bereit für die Liga?"
+
+msgid "Get started now and track your pub quiz achievements!"
+msgstr "Leg jetzt los und halt fest, was dein Team beim Pubquiz reißt!"
+
+msgid "Sign Up Now"
+msgstr "Jetzt registrieren"
+
+msgid "Team Captain"
+msgstr "Teamcaptain"
+
+msgid "Personal Information"
+msgstr "Persönliche Angaben"
+
+msgid "Display Name"
+msgstr "Anzeigename"
+
+msgid "Upload Photo"
+msgstr "Foto hochladen"
+
+msgid "JPG or PNG formats only"
+msgstr "Nur JPG oder PNG"
+
+msgid "Privacy"
+msgstr "Privatsphäre"
+
+msgid "Control who can see your information"
+msgstr "Leg fest, wer deine Angaben sehen darf"
+
+msgid "Your Statistics"
+msgstr "Deine Statistik"
+
+msgid "QR Codes Redeemed"
+msgstr "Eingelöste QR-Codes"
+
+msgid "Teams Joined"
+msgstr "Teams"
+
+msgid "Best Position"
+msgstr "Bester Platz"
+
+msgid "Current Points:"
+msgstr "Aktuelle Punkte:"
+
+msgid "Join or Create Another Team"
+msgstr "Weiterem Team beitreten oder eins gründen"
+
+msgid "The following actions are irreversible. Please proceed with caution."
+msgstr "Die folgenden Aktionen lassen sich nicht rückgängig machen. Also Vorsicht!"
+
+msgid "Leave All Teams"
+msgstr "Alle Teams verlassen"
+
+msgid "Link QR Codes to Event"
+msgstr "QR-Codes einem Event zuordnen"
+
+msgid "Administrator Access"
+msgstr "Adminzugang"
+
+msgid "QR Set: %(qr_set_name)s"
+msgstr "QR-Set: %(qr_set_name)s"
+
+msgid "You are about to link all QR codes in this set to an event."
+msgstr "Du ordnest gleich alle QR-Codes dieses Sets einem Event zu."
+
+msgid "Select Existing Event"
+msgstr "Bestehendes Event wählen"
+
+msgid "-- Select an event --"
+msgstr "-- Event wählen --"
+
+msgid "OR"
+msgstr "ODER"
+
+msgid "Create New Event"
+msgstr "Neues Event anlegen"
+
+msgid "e.g., Irish Rover Quiz Night 2025-04-17"
+msgstr "z. B. Irish Rover Quizabend 17.04.2025"
+
+msgid "What This Does"
+msgstr "Was das bringt"
+
+msgid "By linking QR codes to an event, you'll be able to track which achievements and points were earned during specific quiz nights or events."
+msgstr "Wenn du QR-Codes einem Event zuordnest, siehst du, welche Erfolge und Punkte an welchem Quizabend geholt wurden."
+
+msgid "This helps with reporting and allows teams to see which events they've participated in and what awards they've received at each event."
+msgstr "Das hilft bei der Auswertung, und die Teams sehen, bei welchen Events sie dabei waren und was sie dort gewonnen haben."
+
+msgid "Note:"
+msgstr "Hinweis:"
+
+msgid "This action only affects QR codes that haven't been redeemed yet."
+msgstr "Das betrifft nur QR-Codes, die noch nicht eingelöst wurden."
+
+msgid "QR Code Management"
+msgstr "QR-Codes verwalten"
+
+msgid "Create and manage QR code sets for your pub quiz events"
+msgstr "Leg QR-Code-Sets für deine Quizabende an und verwalte sie"
+
+msgid "Create QR Set"
+msgstr "QR-Set anlegen"
+
+msgid "Create a new set of QR codes for your pub quiz event with points and achievements."
+msgstr "Leg ein neues Set QR-Codes mit Punkten und Erfolgen für deinen Quizabend an."
+
+msgid "Set Name"
+msgstr "Name des Sets"
+
+msgid "e.g., Irish Rover Quiz Night"
+msgstr "z. B. Irish Rover Quizabend"
+
+msgid "Description (Optional)"
+msgstr "Beschreibung (optional)"
+
+msgid "Weekly quiz with 1st, 2nd, and 3rd place prizes"
+msgstr "Wöchentliches Quiz mit Preisen für Platz 1, 2 und 3"
+
+msgid "Common Templates"
+msgstr "Vorlagen"
+
+msgid "Quickly create QR code sets using these pre-defined templates"
+msgstr "Mit diesen Vorlagen hast du im Nu ein QR-Code-Set"
+
+msgid "Standard Pub Quiz"
+msgstr "Klassisches Pubquiz"
+
+msgid "1st, 2nd, 3rd and 4th place"
+msgstr "Platz 1, 2, 3 und 4"
+
+msgid "Trivia Night"
+msgstr "Quizabend"
+
+msgid "With category achievements"
+msgstr "Mit Erfolgen pro Kategorie"
+
+msgid "Weekly League"
+msgstr "Wöchentliche Liga"
+
+msgid "For ongoing competitions"
+msgstr "Für laufende Wettbewerbe"
+
+msgid "Click a template to pre-fill the form. You can customize it before creating."
+msgstr "Klick auf eine Vorlage, um das Formular vorzufüllen. Vor dem Anlegen kannst du alles anpassen."
+
+msgid "Generate individual QR codes or access your created sets"
+msgstr "Einzelne QR-Codes erzeugen oder deine Sets öffnen"
+
+msgid "Generate Quick QR"
+msgstr "Schnell-QR erzeugen"
+
+msgid "Create a single QR code"
+msgstr "Einen einzelnen QR-Code erzeugen"
+
+msgid "Generate Quick QR Code"
+msgstr "Schnell-QR-Code erzeugen"
+
+msgid "Generate"
+msgstr "Erzeugen"
+
+msgid "Right-click to save the QR code"
+msgstr "Rechtsklick, um den QR-Code zu speichern"
+
+msgid "Your QR Sets"
+msgstr "Deine QR-Sets"
+
+msgid "Created: %(date)s"
+msgstr "Angelegt: %(date)s"
+
+msgid "League: %(league)s"
+msgstr "Liga: %(league)s"
+
+msgid "Default League"
+msgstr "Standardliga"
+
+msgid "QR Codes:"
+msgstr "QR-Codes:"
+
+msgid "Generate PDF"
+msgstr "PDF erzeugen"
+
+msgid "You haven't created any QR sets yet. Create your first set using the form above."
+msgstr "Du hast noch keine QR-Sets. Leg dein erstes Set mit dem Formular oben an."
+
+msgid "Back to Dashboard"
+msgstr "Zurück zum Dashboard"
+
+msgid "Created on %(date)s"
+msgstr "Angelegt am %(date)s"
+
+msgid "Add QR Code"
+msgstr "QR-Code hinzufügen"
+
+msgid "Create QR codes for points and achievements in this set"
+msgstr "Leg QR-Codes für Punkte und Erfolge in diesem Set an"
+
+msgid "Title"
+msgstr "Titel"
+
+msgid "e.g., 1st Place, Most Creative, etc."
+msgstr "z. B. 1. Platz, Kreativster Teamname usw."
+
+msgid "Achievement (Optional)"
+msgstr "Erfolg (optional)"
+
+msgid "e.g., Quiz Champion, Top Scorer"
+msgstr "z. B. Quizchampion, Punktekönig"
+
+msgid "Achievement only (no points)"
+msgstr "Nur Erfolg (keine Punkte)"
+
+msgid "Description of this QR code"
+msgstr "Beschreibung dieses QR-Codes"
+
+msgid "Quick Templates"
+msgstr "Schnellvorlagen"
+
+msgid "Click to quickly add common QR code types to this set"
+msgstr "Ein Klick fügt diesem Set gängige QR-Codes hinzu"
+
+msgid "1st Place (25 points)"
+msgstr "1. Platz (25 Punkte)"
+
+msgid "Top winner award"
+msgstr "Für die Sieger"
+
+msgid "2nd Place (15 points)"
+msgstr "2. Platz (15 Punkte)"
+
+msgid "Runner-up award"
+msgstr "Für den zweiten Platz"
+
+msgid "3rd Place (10 points)"
+msgstr "3. Platz (10 Punkte)"
+
+msgid "Third place award"
+msgstr "Für den dritten Platz"
+
+msgid "Estimate Winner"
+msgstr "Schätzfrage gewonnen"
+
+msgid "QR Set Actions"
+msgstr "Aktionen für das QR-Set"
+
+msgid "Create printable PDFs and admin codes for this set"
+msgstr "Druckbare PDFs und Admincodes für dieses Set erzeugen"
+
+msgid "Admin QR Code"
+msgstr "Admin-QR-Code"
+
+msgid "Use this special QR code to link all codes in this set to an event. Print this on each page."
+msgstr "Mit diesem besonderen QR-Code ordnest du alle Codes des Sets einem Event zu. Druck ihn auf jede Seite."
+
+msgid "Scan to link all QR codes to an event"
+msgstr "Scannen, um alle QR-Codes einem Event zuzuordnen"
+
+msgid "These actions cannot be undone"
+msgstr "Das lässt sich nicht rückgängig machen"
+
+msgid "Delete Set"
+msgstr "Set löschen"
+
+msgid "QR Codes in this Set"
+msgstr "QR-Codes in diesem Set"
+
+msgid "QR Code"
+msgstr "QR-Code"
+
+msgid "Details"
+msgstr "Details"
+
+msgid "Achievement"
+msgstr "Erfolg"
+
+msgid "%(qr_code_points)s pts"
+msgstr "%(qr_code_points)s Pkt."
+
+msgid "None"
+msgstr "Keiner"
+
+msgid "Redeemed"
+msgstr "Eingelöst"
+
+msgid "Available"
+msgstr "Verfügbar"
+
+msgid "No QR codes in this set yet. Add your first QR code using the form."
+msgstr "In diesem Set gibt es noch keine QR-Codes. Füg mit dem Formular deinen ersten hinzu."
+
+msgid "Are you sure you want to delete this entire set? This action cannot be undone."
+msgstr "Willst du wirklich das ganze Set löschen? Das lässt sich nicht rückgängig machen."
+
+msgid "Delete functionality will be implemented in a future update"
+msgstr "Löschen kommt in einem der nächsten Updates"
+
+msgid "QR Code Redemption"
+msgstr "QR-Code einlösen"
+
+msgid "Collect your points from the quiz master!"
+msgstr "Hol dir deine Punkte vom Quizmaster!"
+
+msgid "Congratulations!"
+msgstr "Glückwunsch!"
+
+msgid "You've earned %(points)s points"
+msgstr "Du hast %(points)s Punkte geholt"
+
+msgid "points"
+msgstr "Punkte"
+
+msgid "Code: %(ticket_code)s"
+msgstr "Code: %(ticket_code)s"
+
+msgid "Redeem Points"
+msgstr "Punkte einlösen"
+
+msgid "Scan the QR code provided by your quiz master."
+msgstr "Scann den QR-Code von deinem Quizmaster."
+
+msgid "Select Your Team"
+msgstr "Wähl dein Team"
+
+msgid "Choose which of your teams should receive these points."
+msgstr "Welches deiner Teams soll die Punkte bekommen?"
+
+msgid "Watch your team rise in the rankings!"
+msgstr "Schau zu, wie dein Team in der Tabelle steigt!"
+
+msgid "Success!"
+msgstr "Geschafft!"
+
+msgid "Your team has earned an achievement and points!"
+msgstr "Dein Team hat einen Erfolg und Punkte geholt!"
+
+msgid "Your team has earned points!"
+msgstr "Dein Team hat Punkte geholt!"
+
+msgid "Points Earned:"
+msgstr "Geholte Punkte:"
+
+msgid "Achievement Unlocked:"
+msgstr "Erfolg freigeschaltet:"
+
+msgid "Team:"
+msgstr "Team:"
+
+msgid "Event:"
+msgstr "Event:"
+
+msgid "What's Next?"
+msgstr "Wie geht's weiter?"
+
+msgid "View Team Profile"
+msgstr "Zum Teamprofil"
+
+msgid "Check your team's achievements and points."
+msgstr "Sieh dir die Erfolge und Punkte deines Teams an."
+
+msgid "View Leaderboard"
+msgstr "Zur Bestenliste"
+
+msgid "See how your team ranks compared to others."
+msgstr "Schau, wo dein Team im Vergleich steht."
+
+msgid "Scan Another QR Code"
+msgstr "Noch einen QR-Code scannen"
+
+msgid "Find more QR codes to redeem"
+msgstr "Mehr QR-Codes einlösen"
+
+msgid "Share your achievement"
+msgstr "Teil deinen Erfolg"
+
+msgid "Position the QR code from your quiz master in the camera view"
+msgstr "Halt den QR-Code vom Quizmaster ins Kamerabild"
+
+msgid "Camera loading..."
+msgstr "Kamera wird geladen …"
+
+msgid "Make sure the QR code is well-lit and clearly visible"
+msgstr "Achte darauf, dass der QR-Code gut beleuchtet und gut zu sehen ist"
+
+msgid "Select Camera:"
+msgstr "Kamera wählen:"
+
+msgid "Loading cameras..."
+msgstr "Kameras werden geladen …"
+
+msgid "Enter code here"
+msgstr "Code hier eingeben"
+
+msgid "Choose which team should receive these points."
+msgstr "Welches Team soll die Punkte bekommen?"
+
+msgid "No cameras found"
+msgstr "Keine Kamera gefunden"
+
+msgid "Code detected!"
+msgstr "Code erkannt!"
+
+msgid "Redirecting..."
+msgstr "Weiterleitung …"
+
+msgid "Available Teams"
+msgstr "Teams"
+
+msgid "Join Team"
+msgstr "Team beitreten"
+
+msgid "Login to Join"
+msgstr "Zum Beitreten anmelden"
+
+msgid "No teams available yet."
+msgstr "Noch keine Teams da."
+
+msgid "Create New Team"
+msgstr "Neues Team gründen"
+
+msgid "Team Name"
+msgstr "Teamname"
+
+msgid "Enter team name"
+msgstr "Teamname eingeben"
+
+msgid "Create Team"
+msgstr "Team gründen"
+
+msgid "You need to be logged in to create a team"
+msgstr "Um ein Team zu gründen, musst du angemeldet sein"
+
+msgid "About Teams"
+msgstr "Über Teams"
+
+msgid "Teams are the heart of LeagueLedger. Join an existing team or create your own to start tracking your pub quiz triumphs!"
+msgstr "Teams sind das Herz von LeagueLedger. Tritt einem Team bei oder gründe dein eigenes und halt eure Pubquiz-Erfolge fest!"
+
+msgid "Every point counts in the journey to becoming pub quiz champions."
+msgstr "Auf dem Weg zum Pubquiz-Champion zählt jeder Punkt."
+
+msgid "Open Team (anyone can join without approval)"
+msgstr "Offenes Team (jeder kann ohne Bestätigung beitreten)"
+
+msgid "If unchecked, users will need to request to join and be approved by a captain."
+msgstr "Ohne Haken müssen Interessierte eine Beitrittsanfrage stellen, die ein Captain bestätigt."
+
+msgid "Join Requests - %(team_name)s"
+msgstr "Beitrittsanfragen - %(team_name)s"
+
+msgid "Back to Team"
+msgstr "Zurück zum Team"
+
+msgid "You have 1 pending join request."
+msgstr "Du hast 1 offene Beitrittsanfrage."
+
+msgid "You have %(count)s pending join requests."
+msgstr "Du hast %(count)s offene Beitrittsanfragen."
+
+msgid "Message"
+msgstr "Nachricht"
+
+msgid "No message"
+msgstr "Keine Nachricht"
+
+msgid "Approve"
+msgstr "Annehmen"
+
+msgid "Deny"
+msgstr "Ablehnen"
+
+msgid "No pending join requests"
+msgstr "Keine offenen Beitrittsanfragen"
+
+msgid "Join Request - %(team_name)s"
+msgstr "Beitrittsanfrage - %(team_name)s"
+
+msgid "This is an open team. You can join immediately without approval."
+msgstr "Das ist ein offenes Team. Du kannst sofort beitreten, ohne Bestätigung."
+
+msgid "Join Now"
+msgstr "Jetzt beitreten"
+
+msgid "You're requesting to join %(team)s. Your request will need to be approved by a team captain."
+msgstr "Du möchtest %(team)s beitreten. Ein Captain des Teams muss deine Anfrage noch bestätigen."
+
+msgid "Message (Optional)"
+msgstr "Nachricht (optional)"
+
+msgid "Tell the team why you'd like to join..."
+msgstr "Erzähl dem Team, warum du dabei sein willst …"
+
+msgid "Send Join Request"
+msgstr "Beitrittsanfrage schicken"
+
+msgid "Request Processed"
+msgstr "Anfrage bearbeitet"
+
+msgid "Team Join Request Processed"
+msgstr "Beitrittsanfrage bearbeitet"
+
+msgid "Go to Team Page"
+msgstr "Zur Teamseite"
+
+msgid "Back to Teams List"
+msgstr "Zurück zur Teamliste"
+
+# Multi-pub admin pages and group table (#209, #216)
+
+msgid "Pubs"
+msgstr "Pubs"
+
+msgid "Every pub runs its own league. Its publicans manage the pub's quiz nights, quizmasters and look."
+msgstr "Jeder Pub hat seine eigene Liga. Seine Publicans kümmern sich um die Quizabende, die Quizmaster und den Look des Pubs."
+
+msgid "Pub groups"
+msgstr "Pub-Gruppen"
+
+msgid "New pub"
+msgstr "Neuer Pub"
+
+msgid "Pub"
+msgstr "Pub"
+
+msgid "City"
+msgstr "Stadt"
+
+msgid "none yet"
+msgstr "noch keine"
+
+msgid "Inactive"
+msgstr "Inaktiv"
+
+msgid "No pubs yet. Create the first one."
+msgstr "Noch keine Pubs. Leg den ersten an."
+
+msgid "All pubs"
+msgstr "Alle Pubs"
+
+msgid "Name (as used for the venue of quiz nights)"
+msgstr "Name (so, wie er als Ort der Quizabende verwendet wird)"
+
+msgid "Slug (later the pub's subdomain)"
+msgstr "Kürzel (Slug, später die Subdomain des Pubs)"
+
+msgid "Website"
+msgstr "Website"
+
+msgid "Create pub"
+msgstr "Pub anlegen"
+
+msgid "Publicans see and correct every quiz night of %(pub)s in the pub's leagues, enter results, add quizmasters and set the pub's look under"
+msgstr "Publicans sehen und korrigieren jeden Quizabend von %(pub)s in den Ligen des Pubs, tragen Ergebnisse ein, legen Quizmaster an und bestimmen den Look des Pubs unter"
+
+msgid "No publicans yet."
+msgstr "Noch keine Publicans."
+
+msgid "Username or e-mail of an existing account"
+msgstr "Benutzername oder E-Mail eines bestehenden Kontos"
+
+msgid "Add publican"
+msgstr "Publican hinzufügen"
+
+msgid "Unlink"
+msgstr "Lösen"
+
+msgid "This pub has no league yet."
+msgstr "Dieser Pub hat noch keine Liga."
+
+msgid "Create league \"%(pub)s\""
+msgstr "Liga „%(pub)s“ anlegen"
+
+msgid "Link existing league"
+msgstr "Bestehende Liga verknüpfen"
+
+msgid "Networks of pubs with a joint group league."
+msgstr "Zusammenschlüsse von Pubs mit einer gemeinsamen Gruppenliga."
+
+msgid "New group"
+msgstr "Neue Gruppe"
+
+msgid "%(count)s pubs"
+msgstr "%(count)s Pubs"
+
+msgid "active"
+msgstr "aktiv"
+
+msgid "inactive"
+msgstr "inaktiv"
+
+msgid "No groups yet."
+msgstr "Noch keine Gruppen."
+
+msgid "All groups"
+msgstr "Alle Gruppen"
+
+msgid "New pub group"
+msgstr "Neue Pub-Gruppe"
+
+msgid "Exchange points: teams with the same name at several member pubs count as one team in the group table"
+msgstr "Punkte austauschen: Teams mit gleichem Namen in mehreren Mitglieds-Pubs zählen in der Gruppentabelle als ein Team"
+
+msgid "Active (group table is public)"
+msgstr "Aktiv (Gruppentabelle ist öffentlich)"
+
+msgid "Create group"
+msgstr "Gruppe anlegen"
+
+msgid "Member pubs"
+msgstr "Mitglieds-Pubs"
+
+msgid "No member pubs yet."
+msgstr "Noch keine Mitglieds-Pubs."
+
+msgid "Add pub"
+msgstr "Pub hinzufügen"
+
+msgid "Group league"
+msgstr "Gruppenliga"
+
+msgid "Seasons come from"
+msgstr "Die Saisons kommen aus"
+
+msgid "Public table:"
+msgstr "Öffentliche Tabelle:"
+
+msgid "Optional. Without a group league the group table runs per calendar year."
+msgstr "Optional. Ohne Gruppenliga läuft die Gruppentabelle pro Kalenderjahr."
+
+msgid "Create group league"
+msgstr "Gruppenliga anlegen"
+
+msgid "Group table"
+msgstr "Gruppentabelle"
+
+msgid "League pts"
+msgstr "Ligapunkte"
+
+msgid "Quiz pts"
+msgstr "Quizpunkte"
+
+msgid "Please enter a name (at least 2 characters)."
+msgstr "Bitte gib einen Namen ein (mindestens 2 Zeichen)."
+
+msgid "Use lowercase letters, digits and hyphens only."
+msgstr "Verwende nur Kleinbuchstaben, Ziffern und Bindestriche."
+
+msgid "This name or slug is already taken."
+msgstr "Dieser Name oder dieses Kürzel ist schon vergeben."
+
+msgid "The website must start with https://"
+msgstr "Die Website muss mit https:// beginnen."
+
+msgid "Pub \"%(pub)s\" created. Add its publicans and its league below."
+msgstr "Pub „%(pub)s“ angelegt. Füg unten seine Publicans und seine Liga hinzu."
+
+msgid "Unlink the pub's leagues before renaming it; its name is the venue of its quiz nights."
+msgstr "Löse erst die Ligen des Pubs, bevor du ihn umbenennst: Sein Name ist der Ort seiner Quizabende."
+
+msgid "Pub saved."
+msgstr "Pub gespeichert."
+
+msgid "This matches more than one account. Use the exact e-mail address instead."
+msgstr "Das passt auf mehr als ein Konto. Nimm stattdessen die genaue E-Mail-Adresse."
+
+msgid "No active account with this username or e-mail. The publican must register first."
+msgstr "Kein aktives Konto mit diesem Benutzernamen oder dieser E-Mail. Der Publican muss sich zuerst registrieren."
+
+msgid "%(user)s is already a publican of %(pub)s."
+msgstr "%(user)s ist schon Publican von %(pub)s."
+
+msgid "%(user)s is now a publican of %(pub)s."
+msgstr "%(user)s ist jetzt Publican von %(pub)s."
+
+msgid "Publican removed."
+msgstr "Publican entfernt."
+
+msgid "This league cannot be linked (it already belongs to a pub or group)."
+msgstr "Diese Liga lässt sich nicht verknüpfen (sie gehört schon zu einem Pub oder einer Gruppe)."
+
+msgid "League \"%(league)s\" now belongs to %(pub)s."
+msgstr "Die Liga „%(league)s“ gehört jetzt zu %(pub)s."
+
+msgid "League \"%(league)s\" no longer belongs to %(pub)s."
+msgstr "Die Liga „%(league)s“ gehört nicht mehr zu %(pub)s."
+
+msgid "A league with this pub's name or slug already exists. Link it instead."
+msgstr "Es gibt schon eine Liga mit dem Namen oder Kürzel dieses Pubs. Verknüpfe stattdessen diese."
+
+msgid "League \"%(league)s\" created for %(pub)s. Add a season on the league page."
+msgstr "Liga „%(league)s“ für %(pub)s angelegt. Leg auf der Ligaseite eine Saison an."
+
+msgid "Group \"%(group)s\" created."
+msgstr "Gruppe „%(group)s“ angelegt."
+
+msgid "Group saved."
+msgstr "Gruppe gespeichert."
+
+msgid "%(pub)s joined %(group)s."
+msgstr "%(pub)s ist jetzt in %(group)s."
+
+msgid "Pub removed from the group."
+msgstr "Pub aus der Gruppe entfernt."
+
+msgid "This group already has a group league."
+msgstr "Diese Gruppe hat schon eine Gruppenliga."
+
+msgid "A league with this group's name or slug already exists."
+msgstr "Es gibt schon eine Liga mit dem Namen oder Kürzel dieser Gruppe."
+
+msgid "Group league created. Add its season on the league page."
+msgstr "Gruppenliga angelegt. Leg auf der Ligaseite ihre Saison an."
