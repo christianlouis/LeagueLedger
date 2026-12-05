@@ -93,6 +93,25 @@ MySQL 8.0:
   (`create_all` + legacy migrations),
 - a pre-Alembic database (built the old way, no `alembic_version`) is stamped
   without any schema change.
+- a database with production's drift (indexes, foreign keys and the teams
+  unique constraint dropped after the legacy build) is repaired by
+  `0003_align_legacy_schema`: afterwards `alembic check` is clean and the
+  schema equals the legacy build (foreign key names `<table>_ibfk_N` ignored),
+- the same with orphan rows and duplicate teams: the blocked foreign key and
+  the unique constraint are skipped with a WARNING, nothing is deleted, the
+  migration still succeeds.
+
+## Legacy drift (0003)
+
+Columns that production got from plain `ALTER TABLE ADD COLUMN` years ago had
+no index, foreign key or unique constraint. `0003_align_legacy_schema` adds
+them where they are missing (no-op on a database built by the baseline). If
+rows point to missing parents, `leagues.pub_id` / `leagues.pub_group_id` are
+set to NULL (their keys are `ON DELETE SET NULL`); for every other key the
+migration logs `Not adding foreign key ...` with the count and sample values
+and skips that key. Duplicate `(league_id, name)` teams skip the unique
+constraint the same way. Clean those rows up by hand and add the key in a new
+revision.
 
 ## Useful commands
 

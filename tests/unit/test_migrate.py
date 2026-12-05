@@ -213,3 +213,190 @@ def test_0002_adds_users_language_to_a_database_at_the_baseline(engine):
     with engine.connect() as conn:
         assert conn.execute(text("SELECT username, language FROM users")).one() == ("alice", None)
     assert migrate.schema_drift(engine) == []
+
+
+# --- 0003_align_legacy_schema ---------------------------------------------------
+
+def align_revision():
+    from alembic.script import ScriptDirectory
+
+    return ScriptDirectory.from_config(migrate.alembic_config()).get_revision("0003_align_legacy_schema").module
+
+
+def test_0003_specs_match_the_models():
+    """The indexes, unique constraint and FKs 0003 adds are exactly what app.models declares."""
+    rev = align_revision()
+    tables = Base.metadata.tables
+    for spec in rev.INDEXES:
+        index = next(i for i in tables[spec.table].indexes if i.name == spec.name)
+        assert tuple(c.name for c in index.columns) == spec.columns and not index.unique
+    for spec in rev.UNIQUES:
+        uq = next(c for c in tables[spec.table].constraints if getattr(c, "name", None) == spec.name)
+        assert tuple(c.name for c in uq.columns) == spec.columns
+    for spec in rev.FOREIGN_KEYS:
+        fk = next(f for f in tables[spec.table].foreign_keys if f.parent.name == spec.column)
+        assert (fk.column.table.name, fk.column.name) == (spec.referred_table, spec.referred_column)
+        assert fk.ondelete == spec.ondelete
+
+
+def test_0003_decisions():
+    rev = align_revision()
+    fk = rev.ForeignKeySpec("events", "league_id", "leagues")
+    pub = rev.ForeignKeySpec("leagues", "pub_id", "pubs", ondelete="SET NULL")
+    reflected = {"name": "events_ibfk_7", "constrained_columns": ["league_id"],
+                 "referred_table": "leagues", "referred_columns": ["id"]}
+    assert rev.fk_present([reflected], fk)  # any name
+    assert not rev.fk_present([{**reflected, "referred_table": "users"}], fk)
+    assert not rev.fk_present([{**reflected, "constrained_columns": ["quizmaster_id"]}], fk)
+    assert not rev.fk_present([], fk)
+
+    assert rev.fk_plan(fk, 0) == rev.CREATE
+    assert rev.fk_plan(fk, 3) == rev.SKIP_ORPHANS
+    assert rev.fk_plan(pub, 0) == rev.CREATE
+    assert rev.fk_plan(pub, 3) == rev.NULL_ORPHANS_THEN_CREATE
+
+    idx = rev.IndexSpec("teams", "ix_teams_league_id", ("league_id",))
+    assert rev.index_missing([{"name": "other", "column_names": ["league_id"]}], idx)
+    assert not rev.index_missing([{"name": "ix_teams_league_id", "column_names": ["league_id"]}], idx)
+    composite = [{"name": "_league_team_name_uc", "column_names": ["league_id", "name"], "unique": True}]
+    assert rev.has_leading_index(composite, "league_id")
+    assert not rev.has_leading_index(composite, "name")
+
+    uq = rev.UNIQUES[0]
+    assert rev.unique_missing([], [], uq)
+    assert not rev.unique_missing(composite, [], uq)
+    assert not rev.unique_missing([], [{"name": "_league_team_name_uc"}], uq)
+    assert rev.unique_missing([{**composite[0], "unique": False}], [], uq)
+
+
+class RecordingOps:
+    """Stands in for Alembic's op: creates indexes, records constraint DDL (SQLite can't ALTER those)."""
+
+    def __init__(self, conn):
+        self.conn = conn
+        self.calls = []
+
+    def create_index(self, name, table, columns, unique=False):
+        self.conn.execute(text(f"CREATE INDEX {name} ON {table} ({', '.join(columns)})"))
+        self.calls.append(("index", name, table, tuple(columns)))
+
+    def create_unique_constraint(self, name, table, columns):
+        self.calls.append(("unique", name, table, tuple(columns)))
+
+    def create_foreign_key(self, name, table, referred_table, columns, referred_columns, ondelete=None):
+        self.calls.append(("fk", name, table, tuple(columns), referred_table, ondelete))
+
+
+LEGACY_DDL = (
+    # Production-like: these columns came from ALTER TABLE ADD COLUMN, without index/FK/unique.
+    "CREATE TABLE users (id INTEGER PRIMARY KEY, username VARCHAR(50))",
+    "CREATE TABLE pubs (id INTEGER PRIMARY KEY)",
+    "CREATE TABLE pub_groups (id INTEGER PRIMARY KEY)",
+    "CREATE TABLE leagues (id INTEGER PRIMARY KEY, name VARCHAR(100), pub_id INTEGER, pub_group_id INTEGER)",
+    "CREATE TABLE events (id INTEGER PRIMARY KEY, league_id INTEGER, quizmaster_id INTEGER)",
+    "CREATE TABLE league_quizmasters (id INTEGER PRIMARY KEY, league_id INTEGER, created_by INTEGER)",
+    "CREATE TABLE qr_codes (id INTEGER PRIMARY KEY, league_id INTEGER)",
+    "CREATE TABLE qr_sets (id INTEGER PRIMARY KEY, league_id INTEGER)",
+    "CREATE TABLE teams (id INTEGER PRIMARY KEY, league_id INTEGER, name VARCHAR(100))",
+)
+
+
+def legacy_tables(eng, *rows):
+    with eng.begin() as conn:
+        for sql in LEGACY_DDL + rows:
+            conn.execute(text(sql))
+
+
+def test_0003_adds_everything_missing_when_data_is_clean(engine):
+    rev = align_revision()
+    legacy_tables(
+        engine,
+        "INSERT INTO users (id) VALUES (1)",
+        "INSERT INTO pubs (id) VALUES (1)",
+        "INSERT INTO leagues (id, name, pub_id) VALUES (1, 'L', 1)",
+        "INSERT INTO events (id, league_id, quizmaster_id) VALUES (1, 1, NULL)",
+        "INSERT INTO teams (id, league_id, name) VALUES (1, 1, 'A'), (2, 1, 'B'), (3, NULL, 'A'), (4, NULL, 'A')",
+    )
+    with engine.begin() as conn:
+        ops = RecordingOps(conn)
+        done = rev.align(conn, ops, can_alter_constraints=True)
+    assert done["skipped"] == [] and done["nulled"] == {}
+    assert {c[1] for c in ops.calls if c[0] == "index"} == {s.name for s in rev.INDEXES} | {
+        "quizmaster_id", "created_by"  # FK columns without a model index: MySQL's implicit name
+    }
+    assert [c[1] for c in ops.calls if c[0] == "unique"] == ["_league_team_name_uc"]
+    fks = [c for c in ops.calls if c[0] == "fk"]
+    assert len(fks) == len(rev.FOREIGN_KEYS)
+    assert all(c[1] is None for c in fks)  # MySQL names them <table>_ibfk_N, like the baseline
+    assert ("fk", None, "leagues", ("pub_id",), "pubs", "SET NULL") in fks
+    # MySQL needs the index before the foreign key
+    order = [(c[0], c[2], c[3]) for c in ops.calls]
+    assert order.index(("index", "events", ("quizmaster_id",))) < order.index(("fk", "events", ("quizmaster_id",)))
+
+
+def test_0003_orphans_are_nulled_only_for_set_null_keys_and_duplicates_skip_the_unique(engine, caplog):
+    rev = align_revision()
+    legacy_tables(
+        engine,
+        "INSERT INTO users (id) VALUES (1)",
+        "INSERT INTO leagues (id, name, pub_id, pub_group_id) VALUES (1, 'L', 42, NULL), (2, 'M', NULL, 7)",
+        "INSERT INTO events (id, league_id, quizmaster_id) VALUES (1, 1, 1), (2, 99, 1), (3, 98, 5), (4, NULL, NULL)",
+        "INSERT INTO league_quizmasters (id, league_id, created_by) VALUES (1, 1, 77)",
+        "INSERT INTO teams (id, league_id, name) VALUES (1, 1, 'A'), (2, 1, 'A'), (3, 2, 'A')",
+    )
+    with caplog.at_level("WARNING", logger="app.migrate"), engine.begin() as conn:
+        ops = RecordingOps(conn)
+        done = rev.align(conn, ops, can_alter_constraints=True)
+
+    assert set(done["skipped"]) == {
+        "_league_team_name_uc",
+        "events.league_id -> leagues.id",
+        "events.quizmaster_id -> users.id",
+        "league_quizmasters.created_by -> users.id",
+    }
+    assert done["nulled"] == {"leagues.pub_id -> pubs.id": 1, "leagues.pub_group_id -> pub_groups.id": 1}
+    created = {(c[2], c[3]) for c in ops.calls if c[0] == "fk"}
+    assert ("leagues", ("pub_id",)) in created and ("teams", ("league_id",)) in created
+    assert ("events", ("league_id",)) not in created
+    assert not [c for c in ops.calls if c[0] == "unique"]
+
+    with engine.connect() as conn:
+        # SET NULL keys repaired, nothing else touched or deleted
+        assert conn.execute(text("SELECT pub_id, pub_group_id FROM leagues ORDER BY id")).all() == [
+            (None, None), (None, None)
+        ]
+        assert conn.execute(text("SELECT league_id, quizmaster_id FROM events ORDER BY id")).all() == [
+            (1, 1), (99, 1), (98, 5), (None, None)
+        ]
+        assert conn.execute(text("SELECT created_by FROM league_quizmasters")).scalar() == 77
+        assert conn.execute(text("SELECT COUNT(*) FROM teams")).scalar() == 3
+
+    messages = "\n".join(r.getMessage() for r in caplog.records)
+    assert "Not adding foreign key events.league_id -> leagues.id: 2 row(s)" in messages
+    assert "[98, 99]" in messages
+    assert "Not adding unique constraint _league_team_name_uc" in messages
+    assert "league_id=1, name='A' (2x)" in messages
+
+
+def test_0003_without_alter_support_only_creates_indexes(engine):
+    rev = align_revision()
+    legacy_tables(engine)
+    with engine.begin() as conn:
+        ops = RecordingOps(conn)
+        rev.align(conn, ops, can_alter_constraints=False)
+    assert {c[0] for c in ops.calls} == {"index"}
+
+
+def test_0003_restores_dropped_indexes_on_sqlite_and_is_a_noop_on_a_fresh_database(engine):
+    from alembic import command
+
+    config = migrate.alembic_config()
+    migrate._run(engine, config, command.upgrade, "0002_user_language")
+    before = schema_snapshot(engine)
+    with engine.begin() as conn:
+        for name in ("ix_events_league_id", "ix_leagues_pub_id", "ix_teams_league_id"):
+            conn.execute(text(f"DROP INDEX {name}"))
+    assert migrate.migrate(engine) == migrate.MANAGED
+    assert version(engine) == migrate.head_revision()
+    assert schema_snapshot(engine) == before
+    assert migrate.schema_drift(engine) == []
