@@ -396,7 +396,7 @@ def quizmaster_scopes(db: Session, user: User) -> List[QuizmasterScope]:
     if user is None:
         return []
     if user.is_admin:
-        leagues = db.query(League).filter(League.is_active == True).order_by(League.name).all()
+        leagues = db.query(League).filter(League.is_active == True, League.pub_group_id.is_(None)).order_by(League.name).all()
         return [QuizmasterScope(league=league, venues=[], all_venues=True) for league in leagues]
     grants = (
         db.query(LeagueQuizmaster)

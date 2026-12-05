@@ -51,7 +51,8 @@ def _public_headers() -> dict:
 
 
 def _league_by_slug(db: Session, slug: str) -> Optional[League]:
-    return db.query(League).filter(League.slug == slug, League.is_active == True).first()
+    return db.query(League).filter(League.slug == slug, League.is_active == True,  # noqa: E712
+        League.pub_group_id.is_(None)).first()
 
 
 def _timeframe(season: Optional[str], timeframe: Optional[str]) -> tuple:
@@ -62,7 +63,8 @@ def _timeframe(season: Optional[str], timeframe: Optional[str]) -> tuple:
 
 @api_router.get("/leagues")
 def list_public_leagues(db: Session = Depends(get_db)):
-    leagues = db.query(League).filter(League.is_active == True).order_by(League.name).all()
+    leagues = db.query(League).filter(League.is_active == True,  # noqa: E712
+        League.pub_group_id.is_(None)).order_by(League.name).all()
     return JSONResponse(
         {"leagues": [{"name": league.name, "slug": league.slug} for league in leagues]},
         headers=_public_headers(),

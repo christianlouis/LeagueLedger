@@ -3,7 +3,8 @@
 <div class="max-w-4xl mx-auto">
   <div class="bg-kdq-card rounded-lg shadow-sm p-6 border border-kdq-rule">
     <h1 class="text-2xl font-bold text-irish-green">{{ group.name }}</h1>
-    <p class="text-gray-600 mb-4">Group table {{ year }} &middot; {% for pub in members %}{{ pub.name }}{% if not loop.last %}, {% endif %}{% endfor %}</p>
+    <p class="text-gray-600 mb-4">{% if season %}{{ season.name }}{% else %}Group table{% endif %} &middot; {{ period_start.strftime('%d.%m.%Y') }}&ndash;{{ period_end.strftime('%d.%m.%Y') }} &middot; {% for pub in members %}{{ pub.name }}{% if not loop.last %}, {% endif %}{% endfor %}</p>
+    {% if seasons|length > 1 %}<p class="mb-4 text-sm">{% for s in seasons %}<a class="mr-3 {% if season and s.id == season.id %}font-bold{% else %}underline{% endif %}" href="?season={{ s.id }}">{{ s.name }}</a>{% endfor %}</p>{% endif %}
     {% if group.description %}<p class="mb-4">{{ group.description }}</p>{% endif %}
     <table class="w-full border-collapse">
       <thead><tr class="bg-irish-green text-white"><th class="p-2 text-left">#</th><th class="p-2 text-left">Team</th><th class="p-2 text-left">Pub</th>

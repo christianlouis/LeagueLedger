@@ -72,7 +72,13 @@ def pub_publican_grants(db: Session, user: Optional[User]) -> List[PubGrant]:
 def is_pub_publican(db: Session, user: Optional[User]) -> bool:
     if user is None:
         return False
-    return db.query(PubPublican.id).filter(PubPublican.user_id == user.id).first() is not None
+    return (
+        db.query(PubPublican.id)
+        .join(Pub, Pub.id == PubPublican.pub_id)
+        .filter(PubPublican.user_id == user.id, Pub.is_active == True)  # noqa: E712
+        .first()
+        is not None
+    )
 
 
 def pub_for_venue(db: Session, venue: Optional[str]) -> Optional[Pub]:

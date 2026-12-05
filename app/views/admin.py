@@ -585,6 +585,9 @@ async def delete_record(
             {"created_by": None}, synchronize_session=False
         )
         db.query(PubPublican).filter(PubPublican.user_id == record_id).delete(synchronize_session=False)
+        db.query(PubPublican).filter(PubPublican.created_by == record_id).update(
+            {"created_by": None}, synchronize_session=False
+        )
         db.query(VenuePublican).filter(VenuePublican.user_id == record_id).delete(
             synchronize_session=False
         )

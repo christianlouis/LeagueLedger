@@ -513,7 +513,7 @@ def _teams_page(request, db, user, league, *, error=None, merged=None, status_co
             .group_by(EventResult.team_id)
             .all()
         )
-    leagues = db.query(League).filter(League.is_active == True).order_by(League.name).all()  # noqa: E712
+    leagues = db.query(League).filter(League.is_active == True, League.pub_group_id.is_(None)).order_by(League.name).all()  # noqa: E712
     return templates.TemplateResponse(
         "quizmaster/teams.html",
         {"request": request, "user": user, "league": league, "leagues": leagues, "teams": teams,
@@ -526,7 +526,7 @@ def _teams_page(request, db, user, league, *, error=None, merged=None, status_co
 def _pick_league(db: Session, league_id: Optional[int]) -> Optional[League]:
     if league_id:
         return db.get(League, league_id)
-    return db.query(League).filter(League.is_active == True).order_by(League.name).first()  # noqa: E712
+    return db.query(League).filter(League.is_active == True, League.pub_group_id.is_(None)).order_by(League.name).first()  # noqa: E712
 
 
 @router.get("/teams", response_class=HTMLResponse)

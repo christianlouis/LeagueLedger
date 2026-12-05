@@ -288,3 +288,62 @@ def test_admin_manages_groups_when_enabled(client, users, monkeypatch, db, sessi
     check = session_factory()
     assert check.query(PubGroupMember).count() == 0
     check.close()
+
+
+def test_review_fixes_ambiguous_publican_rename_lock_and_long_slug(client, users, db, session_factory):
+    """Copilot findings: never guess the publican, keep the venue name while linked, cap generated slugs."""
+    # "ralf@example.com" is also someone else's username.
+    db.add(User(username="ralf@example.com", email="x@example.com", hashed_password="x", is_active=True))
+    pub = Pub(name="Irish Rover", slug="rover")
+    db.add(pub)
+    db.commit()
+    login(client, users["admin"])
+    csrf = token(client, f"/admin/pubs/{pub.id}")
+    client.post(f"/admin/pubs/{pub.id}/publicans", data={"identifier": "ralf@example.com", "csrf_token": csrf})
+    check = session_factory()
+    assert check.query(PubPublican).count() == 0
+    check.close()
+
+    db.add(League(name="Rover", slug="rover-l", is_active=True, pub_id=pub.id))
+    db.commit()
+    response = client.post(f"/admin/pubs/{pub.id}", data={"name": "Rover Bar", "slug": "rover", "csrf_token": csrf})
+    assert response.status_code == 400 and "Unlink" in response.text
+    check = session_factory()
+    assert check.get(Pub, pub.id).name == "Irish Rover"
+    check.close()
+
+    long_name = "Pub " + "a" * 190
+    assert client.post("/admin/pubs/new", data={"name": long_name, "csrf_token": csrf}).status_code == 303
+    check = session_factory()
+    assert len(check.query(Pub).filter(Pub.name == long_name).one().slug) <= 120
+    check.close()
+
+
+def test_group_table_keeps_past_seasons_and_group_leagues_stay_private(client, users, monkeypatch, db):
+    from datetime import date
+
+    from app.league_context import get_active_leagues
+    from app.models import Season
+
+    monkeypatch.setenv("PUB_GROUPS_ENABLED", "1")
+    rover_pub = Pub(name="Irish Rover", slug="rover")
+    db.add(rover_pub)
+    db.flush()
+    rover = League(name="Rover", slug="rover-l", is_active=True, pub_id=rover_pub.id)
+    group = PubGroup(name="Hamburg Pubs", slug="hamburg", is_active=True)
+    db.add_all([rover, group])
+    db.flush()
+    db.add(PubGroupMember(group_id=group.id, pub_id=rover_pub.id))
+    group_league = League(name="Hamburg Pubs", slug="group-hamburg", is_active=True, pub_group_id=group.id)
+    db.add(group_league)
+    db.flush()
+    past = Season(league_id=group_league.id, name="Season 25/26", start_date=date(2025, 9, 1),
+                  end_date=date(2026, 8, 31))
+    db.add(past)
+    db.commit()
+    night(db, rover, "Irish Rover", [("Bears", 40), ("Owls", 30)])
+    page = client.get(f"/leaderboard/groups/hamburg?season={past.id}")
+    assert page.status_code == 200 and "Season 25/26" in page.text and "01.09.2025" in page.text
+    page = client.get("/leaderboard/groups/hamburg?year=2025")
+    assert "Season 25/26" in page.text
+    assert all(league.pub_group_id is None for league in get_active_leagues(db))

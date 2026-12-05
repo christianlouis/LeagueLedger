@@ -4,7 +4,7 @@ Every admin route requires the ``admin`` scope and a CSRF token on POST (the
 same session token as the league admin). Pub groups are hidden (404) until
 ``PUB_GROUPS_ENABLED`` is set.
 """
-from typing import Dict, Optional
+from typing import Dict, List, Optional
 
 from fastapi import APIRouter, Depends, Form, HTTPException, Request, status
 from fastapi.responses import HTMLResponse, RedirectResponse
@@ -17,7 +17,7 @@ from ..db import get_db
 from ..league_context import slugify
 from ..models import League, Pub, PubGroup, PubGroupMember, PubPublican, User
 from ..pubs import group_members, group_standings, pub_groups_enabled
-from ..seasons import current_season, season_window
+from ..seasons import current_season, league_seasons, resolve_season, season_window
 from ..templates_config import templates
 from .admin_leagues import SLUG_PATTERN, get_csrf_token, verify_csrf_token
 
@@ -56,15 +56,18 @@ def _validate(db: Session, model, name: str, slug: str, record_id: Optional[int]
     return errors
 
 
-def _find_user(db: Session, identifier: str) -> Optional[User]:
+def _find_users(db: Session, identifier: str) -> List[User]:
+    """Active accounts whose username or e-mail is ``identifier`` (at most two)."""
     identifier = (identifier or "").strip()
     if not identifier:
-        return None
+        return []
     return (
         db.query(User)
         .filter(or_(func.lower(User.username) == identifier.casefold(),
                     func.lower(User.email) == identifier.casefold()))
-        .first()
+        .filter(User.is_active != False)  # noqa: E712
+        .limit(2)
+        .all()
     )
 
 
@@ -106,7 +109,7 @@ def _pub_values(name, slug, city, website, is_active):
     name = _clean(name, 200)
     return {
         "name": name,
-        "slug": _clean(slug, 120).lower() or slugify(name),
+        "slug": _clean(slug, 120).lower() or slugify(name)[:120].strip("-"),
         "city": _clean(city, 100),
         "website": _clean(website, 255),
         "is_active": bool(is_active),
@@ -162,6 +165,10 @@ async def update_pub(request: Request, pub_id: int, name: str = Form(""), slug: 
     pub = _get_pub(db, pub_id)
     values = _pub_values(name, slug, city, website, is_active)
     errors = _validate(db, Pub, values["name"], values["slug"], record_id=pub.id)
+    if values["name"] != pub.name and pub.leagues:
+        # The name is the venue on quiz nights, quizmaster grants and branding;
+        # renaming it would cut the publicans off from the existing records.
+        errors["name"] = "Unlink the pub's leagues before renaming it; its name is the venue of its quiz nights."
     if values["website"] and not values["website"].startswith(("https://", "http://")):
         errors["website"] = "The website must start with https://"
     if errors:
@@ -180,8 +187,12 @@ async def add_publican(request: Request, pub_id: int, identifier: str = Form("")
                        csrf_token: str = Form(""), db: Session = Depends(get_db)):
     verify_csrf_token(request, csrf_token)
     pub = _get_pub(db, pub_id)
-    user = _find_user(db, identifier)
-    if user is None or not user.is_active:
+    matches = _find_users(db, identifier)
+    user = matches[0] if len(matches) == 1 else None
+    if len(matches) > 1:
+        # One account's username is another account's e-mail: never guess.
+        _flash(request, "This matches more than one account. Use the exact e-mail address instead.", "error")
+    elif user is None:
         _flash(request, "No active account with this username or e-mail. The publican must register first.",
                "error")
     elif any(link.user_id == user.id for link in pub.publicans):
@@ -413,22 +424,34 @@ async def create_group_league(request: Request, group_id: int, csrf_token: str =
 # --- Public group table (feature flag) -----------------------------------------
 
 @public_router.get("/groups/{slug}", response_class=HTMLResponse)
-async def group_table(request: Request, slug: str, year: Optional[int] = None, db: Session = Depends(get_db)):
+async def group_table(request: Request, slug: str, year: Optional[int] = None, season: Optional[str] = None,
+                      db: Session = Depends(get_db)):
     _require_groups()
     group = db.query(PubGroup).filter(PubGroup.slug == slug, PubGroup.is_active == True).first()  # noqa: E712
     if group is None:
         raise HTTPException(status_code=404, detail="Not Found")
-    from datetime import date, datetime
+    from datetime import date, datetime, timedelta
 
     year = year if year and 2000 <= year <= 2100 else date.today().year
     cutoff, until = datetime(year, 1, 1), datetime(year + 1, 1, 1)
     group_league = next((league for league in group.leagues if league.is_active), None)
-    if group_league is not None and year == date.today().year:
-        season = current_season(db, group_league.id)
-        if season is not None:
-            window = season_window(season)
+    seasons, selected = [], None
+    if group_league is not None:
+        # A group with a group league uses its seasons, also for past seasons
+        # (?season=<id>); ?year= without a season picks the season starting that year.
+        seasons = league_seasons(db, group_league.id)
+        if season:
+            selected = resolve_season(db, group_league.id, season)
+        elif "year" in request.query_params:
+            selected = next((s for s in seasons if s.start_date.year == year), None)
+        else:
+            selected = current_season(db, group_league.id)
+        if selected is not None:
+            window = season_window(selected)
             cutoff, until = window.cutoff, window.until
+    period_end = (until - timedelta(days=1)).date()
     return templates.TemplateResponse("group_table.html", {
         "request": request, "group": group, "members": group_members(db, group), "year": year,
+        "seasons": seasons, "season": selected, "period_start": cutoff.date(), "period_end": period_end,
         "rows": group_standings(db, group, cutoff=cutoff, until=until),
     })
