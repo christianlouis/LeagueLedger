@@ -47,14 +47,14 @@ def test_team_overview_uses_booked_results_only(db_session, rover):
     night(db_session, rover, this_year(2, 4), [("Pub Fiction", [1, 1]), ("Quizzly Bears", [9, 9])],
           status="draft")
     bears = team(db_session, rover, "Quizzly Bears")
-    db_session.add(EventPlayer(event_id=first.id, team_id=bears.id, name="Anna", name_key="anna"))
+    db_session.add(EventPlayer(event_id=first.id, team_id=bears.id, name="Anna Maria Müller", name_key="anna maria muller"))
     db_session.commit()
 
     overview = team_overview(db_session, bears)
     assert len(overview["nights"]) == 2  # the draft night does not count
     last, older = overview["nights"]
     assert last["placement"] == 2 and last["quiz_points"] == 10 and last["teams"] == 2
-    assert older["placement"] == 1 and older["players"] == ["Anna"]
+    assert older["placement"] == 1 and older["players"] == ["Anna M."]
     assert overview["wins"] == 1
     assert overview["best_round"]["points"] == 9
     assert overview["standing"]["league_points"] == 18  # 10 + 8 from the default table

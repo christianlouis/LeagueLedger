@@ -42,6 +42,20 @@ def deleted_name_key(key: str) -> str:
     return DELETED_KEY_PREFIX + hashlib.sha256(key.encode("utf-8")).hexdigest()[:24]
 
 
+def public_player_name(value: Optional[str]) -> str:
+    """How a typed-in name (no account behind it) is shown in public.
+
+    The quizmaster may type full names, but the person never agreed to be
+    listed: public pages only show the first name and the initial of the last
+    one ("Anna Maria Müller" -> "Anna M."). A single word stays as it is.
+    """
+    words = clean_name(value).split(" ")
+    if len(words) < 2:
+        return words[0] if words else ""
+    initial = next((char for char in words[-1] if char.isalnum()), "")
+    return f"{words[0]} {initial.upper()}." if initial else words[0]
+
+
 def parse_player_names(value) -> List[str]:
     """Split "Anna, Ben; Chris" (or a list) into clean, de-duplicated names."""
     if value is None:
@@ -169,6 +183,20 @@ def record_user_attendance(db: Session, event: Event, user: User, team_id: int, 
             .filter(EventPlayer.event_id == event.id, EventPlayer.name_key == name_key(user.username))
             .first()
         )
+    full_name = clean_name(f"{user.first_name or ''} {user.last_name or ''}")
+    if player is None and full_name and " " in full_name:
+        # The quizmaster may have typed the user's real name. Only an unlinked
+        # row of the very team the user checks in with is taken over, and only
+        # under the account's first and last name: a freely chosen display
+        # name must not let anyone claim a teammate's row.
+        player = (
+            db.query(EventPlayer)
+            .filter(EventPlayer.event_id == event.id,
+                    EventPlayer.user_id.is_(None),
+                    EventPlayer.team_id == team_id,
+                    EventPlayer.name_key == name_key(full_name))
+            .first()
+        )
     if player is None:
         player = EventPlayer(event_id=event.id, user_id=user.id, name=user.username,
                              name_key=name_key(user.username), source=source, team_id=team_id)
@@ -195,8 +223,13 @@ def player_standings(
     cutoff: Optional[datetime] = None,
     until: Optional[datetime] = None,
     venue: Optional[str] = None,
+    full_names: bool = False,
 ) -> List[dict]:
     """Individual table: every player gets their team's result of each night they played.
+
+    Linked players appear under their display name. Typed-in names are
+    shortened to "Anna M." (see ``public_player_name``) unless ``full_names``
+    is set, which only management views with quizmaster rights may do.
 
     League points come from the team's placement that night (same table as the
     team standings), quiz points are the team's quiz points. Ties: quiz points,
@@ -247,9 +280,12 @@ def player_standings(
         if _player_hidden(player.user):
             continue
         key = f"u{player.user_id}" if player.user_id else f"n{player.name_key}"
-        # Linked players always show their *current* username, so renamed
+        # Linked players always show their *current* display name, so renamed
         # and anonymised accounts never leak an old name from the snapshot.
-        display_name = player.user.username if player.user is not None else player.name
+        if player.user is not None:
+            display_name = player.user.display_name
+        else:
+            display_name = player.name if full_names else public_player_name(player.name)
         entry = players.setdefault(key, {
             "key": key,
             "name": display_name,

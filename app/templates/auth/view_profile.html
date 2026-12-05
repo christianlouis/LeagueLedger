@@ -35,7 +35,7 @@
           
           <div class="space-y-4">
             <div class="bg-cream-white p-4 rounded-lg">
-              <h3 class="text-sm font-medium text-gray-600 mb-1">{{ _("Username") }}</h3>
+              <h3 class="text-sm font-medium text-gray-600 mb-1">{% if profile.has_display_name %}{{ _("Display name") }}{% else %}{{ _("Username") }}{% endif %}</h3>
               <p class="font-medium">{{ profile.username }}</p>
             </div>
             

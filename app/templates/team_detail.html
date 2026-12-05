@@ -120,13 +120,13 @@
               <img src="{{ member.user.picture }}" alt="User" class="w-full h-full object-cover">
               {% else %}
               <div class="w-full h-full bg-irish-green flex items-center justify-center text-white text-sm">
-                {{ member.user.username[0]|upper }}
+                {{ member.user.display_name[0]|upper }}
               </div>
               {% endif %}
             </div>
             <div>
               <p class="font-medium">
-                <a href="/auth/user/{{ member.user.id }}" class="hover:text-irish-green">{{ member.user.username }}</a>
+                <a href="/auth/user/{{ member.user.id }}" class="hover:text-irish-green">{{ member.user.display_name }}</a>
               </p>
               {% if member.joined %}<p class="text-xs text-gray-500">{{ _("Member since %(date)s", date=member.joined) }}</p>{% endif %}
             </div>

@@ -235,8 +235,11 @@ def get_viewable_profile_data(
     Returns:
         Dictionary with profile data that the viewing user is allowed to see
     """
+    # A chosen display name replaces the username on the public profile and
+    # the username is then not revealed at all (issue #215).
     data = {
-        "username": profile_user.username,
+        "username": profile_user.display_name,
+        "has_display_name": bool(profile_user.chosen_display_name),
         "picture": profile_user.picture,
         "is_admin": profile_user.is_admin,
         "created_at": profile_user.created_at

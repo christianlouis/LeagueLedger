@@ -713,6 +713,90 @@ async def update_username(
             {"request": request, "user": user, "error": "An error occurred while updating your username"}
         )
 
+def _profile_message(request: Request, message: str) -> RedirectResponse:
+    text = quote_plus(translate(message, request_language(request)))
+    return RedirectResponse(f"/auth/profile?message={text}", status_code=HTTP_303_SEE_OTHER)
+
+
+def _session_user(request: Request, db: Session) -> Optional[User]:
+    user_id = request.session.get("user_id")
+    if not user_id:
+        return None
+    user = db.query(User).filter(User.id == user_id).first()
+    if user is None or user.is_active is False:
+        request.session.clear()
+        return None
+    return user
+
+
+@router.post("/update-display-name", response_class=HTMLResponse)
+async def update_display_name(
+    request: Request,
+    display_name: str = Form("", max_length=200),
+    db: Session = Depends(get_db),
+):
+    """Set (or clear) the name shown in public tables instead of the username."""
+    from ..player_privacy import validate_display_name
+
+    user = _session_user(request, db)
+    if user is None:
+        return RedirectResponse("/auth/login", status_code=HTTP_303_SEE_OTHER)
+    clean, error = validate_display_name(display_name, db=db, user=user)
+    if error:
+        return templates.TemplateResponse(
+            "auth/profile.html", {"request": request, "user": user, "error": error}, status_code=400
+        )
+    user.chosen_display_name = clean
+    db.commit()
+    if clean is None:
+        return _profile_message(request, "Display name removed. Public tables show your username again.")
+    return _profile_message(request, "Display name saved.")
+
+
+@router.post("/player-table-visibility", response_class=HTMLResponse)
+async def update_player_table_visibility(
+    request: Request,
+    visible: str = Form(..., max_length=5),
+    db: Session = Depends(get_db),
+):
+    """One-click switch for the privacy setting "points" (player table)."""
+    from ..player_privacy import set_points_visibility
+
+    user = _session_user(request, db)
+    if user is None:
+        return RedirectResponse("/auth/login", status_code=HTTP_303_SEE_OTHER)
+    show = visible == "1"
+    set_points_visibility(user, show)
+    db.commit()
+    if show:
+        return _profile_message(request, "You are listed in the player table again.")
+    return _profile_message(request, "You are hidden from the player table.")
+
+
+@router.get("/export-data")
+async def export_data(request: Request, db: Session = Depends(get_db)):
+    """Download everything stored about the logged-in user as JSON."""
+    import json
+
+    from fastapi.responses import Response
+
+    from ..player_privacy import export_user_data
+
+    user = _session_user(request, db)
+    if user is None:
+        return RedirectResponse("/auth/login", status_code=HTTP_303_SEE_OTHER)
+    data = export_user_data(db, user)
+    filename = f"leagueledger-data-{user.id}-{datetime.now():%Y%m%d}.json"
+    return Response(
+        content=json.dumps(data, ensure_ascii=False, indent=2, default=str),
+        media_type="application/json; charset=utf-8",
+        headers={
+            "Content-Disposition": f'attachment; filename="{filename}"',
+            "Cache-Control": "no-store",
+            "X-Content-Type-Options": "nosniff",
+        },
+    )
+
 @router.get("/change-password", response_class=HTMLResponse)
 async def change_password_page(request: Request, error: Optional[str] = None, message: Optional[str] = None):
     """Change password page"""
@@ -974,16 +1058,17 @@ async def delete_account(
         # Update the username and email to indicate this is a deleted account
         anonymous_username = f"deleted_user_{user_id}"
         anonymous_email = f"deleted_{user_id}@deleted.user"
-        
+
+        # Player-table rows keep the night's attendance but drop the name
+        # (also typed duplicates on the nights the user was checked into).
+        # Runs before the names are overwritten: it needs them to match.
+        from ..player_privacy import anonymise_player_rows
+        anonymise_player_rows(db, user, anonymous_username)
+
+        user.chosen_display_name = None
         user.username = anonymous_username
         user.email = anonymous_email
 
-        # Player-table rows keep the night's attendance but drop the old name
-        from ..models import EventPlayer
-        from ..players import deleted_name_key
-        for player in db.query(EventPlayer).filter(EventPlayer.user_id == user_id).all():
-            player.name = anonymous_username
-            player.name_key = deleted_name_key(player.name_key)
         # A deleted account keeps no quizmaster or publican role
         from ..models import LeagueQuizmaster, VenuePublican
         db.query(LeagueQuizmaster).filter(LeagueQuizmaster.user_id == user_id).delete(synchronize_session=False)

@@ -14,7 +14,7 @@ from sqlalchemy.orm import Session, selectinload
 
 from .models import Event, EventResult, Team
 from .night_report import night_rows
-from .players import _player_hidden
+from .players import _player_hidden, public_player_name
 from .quiz_results import league_standings, published_only
 from .seasons import current_season, season_window
 
@@ -32,7 +32,7 @@ def _night_players(event: Event, team_id: int) -> List[str]:
     for player in event.players:
         if player.team_id != team_id or _player_hidden(player.user):
             continue
-        name = player.user.username if player.user is not None else player.name
+        name = player.user.display_name if player.user is not None else public_player_name(player.name)
         if name not in names:
             names.append(name)
     return names

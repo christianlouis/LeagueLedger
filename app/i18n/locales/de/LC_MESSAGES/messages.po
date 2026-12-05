@@ -3087,3 +3087,55 @@ msgstr "Für diesen Abend haben sich schon Spieler eingecheckt, deshalb kannst d
 
 msgid "This night is in the past and can no longer be restored."
 msgstr "Dieser Abend liegt in der Vergangenheit, du kannst ihn nicht mehr wiederherstellen."
+# Player privacy (#215)
+msgid "Display name"
+msgstr "Anzeigename"
+
+msgid "Shown in the player table and on public pages instead of your username. Leave empty to use your username."
+msgstr "Wird in der Spielertabelle und auf öffentlichen Seiten statt deines Benutzernamens angezeigt. Leer lassen, um deinen Benutzernamen zu nutzen."
+
+msgid "You are listed in the public player table of your leagues."
+msgstr "Du stehst in der öffentlichen Spielertabelle deiner Ligen."
+
+msgid "Hide me from the player table"
+msgstr "Mich aus der Spielertabelle ausblenden"
+
+msgid "You are hidden from the public player table. Your team still gets its points."
+msgstr "Du bist in der öffentlichen Spielertabelle ausgeblendet. Dein Team bekommt seine Punkte trotzdem."
+
+msgid "Show me in the player table"
+msgstr "Mich in der Spielertabelle zeigen"
+
+msgid "Your data"
+msgstr "Deine Daten"
+
+msgid "Download everything we store about you as a JSON file: account, teams, quiz nights, results and privacy settings."
+msgstr "Lade alles, was wir über dich speichern, als JSON-Datei herunter: Konto, Teams, Quizabende, Ergebnisse und Privatsphäre-Einstellungen."
+
+msgid "Download my data"
+msgstr "Meine Daten herunterladen"
+
+msgid "The display name must be at least 2 characters long."
+msgstr "Der Anzeigename muss mindestens 2 Zeichen lang sein."
+
+msgid "The display name can be at most 40 characters long."
+msgstr "Der Anzeigename darf höchstens 40 Zeichen lang sein."
+
+msgid "The display name may only contain letters, numbers, spaces, dots, hyphens and apostrophes."
+msgstr "Der Anzeigename darf nur Buchstaben, Ziffern, Leerzeichen, Punkte, Bindestriche und Apostrophe enthalten."
+
+msgid "This display name is not available."
+msgstr "Dieser Anzeigename ist nicht verfügbar."
+
+msgid "Display name removed. Public tables show your username again."
+msgstr "Anzeigename entfernt. Öffentliche Tabellen zeigen wieder deinen Benutzernamen."
+
+msgid "Display name saved."
+msgstr "Anzeigename gespeichert."
+
+msgid "You are listed in the player table again."
+msgstr "Du stehst wieder in der Spielertabelle."
+
+msgid "You are hidden from the player table."
+msgstr "Du bist jetzt in der Spielertabelle ausgeblendet."
+
