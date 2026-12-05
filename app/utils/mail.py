@@ -375,3 +375,47 @@ async def send_welcome_email(
     except Exception as e:
         logger.error(f"Failed to send welcome email: {str(e)}")
         return False
+
+async def send_invitation_email(
+    email_to: str,
+    invite_url: str,
+    role: str,
+    place: str,
+    league_wide: bool,
+    inviter_name: str,
+    expires_at,
+    background_tasks: BackgroundTasks,
+    lang: str = DEFAULT_LANGUAGE,
+):
+    """Invitation to a role (quizmaster, publican) with the one-time link (#214).
+
+    ``role`` is the English msgid of the role ("Quizmaster", "Publican").
+    """
+    try:
+        role_text = translate(role, lang)
+        html_content = render_mail(
+            "email/invitation.html", lang,
+            invite_url=invite_url,
+            role=role_text,
+            place=place,
+            league_wide=league_wide,
+            inviter_name=inviter_name,
+            expires_on=expires_at.strftime("%d.%m.%Y") if expires_at else "",
+            base_url=APP_BASE_URL,
+        )
+        if league_wide:
+            subject = translate("You're invited: %(role)s in the league %(place)s", lang)
+        else:
+            subject = translate("You're invited: %(role)s at %(place)s", lang)
+        await send_email(
+            email_to=email_to,
+            subject=subject % {"role": role_text, "place": place},
+            html_content=html_content,
+            plain_text_content=html_to_plain_text(html_content),
+            background_tasks=background_tasks,
+        )
+        logger.info("Invitation email queued")
+        return True
+    except Exception as e:
+        logger.error(f"Failed to send invitation email: {str(e)}")
+        return False

@@ -3139,3 +3139,186 @@ msgstr "Du stehst wieder in der Spielertabelle."
 msgid "You are hidden from the player table."
 msgstr "Du bist jetzt in der Spielertabelle ausgeblendet."
 
+# Invitations by e-mail (#214)
+msgid "Invitation not valid"
+msgstr "Einladung ungültig"
+
+msgid "This invitation link is invalid, expired or already used. Ask whoever invited you to send a new one."
+msgstr "Dieser Einladungslink ist ungültig, abgelaufen oder schon benutzt. Bitte die Person, die dich eingeladen hat, um einen neuen."
+
+msgid "To the home page"
+msgstr "Zur Startseite"
+
+msgid "Welcome aboard!"
+msgstr "Willkommen an Bord!"
+
+msgid "You are now %(role)s for every venue of the league %(place)s."
+msgstr "Du bist jetzt %(role)s für alle Spielorte der Liga %(place)s."
+
+msgid "You already were %(role)s for every venue of the league %(place)s."
+msgstr "Du warst schon %(role)s für alle Spielorte der Liga %(place)s."
+
+msgid "You are now %(role)s at %(place)s."
+msgstr "Du bist jetzt %(role)s im %(place)s."
+
+msgid "You already were %(role)s at %(place)s."
+msgstr "Du warst schon %(role)s im %(place)s."
+
+msgid "There already is an account with %(email)s. Log in with it to accept the invitation (forgot the password? You can reset it on the login page)."
+msgstr "Es gibt schon ein Konto mit %(email)s. Melde dich damit an, um die Einladung anzunehmen (Passwort vergessen? Auf der Anmeldeseite kannst du es zurücksetzen)."
+
+msgid "To the quizmaster area"
+msgstr "Zum Quizmaster-Bereich"
+
+msgid "You're invited!"
+msgstr "Du bist eingeladen!"
+
+msgid "%(inviter)s invites you as %(role)s for every venue of the league %(place)s."
+msgstr "%(inviter)s lädt dich als %(role)s für alle Spielorte der Liga %(place)s ein."
+
+msgid "%(inviter)s invites you as %(role)s at %(place)s."
+msgstr "%(inviter)s lädt dich als %(role)s im %(place)s ein."
+
+msgid "You are logged in as %(username)s. The role goes to this account."
+msgstr "Du bist als %(username)s angemeldet. Die Rolle geht an dieses Konto."
+
+msgid "Accept invitation"
+msgstr "Einladung annehmen"
+
+msgid "Not your account?"
+msgstr "Nicht dein Konto?"
+
+msgid "Log out"
+msgstr "Abmelden"
+
+msgid ", then open the link again."
+msgstr " und öffne den Link danach noch einmal."
+
+msgid "Create your account"
+msgstr "Leg dein Konto an"
+
+msgid "At least 8 characters with upper and lower case letters, a number and a special character."
+msgstr "Mindestens 8 Zeichen mit Groß- und Kleinbuchstaben, einer Zahl und einem Sonderzeichen."
+
+msgid "Create account and accept"
+msgstr "Konto anlegen und annehmen"
+
+msgid "Already have an account, or want to sign in with Authentik or another login provider?"
+msgstr "Du hast schon ein Konto oder willst dich mit Authentik oder einem anderen Login-Anbieter anmelden?"
+
+msgid "Log in and accept"
+msgstr "Anmelden und annehmen"
+
+msgid "Your invitation to LeagueLedger"
+msgstr "Deine Einladung zu LeagueLedger"
+
+msgid "Hi,"
+msgstr "Hallo,"
+
+msgid "%(inviter)s invites you to LeagueLedger as %(role)s for every venue of the league %(place)s."
+msgstr "%(inviter)s lädt dich zu LeagueLedger ein: als %(role)s für alle Spielorte der Liga %(place)s."
+
+msgid "%(inviter)s invites you to LeagueLedger as %(role)s at %(place)s."
+msgstr "%(inviter)s lädt dich zu LeagueLedger ein: als %(role)s im %(place)s."
+
+msgid "With the button below you create your account (or use the one you already have) and get the role right away. As a quizmaster you enter the results of your quiz nights; as a publican you also manage your venue's quizmasters."
+msgstr "Mit dem Button unten legst du dein Konto an (oder nimmst dein bestehendes) und bekommst die Rolle sofort. Als Quizmaster trägst du die Ergebnisse deiner Quizabende ein; als Publican verwaltest du außerdem die Quizmaster deines Ladens."
+
+msgid "The link works once and until %(date)s. If you did not expect this invitation, just ignore this e-mail."
+msgstr "Der Link funktioniert einmal und bis zum %(date)s. Wenn du mit dieser Einladung nichts anfangen kannst, ignorier diese E-Mail einfach."
+
+msgid "If the button doesn't work, copy this link into your browser:"
+msgstr "Falls der Button nicht funktioniert, kopier diesen Link in deinen Browser:"
+
+msgid "You got this e-mail because someone invited this address to LeagueLedger."
+msgstr "Du bekommst diese E-Mail, weil jemand diese Adresse zu LeagueLedger eingeladen hat."
+
+msgid "Invite by e-mail"
+msgstr "Per E-Mail einladen"
+
+msgid "No account yet? Send an invitation: the link creates the account (or uses an existing one) and grants the role in one step. It works once, for 14 days."
+msgstr "Noch kein Konto? Schick eine Einladung: Der Link legt das Konto an (oder nimmt ein bestehendes) und vergibt die Rolle in einem Schritt. Er funktioniert einmal und 14 Tage lang."
+
+msgid "E-mail address"
+msgstr "E-Mail-Adresse"
+
+msgid "Role"
+msgstr "Rolle"
+
+msgid "Publican"
+msgstr "Publican"
+
+msgid "Venue (empty = every venue of the league, quizmasters only)"
+msgstr "Spielort (leer = alle Spielorte der Liga, nur für Quizmaster)"
+
+msgid "Quizmaster may correct all nights at this venue, not only their own"
+msgstr "Quizmaster darf alle Abende an diesem Spielort korrigieren, nicht nur die eigenen"
+
+msgid "Quizmaster may merge duplicate teams"
+msgstr "Quizmaster darf doppelte Teams zusammenführen"
+
+msgid "Send invitation"
+msgstr "Einladung schicken"
+
+msgid "Open invitations"
+msgstr "Offene Einladungen"
+
+msgid "every venue"
+msgstr "alle Spielorte"
+
+msgid "expired"
+msgstr "abgelaufen"
+
+msgid "valid until %(date)s"
+msgstr "gültig bis %(date)s"
+
+msgid "Resend"
+msgstr "Erneut schicken"
+
+msgid "Revoke"
+msgstr "Zurückziehen"
+
+msgid "No open invitations."
+msgstr "Keine offenen Einladungen."
+
+msgid "You're invited: %(role)s in the league %(place)s"
+msgstr "Du bist eingeladen: %(role)s in der Liga %(place)s"
+
+msgid "You're invited: %(role)s at %(place)s"
+msgstr "Du bist eingeladen: %(role)s im %(place)s"
+
+msgid "Please enter a valid e-mail address."
+msgstr "Bitte gib eine gültige E-Mail-Adresse ein."
+
+msgid "You may not send this invitation."
+msgstr "Diese Einladung darfst du nicht verschicken."
+
+msgid "You have sent a lot of invitations today. Please try again tomorrow."
+msgstr "Du hast heute schon sehr viele Einladungen verschickt. Versuch es morgen wieder."
+
+msgid "This address just got an invitation. Please wait a few minutes before sending it again."
+msgstr "Diese Adresse hat gerade erst eine Einladung bekommen. Warte ein paar Minuten, bevor du sie noch einmal schickst."
+
+msgid "This invitation was already accepted or revoked."
+msgstr "Diese Einladung wurde schon angenommen oder zurückgezogen."
+
+msgid "Your session has expired. Please try again."
+msgstr "Deine Sitzung ist abgelaufen. Bitte versuch es noch einmal."
+
+msgid "Invitation sent to %(email)s."
+msgstr "Einladung an %(email)s verschickt."
+
+msgid "Invitation sent again to %(email)s. The previous link no longer works."
+msgstr "Einladung noch einmal an %(email)s verschickt. Der vorige Link funktioniert nicht mehr."
+
+msgid "Invitation to %(email)s revoked."
+msgstr "Einladung an %(email)s zurückgezogen."
+
+msgid "Too many attempts. Please wait a few minutes."
+msgstr "Zu viele Versuche. Bitte warte ein paar Minuten."
+
+msgid "Usernames have 3 to 30 characters: letters, numbers, underscores and hyphens."
+msgstr "Benutzernamen haben 3 bis 30 Zeichen: Buchstaben, Zahlen, Unterstriche und Bindestriche."
+
+msgid "The password is too long."
+msgstr "Das Passwort ist zu lang."

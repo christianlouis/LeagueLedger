@@ -207,6 +207,7 @@ def _form_response(
             "flash": _pop_flash(request),
             "halfway_of": halfway_date,
             "base_url": str(request.base_url).rstrip("/"),
+            "invite_panel": _invite_panel(request, db, league),
             "limits": {
                 "name_min": NAME_MIN_LENGTH,
                 "name_max": NAME_MAX_LENGTH,
@@ -217,6 +218,17 @@ def _form_response(
         },
         status_code=status_code,
     )
+
+
+def _invite_panel(request: Request, db: Session, league: Optional[League]):
+    """E-mail invitations for league quizmasters and venue publicans (#214)."""
+    if league is None:
+        return None
+    from ..models import User
+    from .invitations import invitation_panel
+
+    user = db.get(User, request.session.get("user_id") or 0)
+    return invitation_panel(request, db, user, league=league, return_to=f"{LIST_URL}/{league.id}#invitations")
 
 
 # --- Routes -------------------------------------------------------------------

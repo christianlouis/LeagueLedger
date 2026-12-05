@@ -1,0 +1,75 @@
+{% extends "base.html" %}
+{% block content %}
+<div class="max-w-md mx-auto my-8">
+  <div class="bg-kdq-card p-8 rounded-lg shadow-sm border border-kdq-rule">
+    {% if state == "invalid" %}
+      <h1 class="text-2xl font-bold text-irish-green mb-4 text-center">{{ _("Invitation not valid") }}</h1>
+      {% if error %}<div class="mb-4 p-3 rounded bg-red-100 text-red-700">{{ _(error) }}</div>{% endif %}
+      <p class="text-gray-700">{{ _("This invitation link is invalid, expired or already used. Ask whoever invited you to send a new one.") }}</p>
+      <p class="mt-4 text-center"><a href="/" class="text-irish-green hover:underline">{{ _("To the home page") }}</a></p>
+
+    {% elif state == "login_required" %}
+      <h1 class="text-2xl font-bold text-irish-green mb-4 text-center">{{ _("You're invited!") }}</h1>
+      <p class="text-gray-700 mb-4">{{ _("There already is an account with %(email)s. Log in with it to accept the invitation (forgot the password? You can reset it on the login page).", email=email) }}</p>
+      <a href="/auth/login?next={{ continue_url }}" class="block text-center w-full bg-kdq-gold text-kdq-deep py-2 px-4 rounded-md hover:bg-kdq-gold-hover font-semibold">{{ _("Log in and accept") }}</a>
+
+    {% elif state == "done" %}
+      <h1 class="text-2xl font-bold text-irish-green mb-4 text-center">{{ _("Welcome aboard!") }}</h1>
+      {% if league_wide %}
+        <p class="text-gray-700 mb-3">{{ _("You are now %(role)s for every venue of the league %(place)s.", role=_(role), place=place) if granted else _("You already were %(role)s for every venue of the league %(place)s.", role=_(role), place=place) }}</p>
+      {% else %}
+        <p class="text-gray-700 mb-3">{{ _("You are now %(role)s at %(place)s.", role=_(role), place=place) if granted else _("You already were %(role)s at %(place)s.", role=_(role), place=place) }}</p>
+      {% endif %}
+      <a href="/quizmaster/" class="block text-center w-full bg-kdq-gold text-kdq-deep py-2 px-4 rounded-md hover:bg-kdq-gold-hover font-semibold">{{ _("To the quizmaster area") }}</a>
+
+    {% else %}
+      <h1 class="text-2xl font-bold text-irish-green mb-2 text-center">{{ _("You're invited!") }}</h1>
+      <p class="text-gray-700 mb-4 text-center">
+        {% if league_wide %}
+          {{ _("%(inviter)s invites you as %(role)s for every venue of the league %(place)s.", inviter=inviter or "LeagueLedger", role=_(role), place=place) }}
+        {% else %}
+          {{ _("%(inviter)s invites you as %(role)s at %(place)s.", inviter=inviter or "LeagueLedger", role=_(role), place=place) }}
+        {% endif %}
+      </p>
+      {% if error %}<div class="mb-4 p-3 rounded bg-red-100 text-red-700" role="alert">{{ _(error) }}</div>{% endif %}
+
+      {% if user %}
+        <p class="text-gray-700 mb-4">{{ _("You are logged in as %(username)s. The role goes to this account.", username=user.username) }}</p>
+        <form method="post" action="/invite/{{ token }}">
+          <button type="submit" class="w-full bg-kdq-gold text-kdq-deep py-2 px-4 rounded-md hover:bg-kdq-gold-hover font-semibold">{{ _("Accept invitation") }}</button>
+        </form>
+        <p class="mt-4 text-sm text-center text-gray-600">{{ _("Not your account?") }} <a href="/auth/logout" class="text-irish-green hover:underline">{{ _("Log out") }}</a>{{ _(", then open the link again.") }}</p>
+      {% else %}
+        <h2 class="font-bold text-lg mb-2">{{ _("Create your account") }}</h2>
+        <form method="post" action="/invite/{{ token }}" class="space-y-4">
+          <div>
+            <span class="block text-sm font-medium text-gray-700 mb-1">{{ _("Email Address") }}</span>
+            <p class="px-3 py-2 bg-gray-100 rounded-md break-all">{{ email }}</p>
+          </div>
+          <div>
+            <label for="username" class="block text-sm font-medium text-gray-700 mb-1">{{ _("Username") }}</label>
+            <input type="text" id="username" name="username" value="{{ values.username or '' }}" required minlength="3" maxlength="30" pattern="[A-Za-z0-9_\-]{3,30}" autocomplete="username"
+                   class="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-kdq-focus focus:border-kdq-focus">
+          </div>
+          <div>
+            <label for="password" class="block text-sm font-medium text-gray-700 mb-1">{{ _("Password") }}</label>
+            <input type="password" id="password" name="password" required minlength="8" maxlength="128" autocomplete="new-password"
+                   class="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-kdq-focus focus:border-kdq-focus">
+            <p class="text-xs text-gray-500 mt-1">{{ _("At least 8 characters with upper and lower case letters, a number and a special character.") }}</p>
+          </div>
+          <div>
+            <label for="confirm_password" class="block text-sm font-medium text-gray-700 mb-1">{{ _("Confirm Password") }}</label>
+            <input type="password" id="confirm_password" name="confirm_password" required minlength="8" maxlength="128" autocomplete="new-password"
+                   class="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-kdq-focus focus:border-kdq-focus">
+          </div>
+          <button type="submit" class="w-full bg-kdq-gold text-kdq-deep py-2 px-4 rounded-md hover:bg-kdq-gold-hover font-semibold">{{ _("Create account and accept") }}</button>
+        </form>
+        <div class="mt-6 pt-6 border-t border-gray-200 text-center">
+          <p class="text-gray-600">{{ _("Already have an account, or want to sign in with Authentik or another login provider?") }}</p>
+          <a href="/auth/login?next={{ continue_url }}" class="block mt-2 bg-cream-white text-irish-green border border-irish-green py-2 px-4 rounded-md hover:bg-irish-green hover:text-white transition">{{ _("Log in and accept") }}</a>
+        </div>
+      {% endif %}
+    {% endif %}
+  </div>
+</div>
+{% endblock %}

@@ -125,6 +125,10 @@
         {% endif %}
     </div>
 
+    {% if not is_new and invite_panel %}
+    <div class="mt-8">{% include "partials/invitations.html" %}</div>
+    {% endif %}
+
     {% if not is_new %}
     <div id="seasons" class="mt-8 bg-kdq-card rounded-lg shadow-sm p-6 border border-kdq-rule">
         <h2 class="text-xl font-bold text-irish-green mb-1"><i class="fas fa-calendar-alt mr-1"></i> {{ _("Seasons") }}</h2>

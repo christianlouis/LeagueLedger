@@ -1,0 +1,49 @@
+<!DOCTYPE html>
+<html lang="{{ lang }}">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{{ _("Your invitation to LeagueLedger") }}</title>
+    <style>
+        body { font-family: Arial, sans-serif; line-height: 1.6; color: #333; max-width: 600px; margin: 0 auto; padding: 20px; background-color: #f9f9f9; }
+        .container { background-color: #ffffff; border-radius: 8px; box-shadow: 0 2px 4px rgba(0,0,0,0.1); overflow: hidden; }
+        .header { background-color: #2D7738; padding: 20px; text-align: center; color: white; }
+        .content { padding: 30px; background-color: #ffffff; }
+        .button-container { margin: 25px 0; text-align: center; }
+        .button { display: inline-block; background-color: #2D7738; color: white; text-decoration: none; padding: 12px 25px; border-radius: 5px; font-weight: 500; }
+        .note { padding: 15px; margin: 20px 0; background-color: #fff8e1; border-left: 3px solid #ffd54f; border-radius: 5px; }
+        .link-help { margin-top: 20px; padding: 15px; background-color: #f5f5f5; border-radius: 5px; font-size: 14px; word-break: break-all; }
+        .footer { padding: 20px; text-align: center; font-size: 12px; color: #777; border-top: 1px solid #eaeaea; }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>{{ _("You're invited!") }}</h1>
+        </div>
+        <div class="content">
+            <p>{{ _("Hi,") }}</p>
+            {% if league_wide %}
+            <p>{{ _("%(inviter)s invites you to LeagueLedger as %(role)s for every venue of the league %(place)s.", inviter=inviter_name, role=role, place=place) }}</p>
+            {% else %}
+            <p>{{ _("%(inviter)s invites you to LeagueLedger as %(role)s at %(place)s.", inviter=inviter_name, role=role, place=place) }}</p>
+            {% endif %}
+            <p>{{ _("With the button below you create your account (or use the one you already have) and get the role right away. As a quizmaster you enter the results of your quiz nights; as a publican you also manage your venue's quizmasters.") }}</p>
+            <div class="button-container">
+                <a href="{{ invite_url }}" class="button">{{ _("Accept invitation") }}</a>
+            </div>
+            <div class="note">
+                <p>{{ _("The link works once and until %(date)s. If you did not expect this invitation, just ignore this e-mail.", date=expires_on) }}</p>
+            </div>
+            <div class="link-help">
+                <p>{{ _("If the button doesn't work, copy this link into your browser:") }}</p>
+                <p><a href="{{ invite_url }}">{{ invite_url }}</a></p>
+            </div>
+            <p>{{ _("Best regards,") }}<br>{{ _("The LeagueLedger Team") }}</p>
+        </div>
+        <div class="footer">
+            <p>{{ _("You got this e-mail because someone invited this address to LeagueLedger.") }}</p>
+        </div>
+    </div>
+</body>
+</html>

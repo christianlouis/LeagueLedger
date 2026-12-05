@@ -631,13 +631,22 @@ def _venue_page(request, db, user, league, venue, *, message=None, error=None, s
         listed = {grant.user_id for grant in publicans}
         publicans += [link for link in league.pub.publicans if link.user_id not in listed]
     brand = venue_brand(db, league.id, venue)
+    from urllib.parse import urlencode
+
+    from .invitations import invitation_panel
+
+    # E-mail invitations for people without an account yet (#214)
+    invite_panel = invitation_panel(
+        request, db, user, league=league, venue=venue,
+        return_to="/quizmaster/venue?" + urlencode({"league_id": league.id, "venue": venue}) + "#invitations")
     return templates.TemplateResponse(
         "quizmaster/venue.html",
         {"request": request, "user": user, "league": league, "venue": venue, "grants": grants,
          "publicans": publicans, "message": message, "error": error, "csrf_token": csrf_token(request),
          "brand": brand, "brand_background": (brand and valid_color(brand.background_color)) or DEFAULT_BACKGROUND,
          "brand_accent": (brand and valid_color(brand.accent_color)) or DEFAULT_ACCENT,
-         "brand_version": int(brand.updated_at.timestamp()) if brand and brand.updated_at else 0},
+         "brand_version": int(brand.updated_at.timestamp()) if brand and brand.updated_at else 0,
+         "invite_panel": invite_panel},
         status_code=status_code,
     )
 
