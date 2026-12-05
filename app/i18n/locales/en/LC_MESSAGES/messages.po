@@ -2830,3 +2830,129 @@ msgstr "A league with this group's name or slug already exists."
 
 msgid "Group league created. Add its season on the league page."
 msgstr "Group league created. Add its season on the league page."
+
+msgid "Halfway standings (up to %(date)s)"
+msgstr "Halfway standings (up to %(date)s)"
+
+msgid "Latest quiz nights"
+msgstr "Latest quiz nights"
+
+msgid "League points per night by place:"
+msgstr "League points per night by place:"
+
+msgid "League table, players and the latest quiz nights of %(league)s."
+msgstr "League table, players and the latest quiz nights of %(league)s."
+
+msgid "More filters (venue, month, halfway)"
+msgstr "More filters (venue, month, halfway)"
+
+msgid "Next dates"
+msgstr "Next dates"
+
+msgid "No dates planned yet."
+msgstr "No dates planned yet."
+
+msgid "No players yet. Check in with the QR code at your table and you show up here."
+msgstr "No players yet. Check in with the QR code at your table and you show up here."
+
+msgid "No quiz night yet."
+msgstr "No quiz night yet."
+
+msgid "No results in this season yet. The table fills up after the first quiz night."
+msgstr "No results in this season yet. The table fills up after the first quiz night."
+
+msgid "Quiz points break ties."
+msgstr "Quiz points break ties."
+
+msgid "Share"
+msgstr "Share"
+
+msgid "%(count)s members"
+msgstr "%(count)s members"
+
+msgid "%(points)s league points"
+msgstr "%(points)s league points"
+
+msgid "%(points)s league points, %(nights)s nights"
+msgstr "%(points)s league points, %(nights)s nights"
+
+msgid "%(points)s quiz points"
+msgstr "%(points)s quiz points"
+
+msgid "%(wins)s wins, Ø %(average)s quiz points"
+msgstr "%(wins)s wins, Ø %(average)s quiz points"
+
+msgid "All nights"
+msgstr "All nights"
+
+msgid "Anyone can join the team (no invitation needed)"
+msgstr "Anyone can join the team (no invitation needed)"
+
+msgid "Best round"
+msgstr "Best round"
+
+msgid "Join team"
+msgstr "Join team"
+
+msgid "Join this team"
+msgstr "Join this team"
+
+msgid "Last quiz night"
+msgstr "Last quiz night"
+
+msgid "Leave team"
+msgstr "Leave team"
+
+msgid "Log in to join"
+msgstr "Log in to join"
+
+msgid "No quiz night yet"
+msgstr "No quiz night yet"
+
+msgid "No result in this season yet"
+msgstr "No result in this season yet"
+
+msgid "No round totals yet"
+msgstr "No round totals yet"
+
+msgid "Place %(rank)s of %(total)s"
+msgstr "Place %(rank)s of %(total)s"
+
+msgid "QR code points: %(points)s"
+msgstr "QR code points: %(points)s"
+
+msgid "Request to join"
+msgstr "Request to join"
+
+msgid "Share team"
+msgstr "Share team"
+
+msgid "Team management"
+msgstr "Team management"
+
+msgid "Team members"
+msgstr "Team members"
+
+msgid "Team membership"
+msgstr "Team membership"
+
+msgid "Team privacy"
+msgstr "Team privacy"
+
+msgid "This is a closed team. Send a request and a team captain lets you in."
+msgstr "This is a closed team. Send a request and a team captain lets you in."
+
+msgid "This is an open team. You can join right away."
+msgstr "This is an open team. You can join right away."
+
+msgid "This team has no booked quiz night yet. As soon as a quizmaster enters a result, it shows up here."
+msgstr "This team has no booked quiz night yet. As soon as a quizmaster enters a result, it shows up here."
+
+msgid "You are a member of this team."
+msgstr "You are a member of this team."
+
+msgid "You are an admin of this team"
+msgstr "You are an admin of this team"
+
+msgid "You are the owner of this team"
+msgstr "You are the owner of this team"

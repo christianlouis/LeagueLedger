@@ -2830,3 +2830,129 @@ msgstr "Es gibt schon eine Liga mit dem Namen oder Kürzel dieser Gruppe."
 
 msgid "Group league created. Add its season on the league page."
 msgstr "Gruppenliga angelegt. Leg auf der Ligaseite ihre Saison an."
+
+msgid "Halfway standings (up to %(date)s)"
+msgstr "Halbzeitstand (bis %(date)s)"
+
+msgid "Latest quiz nights"
+msgstr "Letzte Quizabende"
+
+msgid "League points per night by place:"
+msgstr "Ligapunkte pro Abend nach Platz:"
+
+msgid "League table, players and the latest quiz nights of %(league)s."
+msgstr "Tabelle, Spieler und die letzten Quizabende der %(league)s."
+
+msgid "More filters (venue, month, halfway)"
+msgstr "Mehr Filter (Kneipe, Monat, Halbzeit)"
+
+msgid "Next dates"
+msgstr "Nächste Termine"
+
+msgid "No dates planned yet."
+msgstr "Noch keine Termine geplant."
+
+msgid "No players yet. Check in with the QR code at your table and you show up here."
+msgstr "Noch keine Spieler. Check dich mit dem QR-Code am Tisch ein, dann stehst du hier."
+
+msgid "No quiz night yet."
+msgstr "Noch kein Quizabend."
+
+msgid "No results in this season yet. The table fills up after the first quiz night."
+msgstr "Diese Saison noch keine Ergebnisse. Nach dem ersten Quizabend füllt sich die Tabelle."
+
+msgid "Quiz points break ties."
+msgstr "Bei Gleichstand entscheiden die Quizpunkte."
+
+msgid "Share"
+msgstr "Teilen"
+
+msgid "%(count)s members"
+msgstr "%(count)s Mitglieder"
+
+msgid "%(points)s league points"
+msgstr "%(points)s Ligapunkte"
+
+msgid "%(points)s league points, %(nights)s nights"
+msgstr "%(points)s Ligapunkte, %(nights)s Abende"
+
+msgid "%(points)s quiz points"
+msgstr "%(points)s Quizpunkte"
+
+msgid "%(wins)s wins, Ø %(average)s quiz points"
+msgstr "%(wins)s Siege, Ø %(average)s Quizpunkte"
+
+msgid "All nights"
+msgstr "Alle Abende"
+
+msgid "Anyone can join the team (no invitation needed)"
+msgstr "Jeder darf ins Team (ohne Einladung)"
+
+msgid "Best round"
+msgstr "Beste Runde"
+
+msgid "Join team"
+msgstr "Team beitreten"
+
+msgid "Join this team"
+msgstr "Diesem Team beitreten"
+
+msgid "Last quiz night"
+msgstr "Letzter Quizabend"
+
+msgid "Leave team"
+msgstr "Team verlassen"
+
+msgid "Log in to join"
+msgstr "Einloggen und beitreten"
+
+msgid "No quiz night yet"
+msgstr "Noch kein Quizabend"
+
+msgid "No result in this season yet"
+msgstr "Diese Saison noch kein Ergebnis"
+
+msgid "No round totals yet"
+msgstr "Noch keine Rundenpunkte"
+
+msgid "Place %(rank)s of %(total)s"
+msgstr "Platz %(rank)s von %(total)s"
+
+msgid "QR code points: %(points)s"
+msgstr "QR-Code-Punkte: %(points)s"
+
+msgid "Request to join"
+msgstr "Beitritt anfragen"
+
+msgid "Share team"
+msgstr "Team teilen"
+
+msgid "Team management"
+msgstr "Team verwalten"
+
+msgid "Team members"
+msgstr "Teammitglieder"
+
+msgid "Team membership"
+msgstr "Mitgliedschaft"
+
+msgid "Team privacy"
+msgstr "Sichtbarkeit"
+
+msgid "This is a closed team. Send a request and a team captain lets you in."
+msgstr "Geschlossenes Team. Schick eine Anfrage, ein Captain lässt dich rein."
+
+msgid "This is an open team. You can join right away."
+msgstr "Offenes Team. Du kannst sofort einsteigen."
+
+msgid "This team has no booked quiz night yet. As soon as a quizmaster enters a result, it shows up here."
+msgstr "Für dieses Team ist noch kein Quizabend eingetragen. Sobald ein Quizmaster ein Ergebnis einträgt, steht es hier."
+
+msgid "You are a member of this team."
+msgstr "Du bist in diesem Team."
+
+msgid "You are an admin of this team"
+msgstr "Du bist Admin dieses Teams"
+
+msgid "You are the owner of this team"
+msgstr "Dir gehört dieses Team"
