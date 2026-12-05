@@ -3,13 +3,13 @@
 <div class="max-w-4xl mx-auto">
   <div class="flex flex-col sm:flex-row sm:items-end sm:justify-between gap-4 mb-6">
     <div>
-      <h2 class="text-2xl font-bold">Teams</h2>
+      <h2 class="text-2xl font-bold">{{ _("Teams") }}</h2>
       {% if selected_league %}
         <p class="text-gray-600">{{ selected_league.name }}</p>
       {% endif %}
     </div>
     <form method="get" action="/teams/">
-      <label for="league_id" class="block text-sm font-medium text-gray-700">League</label>
+      <label for="league_id" class="block text-sm font-medium text-gray-700">{{ _("League") }}</label>
       <select id="league_id" name="league_id" onchange="this.form.submit()"
               class="mt-1 border border-gray-300 rounded-md px-3 py-2 bg-white focus:outline-none focus:ring-2 focus:ring-kdq-focus">
         {% for league in leagues %}
@@ -23,13 +23,13 @@
 
   {% if error %}
   <div class="bg-red-100 border border-red-400 text-red-700 px-4 py-3 rounded relative mb-6" role="alert">
-    <span class="block sm:inline">{{ error }}</span>
+    <span class="block sm:inline">{{ _(error) }}</span>
   </div>
   {% endif %}
 
   <div class="grid md:grid-cols-2 gap-6">
     <div class="bg-kdq-card p-6 rounded-lg shadow-sm border border-kdq-rule">
-      <h3 class="text-xl font-semibold mb-4" style="color: var(--irish-green);">Available Teams</h3>
+      <h3 class="text-xl font-semibold mb-4" style="color: var(--irish-green);">{{ _("Available Teams") }}</h3>
       {% if teams %}
         <ul class="space-y-3">
           {% for team in teams %}
@@ -37,13 +37,13 @@
               <a href="/teams/{{ team.id }}" class="font-medium hover:text-irish-green">{{ team.name }}</a>
               {% if user %}
                 {% if team.id in user_team_ids %}
-                  <span class="px-3 py-1 text-sm rounded-md bg-gray-200 text-gray-800">Member</span>
+                  <span class="px-3 py-1 text-sm rounded-md bg-gray-200 text-gray-800">{{ _("Member") }}</span>
                 {% else %}
                   <form action="/teams/join/{{ team.id }}" method="post" class="inline">
                     <button type="submit" 
                             class="px-3 py-1 text-sm rounded-md" 
                             style="background-color: var(--golden-ale); color: var(--black-stout);">
-                      Join Team
+                      {{ _("Join Team") }}
                     </button>
                   </form>
                 {% endif %}
@@ -51,41 +51,41 @@
                 <a href="/auth/login?next=/teams" 
                   class="px-3 py-1 text-sm rounded-md" 
                   style="background-color: var(--cream-white); color: var(--irish-green); border: 1px solid var(--irish-green);">
-                  Login to Join
+                  {{ _("Login to Join") }}
                 </a>
               {% endif %}
             </li>
           {% endfor %}
         </ul>
       {% else %}
-        <p class="italic text-gray-500">No teams available yet.</p>
+        <p class="italic text-gray-500">{{ _("No teams available yet.") }}</p>
       {% endif %}
     </div>
 
     <div class="bg-kdq-card p-6 rounded-lg shadow-sm border border-kdq-rule">
-      <h3 class="text-xl font-semibold mb-4" style="color: var(--irish-green);">Create New Team</h3>
+      <h3 class="text-xl font-semibold mb-4" style="color: var(--irish-green);">{{ _("Create New Team") }}</h3>
       {% if user %}
         <form action="/teams/create" method="post" class="mt-4">
           <input type="hidden" name="league_id" value="{{ selected_league.id }}">
           <div class="mb-4">
-            <label for="name" class="block text-sm font-medium mb-1">Team Name</label>
-            <input type="text" name="name" id="name" placeholder="Enter team name" required 
+            <label for="name" class="block text-sm font-medium mb-1">{{ _("Team Name") }}</label>
+            <input type="text" name="name" id="name" placeholder="{{ _("Enter team name") }}" required 
                   class="w-full px-3 py-2 border rounded-md focus:outline-none focus:ring-2"
                   style="border-color: var(--irish-green); focus:ring-color: var(--irish-green);">
           </div>
           <button type="submit" 
                   class="w-full px-4 py-2 text-white rounded-md font-medium"
                   style="background-color: var(--irish-green);">
-            Create Team
+            {{ _("Create Team") }}
           </button>
         </form>
       {% else %}
         <div class="p-4 bg-gray-100 rounded-md">
-          <p class="text-center mb-2">You need to be logged in to create a team</p>
+          <p class="text-center mb-2">{{ _("You need to be logged in to create a team") }}</p>
           <a href="/auth/login" 
             class="block w-full text-center px-4 py-2 text-white rounded-md font-medium"
             style="background-color: var(--irish-green);">
-            Log In
+            {{ _("Log In") }}
           </a>
         </div>
       {% endif %}
@@ -94,7 +94,7 @@
 
   {% if user and user_team_ids %}
   <div class="mt-8">
-    <h2 class="text-2xl font-bold mb-4">Your Teams</h2>
+    <h2 class="text-2xl font-bold mb-4">{{ _("Your Teams") }}</h2>
     <div class="grid md:grid-cols-2 lg:grid-cols-3 gap-6">
       {% for team in teams %}
         {% if team.id in user_team_ids %}
@@ -106,7 +106,7 @@
             <a href="/teams/{{ team.id }}" 
               class="block text-center w-full px-4 py-2 text-white rounded-md font-medium"
               style="background-color: var(--irish-green);">
-              View Team
+              {{ _("View Team") }}
             </a>
           </div>
         {% endif %}
@@ -116,12 +116,12 @@
   {% endif %}
 
   <div class="mt-10 bg-kdq-card p-6 rounded-lg shadow-sm border border-kdq-rule">
-    <h3 class="text-xl font-semibold mb-4" style="color: var(--irish-green);">About Teams</h3>
+    <h3 class="text-xl font-semibold mb-4" style="color: var(--irish-green);">{{ _("About Teams") }}</h3>
     <p class="mb-4">
-      Teams are the heart of LeagueLedger. Join an existing team or create your own to start tracking your pub quiz triumphs!
+      {{ _("Teams are the heart of LeagueLedger. Join an existing team or create your own to start tracking your pub quiz triumphs!") }}
     </p>
     <p class="italic">
-      Every point counts in the journey to becoming pub quiz champions.
+      {{ _("Every point counts in the journey to becoming pub quiz champions.") }}
     </p>
   </div>
 </div>

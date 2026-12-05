@@ -353,7 +353,7 @@ def test_third_team_is_refused_once_code_is_used_up(client, multi):
         assert apply(client, multi["code"], team_id).status_code == 200
     login(client, multi["users"][2])
     resp = apply(client, multi["code"], multi["teams"][2])
-    assert resp.status_code == 409 and "maximum number of uses" in resp.text
+    assert resp.status_code == 409 and "aufgebraucht" in resp.text  # German by default (#216)
 
 
 def test_user_cannot_redeem_same_code_for_second_team(client, multi, db_factory):

@@ -7,7 +7,7 @@
       <div class="flex flex-col sm:flex-row items-center">
         <div class="w-24 h-24 rounded-full bg-white border-4 border-white overflow-hidden mb-4 sm:mb-0 sm:mr-6">
           {% if user.picture %}
-            <img src="{{ user.picture }}" alt="Profile" class="w-full h-full object-cover">
+            <img src="{{ user.picture }}" alt="{{ _("Profile") }}" class="w-full h-full object-cover">
           {% else %}
             <div class="w-full h-full bg-irish-green flex items-center justify-center text-white text-4xl">
               {{ user.username[0]|upper }}
@@ -16,12 +16,12 @@
         </div>
         <div class="text-center sm:text-left">
           <h1 class="text-2xl font-bold">{{ user.username }}</h1>
-          <p class="text-green-100">Member since {{ user.created_at.strftime('%B %Y') }}</p>
+          <p class="text-green-100">{{ _("Member since %(date)s", date=user.created_at.strftime('%m/%Y')) }}</p>
           <p class="mt-2">
             {% if user.is_admin %}
             <span class="bg-golden-ale text-black-stout text-xs px-2 py-1 rounded-full font-medium mr-1">Admin</span>
             {% endif %}
-            <span class="bg-white text-irish-green text-xs px-2 py-1 rounded-full font-medium">Team Captain</span>
+            <span class="bg-white text-irish-green text-xs px-2 py-1 rounded-full font-medium">{{ _("Team Captain") }}</span>
           </p>
         </div>
       </div>
@@ -39,31 +39,31 @@
       <!-- Display errors if present -->
       {% if error %}
       <div class="bg-red-100 border border-red-400 text-red-700 px-4 py-3 rounded mb-4">
-        {{ error }}
+        {{ _(error) }}
       </div>
       {% endif %}
     
       <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
         <!-- Left Column: Personal Info -->
         <div class="md:col-span-1">
-          <h2 class="text-xl font-semibold text-irish-green mb-4">Personal Information</h2>
+          <h2 class="text-xl font-semibold text-irish-green mb-4">{{ _("Personal Information") }}</h2>
           
           <div class="space-y-4">
             <!-- Username -->
             <div>
-              <label class="block text-sm font-medium text-gray-600">Display Name</label>
+              <label class="block text-sm font-medium text-gray-600">{{ _("Display Name") }}</label>
               <form action="/auth/update-username" method="post" class="mt-1 flex">
                 <input type="text" name="username" value="{{ user.username }}" class="flex-grow border border-gray-300 rounded-l-md px-3 py-2">
                 <button type="submit" class="bg-kdq-gold text-kdq-deep px-3 py-2 rounded-r-md hover:bg-kdq-gold-hover font-semibold">
                   <i class="fas fa-save"></i>
                 </button>
               </form>
-              <p class="text-xs text-gray-500 mt-1">Change your username (must be unique)</p>
+              <p class="text-xs text-gray-500 mt-1">{{ _("Change your username (must be unique)") }}</p>
             </div>
             
             <!-- Email -->
             <div>
-              <label class="block text-sm font-medium text-gray-600">Email</label>
+              <label class="block text-sm font-medium text-gray-600">{{ _("Email") }}</label>
               <div class="mt-1 flex">
                 <input type="email" value="{{ user.email }}" readonly class="flex-grow bg-gray-100 border border-gray-300 rounded-md px-3 py-2">
               </div>
@@ -71,99 +71,99 @@
             
             <!-- Profile Picture -->
             <div>
-              <label class="block text-sm font-medium text-gray-600">Profile Picture</label>
+              <label class="block text-sm font-medium text-gray-600">{{ _("Profile Picture") }}</label>
               <form action="/auth/update-profile-picture" method="post" enctype="multipart/form-data" class="mt-1">
                 <div class="flex items-center">
                   <label class="flex-grow bg-golden-ale hover:bg-kdq-gold-hover text-black font-medium py-2 px-4 rounded-l-md cursor-pointer text-center transition">
-                    <i class="fas fa-camera mr-1"></i> Upload Photo
+                    <i class="fas fa-camera mr-1"></i> {{ _("Upload Photo") }}
                     <input type="file" name="file" accept="image/jpeg,image/png" class="hidden" onchange="this.form.submit()">
                   </label>
                   <button type="submit" class="bg-kdq-gold text-kdq-deep px-3 py-2 rounded-r-md hover:bg-kdq-gold-hover font-semibold">
                     <i class="fas fa-upload"></i>
                   </button>
                 </div>
-                <p class="text-xs text-gray-500 mt-1">JPG or PNG formats only</p>
+                <p class="text-xs text-gray-500 mt-1">{{ _("JPG or PNG formats only") }}</p>
               </form>
             </div>
             
             <!-- Password -->
             <div>
-              <label class="block text-sm font-medium text-gray-600">Password</label>
+              <label class="block text-sm font-medium text-gray-600">{{ _("Password") }}</label>
               <div class="mt-1">
                 <a href="/auth/change-password" class="block w-full bg-golden-ale hover:bg-kdq-gold-hover text-black font-medium py-2 px-4 rounded-md transition text-center">
-                  Change Password
+                  {{ _("Change Password") }}
                 </a>
               </div>
             </div>
 
             <!-- Privacy Settings -->
             <div class="mt-4">
-              <label class="block text-sm font-medium text-gray-600">Privacy</label>
+              <label class="block text-sm font-medium text-gray-600">{{ _("Privacy") }}</label>
               <div class="mt-1">
                 <a href="/auth/privacy-settings" class="block w-full bg-golden-ale hover:bg-kdq-gold-hover text-black font-medium py-2 px-4 rounded-md transition text-center">
-                  <i class="fas fa-user-shield mr-1"></i> Privacy Settings
+                  <i class="fas fa-user-shield mr-1"></i> {{ _("Privacy Settings") }}
                 </a>
               </div>
-              <p class="text-xs text-gray-500 mt-1">Control who can see your information</p>
+              <p class="text-xs text-gray-500 mt-1">{{ _("Control who can see your information") }}</p>
             </div>
           </div>
         </div>
         
         <!-- Right Column: Stats & Teams -->
         <div class="md:col-span-2">
-          <h2 class="text-xl font-semibold text-irish-green mb-4">Your Statistics</h2>
+          <h2 class="text-xl font-semibold text-irish-green mb-4">{{ _("Your Statistics") }}</h2>
           
           <div class="grid grid-cols-2 md:grid-cols-4 gap-4 mb-6">
             <div class="bg-cream-white p-4 rounded-lg text-center">
-              <p class="text-sm text-gray-600">Total Points</p>
+              <p class="text-sm text-gray-600">{{ _("Total Points") }}</p>
               <p class="text-2xl font-bold text-irish-green">378</p>
             </div>
             <div class="bg-cream-white p-4 rounded-lg text-center">
-              <p class="text-sm text-gray-600">QR Codes Redeemed</p>
+              <p class="text-sm text-gray-600">{{ _("QR Codes Redeemed") }}</p>
               <p class="text-2xl font-bold text-irish-green">24</p>
             </div>
             <div class="bg-cream-white p-4 rounded-lg text-center">
-              <p class="text-sm text-gray-600">Teams Joined</p>
+              <p class="text-sm text-gray-600">{{ _("Teams Joined") }}</p>
               <p class="text-2xl font-bold text-irish-green">3</p>
             </div>
             <div class="bg-cream-white p-4 rounded-lg text-center">
-              <p class="text-sm text-gray-600">Best Position</p>
+              <p class="text-sm text-gray-600">{{ _("Best Position") }}</p>
               <p class="text-2xl font-bold text-irish-green">#2</p>
             </div>
           </div>
           
-          <h2 class="text-xl font-semibold text-irish-green mb-4">Your Teams</h2>
+          <h2 class="text-xl font-semibold text-irish-green mb-4">{{ _("Your Teams") }}</h2>
           <div class="space-y-4">
             <div class="border rounded-lg overflow-hidden">
               <div class="bg-cream-white px-4 py-3 flex justify-between items-center">
                 <div class="font-medium">Quiz Wizards</div>
-                <span class="bg-golden-ale text-black-stout text-xs px-2 py-1 rounded-full">Captain</span>
+                <span class="bg-golden-ale text-black-stout text-xs px-2 py-1 rounded-full">{{ _("Captain") }}</span>
               </div>
               <div class="px-4 py-3 flex justify-between items-center">
                 <div>
-                  <p class="text-sm">Current Points: <span class="font-bold">187</span></p>
+                  <p class="text-sm">{{ _("Current Points:") }} <span class="font-bold">187</span></p>
                   <p class="text-sm text-gray-600">Current Rank: #4</p>
                 </div>
-                <a href="/teams/1" class="text-irish-green hover:underline text-sm">View Team</a>
+                <a href="/teams/1" class="text-irish-green hover:underline text-sm">{{ _("View Team") }}</a>
               </div>
             </div>
             
             <div class="border rounded-lg overflow-hidden">
               <div class="bg-cream-white px-4 py-3 flex justify-between items-center">
                 <div class="font-medium">Trivia Titans</div>
-                <span class="bg-gray-200 text-gray-700 text-xs px-2 py-1 rounded-full">Member</span>
+                <span class="bg-gray-200 text-gray-700 text-xs px-2 py-1 rounded-full">{{ _("Member") }}</span>
               </div>
               <div class="px-4 py-3 flex justify-between items-center">
                 <div>
-                  <p class="text-sm">Current Points: <span class="font-bold">215</span></p>
+                  <p class="text-sm">{{ _("Current Points:") }} <span class="font-bold">215</span></p>
                   <p class="text-sm text-gray-600">Current Rank: #2</p>
                 </div>
-                <a href="/teams/2" class="text-irish-green hover:underline text-sm">View Team</a>
+                <a href="/teams/2" class="text-irish-green hover:underline text-sm">{{ _("View Team") }}</a>
               </div>
             </div>
             
             <a href="/teams/" class="block text-center text-irish-green hover:underline text-sm">
-              <i class="fas fa-plus mr-1"></i> Join or Create Another Team
+              <i class="fas fa-plus mr-1"></i> {{ _("Join or Create Another Team") }}
             </a>
           </div>
         </div>
@@ -173,17 +173,17 @@
   
   <!-- Danger Zone -->
   <div class="bg-kdq-card rounded-lg shadow-sm p-6 border border-kdq-rule">
-    <h3 class="text-xl font-semibold text-red-600 mb-4">Danger Zone</h3>
-    <p class="text-gray-600 mb-4">The following actions are irreversible. Please proceed with caution.</p>
+    <h3 class="text-xl font-semibold text-red-600 mb-4">{{ _("Danger Zone") }}</h3>
+    <p class="text-gray-600 mb-4">{{ _("The following actions are irreversible. Please proceed with caution.") }}</p>
     
     <div class="flex flex-col sm:flex-row gap-4">
-      <form action="/auth/delete-account" method="post" onsubmit="return confirm('Are you sure you want to delete your account? This action cannot be undone.');">
+      <form action="/auth/delete-account" method="post" onsubmit="return confirm({{ _("Are you sure you want to delete your account? This action cannot be undone.")|tojson|forceescape }});">
         <button type="submit" class="bg-white hover:bg-red-50 text-red-600 border border-red-600 font-medium py-2 px-4 rounded-md transition">
-          Delete Account
+          {{ _("Delete Account") }}
         </button>
       </form>
       <button class="bg-gray-200 hover:bg-gray-300 text-gray-800 font-medium py-2 px-4 rounded-md transition">
-        Leave All Teams
+        {{ _("Leave All Teams") }}
       </button>
     </div>
   </div>

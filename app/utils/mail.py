@@ -15,6 +15,7 @@ from dotenv import load_dotenv
 from jinja2 import Environment, FileSystemLoader, select_autoescape
 import logging
 import re
+from ..i18n import DEFAULT_LANGUAGE, normalize_language, translate
 from bs4 import BeautifulSoup
 
 # Setup logging
@@ -42,6 +43,26 @@ env = Environment(
     loader=FileSystemLoader(template_dir),
     autoescape=select_autoescape(["html", "htm", "xml"], default_for_string=True),
 )
+
+def _translator(lang: str):
+    """``_()`` for mail templates; mails go out in the recipient's request language."""
+    def gettext(message, **kwargs):
+        if not isinstance(message, str):
+            return message
+        text = translate(message, lang)
+        return text % kwargs if kwargs else text
+
+    return gettext
+
+
+env.globals["_"] = _translator(DEFAULT_LANGUAGE)
+
+
+def render_mail(template_name: str, lang: str = DEFAULT_LANGUAGE, **context) -> str:
+    """Render an e-mail template in ``lang`` (German unless the request said otherwise)."""
+    lang = normalize_language(lang)
+    return env.get_template(template_name).render(_=_translator(lang), lang=lang, **context)
+
 
 def safe_header(value: str) -> str:
     """Collapse CR/LF so user-controlled text cannot inject mail headers."""
@@ -172,25 +193,22 @@ async def send_password_reset_email(
     email_to: str,
     username: str,
     reset_token: str,
-    background_tasks: BackgroundTasks
+    background_tasks: BackgroundTasks,
+    lang: str = DEFAULT_LANGUAGE,
 ):
     """Send password reset email with a reset link"""
     try:
         # Create reset URL with token
         reset_url = f"{APP_BASE_URL}/auth/reset-password?token={reset_token}"
         
-        # Get the email template
-        template = env.get_template("email/password_reset.html")
-        
-        # Render the HTML content with variables
-        html_content = template.render(
+        html_content = render_mail(
+            "email/password_reset.html", lang,
             username=username,
             reset_url=reset_url,
             token=reset_token
         )
-        
-        # Send email
-        subject = "Password Reset Request - LeagueLedger"
+
+        subject = translate("Password Reset Request - LeagueLedger", lang)
         await send_email(
             email_to=email_to,
             subject=subject,
@@ -210,7 +228,8 @@ async def send_team_join_request_notification(
     team_name: str,
     message: str,
     approval_token: str,
-    background_tasks: BackgroundTasks
+    background_tasks: BackgroundTasks,
+    lang: str = DEFAULT_LANGUAGE,
 ):
     """Send email notification to team captain about join request"""
     try:
@@ -218,11 +237,8 @@ async def send_team_join_request_notification(
         approve_url = f"{APP_BASE_URL}/teams/approve-request/{approval_token}"
         deny_url = f"{APP_BASE_URL}/teams/deny-request/{approval_token}"
         
-        # Get the email template
-        template = env.get_template("email/team_join_request.html")
-        
-        # Render the HTML content with variables
-        html_content = template.render(
+        html_content = render_mail(
+            "email/team_join_request.html", lang,
             captain_name=captain_name,
             requester_name=requester_name,
             team_name=team_name,
@@ -232,7 +248,9 @@ async def send_team_join_request_notification(
         )
         
         # Send email
-        subject = f"Team Join Request - {requester_name} wants to join {team_name}"
+        subject = translate("Team Join Request - %(requester)s wants to join %(team)s", lang) % {
+            "requester": requester_name, "team": team_name,
+        }
         await send_email(
             email_to=captain_email,
             subject=subject,
@@ -251,6 +269,7 @@ async def send_verification_email(
     verification_token: str = None,
     background_tasks: BackgroundTasks = None,
     email=None,  # Added for backward compatibility
+    lang: str = DEFAULT_LANGUAGE,
 ):
     """Send email verification link to newly registered users"""
     try:
@@ -264,41 +283,15 @@ async def send_verification_email(
         # Create verification URL with token
         verification_link = f"{APP_BASE_URL}/auth/verify-email?token={verification_token}"
         
-        # Get the email template
-        template = env.get_template("email/email_verification.html")
-        
-        # Render the HTML content with variables
-        html_content = template.render(
+        html_content = render_mail(
+            "email/email_verification.html", lang,
             username=username,
             verification_link=verification_link
         )
-        
-        # Generate plain text version explicitly
-        plain_text = f"""
-Hello {username},
+        plain_text = html_to_plain_text(html_content)
 
-Thank you for creating an account with LeagueLedger, your pub quiz team tracking platform. We're excited to have you join our community!
-
-To ensure account security and complete your registration, please verify your email address by visiting this link:
-{verification_link}
-
-This verification step helps us keep your account secure and allows you to:
-- Create or join teams
-- Track your quiz night scores
-- Earn points and achievements
-- Climb the leaderboards
-
-If you did not create an account with LeagueLedger, please disregard this email.
-
-Best regards,
-The LeagueLedger Team
-
-© 2025 LeagueLedger. All rights reserved.
-This email was sent to verify your account registration.
-"""
-        
         # Send email with both HTML and plain text versions
-        subject = "Verify Your Email Address - LeagueLedger"
+        subject = translate("Verify Your Email Address - LeagueLedger", lang)
         await send_email(
             email_to=recipient_email,
             subject=subject,
@@ -314,18 +307,20 @@ This email was sent to verify your account registration.
 
 async def send_join_request_response(
     user_email: str,
-    username: str,
-    team_name: str,
-    is_approved: bool,
-    background_tasks: BackgroundTasks
+    username: str = None,
+    team_name: str = None,
+    is_approved: bool = None,
+    background_tasks: BackgroundTasks = None,
+    lang: str = DEFAULT_LANGUAGE,
+    user_name: str = None,  # aliases used by app/views/teams/actions.py
+    approved: bool = None,
 ):
     """Send email notification about join request approval/denial"""
     try:
-        # Get the email template
-        template = env.get_template("email/join_request_response.html")
-        
-        # Render the HTML content with variables
-        html_content = template.render(
+        username = username if username is not None else user_name
+        is_approved = bool(is_approved if is_approved is not None else approved)
+        html_content = render_mail(
+            "email/join_request_response.html", lang,
             username=username,
             team_name=team_name,
             is_approved=is_approved,
@@ -333,8 +328,10 @@ async def send_join_request_response(
         )
         
         # Send email
-        status = "Approved" if is_approved else "Denied"
-        subject = f"Team Join Request {status} - {team_name}"
+        if is_approved:
+            subject = translate("Team Join Request Approved - %(team)s", lang) % {"team": team_name}
+        else:
+            subject = translate("Team Join Request Denied - %(team)s", lang) % {"team": team_name}
         await send_email(
             email_to=user_email,
             subject=subject,
@@ -350,15 +347,13 @@ async def send_join_request_response(
 async def send_welcome_email(
     email_to: str,
     username: str,
-    background_tasks: BackgroundTasks
+    background_tasks: BackgroundTasks,
+    lang: str = DEFAULT_LANGUAGE,
 ):
     """Send welcome email to newly registered users after verification"""
     try:
-        # Get the email template
-        template = env.get_template("email/welcome.html")
-        
-        # Render the HTML content with variables
-        html_content = template.render(
+        html_content = render_mail(
+            "email/welcome.html", lang,
             username=username,
             base_url=APP_BASE_URL
         )
@@ -367,7 +362,7 @@ async def send_welcome_email(
         plain_text_content = html_to_plain_text(html_content)
         
         # Send email
-        subject = "Welcome to LeagueLedger!"
+        subject = translate("Welcome to LeagueLedger!", lang)
         await send_email(
             email_to=email_to,
             subject=subject,

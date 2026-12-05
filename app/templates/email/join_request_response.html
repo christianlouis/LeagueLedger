@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Team Join Request Update - LeagueLedger</title>
+    <title>{{ _("Team Join Request Update - LeagueLedger") }}</title>
     <style>
         body {
             font-family: Arial, sans-serif;
@@ -74,56 +74,56 @@
 <body>
     <div class="container">
         <div class="header">
-            <h1>Team Request {{ "Approved" if is_approved else "Status Update" }}</h1>
+            <h1>{{ _("Team Request Approved") if is_approved else _("Team Request Status Update") }}</h1>
         </div>
         
         <div class="content">
-            <p>Hello {{ username }},</p>
+            <p>{{ _("Hello %(username)s,", username=username) }}</p>
             
             {% if is_approved %}
             <div class="status-message status-approved">
-                <h2>Welcome to the team!</h2>
-                <p>Your request to join <strong>{{ team_name }}</strong> has been approved. You are now officially a member of the team.</p>
+                <h2>{{ _("Welcome to the team!") }}</h2>
+                <p>{{ _("Your request to join") }} <strong>{{ team_name }}</strong> {{ _("has been approved. You are now officially a member of the team.") }}</p>
             </div>
             
-            <p>As a team member, you can now:</p>
+            <p>{{ _("As a team member, you can now:") }}</p>
             <ul>
-                <li>Participate in team events</li>
-                <li>Contribute to your team's score</li>
-                <li>Earn points and achievements together</li>
-                <li>Track your team's performance on the leaderboard</li>
+                <li>{{ _("Participate in team events") }}</li>
+                <li>{{ _("Contribute to your team's score") }}</li>
+                <li>{{ _("Earn points and achievements together") }}</li>
+                <li>{{ _("Track your team's performance on the leaderboard") }}</li>
             </ul>
             
-            <p>Visit your dashboard to see your team's upcoming events and current standings.</p>
+            <p>{{ _("Visit your dashboard to see your team's upcoming events and current standings.") }}</p>
             {% else %}
             <div class="status-message status-denied">
-                <p>Your request to join <strong>{{ team_name }}</strong> has not been approved at this time.</p>
-                <p>Don't worry - there are many teams in LeagueLedger that might be a better fit for you.</p>
+                <p>{{ _("Your request to join") }} <strong>{{ team_name }}</strong> {{ _("has not been approved at this time.") }}</p>
+                <p>{{ _("Don't worry - there are many teams in LeagueLedger that might be a better fit for you.") }}</p>
             </div>
             
             <div class="next-steps">
-                <h3>What's next?</h3>
-                <p>You can:</p>
+                <h3>{{ _("What's next?") }}</h3>
+                <p>{{ _("You can:") }}</p>
                 <ul>
-                    <li>Request to join another team</li>
-                    <li>Create your own team</li>
-                    <li>Explore upcoming pub quiz events in your area</li>
+                    <li>{{ _("Request to join another team") }}</li>
+                    <li>{{ _("Create your own team") }}</li>
+                    <li>{{ _("Explore upcoming pub quiz events in your area") }}</li>
                 </ul>
             </div>
             {% endif %}
             
             <div class="button-container">
-                <a href="{{ base_url }}/dashboard" class="button">Go to My Dashboard</a>
+                <a href="{{ base_url }}/dashboard" class="button">{{ _("Go to My Dashboard") }}</a>
             </div>
             
-            <p>Thank you for being part of the LeagueLedger community!</p>
+            <p>{{ _("Thank you for being part of the LeagueLedger community!") }}</p>
             
-            <p>Best regards,<br>The LeagueLedger Team</p>
+            <p>{{ _("Best regards,") }}<br>{{ _("The LeagueLedger Team") }}</p>
         </div>
         
         <div class="footer">
-            <p>© 2025 LeagueLedger. All rights reserved.</p>
-            <p>This email was sent to update you about your team join request.</p>
+            <p>{{ _("© 2025 LeagueLedger. All rights reserved.") }}</p>
+            <p>{{ _("This email was sent to update you about your team join request.") }}</p>
         </div>
     </div>
 </body>

@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Team Join Request - LeagueLedger</title>
+    <title>{{ _("Team Join Request - LeagueLedger") }}</title>
     <style>
         body {
             font-family: Arial, sans-serif;
@@ -76,42 +76,42 @@
 <body>
     <div class="container">
         <div class="header">
-            <h1>Team Join Request</h1>
+            <h1>{{ _("Team Join Request") }}</h1>
         </div>
         
         <div class="content">
-            <p>Hello {{ captain_name }},</p>
+            <p>{{ _("Hello %(captain_name)s,", captain_name=captain_name) }}</p>
             
-            <p>We hope this email finds you well. <strong>{{ requester_name }}</strong> has requested to join your team <strong>{{ team_name }}</strong> on LeagueLedger.</p>
+            <p>{{ _("We hope this email finds you well.") }} <strong>{{ requester_name }}</strong> {{ _("has requested to join your team") }} <strong>{{ team_name }}</strong> {{ _("on LeagueLedger.") }}</p>
             
             {% if message %}
             <div class="message-box">
-                <p><strong>Message from {{ requester_name }}:</strong></p>
+                <p><strong>{{ _("Message from %(requester_name)s:", requester_name=requester_name) }}</strong></p>
                 <p><em>"{{ message }}"</em></p>
             </div>
             {% endif %}
             
-            <p>As the team captain, you can review this request and decide whether to approve or deny it.</p>
+            <p>{{ _("As the team captain, you can review this request and decide whether to approve or deny it.") }}</p>
             
             <div class="button-container">
-                <a href="{{ approve_url }}" class="button approve">Approve Request</a>
-                <a href="{{ deny_url }}" class="button deny">Decline Request</a>
+                <a href="{{ approve_url }}" class="button approve">{{ _("Approve Request") }}</a>
+                <a href="{{ deny_url }}" class="button deny">{{ _("Decline Request") }}</a>
             </div>
             
             <div class="link-help">
-                <p>If the buttons above don't work, you can copy and paste one of these links into your browser:</p>
-                <p>To approve: <a href="{{ approve_url }}">Accept team member</a></p>
-                <p>To decline: <a href="{{ deny_url }}">Decline request</a></p>
+                <p>{{ _("If the buttons above don't work, you can copy and paste one of these links into your browser:") }}</p>
+                <p>{{ _("To approve:") }} <a href="{{ approve_url }}">{{ _("Accept team member") }}</a></p>
+                <p>{{ _("To decline:") }} <a href="{{ deny_url }}">{{ _("Decline request") }}</a></p>
             </div>
             
-            <p>Thank you for being an active team captain in our community!</p>
+            <p>{{ _("Thank you for being an active team captain in our community!") }}</p>
             
-            <p>Best regards,<br>The LeagueLedger Team</p>
+            <p>{{ _("Best regards,") }}<br>{{ _("The LeagueLedger Team") }}</p>
         </div>
         
         <div class="footer">
-            <p>© 2025 LeagueLedger. All rights reserved.</p>
-            <p>This message was sent regarding team management in your LeagueLedger account.</p>
+            <p>{{ _("© 2025 LeagueLedger. All rights reserved.") }}</p>
+            <p>{{ _("This message was sent regarding team management in your LeagueLedger account.") }}</p>
         </div>
     </div>
 </body>

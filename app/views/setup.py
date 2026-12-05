@@ -17,6 +17,7 @@ from ..templates_config import templates
 from ..security import verify_password
 from ..auth.oauth import oauth_manager
 from ..db_init import get_configured_admin_email
+from ..i18n import request_language, translate
 
 # Create router
 router = APIRouter(tags=["Setup"])
@@ -70,7 +71,7 @@ async def elevate_to_admin(request: Request, db: Session = Depends(get_db)):
         logger.warning("Unauthorized API call to elevate_to_admin")
         return JSONResponse(
             status_code=HTTP_401_UNAUTHORIZED,
-            content={"success": False, "message": "Authentication required"}
+            content={"success": False, "message": translate("Authentication required", request_language(request))}
         )
     
     # Check if setup has already been completed
@@ -80,7 +81,7 @@ async def elevate_to_admin(request: Request, db: Session = Depends(get_db)):
         return JSONResponse(
             content={
                 "success": False,
-                "message": "Setup has already been completed"
+                "message": translate("Setup has already been completed", request_language(request))
             }
         )
     
@@ -91,7 +92,7 @@ async def elevate_to_admin(request: Request, db: Session = Depends(get_db)):
             logger.warning(f"User ID {user_id} not found in database during elevate_to_admin")
             return JSONResponse(
                 status_code=HTTP_401_UNAUTHORIZED,
-                content={"success": False, "message": "User not found"}
+                content={"success": False, "message": translate("User not found", request_language(request))}
             )
         
         # Fail closed: only the operator-configured ADMIN_EMAIL may claim admin
@@ -104,13 +105,13 @@ async def elevate_to_admin(request: Request, db: Session = Depends(get_db)):
                 status_code=status.HTTP_403_FORBIDDEN,
                 content={
                     "success": False,
-                    "message": "Only the account configured via ADMIN_EMAIL can complete setup."
+                    "message": translate("Only the account configured via ADMIN_EMAIL can complete setup.", request_language(request))
                 }
             )
         if not user.is_verified:
             return JSONResponse(
                 status_code=status.HTTP_403_FORBIDDEN,
-                content={"success": False, "message": "Please verify your email address first."}
+                content={"success": False, "message": translate("Please verify your email address first.", request_language(request))}
             )
 
         # Elevate user to admin
@@ -134,7 +135,7 @@ async def elevate_to_admin(request: Request, db: Session = Depends(get_db)):
         return JSONResponse(
             content={
                 "success": True,
-                "message": "You have been successfully promoted to administrator"
+                "message": translate("You have been successfully promoted to administrator", request_language(request))
             }
         )
     except Exception as e:
@@ -143,6 +144,6 @@ async def elevate_to_admin(request: Request, db: Session = Depends(get_db)):
         return JSONResponse(
             content={
                 "success": False,
-                "message": "An error occurred during setup."
+                "message": translate("An error occurred during setup.", request_language(request))
             }
         )

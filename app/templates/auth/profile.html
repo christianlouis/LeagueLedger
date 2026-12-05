@@ -12,7 +12,7 @@
     <!-- Display errors if present -->
     {% if error %}
     <div class="bg-red-100 border border-red-400 text-red-700 px-4 py-3 rounded mb-4">
-      {{ error }}
+      {{ _(error) }}
     </div>
     {% endif %}
     
@@ -20,7 +20,7 @@
       <!-- Profile Image -->
       <div class="mb-6 md:mb-0">
         {% if user.picture %}
-          <img src="{{ user.picture }}" alt="Profile Picture" class="w-32 h-32 rounded-full object-cover border-4 border-irish-green">
+          <img src="{{ user.picture }}" alt="{{ _("Profile Picture") }}" class="w-32 h-32 rounded-full object-cover border-4 border-irish-green">
         {% else %}
           <div class="w-32 h-32 rounded-full bg-irish-green flex items-center justify-center text-white text-4xl">
             {{ user.username[0]|upper }}
@@ -31,7 +31,7 @@
         <div class="mt-3">
           <form action="/auth/update-profile-picture" method="post" enctype="multipart/form-data">
             <label class="block w-full bg-gray-200 text-center py-2 px-3 rounded{% if not user.picture %}-md{% else %}-t{% endif %} cursor-pointer hover:bg-gray-300 transition">
-              <i class="fas fa-camera mr-1"></i> Change Picture
+              <i class="fas fa-camera mr-1"></i> {{ _("Change Picture") }}
               <input type="file" name="file" accept="image/jpeg,image/png" class="hidden" onchange="this.form.submit()">
             </label>
           </form>
@@ -39,12 +39,12 @@
           {% if user.picture %}
           <form action="/auth/delete-profile-picture" method="post">
             <button type="submit" class="w-full bg-red-100 text-red-700 text-center py-2 px-3 rounded-b hover:bg-red-200 transition">
-              <i class="fas fa-trash-alt mr-1"></i> Remove Picture
+              <i class="fas fa-trash-alt mr-1"></i> {{ _("Remove Picture") }}
             </button>
           </form>
           {% endif %}
           
-          <p class="text-xs text-gray-500 mt-1 text-center">JPG/PNG only</p>
+          <p class="text-xs text-gray-500 mt-1 text-center">{{ _("JPG/PNG only") }}</p>
         </div>
       </div>
       
@@ -55,50 +55,50 @@
         
         <div class="grid grid-cols-1 md:grid-cols-2 gap-4 mb-6">
           <div class="bg-cream-white p-4 rounded-md">
-            <h3 class="font-semibold text-irish-green mb-1">Account Type</h3>
-            <p>{% if user.is_admin %}Administrator{% else %}User{% endif %}</p>
+            <h3 class="font-semibold text-irish-green mb-1">{{ _("Account Type") }}</h3>
+            <p>{% if user.is_admin %}{{ _("Administrator") }}{% else %}{{ _("User") }}{% endif %}</p>
           </div>
           
           <div class="bg-cream-white p-4 rounded-md">
-            <h3 class="font-semibold text-irish-green mb-1">Member Since</h3>
+            <h3 class="font-semibold text-irish-green mb-1">{{ _("Member Since") }}</h3>
             <p>{{ user.created_at.strftime('%Y-%m-%d') }}</p>
           </div>
         </div>
         
         <div class="space-y-4">
-          <h2 class="text-xl font-semibold text-irish-green">Account Settings</h2>
+          <h2 class="text-xl font-semibold text-irish-green">{{ _("Account Settings") }}</h2>
           
           <div class="border-b border-gray-200 pb-4">
-            <h3 class="text-gray-700 font-medium mb-2">Username</h3>
+            <h3 class="text-gray-700 font-medium mb-2">{{ _("Username") }}</h3>
             <form action="/auth/update-username" method="post" class="flex">
               <input type="text" name="username" value="{{ user.username }}" class="flex-grow border border-gray-300 rounded-l-md px-3 py-2">
-              <button type="submit" class="bg-kdq-gold text-kdq-deep px-4 py-2 rounded-r-md hover:bg-kdq-gold-hover font-semibold">Update</button>
+              <button type="submit" class="bg-kdq-gold text-kdq-deep px-4 py-2 rounded-r-md hover:bg-kdq-gold-hover font-semibold">{{ _("Update") }}</button>
             </form>
-            <p class="text-xs text-gray-500 mt-1">Change your username (must be unique)</p>
+            <p class="text-xs text-gray-500 mt-1">{{ _("Change your username (must be unique)") }}</p>
           </div>
           
           <div class="border-b border-gray-200 pb-4">
-            <h3 class="text-gray-700 font-medium mb-2">Change Password</h3>
-            <p class="text-sm text-gray-600 mb-3">Update your password to keep your account secure.</p>
+            <h3 class="text-gray-700 font-medium mb-2">{{ _("Change Password") }}</h3>
+            <p class="text-sm text-gray-600 mb-3">{{ _("Update your password to keep your account secure.") }}</p>
             <a href="/auth/change-password" class="inline-block bg-kdq-gold text-kdq-deep py-2 px-4 rounded-md hover:bg-kdq-gold-hover transition font-semibold">
-              Change Password
+              {{ _("Change Password") }}
             </a>
           </div>
           
           <div class="border-b border-gray-200 pb-4">
-            <h3 class="text-gray-700 font-medium mb-2">Privacy Settings</h3>
-            <p class="text-sm text-gray-600 mb-3">Control who can see your profile information.</p>
+            <h3 class="text-gray-700 font-medium mb-2">{{ _("Privacy Settings") }}</h3>
+            <p class="text-sm text-gray-600 mb-3">{{ _("Control who can see your profile information.") }}</p>
             <a href="/auth/privacy-settings" class="inline-block bg-kdq-gold text-kdq-deep py-2 px-4 rounded-md hover:bg-kdq-gold-hover transition font-semibold">
-              Manage Privacy Settings
+              {{ _("Manage Privacy Settings") }}
             </a>
           </div>
           
           <div class="pt-4">
-            <h3 class="text-gray-700 font-medium mb-2">Danger Zone</h3>
-            <p class="text-sm text-gray-600 mb-3">Permanently delete your account and all of your data.</p>
-            <form action="/auth/delete-account" method="post" onsubmit="return confirm('Are you sure you want to delete your account? This action cannot be undone.');">
+            <h3 class="text-gray-700 font-medium mb-2">{{ _("Danger Zone") }}</h3>
+            <p class="text-sm text-gray-600 mb-3">{{ _("Permanently delete your account and all of your data.") }}</p>
+            <form action="/auth/delete-account" method="post" onsubmit="return confirm({{ _("Are you sure you want to delete your account? This action cannot be undone.")|tojson|forceescape }});">
               <button type="submit" class="border border-red-600 text-red-600 py-2 px-4 rounded-md hover:bg-red-600 hover:text-white transition">
-                Delete Account
+                {{ _("Delete Account") }}
               </button>
             </form>
           </div>

@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Verify Your Email - LeagueLedger</title>
+    <title>{{ _("Verify Your Email - LeagueLedger") }}</title>
     <style>
         body {
             font-family: Arial, sans-serif;
@@ -62,41 +62,41 @@
 <body>
     <div class="container">
         <div class="header">
-            <h1>Email Verification</h1>
+            <h1>{{ _("Email Verification") }}</h1>
         </div>
         
         <div class="content">
-            <p>Hello {{ username }},</p>
+            <p>{{ _("Hello %(username)s,", username=username) }}</p>
             
-            <p>Thank you for creating an account with LeagueLedger, your pub quiz team tracking platform. We're excited to have you join our community!</p>
+            <p>{{ _("Thank you for creating an account with LeagueLedger, your pub quiz team tracking platform. We're excited to have you join our community!") }}</p>
             
-            <p>To ensure account security and complete your registration, please verify your email address by clicking the button below:</p>
+            <p>{{ _("To ensure account security and complete your registration, please verify your email address by clicking the button below:") }}</p>
             
             <div class="button-container">
-                <a href="{{ verification_link }}" class="button">Verify My Email</a>
+                <a href="{{ verification_link }}" class="button">{{ _("Verify My Email") }}</a>
             </div>
             
             <div class="link-help">
-                <p>If the button above doesn't work, you can copy and paste this link into your browser:</p>
-                <p><a href="{{ verification_link }}">Complete your verification</a></p>
+                <p>{{ _("If the button above doesn't work, you can copy and paste this link into your browser:") }}</p>
+                <p><a href="{{ verification_link }}">{{ _("Complete your verification") }}</a></p>
             </div>
             
-            <p>This verification step helps us keep your account secure and allows you to:</p>
+            <p>{{ _("This verification step helps us keep your account secure and allows you to:") }}</p>
             <ul>
-                <li>Create or join teams</li>
-                <li>Track your quiz night scores</li>
-                <li>Earn points and achievements</li>
-                <li>Climb the leaderboards</li>
+                <li>{{ _("Create or join teams") }}</li>
+                <li>{{ _("Track your quiz night scores") }}</li>
+                <li>{{ _("Earn points and achievements") }}</li>
+                <li>{{ _("Climb the leaderboards") }}</li>
             </ul>
             
-            <p>If you did not create an account with LeagueLedger, please disregard this email.</p>
+            <p>{{ _("If you did not create an account with LeagueLedger, please disregard this email.") }}</p>
             
-            <p>Best regards,<br>The LeagueLedger Team</p>
+            <p>{{ _("Best regards,") }}<br>{{ _("The LeagueLedger Team") }}</p>
         </div>
         
         <div class="footer">
-            <p>© 2025 LeagueLedger. All rights reserved.</p>
-            <p>This email was sent to verify your account registration.</p>
+            <p>{{ _("© 2025 LeagueLedger. All rights reserved.") }}</p>
+            <p>{{ _("This email was sent to verify your account registration.") }}</p>
         </div>
     </div>
 </body>

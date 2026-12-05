@@ -6,21 +6,21 @@
     <div class="text-red-500 text-5xl mb-6">
       <i class="fas fa-exclamation-circle"></i>
     </div>
-    <h1 class="text-2xl font-bold mb-4">{{ error or error_title or "An error occurred" }}</h1>
+    <h1 class="text-2xl font-bold mb-4">{{ _(error or error_title or "An error occurred") }}</h1>
     
     {% if details or error_message %}
-    <p class="text-gray-600 mb-6">{{ details or error_message }}</p>
+    <p class="text-gray-600 mb-6">{{ _(details or error_message) }}</p>
     {% endif %}
     
     <div class="mt-8">
       <a href="/" class="inline-block bg-kdq-gold text-kdq-deep py-2 px-6 rounded-md hover:bg-kdq-gold-hover transition font-semibold">
-        Return to Home
+        {{ _("Return to Home") }}
       </a>
     </div>
     
     {% if debug_info %}
     <div class="mt-8 p-4 bg-gray-100 rounded text-left">
-      <h3 class="font-semibold mb-2">Debug Information:</h3>
+      <h3 class="font-semibold mb-2">{{ _("Debug Information:") }}</h3>
       <pre class="text-xs overflow-auto">{{ debug_info }}</pre>
     </div>
     {% endif %}

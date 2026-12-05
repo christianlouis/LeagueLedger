@@ -4,8 +4,8 @@
 <div class="max-w-4xl mx-auto my-8">
   <div class="bg-kdq-card p-8 rounded-lg shadow-sm border border-kdq-rule">
     <div class="flex justify-between items-center mb-6">
-      <h1 class="text-2xl font-bold">Join Requests - {{ team.name }}</h1>
-      <a href="/teams/{{ team.id }}" class="text-irish-green hover:underline">Back to Team</a>
+      <h1 class="text-2xl font-bold">{{ _("Join Requests - %(team_name)s", team_name=team.name) }}</h1>
+      <a href="/teams/{{ team.id }}" class="text-irish-green hover:underline">{{ _("Back to Team") }}</a>
     </div>
     
     {% if request.query_params.get('message') %}
@@ -18,7 +18,7 @@
       <div class="bg-blue-50 p-4 rounded-md mb-6">
         <p class="text-blue-800">
           <i class="fas fa-info-circle mr-2"></i>
-          You have {{ requests|length }} pending join request{% if requests|length > 1 %}s{% endif %}.
+          {% if requests|length == 1 %}{{ _("You have 1 pending join request.") }}{% else %}{{ _("You have %(count)s pending join requests.", count=requests|length) }}{% endif %}
         </p>
       </div>
       
@@ -26,10 +26,10 @@
         <table class="min-w-full bg-white border border-gray-200">
           <thead>
             <tr>
-              <th class="py-3 px-4 bg-gray-50 text-left text-xs font-medium text-gray-500 uppercase tracking-wider border-b">User</th>
-              <th class="py-3 px-4 bg-gray-50 text-left text-xs font-medium text-gray-500 uppercase tracking-wider border-b">Date</th>
-              <th class="py-3 px-4 bg-gray-50 text-left text-xs font-medium text-gray-500 uppercase tracking-wider border-b">Message</th>
-              <th class="py-3 px-4 bg-gray-50 text-left text-xs font-medium text-gray-500 uppercase tracking-wider border-b">Actions</th>
+              <th class="py-3 px-4 bg-gray-50 text-left text-xs font-medium text-gray-500 uppercase tracking-wider border-b">{{ _("User") }}</th>
+              <th class="py-3 px-4 bg-gray-50 text-left text-xs font-medium text-gray-500 uppercase tracking-wider border-b">{{ _("Date") }}</th>
+              <th class="py-3 px-4 bg-gray-50 text-left text-xs font-medium text-gray-500 uppercase tracking-wider border-b">{{ _("Message") }}</th>
+              <th class="py-3 px-4 bg-gray-50 text-left text-xs font-medium text-gray-500 uppercase tracking-wider border-b">{{ _("Actions") }}</th>
             </tr>
           </thead>
           <tbody class="divide-y divide-gray-200">
@@ -57,20 +57,20 @@
                   {% if item.request.message %}
                     {{ item.request.message }}
                   {% else %}
-                    <span class="text-gray-400 italic">No message</span>
+                    <span class="text-gray-400 italic">{{ _("No message") }}</span>
                   {% endif %}
                 </td>
                 <td class="py-4 px-4 whitespace-nowrap text-sm font-medium">
                   <form action="/teams/{{ team.id }}/requests/{{ item.request.id }}" method="post" class="inline-block">
                     <input type="hidden" name="decision" value="approve">
                     <button type="submit" class="bg-green-500 hover:bg-green-600 text-white py-1 px-3 rounded mr-2">
-                      Approve
+                      {{ _("Approve") }}
                     </button>
                   </form>
                   <form action="/teams/{{ team.id }}/requests/{{ item.request.id }}" method="post" class="inline-block">
                     <input type="hidden" name="decision" value="deny">
                     <button type="submit" class="bg-red-500 hover:bg-red-600 text-white py-1 px-3 rounded">
-                      Deny
+                      {{ _("Deny") }}
                     </button>
                   </form>
                 </td>
@@ -82,7 +82,7 @@
     {% else %}
       <div class="text-center py-12">
         <i class="fas fa-inbox text-gray-300 text-5xl mb-4"></i>
-        <p class="text-xl text-gray-500">No pending join requests</p>
+        <p class="text-xl text-gray-500">{{ _("No pending join requests") }}</p>
       </div>
     {% endif %}
   </div>

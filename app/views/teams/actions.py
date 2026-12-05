@@ -6,6 +6,7 @@ from fastapi.responses import RedirectResponse
 from sqlalchemy.orm import Session
 from starlette.status import HTTP_303_SEE_OTHER
 
+from ...i18n import request_language, translate
 from ...league_context import resolve_selected_league
 from ...models import Team, TeamJoinRequest, TeamMembership, User
 from ...templates_config import templates
@@ -205,7 +206,8 @@ async def join_team_request(
                     team_name=team.name,
                     message=message,
                     approval_token=request_token,
-                    background_tasks=background_tasks
+                    background_tasks=background_tasks,
+                    lang=request_language(request),
                 )
                 # Log success
                 print(f"Team join request notification sent to {captain.email}")
@@ -388,7 +390,8 @@ async def approve_join_request(request: Request, token: str, db: Session = Depen
             "teams/request_processed.html",
             {
                 "request": request,
-                "message": f"{requester.username} is already a member of {team.name}",
+                "message": translate("%(user)s is already a member of %(team)s", request_language(request)) % {
+                    "user": requester.username, "team": team.name},
                 "team_id": team.id
             }
         )
@@ -414,7 +417,8 @@ async def approve_join_request(request: Request, token: str, db: Session = Depen
             user_name=requester.username,
             team_name=team.name,
             approved=True,
-            background_tasks=background_tasks
+            background_tasks=background_tasks,
+            lang=request_language(request),
         )
     except Exception as e:
         print(f"Failed to send approval notification: {str(e)}")
@@ -423,7 +427,8 @@ async def approve_join_request(request: Request, token: str, db: Session = Depen
         "teams/request_processed.html",
         {
             "request": request,
-            "message": f"Successfully approved {requester.username}'s request to join {team.name}",
+            "message": translate("Approved: %(user)s is now part of %(team)s", request_language(request)) % {
+                "user": requester.username, "team": team.name},
             "team_id": team.id
         }
     )
@@ -492,7 +497,8 @@ async def deny_join_request(request: Request, token: str, db: Session = Depends(
             user_name=requester.username,
             team_name=team.name,
             approved=False,
-            background_tasks=background_tasks
+            background_tasks=background_tasks,
+            lang=request_language(request),
         )
     except Exception as e:
         print(f"Failed to send denial notification: {str(e)}")
@@ -501,7 +507,8 @@ async def deny_join_request(request: Request, token: str, db: Session = Depends(
         "teams/request_processed.html",
         {
             "request": request,
-            "message": f"Successfully denied {requester.username}'s request to join {team.name}",
+            "message": translate("Declined: %(user)s's request to join %(team)s", request_language(request)) % {
+                "user": requester.username, "team": team.name},
             "team_id": team.id
         }
     )

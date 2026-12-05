@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Welcome to LeagueLedger</title>
+    <title>{{ _("Welcome to LeagueLedger") }}</title>
     <style>
         body {
             font-family: Arial, sans-serif;
@@ -68,44 +68,44 @@
 <body>
     <div class="container">
         <div class="header">
-            <h1>Welcome to LeagueLedger!</h1>
+            <h1>{{ _("Welcome to LeagueLedger!") }}</h1>
         </div>
         
         <div class="content">
-            <p>Hello {{ username }},</p>
+            <p>{{ _("Hello %(username)s,", username=username) }}</p>
             
-            <p>Thank you for joining LeagueLedger! We're delighted to have you as part of our community of pub quiz enthusiasts.</p>
+            <p>{{ _("Thank you for joining LeagueLedger! We're delighted to have you as part of our community of pub quiz enthusiasts.") }}</p>
             
             <div class="feature-list">
-                <h3>With your new account, you can:</h3>
+                <h3>{{ _("With your new account, you can:") }}</h3>
                 <ul>
-                    <li><strong>Join or create teams</strong> - Connect with friends and form your pub quiz dream team</li>
-                    <li><strong>Track your progress</strong> - Keep a record of all your quiz results in one place</li>
-                    <li><strong>Earn achievements</strong> - Get recognition for your team's accomplishments</li>
-                    <li><strong>Compete on leaderboards</strong> - See how your team ranks against others</li>
-                    <li><strong>Scan QR codes</strong> - Easily record your points after quiz nights</li>
+                    <li><strong>{{ _("Join or create teams") }}</strong> {{ _("- Connect with friends and form your pub quiz dream team") }}</li>
+                    <li><strong>{{ _("Track your progress") }}</strong> {{ _("- Keep a record of all your quiz results in one place") }}</li>
+                    <li><strong>{{ _("Earn achievements") }}</strong> {{ _("- Get recognition for your team's accomplishments") }}</li>
+                    <li><strong>{{ _("Compete on leaderboards") }}</strong> {{ _("- See how your team ranks against others") }}</li>
+                    <li><strong>{{ _("Scan QR codes") }}</strong> {{ _("- Easily record your points after quiz nights") }}</li>
                 </ul>
             </div>
             
             <div class="getting-started">
-                <h3>Getting Started</h3>
-                <p>The best way to begin is to either join an existing team or create your own. Visit your dashboard to get started!</p>
+                <h3>{{ _("Getting Started") }}</h3>
+                <p>{{ _("The best way to begin is to either join an existing team or create your own. Visit your dashboard to get started!") }}</p>
             </div>
             
             <div class="button-container">
-                <a href="{{ base_url }}/dashboard" class="button">Go to My Dashboard</a>
+                <a href="{{ base_url }}/dashboard" class="button">{{ _("Go to My Dashboard") }}</a>
             </div>
             
-            <p>If you have any questions or need assistance, you can reply to this email or visit our help center.</p>
+            <p>{{ _("If you have any questions or need assistance, you can reply to this email or visit our help center.") }}</p>
             
-            <p>We're excited to see you and your team climb the leaderboards!</p>
+            <p>{{ _("We're excited to see you and your team climb the leaderboards!") }}</p>
             
-            <p>Best regards,<br>The LeagueLedger Team</p>
+            <p>{{ _("Best regards,") }}<br>{{ _("The LeagueLedger Team") }}</p>
         </div>
         
         <div class="footer">
-            <p>© 2025 LeagueLedger. All rights reserved.</p>
-            <p>This email was sent to welcome you to the LeagueLedger platform.</p>
+            <p>{{ _("© 2025 LeagueLedger. All rights reserved.") }}</p>
+            <p>{{ _("This email was sent to welcome you to the LeagueLedger platform.") }}</p>
         </div>
     </div>
 </body>

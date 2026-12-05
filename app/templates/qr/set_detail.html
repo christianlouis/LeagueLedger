@@ -4,7 +4,7 @@
   <div class="mb-8">
     <div class="flex items-center">
       <a href="/qr{% if qr_set.league_id %}/?league_id={{ qr_set.league_id }}{% endif %}" class="text-irish-green hover:underline mr-4">
-        <i class="fas fa-arrow-left"></i> Back to Dashboard
+        <i class="fas fa-arrow-left"></i> {{ _("Back to Dashboard") }}
       </a>
       <h1 class="text-3xl font-bold text-irish-green">{{ qr_set.name }}</h1>
     </div>
@@ -12,65 +12,65 @@
       <p class="text-gray-600 mt-2">{{ qr_set.description }}</p>
     {% endif %}
     <p class="text-sm text-gray-500 mt-1">
-      {{ qr_set.league.name if qr_set.league else "Default League" }} • Created on {{ qr_set.created_at.strftime('%Y-%m-%d') }}
+      {{ qr_set.league.name if qr_set.league else _("Default League") }} • {{ _("Created on %(date)s", date=qr_set.created_at.strftime('%Y-%m-%d')) }}
     </p>
   </div>
 
   <div class="grid md:grid-cols-3 gap-8">
     <!-- QR Code Creation -->
     <div class="bg-kdq-card rounded-lg shadow-sm p-6 border border-kdq-rule">
-      <h2 class="text-xl font-bold text-irish-green mb-4">Add QR Code</h2>
+      <h2 class="text-xl font-bold text-irish-green mb-4">{{ _("Add QR Code") }}</h2>
       <p class="text-sm text-gray-500 mb-4">
-        Create QR codes for points and achievements in this set
+        {{ _("Create QR codes for points and achievements in this set") }}
       </p>
 
       <form id="qrCodeForm" action="/qr/sets/{{ qr_set.id }}/codes" method="post" class="space-y-4">
         <div>
-          <label for="title" class="block text-sm font-medium text-gray-700">Title</label>
+          <label for="title" class="block text-sm font-medium text-gray-700">{{ _("Title") }}</label>
           <input type="text" name="title" id="title" required
             class="mt-1 block w-full border border-gray-300 rounded-md px-3 py-2 focus:outline-none focus:ring-2 focus:ring-kdq-focus"
-            placeholder="e.g., 1st Place, Most Creative, etc.">
+            placeholder="{{ _("e.g., 1st Place, Most Creative, etc.") }}">
         </div>
 
         <div>
-          <label for="points" class="block text-sm font-medium text-gray-700">Points</label>
+          <label for="points" class="block text-sm font-medium text-gray-700">{{ _("Points") }}</label>
           <input type="number" name="points" id="points" step="0.1" min="0" value="10"
             class="mt-1 block w-full border border-gray-300 rounded-md px-3 py-2 focus:outline-none focus:ring-2 focus:ring-kdq-focus">
         </div>
 
         <div>
-          <label for="achievement_name" class="block text-sm font-medium text-gray-700">Achievement (Optional)</label>
+          <label for="achievement_name" class="block text-sm font-medium text-gray-700">{{ _("Achievement (Optional)") }}</label>
           <input type="text" name="achievement_name" id="achievement_name"
             class="mt-1 block w-full border border-gray-300 rounded-md px-3 py-2 focus:outline-none focus:ring-2 focus:ring-kdq-focus"
-            placeholder="e.g., Quiz Champion, Top Scorer">
+            placeholder="{{ _("e.g., Quiz Champion, Top Scorer") }}">
         </div>
 
         <div class="flex items-center">
           <input type="checkbox" name="is_achievement_only" id="is_achievement_only" class="h-4 w-4 text-irish-green focus:ring-kdq-focus border-gray-300 rounded">
           <label for="is_achievement_only" class="ml-2 block text-sm text-gray-700">
-            Achievement only (no points)
+            {{ _("Achievement only (no points)") }}
           </label>
         </div>
 
         <div>
-          <label for="description" class="block text-sm font-medium text-gray-700">Description (Optional)</label>
+          <label for="description" class="block text-sm font-medium text-gray-700">{{ _("Description (Optional)") }}</label>
           <textarea name="description" id="description"
             class="mt-1 block w-full border border-gray-300 rounded-md px-3 py-2 focus:outline-none focus:ring-2 focus:ring-kdq-focus"
-            placeholder="Description of this QR code" rows="2"></textarea>
+            placeholder="{{ _("Description of this QR code") }}" rows="2"></textarea>
         </div>
 
         <button type="submit"
           class="w-full bg-kdq-gold hover:bg-kdq-gold-hover text-kdq-deep font-bold py-2 px-4 rounded transition">
-          Add QR Code
+          {{ _("Add QR Code") }}
         </button>
       </form>
     </div>
 
     <!-- Common QR Code Templates -->
     <div class="bg-kdq-card rounded-lg shadow-sm p-6 border border-kdq-rule">
-      <h2 class="text-xl font-bold text-irish-green mb-4">Quick Templates</h2>
+      <h2 class="text-xl font-bold text-irish-green mb-4">{{ _("Quick Templates") }}</h2>
       <p class="text-sm text-gray-500 mb-4">
-        Click to quickly add common QR code types to this set
+        {{ _("Click to quickly add common QR code types to this set") }}
       </p>
 
       <div class="space-y-3">
@@ -81,8 +81,8 @@
               <i class="fas fa-trophy text-white text-xs"></i>
             </div>
             <div>
-              <h3 class="font-medium">1st Place (25 points)</h3>
-              <p class="text-xs text-gray-500">Top winner award</p>
+              <h3 class="font-medium">{{ _("1st Place (25 points)") }}</h3>
+              <p class="text-xs text-gray-500">{{ _("Top winner award") }}</p>
             </div>
           </div>
         </button>
@@ -94,8 +94,8 @@
               <i class="fas fa-medal text-white text-xs"></i>
             </div>
             <div>
-              <h3 class="font-medium">2nd Place (15 points)</h3>
-              <p class="text-xs text-gray-500">Runner-up award</p>
+              <h3 class="font-medium">{{ _("2nd Place (15 points)") }}</h3>
+              <p class="text-xs text-gray-500">{{ _("Runner-up award") }}</p>
             </div>
           </div>
         </button>
@@ -107,8 +107,8 @@
               <i class="fas fa-award text-white text-xs"></i>
             </div>
             <div>
-              <h3 class="font-medium">3rd Place (10 points)</h3>
-              <p class="text-xs text-gray-500">Third place award</p>
+              <h3 class="font-medium">{{ _("3rd Place (10 points)") }}</h3>
+              <p class="text-xs text-gray-500">{{ _("Third place award") }}</p>
             </div>
           </div>
         </button>
@@ -120,8 +120,8 @@
               <i class="fas fa-bullseye text-white text-xs"></i>
             </div>
             <div>
-              <h3 class="font-medium">Estimate Winner</h3>
-              <p class="text-xs text-gray-500">Achievement only (no points)</p>
+              <h3 class="font-medium">{{ _("Estimate Winner") }}</h3>
+              <p class="text-xs text-gray-500">{{ _("Achievement only (no points)") }}</p>
             </div>
           </div>
         </button>
@@ -130,32 +130,32 @@
 
     <!-- QR Set Actions -->
     <div class="bg-kdq-card rounded-lg shadow-sm p-6 border border-kdq-rule">
-      <h2 class="text-xl font-bold text-irish-green mb-4">QR Set Actions</h2>
+      <h2 class="text-xl font-bold text-irish-green mb-4">{{ _("QR Set Actions") }}</h2>
       <p class="text-sm text-gray-500 mb-4">
-        Create printable PDFs and admin codes for this set
+        {{ _("Create printable PDFs and admin codes for this set") }}
       </p>
 
       <div class="space-y-4">
         <a href="/qr/sets/{{ qr_set.id }}/pdf" class="block bg-kdq-gold text-kdq-deep text-center font-bold py-3 px-4 rounded hover:bg-kdq-gold-hover transition">
-          <i class="fas fa-file-pdf mr-2"></i> Generate PDF
+          <i class="fas fa-file-pdf mr-2"></i> {{ _("Generate PDF") }}
         </a>
 
         <div class="border rounded-md p-4">
-          <h3 class="font-medium mb-2">Admin QR Code</h3>
+          <h3 class="font-medium mb-2">{{ _("Admin QR Code") }}</h3>
           <p class="text-xs text-gray-500 mb-3">
-            Use this special QR code to link all codes in this set to an event. Print this on each page.
+            {{ _("Use this special QR code to link all codes in this set to an event. Print this on each page.") }}
           </p>
           <div class="text-center">
-            <img src="/qr/sets/{{ qr_set.id }}/generate-admin" alt="Admin QR Code" class="mx-auto h-32">
+            <img src="/qr/sets/{{ qr_set.id }}/generate-admin" alt="{{ _("Admin QR Code") }}" class="mx-auto h-32">
           </div>
-          <p class="text-xs text-center mt-2">Scan to link all QR codes to an event</p>
+          <p class="text-xs text-center mt-2">{{ _("Scan to link all QR codes to an event") }}</p>
         </div>
 
         <div class="mt-6 pt-6 border-t">
-          <h3 class="font-medium text-red-600">Danger Zone</h3>
-          <p class="text-xs text-gray-500 mt-1 mb-3">These actions cannot be undone</p>
+          <h3 class="font-medium text-red-600">{{ _("Danger Zone") }}</h3>
+          <p class="text-xs text-gray-500 mt-1 mb-3">{{ _("These actions cannot be undone") }}</p>
           <button id="deleteSetBtn" class="text-red-600 border border-red-600 rounded px-3 py-1 text-sm hover:bg-red-50">
-            <i class="fas fa-trash-alt mr-1"></i> Delete Set
+            <i class="fas fa-trash-alt mr-1"></i> {{ _("Delete Set") }}
           </button>
         </div>
       </div>
@@ -164,7 +164,7 @@
 
   <!-- QR Codes List -->
   <div class="mt-10">
-    <h2 class="text-2xl font-bold text-irish-green mb-4">QR Codes in this Set</h2>
+    <h2 class="text-2xl font-bold text-irish-green mb-4">{{ _("QR Codes in this Set") }}</h2>
     
     {% if qr_codes %}
       <div class="bg-kdq-card shadow-sm overflow-hidden rounded-lg border border-kdq-rule">
@@ -172,22 +172,22 @@
           <thead class="bg-gray-50">
             <tr>
               <th scope="col" class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
-                QR Code
+                {{ _("QR Code") }}
               </th>
               <th scope="col" class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
-                Details
+                {{ _("Details") }}
               </th>
               <th scope="col" class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
-                Points
+                {{ _("Points") }}
               </th>
               <th scope="col" class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
-                Achievement
+                {{ _("Achievement") }}
               </th>
               <th scope="col" class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
-                Status
+                {{ _("Status") }}
               </th>
               <th scope="col" class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
-                Actions
+                {{ _("Actions") }}
               </th>
             </tr>
           </thead>
@@ -195,7 +195,7 @@
             {% for qr_code in qr_codes %}
               <tr>
                 <td class="px-6 py-4 whitespace-nowrap">
-                  <img src="/qr/code/{{ qr_code.code }}" alt="QR Code" class="h-16 w-16">
+                  <img src="/qr/code/{{ qr_code.code }}" alt="{{ _("QR Code") }}" class="h-16 w-16">
                 </td>
                 <td class="px-6 py-4">
                   <div class="text-sm font-medium text-gray-900">{{ qr_code.title or "Untitled" }}</div>
@@ -208,7 +208,7 @@
                 </td>
                 <td class="px-6 py-4 whitespace-nowrap">
                   <span class="px-2 inline-flex text-sm leading-5 font-semibold rounded-full {{ 'bg-green-100 text-green-800' if qr_code.points > 0 else 'bg-gray-100 text-gray-800' }}">
-                    {{ qr_code.points }} pts
+                    {{ _("%(qr_code_points)s pts", qr_code_points=qr_code.points) }}
                   </span>
                 </td>
                 <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-500">
@@ -218,23 +218,23 @@
                       {{ qr_code.achievement_name }}
                     </span>
                   {% else %}
-                    <span class="text-gray-400">None</span>
+                    <span class="text-gray-400">{{ _("None") }}</span>
                   {% endif %}
                 </td>
                 <td class="px-6 py-4 whitespace-nowrap">
                   {% if qr_code.used %}
                     <span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium bg-red-100 text-red-800">
-                      Redeemed
+                      {{ _("Redeemed") }}
                     </span>
                   {% else %}
                     <span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium bg-green-100 text-green-800">
-                      Available
+                      {{ _("Available") }}
                     </span>
                   {% endif %}
                 </td>
                 <td class="px-6 py-4 whitespace-nowrap text-sm font-medium">
                   <a href="{{ base_url }}/redeem/{{ qr_code.code }}" target="_blank" class="text-irish-green hover:underline">
-                    <i class="fas fa-external-link-alt mr-1"></i> View
+                    <i class="fas fa-external-link-alt mr-1"></i> {{ _("View") }}
                   </a>
                 </td>
               </tr>
@@ -245,7 +245,7 @@
     {% else %}
       <div class="bg-gray-50 border border-gray-200 rounded-md p-6 text-center">
         <i class="fas fa-qrcode text-gray-400 text-3xl mb-3"></i>
-        <p class="text-gray-600">No QR codes in this set yet. Add your first QR code using the form.</p>
+        <p class="text-gray-600">{{ _("No QR codes in this set yet. Add your first QR code using the form.") }}</p>
       </div>
     {% endif %}
   </div>
@@ -266,9 +266,9 @@
 
   // Delete Set confirmation
   document.getElementById('deleteSetBtn').addEventListener('click', function() {
-    if (confirm('Are you sure you want to delete this entire set? This action cannot be undone.')) {
+    if (confirm({{ _("Are you sure you want to delete this entire set? This action cannot be undone.")|tojson }})) {
       // Send delete request - this would need an endpoint implementation
-      alert('Delete functionality will be implemented in a future update');
+      alert({{ _("Delete functionality will be implemented in a future update")|tojson }});
     }
   });
 </script>

@@ -189,7 +189,7 @@ def test_single_use_code_can_only_be_redeemed_once(client, data, db_factory):
     first = client.post(f"/redeem/apply/{data['code']}", data={"team_id": str(data["team"])}, headers={"Origin": ORIGIN})
     assert first.status_code == 200
     second = client.post(f"/redeem/apply/{data['code']}", data={"team_id": str(data["team"])}, headers={"Origin": ORIGIN})
-    assert "already been redeemed" in second.text
+    assert "schon eingelöst" in second.text  # German by default (#216)
     db = db_factory()
     code = db.query(QRCode).filter(QRCode.code == data["code"]).one()
     assert code.used and code.redeemed_at_team == data["team"] and code.redeemed_by == data["player"]

@@ -7,24 +7,24 @@
       <div class="inline-flex items-center justify-center w-20 h-20 rounded-full bg-green-100 mb-6">
         <i class="fas fa-check text-green-600 text-5xl"></i>
       </div>
-      <h1 class="text-2xl font-bold text-irish-green">Success!</h1>
+      <h1 class="text-2xl font-bold text-irish-green">{{ _("Success!") }}</h1>
       
       {% if achievement %}
-        <p class="text-gray-600 mt-2">Your team has earned an achievement and points!</p>
+        <p class="text-gray-600 mt-2">{{ _("Your team has earned an achievement and points!") }}</p>
       {% else %}
-        <p class="text-gray-600 mt-2">Your team has earned points!</p>
+        <p class="text-gray-600 mt-2">{{ _("Your team has earned points!") }}</p>
       {% endif %}
     </div>
     
     <div class="space-y-4">
       <div class="p-4 bg-irish-green bg-opacity-10 rounded-lg border border-irish-green">
-        <p class="font-bold text-irish-green mb-1">Points Earned:</p>
+        <p class="font-bold text-irish-green mb-1">{{ _("Points Earned:") }}</p>
         <p class="text-3xl">{{ points }}</p>
       </div>
       
       {% if achievement %}
       <div class="p-4 bg-blue-50 rounded-lg border border-blue-200">
-        <p class="font-bold text-blue-800 mb-1">Achievement Unlocked:</p>
+        <p class="font-bold text-blue-800 mb-1">{{ _("Achievement Unlocked:") }}</p>
         <div class="flex items-center justify-center">
           <i class="fas fa-award text-amber-500 text-xl mr-2"></i>
           <p class="text-2xl text-blue-800">{{ achievement }}</p>
@@ -33,13 +33,13 @@
       {% endif %}
       
       <div class="p-4 bg-gray-50 rounded-lg">
-        <p class="font-bold mb-1">Team:</p>
+        <p class="font-bold mb-1">{{ _("Team:") }}</p>
         <p>{{ team.name }}</p>
       </div>
       
       {% if event %}
       <div class="p-4 bg-purple-50 rounded-lg border border-purple-100">
-        <p class="font-bold text-purple-800 mb-1">Event:</p>
+        <p class="font-bold text-purple-800 mb-1">{{ _("Event:") }}</p>
         <p>{{ event.name }}</p>
         <p class="text-sm text-gray-500">{{ event.event_date.strftime('%Y-%m-%d') }}</p>
       </div>
@@ -49,15 +49,15 @@
   
   <!-- Next Steps -->
   <div class="bg-kdq-card rounded-lg shadow-sm p-6 border border-kdq-rule">
-    <h3 class="text-xl font-semibold text-irish-green mb-4">What's Next?</h3>
+    <h3 class="text-xl font-semibold text-irish-green mb-4">{{ _("What's Next?") }}</h3>
     <div class="space-y-3 mt-8">
       <a href="/teams/{{ team.id }}" class="flex items-start hover:bg-gray-50 p-3 rounded-md cursor-pointer">
         <div class="bg-cream-white p-2 rounded-full mr-3">
           <i class="fas fa-users text-irish-green"></i>
         </div>
         <div>
-          <p class="font-medium">View Team Profile</p>
-          <p class="text-gray-600 text-sm">Check your team's achievements and points.</p>
+          <p class="font-medium">{{ _("View Team Profile") }}</p>
+          <p class="text-gray-600 text-sm">{{ _("Check your team's achievements and points.") }}</p>
         </div>
       </a>
       
@@ -66,8 +66,8 @@
           <i class="fas fa-trophy text-irish-green"></i>
         </div>
         <div>
-          <p class="font-medium">View Leaderboard</p>
-          <p class="text-gray-600 text-sm">See how your team ranks compared to others.</p>
+          <p class="font-medium">{{ _("View Leaderboard") }}</p>
+          <p class="text-gray-600 text-sm">{{ _("See how your team ranks compared to others.") }}</p>
         </div>
       </a>
       
@@ -76,8 +76,8 @@
           <i class="fas fa-qrcode text-green-600"></i>
         </div>
         <div>
-          <p class="font-medium">Scan Another QR Code</p>
-          <p class="text-sm text-gray-600">Find more QR codes to redeem</p>
+          <p class="font-medium">{{ _("Scan Another QR Code") }}</p>
+          <p class="text-sm text-gray-600">{{ _("Find more QR codes to redeem") }}</p>
         </div>
       </a>
     </div>
@@ -85,7 +85,7 @@
   
   <!-- Share -->
   <div class="mt-6 text-center">
-    <p class="text-gray-500 mb-3">Share your achievement</p>
+    <p class="text-gray-500 mb-3">{{ _("Share your achievement") }}</p>
     <div class="flex justify-center space-x-4">
       <a href="https://twitter.com/intent/tweet?text=I just earned {{ points }} points{% if achievement %} and the '{{ achievement }}' achievement{% endif %} at {{ base_url }}!" 
          target="_blank" class="text-blue-400 hover:text-blue-500">

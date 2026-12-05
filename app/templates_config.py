@@ -42,6 +42,8 @@ templates.env.globals["current_user"] = None
 @pass_context
 def _gettext(context, message: str, **kwargs: Any) -> str:
     """``{{ _("Text") }}`` in templates, translated via app/i18n/locales/*.po."""
+    if not isinstance(message, str):
+        return message
     request = context.get("request")
     lang = request_language(request) if request is not None else "de"
     text = translate(message, lang)
@@ -49,3 +51,13 @@ def _gettext(context, message: str, **kwargs: Any) -> str:
 
 
 templates.env.globals["_"] = _gettext
+
+
+@pass_context
+def _current_language(context) -> str:
+    """Active UI language (``de``/``en``) for ``<html lang>`` and the switcher."""
+    request = context.get("request")
+    return request_language(request) if request is not None else "de"
+
+
+templates.env.globals["current_language"] = _current_language
