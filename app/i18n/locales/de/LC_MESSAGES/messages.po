@@ -2624,3 +2624,209 @@ msgstr "Zur Teamseite"
 
 msgid "Back to Teams List"
 msgstr "Zurück zur Teamliste"
+
+# Multi-pub admin pages and group table (#209, #216)
+
+msgid "Pubs"
+msgstr "Pubs"
+
+msgid "Every pub runs its own league. Its publicans manage the pub's quiz nights, quizmasters and look."
+msgstr "Jeder Pub hat seine eigene Liga. Seine Publicans kümmern sich um die Quizabende, die Quizmaster und den Look des Pubs."
+
+msgid "Pub groups"
+msgstr "Pub-Gruppen"
+
+msgid "New pub"
+msgstr "Neuer Pub"
+
+msgid "Pub"
+msgstr "Pub"
+
+msgid "City"
+msgstr "Stadt"
+
+msgid "none yet"
+msgstr "noch keine"
+
+msgid "Inactive"
+msgstr "Inaktiv"
+
+msgid "No pubs yet. Create the first one."
+msgstr "Noch keine Pubs. Leg den ersten an."
+
+msgid "All pubs"
+msgstr "Alle Pubs"
+
+msgid "Name (as used for the venue of quiz nights)"
+msgstr "Name (so, wie er als Ort der Quizabende verwendet wird)"
+
+msgid "Slug (later the pub's subdomain)"
+msgstr "Kürzel (Slug, später die Subdomain des Pubs)"
+
+msgid "Website"
+msgstr "Website"
+
+msgid "Create pub"
+msgstr "Pub anlegen"
+
+msgid "Publicans see and correct every quiz night of %(pub)s in the pub's leagues, enter results, add quizmasters and set the pub's look under"
+msgstr "Publicans sehen und korrigieren jeden Quizabend von %(pub)s in den Ligen des Pubs, tragen Ergebnisse ein, legen Quizmaster an und bestimmen den Look des Pubs unter"
+
+msgid "No publicans yet."
+msgstr "Noch keine Publicans."
+
+msgid "Username or e-mail of an existing account"
+msgstr "Benutzername oder E-Mail eines bestehenden Kontos"
+
+msgid "Add publican"
+msgstr "Publican hinzufügen"
+
+msgid "Unlink"
+msgstr "Lösen"
+
+msgid "This pub has no league yet."
+msgstr "Dieser Pub hat noch keine Liga."
+
+msgid "Create league \"%(pub)s\""
+msgstr "Liga „%(pub)s“ anlegen"
+
+msgid "Link existing league"
+msgstr "Bestehende Liga verknüpfen"
+
+msgid "Networks of pubs with a joint group league."
+msgstr "Zusammenschlüsse von Pubs mit einer gemeinsamen Gruppenliga."
+
+msgid "New group"
+msgstr "Neue Gruppe"
+
+msgid "%(count)s pubs"
+msgstr "%(count)s Pubs"
+
+msgid "active"
+msgstr "aktiv"
+
+msgid "inactive"
+msgstr "inaktiv"
+
+msgid "No groups yet."
+msgstr "Noch keine Gruppen."
+
+msgid "All groups"
+msgstr "Alle Gruppen"
+
+msgid "New pub group"
+msgstr "Neue Pub-Gruppe"
+
+msgid "Exchange points: teams with the same name at several member pubs count as one team in the group table"
+msgstr "Punkte austauschen: Teams mit gleichem Namen in mehreren Mitglieds-Pubs zählen in der Gruppentabelle als ein Team"
+
+msgid "Active (group table is public)"
+msgstr "Aktiv (Gruppentabelle ist öffentlich)"
+
+msgid "Create group"
+msgstr "Gruppe anlegen"
+
+msgid "Member pubs"
+msgstr "Mitglieds-Pubs"
+
+msgid "No member pubs yet."
+msgstr "Noch keine Mitglieds-Pubs."
+
+msgid "Add pub"
+msgstr "Pub hinzufügen"
+
+msgid "Group league"
+msgstr "Gruppenliga"
+
+msgid "Seasons come from"
+msgstr "Die Saisons kommen aus"
+
+msgid "Public table:"
+msgstr "Öffentliche Tabelle:"
+
+msgid "Optional. Without a group league the group table runs per calendar year."
+msgstr "Optional. Ohne Gruppenliga läuft die Gruppentabelle pro Kalenderjahr."
+
+msgid "Create group league"
+msgstr "Gruppenliga anlegen"
+
+msgid "Group table"
+msgstr "Gruppentabelle"
+
+msgid "League pts"
+msgstr "Ligapunkte"
+
+msgid "Quiz pts"
+msgstr "Quizpunkte"
+
+msgid "Please enter a name (at least 2 characters)."
+msgstr "Bitte gib einen Namen ein (mindestens 2 Zeichen)."
+
+msgid "Use lowercase letters, digits and hyphens only."
+msgstr "Verwende nur Kleinbuchstaben, Ziffern und Bindestriche."
+
+msgid "This name or slug is already taken."
+msgstr "Dieser Name oder dieses Kürzel ist schon vergeben."
+
+msgid "The website must start with https://"
+msgstr "Die Website muss mit https:// beginnen."
+
+msgid "Pub \"%(pub)s\" created. Add its publicans and its league below."
+msgstr "Pub „%(pub)s“ angelegt. Füg unten seine Publicans und seine Liga hinzu."
+
+msgid "Unlink the pub's leagues before renaming it; its name is the venue of its quiz nights."
+msgstr "Löse erst die Ligen des Pubs, bevor du ihn umbenennst: Sein Name ist der Ort seiner Quizabende."
+
+msgid "Pub saved."
+msgstr "Pub gespeichert."
+
+msgid "This matches more than one account. Use the exact e-mail address instead."
+msgstr "Das passt auf mehr als ein Konto. Nimm stattdessen die genaue E-Mail-Adresse."
+
+msgid "No active account with this username or e-mail. The publican must register first."
+msgstr "Kein aktives Konto mit diesem Benutzernamen oder dieser E-Mail. Der Publican muss sich zuerst registrieren."
+
+msgid "%(user)s is already a publican of %(pub)s."
+msgstr "%(user)s ist schon Publican von %(pub)s."
+
+msgid "%(user)s is now a publican of %(pub)s."
+msgstr "%(user)s ist jetzt Publican von %(pub)s."
+
+msgid "Publican removed."
+msgstr "Publican entfernt."
+
+msgid "This league cannot be linked (it already belongs to a pub or group)."
+msgstr "Diese Liga lässt sich nicht verknüpfen (sie gehört schon zu einem Pub oder einer Gruppe)."
+
+msgid "League \"%(league)s\" now belongs to %(pub)s."
+msgstr "Die Liga „%(league)s“ gehört jetzt zu %(pub)s."
+
+msgid "League \"%(league)s\" no longer belongs to %(pub)s."
+msgstr "Die Liga „%(league)s“ gehört nicht mehr zu %(pub)s."
+
+msgid "A league with this pub's name or slug already exists. Link it instead."
+msgstr "Es gibt schon eine Liga mit dem Namen oder Kürzel dieses Pubs. Verknüpfe stattdessen diese."
+
+msgid "League \"%(league)s\" created for %(pub)s. Add a season on the league page."
+msgstr "Liga „%(league)s“ für %(pub)s angelegt. Leg auf der Ligaseite eine Saison an."
+
+msgid "Group \"%(group)s\" created."
+msgstr "Gruppe „%(group)s“ angelegt."
+
+msgid "Group saved."
+msgstr "Gruppe gespeichert."
+
+msgid "%(pub)s joined %(group)s."
+msgstr "%(pub)s ist jetzt in %(group)s."
+
+msgid "Pub removed from the group."
+msgstr "Pub aus der Gruppe entfernt."
+
+msgid "This group already has a group league."
+msgstr "Diese Gruppe hat schon eine Gruppenliga."
+
+msgid "A league with this group's name or slug already exists."
+msgstr "Es gibt schon eine Liga mit dem Namen oder Kürzel dieser Gruppe."
+
+msgid "Group league created. Add its season on the league page."
+msgstr "Gruppenliga angelegt. Leg auf der Ligaseite ihre Saison an."

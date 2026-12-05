@@ -2624,3 +2624,209 @@ msgstr "Your form expired. Please try again."
 
 msgid "— pick your team —"
 msgstr "— pick your team —"
+
+# Multi-pub admin pages and group table (#209, #216)
+
+msgid "Pubs"
+msgstr "Pubs"
+
+msgid "Every pub runs its own league. Its publicans manage the pub's quiz nights, quizmasters and look."
+msgstr "Every pub runs its own league. Its publicans manage the pub's quiz nights, quizmasters and look."
+
+msgid "Pub groups"
+msgstr "Pub groups"
+
+msgid "New pub"
+msgstr "New pub"
+
+msgid "Pub"
+msgstr "Pub"
+
+msgid "City"
+msgstr "City"
+
+msgid "none yet"
+msgstr "none yet"
+
+msgid "Inactive"
+msgstr "Inactive"
+
+msgid "No pubs yet. Create the first one."
+msgstr "No pubs yet. Create the first one."
+
+msgid "All pubs"
+msgstr "All pubs"
+
+msgid "Name (as used for the venue of quiz nights)"
+msgstr "Name (as used for the venue of quiz nights)"
+
+msgid "Slug (later the pub's subdomain)"
+msgstr "Slug (later the pub's subdomain)"
+
+msgid "Website"
+msgstr "Website"
+
+msgid "Create pub"
+msgstr "Create pub"
+
+msgid "Publicans see and correct every quiz night of %(pub)s in the pub's leagues, enter results, add quizmasters and set the pub's look under"
+msgstr "Publicans see and correct every quiz night of %(pub)s in the pub's leagues, enter results, add quizmasters and set the pub's look under"
+
+msgid "No publicans yet."
+msgstr "No publicans yet."
+
+msgid "Username or e-mail of an existing account"
+msgstr "Username or e-mail of an existing account"
+
+msgid "Add publican"
+msgstr "Add publican"
+
+msgid "Unlink"
+msgstr "Unlink"
+
+msgid "This pub has no league yet."
+msgstr "This pub has no league yet."
+
+msgid "Create league \"%(pub)s\""
+msgstr "Create league \"%(pub)s\""
+
+msgid "Link existing league"
+msgstr "Link existing league"
+
+msgid "Networks of pubs with a joint group league."
+msgstr "Networks of pubs with a joint group league."
+
+msgid "New group"
+msgstr "New group"
+
+msgid "%(count)s pubs"
+msgstr "%(count)s pubs"
+
+msgid "active"
+msgstr "active"
+
+msgid "inactive"
+msgstr "inactive"
+
+msgid "No groups yet."
+msgstr "No groups yet."
+
+msgid "All groups"
+msgstr "All groups"
+
+msgid "New pub group"
+msgstr "New pub group"
+
+msgid "Exchange points: teams with the same name at several member pubs count as one team in the group table"
+msgstr "Exchange points: teams with the same name at several member pubs count as one team in the group table"
+
+msgid "Active (group table is public)"
+msgstr "Active (group table is public)"
+
+msgid "Create group"
+msgstr "Create group"
+
+msgid "Member pubs"
+msgstr "Member pubs"
+
+msgid "No member pubs yet."
+msgstr "No member pubs yet."
+
+msgid "Add pub"
+msgstr "Add pub"
+
+msgid "Group league"
+msgstr "Group league"
+
+msgid "Seasons come from"
+msgstr "Seasons come from"
+
+msgid "Public table:"
+msgstr "Public table:"
+
+msgid "Optional. Without a group league the group table runs per calendar year."
+msgstr "Optional. Without a group league the group table runs per calendar year."
+
+msgid "Create group league"
+msgstr "Create group league"
+
+msgid "Group table"
+msgstr "Group table"
+
+msgid "League pts"
+msgstr "League pts"
+
+msgid "Quiz pts"
+msgstr "Quiz pts"
+
+msgid "Please enter a name (at least 2 characters)."
+msgstr "Please enter a name (at least 2 characters)."
+
+msgid "Use lowercase letters, digits and hyphens only."
+msgstr "Use lowercase letters, digits and hyphens only."
+
+msgid "This name or slug is already taken."
+msgstr "This name or slug is already taken."
+
+msgid "The website must start with https://"
+msgstr "The website must start with https://"
+
+msgid "Pub \"%(pub)s\" created. Add its publicans and its league below."
+msgstr "Pub \"%(pub)s\" created. Add its publicans and its league below."
+
+msgid "Unlink the pub's leagues before renaming it; its name is the venue of its quiz nights."
+msgstr "Unlink the pub's leagues before renaming it; its name is the venue of its quiz nights."
+
+msgid "Pub saved."
+msgstr "Pub saved."
+
+msgid "This matches more than one account. Use the exact e-mail address instead."
+msgstr "This matches more than one account. Use the exact e-mail address instead."
+
+msgid "No active account with this username or e-mail. The publican must register first."
+msgstr "No active account with this username or e-mail. The publican must register first."
+
+msgid "%(user)s is already a publican of %(pub)s."
+msgstr "%(user)s is already a publican of %(pub)s."
+
+msgid "%(user)s is now a publican of %(pub)s."
+msgstr "%(user)s is now a publican of %(pub)s."
+
+msgid "Publican removed."
+msgstr "Publican removed."
+
+msgid "This league cannot be linked (it already belongs to a pub or group)."
+msgstr "This league cannot be linked (it already belongs to a pub or group)."
+
+msgid "League \"%(league)s\" now belongs to %(pub)s."
+msgstr "League \"%(league)s\" now belongs to %(pub)s."
+
+msgid "League \"%(league)s\" no longer belongs to %(pub)s."
+msgstr "League \"%(league)s\" no longer belongs to %(pub)s."
+
+msgid "A league with this pub's name or slug already exists. Link it instead."
+msgstr "A league with this pub's name or slug already exists. Link it instead."
+
+msgid "League \"%(league)s\" created for %(pub)s. Add a season on the league page."
+msgstr "League \"%(league)s\" created for %(pub)s. Add a season on the league page."
+
+msgid "Group \"%(group)s\" created."
+msgstr "Group \"%(group)s\" created."
+
+msgid "Group saved."
+msgstr "Group saved."
+
+msgid "%(pub)s joined %(group)s."
+msgstr "%(pub)s joined %(group)s."
+
+msgid "Pub removed from the group."
+msgstr "Pub removed from the group."
+
+msgid "This group already has a group league."
+msgstr "This group already has a group league."
+
+msgid "A league with this group's name or slug already exists."
+msgstr "A league with this group's name or slug already exists."
+
+msgid "Group league created. Add its season on the league page."
+msgstr "Group league created. Add its season on the league page."

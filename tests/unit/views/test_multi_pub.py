@@ -230,7 +230,7 @@ def test_pub_groups_are_off_by_default(client, users, monkeypatch, db):
     login(client, users["admin"])
     assert client.get("/admin/pub-groups").status_code == 404
     assert client.get("/leaderboard/groups/hamburg").status_code == 404
-    assert "Pub groups" not in client.get("/admin/pubs").text
+    assert "Pub groups" not in client.get("/admin/pubs?lang=en").text
 
 
 def test_group_table_combines_member_pubs(client, users, monkeypatch, db):
@@ -306,8 +306,10 @@ def test_review_fixes_ambiguous_publican_rename_lock_and_long_slug(client, users
 
     db.add(League(name="Rover", slug="rover-l", is_active=True, pub_id=pub.id))
     db.commit()
+    response = client.post(f"/admin/pubs/{pub.id}?lang=en", data={"name": "Rover Bar", "slug": "rover", "csrf_token": csrf})
+    assert response.status_code == 400 and "before renaming it" in response.text
     response = client.post(f"/admin/pubs/{pub.id}", data={"name": "Rover Bar", "slug": "rover", "csrf_token": csrf})
-    assert response.status_code == 400 and "Unlink" in response.text
+    assert response.status_code == 400 and "bevor du ihn umbenennst" in response.text  # German by default (#216)
     check = session_factory()
     assert check.get(Pub, pub.id).name == "Irish Rover"
     check.close()
