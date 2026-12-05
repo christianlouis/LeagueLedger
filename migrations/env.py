@@ -11,6 +11,7 @@ from logging.config import fileConfig
 from alembic import context
 from sqlalchemy import create_engine, pool
 
+from app.migrate import compare_type
 from app.models import Base
 
 config = context.config
@@ -46,7 +47,7 @@ def _configure(**kwargs):
     context.configure(
         target_metadata=target_metadata,
         include_object=include_object,
-        compare_type=True,
+        compare_type=compare_type,
         render_as_batch=True,  # SQLite needs batch mode for ALTERs; harmless on MySQL
         **kwargs,
     )

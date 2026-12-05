@@ -41,6 +41,7 @@ from alembic.migration import MigrationContext
 from alembic.operations import Operations
 from alembic.script import ScriptDirectory
 from sqlalchemy import inspect, text
+from sqlalchemy import types as sa_types
 from sqlalchemy.engine import Engine
 
 logger = logging.getLogger("app.migrate")
@@ -127,12 +128,32 @@ def _run_legacy_migrations(engine: Engine) -> None:
     db_migrations.run_migrations(engine)
 
 
+# MySQL picks the smallest BLOB type that holds the requested length.
+_MYSQL_BLOB_LIMITS = ((255, "TINYBLOB"), (65535, "BLOB"), (16777215, "MEDIUMBLOB"))
+
+
+def compare_type(context, inspected_column, metadata_column, inspected_type, metadata_type):
+    """Alembic type comparison with one MySQL fix: ``LargeBinary(length=n)``.
+
+    ``LargeBinary(16 MiB)`` is created as LONGBLOB, which Alembic's default
+    comparison reports as a change. Returns False (same), True (different) or
+    None (let Alembic decide).
+    """
+    if context.dialect.name == "mysql" and isinstance(metadata_type, sa_types.LargeBinary):
+        length = getattr(metadata_type, "length", None)
+        expected = "BLOB" if length is None else next(
+            (name for limit, name in _MYSQL_BLOB_LIMITS if length <= limit), "LONGBLOB"
+        )
+        return type(inspected_type).__name__.upper() != expected
+    return None
+
+
 def schema_drift(engine: Engine) -> list:
     """Differences between app.models and the database (alembic autogenerate compare)."""
     from .models import Base
 
     with engine.connect() as connection:
-        context = MigrationContext.configure(connection, opts={"compare_type": True})
+        context = MigrationContext.configure(connection, opts={"compare_type": compare_type})
         diffs = compare_metadata(context, Base.metadata)
     # Tables the models do not know (left by very old releases) are never touched.
     return [d for d in diffs if not (isinstance(d, tuple) and d[0] == "remove_table")]

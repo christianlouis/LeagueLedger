@@ -178,3 +178,20 @@ def test_alembic_has_a_single_head_starting_at_the_baseline():
     script = ScriptDirectory.from_config(migrate.alembic_config())
     assert len(script.get_heads()) == 1
     assert [r.revision for r in script.walk_revisions()][-1] == migrate.BASELINE_REVISION
+
+
+def test_mysql_blob_size_is_not_reported_as_a_type_change():
+    from types import SimpleNamespace
+
+    from sqlalchemy import LargeBinary, String
+    from sqlalchemy.dialects.mysql import BLOB, LONGBLOB, MEDIUMBLOB
+
+    mysql = SimpleNamespace(dialect=SimpleNamespace(name="mysql"))
+    big = LargeBinary(length=16 * 1024 * 1024)
+    assert migrate.compare_type(mysql, None, None, LONGBLOB(), big) is False
+    assert migrate.compare_type(mysql, None, None, MEDIUMBLOB(), big) is True
+    assert migrate.compare_type(mysql, None, None, BLOB(), LargeBinary()) is False
+    assert migrate.compare_type(mysql, None, None, MEDIUMBLOB(), LargeBinary(length=70000)) is False
+    assert migrate.compare_type(mysql, None, None, String(10), String(20)) is None
+    sqlite = SimpleNamespace(dialect=SimpleNamespace(name="sqlite"))
+    assert migrate.compare_type(sqlite, None, None, LONGBLOB(), big) is None
