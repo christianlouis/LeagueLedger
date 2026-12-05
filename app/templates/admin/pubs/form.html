@@ -1,0 +1,61 @@
+{% extends "base.html" %}
+{% block content %}
+{% macro err(name) %}{% if errors[name] %}<p class="text-sm text-red-700 mt-1">{{ errors[name] }}</p>{% endif %}{% endmacro %}
+<div class="max-w-3xl mx-auto space-y-6">
+  <div class="bg-kdq-card rounded-lg shadow-sm p-6 border border-kdq-rule">
+    <p class="text-sm mb-2"><a href="/admin/pubs" class="text-irish-green hover:underline">&larr; All pubs</a></p>
+    <h1 class="text-2xl font-bold text-irish-green mb-4">{% if pub %}{{ pub.name }}{% else %}New pub{% endif %}</h1>
+    {% include "admin/pubs/_flash.html" %}
+    <form method="post" action="/admin/pubs/{% if pub %}{{ pub.id }}{% else %}new{% endif %}" class="space-y-4" novalidate>
+      <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+      <label class="block text-sm font-medium">Name (as used for the venue of quiz nights)
+        <input name="name" value="{{ values.name }}" maxlength="200" required class="border border-gray-300 rounded-md px-3 py-2 w-full">{{ err('name') }}</label>
+      <label class="block text-sm font-medium">Slug (later the pub's subdomain)
+        <input name="slug" value="{{ values.slug }}" maxlength="120" pattern="[a-z0-9]+(-[a-z0-9]+)*" class="border border-gray-300 rounded-md px-3 py-2 w-full">{{ err('slug') }}</label>
+      <label class="block text-sm font-medium">City
+        <input name="city" value="{{ values.city }}" maxlength="100" class="border border-gray-300 rounded-md px-3 py-2 w-full"></label>
+      <label class="block text-sm font-medium">Website
+        <input name="website" value="{{ values.website }}" maxlength="255" placeholder="https://" class="border border-gray-300 rounded-md px-3 py-2 w-full">{{ err('website') }}</label>
+      <label class="inline-flex items-center gap-2 text-sm"><input type="checkbox" name="is_active" value="1" {% if values.is_active %}checked{% endif %}> Active</label>
+      <div><button class="bg-kdq-gold hover:bg-kdq-gold-hover text-kdq-deep font-medium py-2 px-4 rounded-md">{% if pub %}Save{% else %}Create pub{% endif %}</button></div>
+    </form>
+  </div>
+
+  {% if pub %}
+  <div class="bg-kdq-card rounded-lg shadow-sm p-6 border border-kdq-rule">
+    <h2 class="text-xl font-bold text-irish-green mb-2">Publicans</h2>
+    <p class="text-sm text-gray-600 mb-3">Publicans see and correct every quiz night of {{ pub.name }} in the pub's leagues, enter results, add quizmasters and set the pub's look under <a class="underline" href="/quizmaster">Quizmaster</a>.</p>
+    <ul class="mb-4 divide-y">
+      {% for link in pub.publicans %}
+      <li class="py-2 flex justify-between items-center"><span>{{ link.user.username if link.user else "?" }}</span>
+        <form method="post" action="/admin/pubs/{{ pub.id }}/publicans/{{ link.id }}/delete"><input type="hidden" name="csrf_token" value="{{ csrf_token }}"><button class="text-sm text-red-700 hover:underline">Remove</button></form></li>
+      {% else %}<li class="py-2 text-gray-500">No publicans yet.</li>{% endfor %}
+    </ul>
+    <form method="post" action="/admin/pubs/{{ pub.id }}/publicans" class="flex gap-2">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+      <input name="identifier" placeholder="Username or e-mail of an existing account" class="border border-gray-300 rounded-md px-3 py-2 flex-1">
+      <button class="bg-kdq-gold hover:bg-kdq-gold-hover text-kdq-deep font-medium py-2 px-4 rounded-md">Add publican</button>
+    </form>
+  </div>
+
+  <div class="bg-kdq-card rounded-lg shadow-sm p-6 border border-kdq-rule">
+    <h2 class="text-xl font-bold text-irish-green mb-2">Leagues</h2>
+    <ul class="mb-4 divide-y">
+      {% for league in pub.leagues %}
+      <li class="py-2 flex justify-between items-center"><a class="text-irish-green hover:underline" href="/admin/leagues/{{ league.id }}">{{ league.name }}</a>
+        <form method="post" action="/admin/pubs/{{ pub.id }}/leagues/{{ league.id }}/unlink"><input type="hidden" name="csrf_token" value="{{ csrf_token }}"><button class="text-sm text-red-700 hover:underline">Unlink</button></form></li>
+      {% else %}<li class="py-2 text-gray-500">This pub has no league yet.</li>{% endfor %}
+    </ul>
+    <div class="flex flex-col md:flex-row gap-2">
+      <form method="post" action="/admin/pubs/{{ pub.id }}/house-league"><input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+        <button class="bg-kdq-gold hover:bg-kdq-gold-hover text-kdq-deep font-medium py-2 px-4 rounded-md">Create league "{{ pub.name }}"</button></form>
+      {% if linkable_leagues %}
+      <form method="post" action="/admin/pubs/{{ pub.id }}/leagues" class="flex gap-2"><input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+        <select name="league_id" class="border border-gray-300 rounded-md px-3 py-2">{% for league in linkable_leagues %}<option value="{{ league.id }}">{{ league.name }}</option>{% endfor %}</select>
+        <button class="border border-irish-green text-irish-green py-2 px-4 rounded-md">Link existing league</button></form>
+      {% endif %}
+    </div>
+  </div>
+  {% endif %}
+</div>
+{% endblock %}

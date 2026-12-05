@@ -1,0 +1,21 @@
+{% extends "base.html" %}
+{% block content %}
+<div class="max-w-4xl mx-auto">
+  <div class="bg-kdq-card rounded-lg shadow-sm p-6 border border-kdq-rule">
+    <h1 class="text-2xl font-bold text-irish-green">{{ group.name }}</h1>
+    <p class="text-gray-600 mb-4">{% if season %}{{ season.name }}{% else %}Group table{% endif %} &middot; {{ period_start.strftime('%d.%m.%Y') }}&ndash;{{ period_end.strftime('%d.%m.%Y') }} &middot; {% for pub in members %}{{ pub.name }}{% if not loop.last %}, {% endif %}{% endfor %}</p>
+    {% if seasons|length > 1 %}<p class="mb-4 text-sm">{% for s in seasons %}<a class="mr-3 {% if season and s.id == season.id %}font-bold{% else %}underline{% endif %}" href="?season={{ s.id }}">{{ s.name }}</a>{% endfor %}</p>{% endif %}
+    {% if group.description %}<p class="mb-4">{{ group.description }}</p>{% endif %}
+    <table class="w-full border-collapse">
+      <thead><tr class="bg-irish-green text-white"><th class="p-2 text-left">#</th><th class="p-2 text-left">Team</th><th class="p-2 text-left">Pub</th>
+        <th class="p-2 text-right">League pts</th><th class="p-2 text-right">Quiz pts</th><th class="p-2 text-right">Nights</th></tr></thead>
+      <tbody class="bg-white divide-y divide-gray-200">
+      {% for row in rows %}
+        <tr><td class="p-2">{{ row.rank }}</td><td class="p-2 font-medium">{{ row.name }}</td><td class="p-2">{{ row.pubs|join(", ") }}</td>
+          <td class="p-2 text-right">{{ row.league_points }}</td><td class="p-2 text-right">{{ row.quiz_points }}</td><td class="p-2 text-right">{{ row.quiz_nights }}</td></tr>
+      {% else %}<tr><td colspan="6" class="p-4 text-center text-gray-500">No results yet.</td></tr>{% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% endblock %}

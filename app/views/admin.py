@@ -19,7 +19,7 @@ from ..db import SessionLocal, Base
 from ..models import (
     User, League, Team, TeamMembership, QRCode, QRSet, TeamAchievement, Event,
     OAuthAccount, TeamJoinRequest, EventAttendee, UserPoints, QRRedemption,
-    EventResult, LeagueQuizmaster, EventPlayer, VenuePublican, EventChange
+    EventResult, LeagueQuizmaster, EventPlayer, VenuePublican, EventChange, PubPublican
 )
 from ..templates_config import templates
 from ..auth.permissions import require_admin
@@ -582,6 +582,10 @@ async def delete_record(
             synchronize_session=False
         )
         db.query(LeagueQuizmaster).filter(LeagueQuizmaster.created_by == record_id).update(
+            {"created_by": None}, synchronize_session=False
+        )
+        db.query(PubPublican).filter(PubPublican.user_id == record_id).delete(synchronize_session=False)
+        db.query(PubPublican).filter(PubPublican.created_by == record_id).update(
             {"created_by": None}, synchronize_session=False
         )
         db.query(VenuePublican).filter(VenuePublican.user_id == record_id).delete(

@@ -979,6 +979,14 @@ async def delete_account(
         from ..models import LeagueQuizmaster, VenuePublican
         db.query(LeagueQuizmaster).filter(LeagueQuizmaster.user_id == user_id).delete(synchronize_session=False)
         db.query(VenuePublican).filter(VenuePublican.user_id == user_id).delete(synchronize_session=False)
+        from ..models import PubPublican
+        db.query(PubPublican).filter(PubPublican.user_id == user_id).delete(synchronize_session=False)
+        db.query(PubPublican).filter(PubPublican.created_by == user_id).update(
+            {"created_by": None}, synchronize_session=False
+        )
+        db.query(LeagueQuizmaster).filter(LeagueQuizmaster.created_by == user_id).update(
+            {"created_by": None}, synchronize_session=False
+        )
         user.is_active = False
         user.hashed_password = None
         user.picture = None

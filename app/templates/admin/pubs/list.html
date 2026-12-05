@@ -1,0 +1,39 @@
+{% extends "base.html" %}
+{% block content %}
+<div class="max-w-6xl mx-auto">
+  <div class="bg-kdq-card rounded-lg shadow-sm p-6 border border-kdq-rule">
+    <div class="flex flex-col md:flex-row justify-between items-start md:items-center mb-6">
+      <div>
+        <h1 class="text-2xl font-bold text-irish-green">Pubs</h1>
+        <p class="text-gray-600">Every pub runs its own league. Its publicans manage the pub's quiz nights, quizmasters and look.</p>
+      </div>
+      <div class="mt-4 md:mt-0 flex gap-2">
+        {% if groups_enabled %}<a href="/admin/pub-groups" class="border border-irish-green text-irish-green py-2 px-4 rounded-md">Pub groups</a>{% endif %}
+        <a href="/admin/pubs/new" class="bg-kdq-gold hover:bg-kdq-gold-hover text-kdq-deep font-medium py-2 px-4 rounded-md"><i class="fas fa-plus mr-1"></i> New pub</a>
+      </div>
+    </div>
+    {% include "admin/pubs/_flash.html" %}
+    <div class="overflow-x-auto">
+      <table class="w-full border-collapse">
+        <thead><tr class="bg-irish-green text-white">
+          <th class="p-3 text-left">Pub</th><th class="p-3 text-left">City</th><th class="p-3 text-left">Leagues</th>
+          <th class="p-3 text-left">Publicans</th><th class="p-3 text-center">Status</th>
+        </tr></thead>
+        <tbody class="bg-white divide-y divide-gray-200">
+        {% for pub in pubs %}
+          <tr class="hover:bg-gray-50">
+            <td class="p-3 font-medium"><a href="/admin/pubs/{{ pub.id }}" class="text-irish-green hover:underline">{{ pub.name }}</a> <code class="text-xs text-gray-500">{{ pub.slug }}</code></td>
+            <td class="p-3">{{ pub.city or "" }}</td>
+            <td class="p-3">{% for league in pub.leagues %}{{ league.name }}{% if not loop.last %}, {% endif %}{% else %}<span class="text-gray-500">none yet</span>{% endfor %}</td>
+            <td class="p-3">{% for link in pub.publicans %}{{ link.user.username if link.user else "?" }}{% if not loop.last %}, {% endif %}{% else %}<span class="text-gray-500">none yet</span>{% endfor %}</td>
+            <td class="p-3 text-center">{% if pub.is_active %}<span class="bg-green-100 text-green-800 px-2 py-1 rounded-full text-xs">Active</span>{% else %}<span class="bg-gray-200 text-gray-700 px-2 py-1 rounded-full text-xs">Inactive</span>{% endif %}</td>
+          </tr>
+        {% else %}
+          <tr><td colspan="5" class="p-6 text-center text-gray-500">No pubs yet. Create the first one.</td></tr>
+        {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+</div>
+{% endblock %}

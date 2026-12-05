@@ -38,7 +38,8 @@ def get_default_league(db: Session) -> League:
 
 
 def get_active_leagues(db: Session):
-    leagues = db.query(League).filter(League.is_active == True).order_by(League.name).all()
+    leagues = db.query(League).filter(League.is_active == True,  # noqa: E712
+        League.pub_group_id.is_(None)).order_by(League.name).all()
     if leagues:
         return leagues
     return [get_default_league(db)]
@@ -53,7 +54,8 @@ def parse_league_id(value) -> Optional[int]:
 
 def resolve_selected_league(db: Session, league_id: Optional[int]) -> League:
     if league_id:
-        league = db.query(League).filter(League.id == league_id, League.is_active == True).first()
+        league = db.query(League).filter(League.id == league_id, League.is_active == True,  # noqa: E712
+        League.pub_group_id.is_(None)).first()
         if league:
             return league
     return get_default_league(db)

@@ -20,6 +20,7 @@ from sqlalchemy import text
 from .db import engine, get_db
 from . import models
 from .views import admin_leagues
+from .views import admin_pubs
 from .templates_config import templates
 from .views import qr, redeem, teams, admin, leaderboard, dashboard, static, pages, auth, convenience, setup, quiz_results, quizmaster, public, checkin
 from .db_init import init_db
@@ -190,7 +191,10 @@ app.include_router(qr.public_router, prefix="/qr", tags=["QR"])
 app.include_router(redeem.router, prefix="/redeem", tags=["Redeem"])
 app.include_router(teams.router, prefix="/teams", tags=["teams"])
 app.include_router(admin_leagues.router, prefix="/admin/leagues", tags=["Admin"])  # before admin.router: its /{model_name} would shadow /admin/leagues
+app.include_router(admin_pubs.router, prefix="/admin/pubs", tags=["Admin"])  # multi-pub (before admin.router)
+app.include_router(admin_pubs.groups_router, prefix="/admin/pub-groups", tags=["Admin"])  # PUB_GROUPS_ENABLED
 app.include_router(admin.router, prefix="/admin", tags=["Admin"])
+app.include_router(admin_pubs.public_router, prefix="/leaderboard", tags=["leaderboard"])  # group tables
 app.include_router(leaderboard.router, prefix="/leaderboard", tags=["leaderboard"])
 app.include_router(dashboard.router, prefix="/dashboard", tags=["Dashboard"])
 app.include_router(public.api_router, prefix="/api/public", tags=["Public API"])  # read-only league tables (JSON)
