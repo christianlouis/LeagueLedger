@@ -157,13 +157,9 @@ def embed_standings(
             "venue": tables["selected_venue"],
             "print_view": print_view,
             "placement_table": tables["placement_table"],
-<<<<<<< HEAD
-            "leaderboard_url": f"{str(request.base_url).rstrip('/')}/leagues/{league.slug}",
-=======
-            "leaderboard_url": f"{base}/leaderboard/?league_id={league.id}",
+            "leaderboard_url": f"{base}/leagues/{league.slug}",
             "next_nights": next_nights,
             "calendar_url": _calendar_url(request, league),
->>>>>>> 2776840 (Plan quiz nights in advance and publish them as an ICS feed (#213))
         },
     )
     response.headers.update(headers)
