@@ -12,6 +12,7 @@ from typing import Optional
 
 from fastapi import APIRouter, Depends, Query, Request
 from fastapi.responses import HTMLResponse, RedirectResponse, Response
+from sqlalchemy import or_
 from sqlalchemy.orm import Session
 
 from ..db import SessionLocal
@@ -69,6 +70,7 @@ def upcoming_nights(db: Session, league: League, limit: int = UPCOMING_NIGHTS):
     return (
         db.query(Event)
         .filter(Event.league_id == league.id, Event.event_date >= today, ~Event.results.any())
+        .filter(or_(Event.status == None, Event.status != "cancelled"))  # noqa: E711
         .order_by(Event.event_date, Event.id)
         .limit(limit)
         .all()
