@@ -51,11 +51,55 @@
     <button type="submit" class="bg-kdq-gold text-kdq-deep font-bold px-5 py-2 rounded-md hover:bg-kdq-gold-hover">{{ _("Send invitation") }}</button>
   </form>
 
+  <h2 class="font-bold text-lg mt-6 mb-1"><i class="fab fa-whatsapp mr-1" aria-hidden="true"></i>{{ _("Invite by link (WhatsApp)") }}</h2>
+  <p class="text-sm text-gray-600 mb-3">{{ _("Don't know the e-mail address? Create a link and send it yourself, e.g. via WhatsApp. It works once, for 14 days; whoever opens it first creates their account and gets the role.") }}</p>
+  <form method="post" action="/invitations/link" class="space-y-3">
+    <input type="hidden" name="csrf_token" value="{{ p.csrf_token }}">
+    <input type="hidden" name="return_to" value="{{ p.return_to }}">
+    {% if p.league_id %}<input type="hidden" name="league_id" value="{{ p.league_id }}">{% endif %}
+    {% if p.pub_id %}<input type="hidden" name="pub_id" value="{{ p.pub_id }}">{% endif %}
+    {% if p.venue %}<input type="hidden" name="venue" value="{{ p.venue }}">{% endif %}
+    <label class="block">
+      <span class="text-sm font-semibold text-gray-700">{{ _("Who is the link for?") }}</span>
+      <input type="text" name="label" required maxlength="100" autocomplete="off" placeholder="{{ _('e.g. Ralf') }}" class="mt-1 w-full border border-gray-300 rounded-md px-3 py-2">
+    </label>
+    {% if p.roles|length > 1 %}
+    <label class="block">
+      <span class="text-sm font-semibold text-gray-700">{{ _("Role") }}</span>
+      <select name="role" class="mt-1 w-full border border-gray-300 rounded-md px-3 py-2">
+        {% for role in p.roles %}
+        <option value="{{ role }}">{% if role == "quizmaster" %}{{ _("Quizmaster") }}{% else %}{{ _("Publican") }}{% endif %}</option>
+        {% endfor %}
+      </select>
+    </label>
+    {% else %}
+    <input type="hidden" name="role" value="{{ p.roles[0] }}">
+    {% endif %}
+    {% if p.ask_venue %}
+    <label class="block">
+      <span class="text-sm font-semibold text-gray-700">{{ _("Venue (empty = every venue of the league, quizmasters only)") }}</span>
+      <input type="text" name="venue" maxlength="200" class="mt-1 w-full border border-gray-300 rounded-md px-3 py-2">
+    </label>
+    {% endif %}
+    <label class="block">
+      <span class="text-sm font-semibold text-gray-700">{{ _("Language of the message") }}</span>
+      <select name="language" class="mt-1 w-full border border-gray-300 rounded-md px-3 py-2">
+        <option value="de" lang="de"{% if mail_lang == 'de' %} selected{% endif %}>Deutsch</option>
+        <option value="en" lang="en"{% if mail_lang == 'en' %} selected{% endif %}>English</option>
+      </select>
+    </label>
+    {% if "quizmaster" in p.roles %}
+    <label class="text-sm flex items-center gap-2"><input type="checkbox" name="can_edit_all_nights" value="1"> {{ _("Quizmaster may correct all nights at this venue, not only their own") }}</label>
+    <label class="text-sm flex items-center gap-2"><input type="checkbox" name="can_merge_teams" value="1"> {{ _("Quizmaster may merge duplicate teams") }}</label>
+    {% endif %}
+    <button type="submit" class="bg-kdq-gold text-kdq-deep font-bold px-5 py-2 rounded-md hover:bg-kdq-gold-hover">{{ _("Create link") }}</button>
+  </form>
+
   <h3 class="font-semibold mt-5 mb-1">{{ _("Open invitations") }}</h3>
   <ul class="divide-y divide-gray-100">
     {% for item in p.pending %}
     <li class="py-2 flex flex-col sm:flex-row sm:items-center gap-1 sm:gap-3">
-      <span class="font-semibold break-all">{{ item.email }}</span>
+      <span class="font-semibold break-all">{% if item.is_link %}<i class="fas fa-link mr-1 text-gray-500" aria-label="{{ _('Link') }}"></i>{% endif %}{{ item.email }}</span>
       <span class="text-sm text-gray-600">{{ _(item.role) }}{% if item.place %} · {{ item.place }}{% elif item.place is not none %} · {{ _("every venue") }}{% endif %}</span>
       <span class="text-xs {% if item.expired %}text-red-700{% else %}text-gray-500{% endif %}">
         {% if item.expired %}{{ _("expired") }}{% else %}{{ _("valid until %(date)s", date=item.expires_at.strftime("%d.%m.%Y")) }}{% endif %}
@@ -64,7 +108,7 @@
         <form method="post" action="/invitations/{{ item.id }}/resend">
           <input type="hidden" name="csrf_token" value="{{ p.csrf_token }}">
           <input type="hidden" name="return_to" value="{{ p.return_to }}">
-          <button type="submit" class="text-irish-green font-semibold hover:underline">{{ _("Resend") }}</button>
+          <button type="submit" class="text-irish-green font-semibold hover:underline">{% if item.is_link %}{{ _("New link") }}{% else %}{{ _("Resend") }}{% endif %}</button>
         </form>
         <form method="post" action="/invitations/{{ item.id }}/revoke">
           <input type="hidden" name="csrf_token" value="{{ p.csrf_token }}">

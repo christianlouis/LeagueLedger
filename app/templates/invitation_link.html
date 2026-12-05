@@ -1,0 +1,45 @@
+{% extends "base.html" %}
+{% block content %}
+<div class="max-w-xl mx-auto my-8">
+  <div class="bg-kdq-card p-6 md:p-8 rounded-lg shadow-sm border border-kdq-rule">
+    <h1 class="text-2xl font-bold text-irish-green mb-2">{{ _("Your invitation link is ready") }}</h1>
+    <p class="text-gray-700 mb-1">
+      {% if league_wide %}{{ _("For %(name)s as %(role)s for every venue of the league %(place)s.", name=label, role=_(role), place=place) }}
+      {% else %}{{ _("For %(name)s as %(role)s at %(place)s.", name=label, role=_(role), place=place) }}{% endif %}
+    </p>
+    <p class="text-sm text-gray-600 mb-4">
+      {% if renewed %}{{ _("This is a new link. The previous one no longer works.") }} {% endif %}
+      {{ _("It works once, until %(date)s. Whoever opens it first gets the role, so send it only to this person. You see the link only now; if it gets lost, create a new one under Open invitations.", date=expires_at.strftime("%d.%m.%Y")) }}
+    </p>
+
+    <a href="{{ whatsapp_url }}" target="_blank" rel="noopener noreferrer"
+       style="background-color:#25D366" class="flex items-center justify-center gap-2 w-full text-white font-bold py-3 px-4 rounded-md hover:opacity-90">
+      <i class="fab fa-whatsapp text-xl" aria-hidden="true"></i> {{ _("Send via WhatsApp") }}
+    </a>
+
+    <label for="invite-text" class="block text-sm font-semibold text-gray-700 mt-5 mb-1">{{ _("Message") }}</label>
+    <textarea id="invite-text" readonly rows="4" class="w-full border border-gray-300 rounded-md px-3 py-2 text-sm bg-white">{{ text }}</textarea>
+    <button type="button" data-copy="invite-text" class="mt-2 w-full bg-kdq-gold text-kdq-deep font-bold py-2 px-4 rounded-md hover:bg-kdq-gold-hover">{{ _("Copy message") }}</button>
+
+    <label for="invite-url" class="block text-sm font-semibold text-gray-700 mt-5 mb-1">{{ _("Link only") }}</label>
+    <input id="invite-url" type="text" readonly value="{{ url }}" class="w-full border border-gray-300 rounded-md px-3 py-2 text-sm bg-white">
+    <button type="button" data-copy="invite-url" class="mt-2 w-full bg-cream-white text-irish-green border border-irish-green py-2 px-4 rounded-md hover:bg-irish-green hover:text-white transition">{{ _("Copy link") }}</button>
+
+    <p class="mt-6 text-center"><a href="{{ return_to }}#invitations" class="text-irish-green hover:underline">{{ _("Back") }}</a></p>
+  </div>
+</div>
+<script>
+  document.querySelectorAll("[data-copy]").forEach(function (button) {
+    button.addEventListener("click", function () {
+      var field = document.getElementById(button.getAttribute("data-copy"));
+      var label = button.textContent;
+      function done() { button.textContent = {{ _("Copied!")|tojson }}; setTimeout(function () { button.textContent = label; }, 1500); }
+      if (navigator.clipboard && window.isSecureContext) {
+        navigator.clipboard.writeText(field.value).then(done);
+      } else {
+        field.select(); document.execCommand("copy"); done();
+      }
+    });
+  });
+</script>
+{% endblock %}
