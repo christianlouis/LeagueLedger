@@ -1,0 +1,165 @@
+#!/usr/bin/env python3
+"""Public league page: ``/leagues/{slug}`` (#212).
+
+One shareable address per league, e.g. ``/leagues/irish-rover``: season table,
+halfway table (once the halfway date has passed), player table, the latest
+quiz nights and the next planned dates, in the colours of the league's pub.
+Read-only and anonymous; only published nights count, like everywhere else.
+"""
+import re
+from datetime import date, datetime
+from typing import Optional
+
+from fastapi import APIRouter, Depends, Query, Request
+from fastapi.responses import HTMLResponse, RedirectResponse, Response
+from sqlalchemy import or_
+from sqlalchemy.orm import Session
+
+from ..db import SessionLocal
+from ..league_tables import build_tables, standings_window
+from ..models import Event, League, User, VenueBrand
+from ..night_report import venue_brand
+from ..quiz_results import event_placements, league_venues, placement_table, recent_result_events
+from ..seasons import STAGE_FULL, STAGE_HALFWAY, halfway_date
+from ..templates_config import templates
+
+router = APIRouter()
+
+COLOUR = re.compile(r"#[0-9a-fA-F]{6}")
+RECENT_NIGHTS = 5
+UPCOMING_NIGHTS = 5
+
+
+def get_db():
+    db = SessionLocal()
+    try:
+        yield db
+    finally:
+        db.close()
+
+
+def league_by_slug(db: Session, slug: str) -> Optional[League]:
+    return db.query(League).filter(League.slug == slug, League.is_active == True).first()
+
+
+def league_url(league: League) -> str:
+    return f"/leagues/{league.slug}"
+
+
+def league_brand(db: Session, league: League) -> Optional[VenueBrand]:
+    """The look of the league's pub: the linked pub's venue, else the only venue."""
+    pub = getattr(league, "pub", None)
+    if pub is not None:
+        brand = venue_brand(db, league.id, pub.name)
+        if brand is not None:
+            return brand
+    brands = db.query(VenueBrand).filter(VenueBrand.league_id == league.id).all()
+    if len(brands) == 1:
+        return brands[0]
+    venues = league_venues(db, league.id)
+    return venue_brand(db, league.id, venues[0]) if len(venues) == 1 else None
+
+
+def _colour(value: Optional[str], default: str) -> str:
+    return value if value and COLOUR.fullmatch(value) else default
+
+
+def upcoming_nights(db: Session, league: League, limit: int = UPCOMING_NIGHTS):
+    """Planned nights from today on that have no result yet."""
+    today = datetime.combine(date.today(), datetime.min.time())
+    return (
+        db.query(Event)
+        .filter(Event.league_id == league.id, Event.event_date >= today, ~Event.results.any())
+        .filter(or_(Event.status == None, Event.status != "cancelled"))  # noqa: E711
+        .order_by(Event.event_date, Event.id)
+        .limit(limit)
+        .all()
+    )
+
+
+@router.get("/{slug}", response_class=HTMLResponse)
+def league_page(
+    request: Request,
+    slug: str,
+    season: Optional[str] = Query(None, max_length=20),
+    db: Session = Depends(get_db),
+):
+    league = league_by_slug(db, slug)
+    if league is None:
+        return Response(status_code=404)
+    user_id = request.session.get("user_id")
+    user = db.get(User, user_id) if user_id else None
+
+    window = standings_window(db, league, "season", season, STAGE_FULL)
+    tables = build_tables(db, league, window)
+    halfway = None
+    if window.season is not None:
+        halfway_end = halfway_date(window.season)
+        if halfway_end < date.today() and halfway_end < window.season.end_date:
+            halfway_window = standings_window(db, league, "season", window.season.id, STAGE_HALFWAY)
+            halfway = {
+                "end": halfway_end,
+                "teams": build_tables(db, league, halfway_window, include_players=False)["teams"],
+            }
+
+    recent = recent_result_events(db, league.id, limit=RECENT_NIGHTS)
+    brand = league_brand(db, league)
+    base = str(request.base_url).rstrip("/")
+    og_image = None
+    if recent:
+        og_image = f"{base}/leaderboard/nights/{recent[0].id}/share-square.png?lang=de"
+    elif brand is not None and brand.logo_png is not None:
+        og_image = f"{base}{league_url(league)}/logo.png"
+
+    winners = {}
+    for event in recent:
+        winners[event.id] = ", ".join(
+            result.team.name for result, placement, _ in event_placements(event) if placement == 1 and result.team
+        )
+
+    return templates.TemplateResponse(
+        "league.html",
+        {
+            "request": request,
+            "user": user,
+            "league": league,
+            "window": window,
+            "teams": tables["teams"],
+            "players": tables["players"],
+            "seasons": tables["seasons"],
+            "halfway": halfway,
+            "recent": recent,
+            "winners": winners,
+            "upcoming": upcoming_nights(db, league),
+            "placement_table": placement_table(league),
+            "brand_bg": _colour(brand.background_color if brand else None, "#123c30"),
+            "brand_accent": _colour(brand.accent_color if brand else None, "#f5c067"),
+            "has_logo": brand is not None and brand.logo_png is not None,
+            "page_url": f"{base}{league_url(league)}",
+            "og_image": og_image,
+        },
+    )
+
+
+@router.get("/{slug}/logo.png")
+def league_logo(slug: str, db: Session = Depends(get_db)):
+    league = league_by_slug(db, slug)
+    brand = league_brand(db, league) if league is not None else None
+    if brand is None or brand.logo_png is None:
+        return Response(status_code=404)
+    return Response(content=brand.logo_png, media_type="image/png",
+                    headers={"Cache-Control": "public, max-age=3600"})
+
+
+def legacy_leaderboard_redirect(db: Session, request: Request) -> Optional[RedirectResponse]:
+    """``/leaderboard/?league_id=N`` with nothing else selected now lives at ``/leagues/<slug>``."""
+    params = request.query_params
+    if set(params.keys()) != {"league_id"}:
+        return None
+    try:
+        league = db.get(League, int(params["league_id"]))
+    except (TypeError, ValueError):
+        return None
+    if league is None or not league.slug or not league.is_active:
+        return None
+    return RedirectResponse(league_url(league), status_code=301)

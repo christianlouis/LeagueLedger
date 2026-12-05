@@ -13,7 +13,8 @@ from starlette.middleware.sessions import SessionMiddleware
 
 from app.models import Base
 from app.templates_config import templates
-from app.views import leaderboard, quiz_results, quizmaster
+from app.views import leaderboard, leagues, quiz_results, quizmaster
+from app.views.teams import routes as team_routes
 
 APP_DIR = Path(__file__).resolve().parents[3] / "app"
 
@@ -54,7 +55,9 @@ def client(session_factory, monkeypatch):
     app.include_router(quiz_results.router, prefix="/api")
     app.include_router(quizmaster.router, prefix="/quizmaster")
     app.include_router(leaderboard.router, prefix="/leaderboard")
-    for module in (quiz_results, quizmaster, leaderboard):
+    app.include_router(leagues.router, prefix="/leagues")
+    app.include_router(team_routes.router, prefix="/teams")
+    for module in (quiz_results, quizmaster, leaderboard, leagues, team_routes):
         app.dependency_overrides[module.get_db] = override_get_db
 
     @app.get("/_test/login/{user_id}")

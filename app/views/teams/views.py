@@ -6,6 +6,7 @@ from sqlalchemy.orm import Session
 
 from ...league_context import get_active_leagues, parse_league_id, resolve_selected_league
 from ...models import Team, TeamJoinRequest, TeamMembership, User
+from ...team_stats import team_overview
 from ...templates_config import templates
 from . import utils
 
@@ -142,46 +143,23 @@ def team_detail_view(request: Request, team_id: int, db: Session):
     # Check if user is admin or owner
     is_user_admin, is_user_owner, is_captain = utils.check_user_permissions(db, user, team_id, team)
     
-    # Get team statistics
-    total_points = utils.get_team_total_points(db, team_id)
-    team_rank = utils.calculate_team_rank(db, team_id)
-    points_this_month, point_change, point_change_positive = utils.get_team_points_history(db, team_id)
-    
-    # Activities - simple mock data for now
-    activities = utils.get_team_activities()
-    
-    # Get team metadata
-    days_ago, founded_date_str = utils.get_team_age(team)
-    
-    # Performance metrics
-    performance = {
-        "last_quiz": "25 points (2nd place)",
-        "average": "18.7 points",
-        "best_streak": "3 wins in a row"
-    }
-    
-    # Safely get team attributes
+    # Season standing and every quiz night, from booked results only (#211).
+    overview = team_overview(db, team)
+    qr_points = utils.get_team_total_points(db, team_id)
     is_open = getattr(team, 'is_open', False)
-    
+
     return templates.TemplateResponse(
         "team_detail.html",
         {
             "request": request,
             "team": team,
             "team_members": team_members,
-            "team_rank": team_rank,
-            "total_points": total_points,
-            "points_this_month": points_this_month,
-            "point_change": point_change,
-            "point_change_positive": point_change_positive,
-            "activities": activities,
-            "performance": performance,
+            "overview": overview,
+            "qr_points": qr_points,
             "is_user_admin": is_user_admin,
             "is_user_owner": is_user_owner,
             "is_team_member": is_team_member,
             "is_captain": is_captain,
-            "days_ago": days_ago,
-            "founded_date": founded_date_str,
             "user": user,
             "is_open": is_open
         }

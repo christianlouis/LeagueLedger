@@ -1,0 +1,166 @@
+{% extends "base.html" %}
+{% block extra_head %}
+<meta property="og:type" content="website">
+<meta property="og:title" content="{{ league.name }}{% if window.season %} · {{ window.season.name }}{% endif %}">
+<meta property="og:description" content="{{ _('League table, players and the latest quiz nights of %(league)s.', league=league.name) }}">
+<meta property="og:url" content="{{ page_url }}">
+{% if og_image %}<meta property="og:image" content="{{ og_image }}">
+<meta name="twitter:card" content="summary_large_image">{% endif %}
+<link rel="canonical" href="{{ page_url }}">
+{% endblock %}
+{% block content %}
+<div class="max-w-4xl mx-auto px-4 space-y-6">
+  <!-- Header in the pub's colours -->
+  <div class="rounded-lg shadow-sm overflow-hidden" style="background: {{ brand_bg }}; color: #fff;">
+    <div class="p-6 flex flex-col md:flex-row md:items-center gap-4">
+      {% if has_logo %}
+      <img src="/leagues/{{ league.slug }}/logo.png" alt="{{ league.name }}" class="h-16 md:h-20 w-auto max-w-[240px] object-contain">
+      {% endif %}
+      <div>
+        <h1 class="text-2xl md:text-3xl font-garamond font-bold">{{ league.name }}</h1>
+        <p style="color: {{ brand_accent }};" class="font-semibold">
+          {% if window.season %}{{ window.season.name }} · {{ window.season.start_date.strftime("%d.%m.%Y") }} – {{ window.season.end_date.strftime("%d.%m.%Y") }}{% else %}{{ _("All Time") }}{% endif %}
+        </p>
+        {% if league.publisher_name %}<p class="text-sm opacity-80">{{ league.publisher_name }}</p>{% endif %}
+      </div>
+    </div>
+  </div>
+
+  {% if seasons|length > 1 %}
+  <form method="get" class="flex items-center gap-2 text-sm">
+    <label for="season" class="text-gray-600">{{ _("Season") }}</label>
+    <select id="season" name="season" onchange="this.form.submit()" class="border border-gray-300 rounded-md px-3 py-1 bg-white">
+      {% for season in seasons %}
+      <option value="{{ season.id }}" {% if window.season and window.season.id == season.id %}selected{% endif %}>{{ season.name }}</option>
+      {% endfor %}
+    </select>
+  </form>
+  {% endif %}
+
+  <!-- Season table -->
+  <section class="bg-kdq-card rounded-lg shadow-sm border border-kdq-rule overflow-x-auto">
+    <h2 class="text-xl font-semibold text-irish-green p-4 pb-2">{{ _("League table") }}</h2>
+    {% if teams %}
+    <table class="w-full text-sm">
+      <thead>
+        <tr class="text-xs font-semibold text-gray-600 uppercase border-b border-gray-200">
+          <th class="text-left p-3">{{ _("Place") }}</th>
+          <th class="text-left p-3">{{ _("Team") }}</th>
+          <th class="p-3 text-right">{{ _("Nights") }}</th>
+          <th class="p-3 text-right">{{ _("Wins") }}</th>
+          <th class="p-3 text-right">{{ _("Quiz points") }}</th>
+          <th class="p-3 text-right">{{ _("League points") }}</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for team in teams %}
+        <tr class="border-b border-gray-100 {% if team.rank == 1 %}font-semibold{% endif %}">
+          <td class="p-3">{{ team.rank }}.</td>
+          <td class="p-3"><a href="/teams/{{ team.id }}" class="hover:underline">{{ team.name }}</a></td>
+          <td class="p-3 text-right">{{ team.quiz_nights }}</td>
+          <td class="p-3 text-right">{{ team.wins }}</td>
+          <td class="p-3 text-right">{{ team.quiz_points }}</td>
+          <td class="p-3 text-right font-semibold">{{ team.league_points }}</td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+    {% else %}
+    <p class="p-4 pt-0 text-gray-500">{{ _("No results in this season yet. The table fills up after the first quiz night.") }}</p>
+    {% endif %}
+    <p class="px-4 py-3 text-xs text-gray-500">
+      {{ _("League points per night by place:") }}
+      {% for points in placement_table %}{{ loop.index }}. {{ points }}{% if not loop.last %}, {% endif %}{% endfor %}.
+      {{ _("Quiz points break ties.") }}
+    </p>
+  </section>
+
+  {% if halfway %}
+  <!-- Halfway standings -->
+  <section class="bg-kdq-card rounded-lg shadow-sm border border-kdq-rule overflow-x-auto">
+    <h2 class="text-xl font-semibold text-irish-green p-4 pb-2">{{ _("Halfway standings (up to %(date)s)", date=halfway.end.strftime("%d.%m.%Y")) }}</h2>
+    <table class="w-full text-sm">
+      <tbody>
+        {% for team in halfway.teams[:10] %}
+        <tr class="border-b border-gray-100">
+          <td class="p-3 w-12">{{ team.rank }}.</td>
+          <td class="p-3">{{ team.name }}</td>
+          <td class="p-3 text-right font-semibold">{{ team.league_points }}</td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </section>
+  {% endif %}
+
+  <!-- Player table -->
+  <section class="bg-kdq-card rounded-lg shadow-sm border border-kdq-rule overflow-x-auto">
+    <h2 class="text-xl font-semibold text-irish-green p-4 pb-2">{{ _("Player table") }}</h2>
+    {% if players %}
+    <table class="w-full text-sm">
+      <thead>
+        <tr class="text-xs font-semibold text-gray-600 uppercase border-b border-gray-200">
+          <th class="text-left p-3">{{ _("Place") }}</th>
+          <th class="text-left p-3">{{ _("Player") }}</th>
+          <th class="text-left p-3">{{ _("Teams") }}</th>
+          <th class="p-3 text-right">{{ _("Nights") }}</th>
+          <th class="p-3 text-right">{{ _("League points") }}</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for player in players[:30] %}
+        <tr class="border-b border-gray-100">
+          <td class="p-3">{{ player.rank }}.</td>
+          <td class="p-3">{{ player.name }}</td>
+          <td class="p-3 text-xs text-gray-600">{{ player.teams|join(", ") }}</td>
+          <td class="p-3 text-right">{{ player.quiz_nights }}</td>
+          <td class="p-3 text-right font-semibold">{{ player.league_points }}</td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+    {% else %}
+    <p class="p-4 pt-0 text-gray-500">{{ _("No players yet. Check in with the QR code at your table and you show up here.") }}</p>
+    {% endif %}
+  </section>
+
+  <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+    <!-- Latest nights -->
+    <section class="bg-kdq-card rounded-lg shadow-sm border border-kdq-rule p-4">
+      <h2 class="text-xl font-semibold text-irish-green mb-3">{{ _("Latest quiz nights") }}</h2>
+      {% if recent %}
+      <ul class="space-y-2 text-sm">
+        {% for event in recent %}
+        <li>
+          <a href="/leaderboard/nights/{{ event.id }}" class="text-irish-green hover:underline font-semibold">{{ event.event_date.strftime("%d.%m.%Y") }}</a>
+          {% if event.location %}· {{ event.location }}{% endif %}
+          {% if winners[event.id] %}<div class="text-gray-600"><i class="fas fa-trophy mr-1 text-kdq-rust"></i>{{ winners[event.id] }}</div>{% endif %}
+        </li>
+        {% endfor %}
+      </ul>
+      {% else %}
+      <p class="text-gray-500 text-sm">{{ _("No quiz night yet.") }}</p>
+      {% endif %}
+    </section>
+
+    <!-- Upcoming nights -->
+    <section class="bg-kdq-card rounded-lg shadow-sm border border-kdq-rule p-4">
+      <h2 class="text-xl font-semibold text-irish-green mb-3">{{ _("Next dates") }}</h2>
+      {% if upcoming %}
+      <ul class="space-y-2 text-sm">
+        {% for event in upcoming %}
+        <li><span class="font-semibold">{{ event.event_date.strftime("%d.%m.%Y") }}</span>{% if event.event_date.hour or event.event_date.minute %} · {{ event.event_date.strftime("%H:%M") }}{% endif %}{% if event.location %} · {{ event.location }}{% endif %}</li>
+        {% endfor %}
+      </ul>
+      {% else %}
+      <p class="text-gray-500 text-sm">{{ _("No dates planned yet.") }}</p>
+      {% endif %}
+    </section>
+  </div>
+
+  <p class="text-sm text-gray-600">
+    <a href="/leaderboard/?league_id={{ league.id }}&amp;view=teams" class="text-irish-green hover:underline">{{ _("More filters (venue, month, halfway)") }}</a>
+    · <a href="https://wa.me/?text={{ (league.name ~ ' ' ~ page_url)|urlencode }}" target="_blank" rel="noopener" class="text-irish-green hover:underline"><i class="fab fa-whatsapp mr-1"></i>{{ _("Share") }}</a>
+  </p>
+</div>
+{% endblock %}

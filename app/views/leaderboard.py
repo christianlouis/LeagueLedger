@@ -19,6 +19,7 @@ from ..share_image import FORMATS, Brand, render_night
 from ..quiz_results import STATUS_DRAFT, can_edit_event, recent_result_events
 from ..seasons import STAGE_FULL, STAGE_HALFWAY, halfway_date
 from ..templates_config import templates
+from .leagues import legacy_leaderboard_redirect
 
 router = APIRouter()
 
@@ -43,6 +44,9 @@ async def show_leaderboard(
     db: Session = Depends(get_db)
 ):
     """Show the league table (teams) or the individual player table."""
+    legacy = legacy_leaderboard_redirect(db, request)
+    if legacy is not None:
+        return legacy
     user = None
     user_id = request.session.get("user_id")
     if user_id:
@@ -133,7 +137,9 @@ async def show_night(request: Request, event_id: int, db: Session = Depends(get_
     rows = night_rows(event)
     movement = table_movement(db, event) if not is_draft else {"season": None, "teams": {}}
     base = str(request.base_url).rstrip("/")
-    table_url = f"{base}/leaderboard/?league_id={event.league_id}"
+    league = event.league
+    table_url = (f"{base}/leagues/{league.slug}" if league is not None and league.slug and league.is_active
+                 else f"{base}/leaderboard/?league_id={event.league_id}")
     return templates.TemplateResponse(
         "night.html",
         {"request": request, "user": user, "event": event, "rows": rows, "movement": movement,

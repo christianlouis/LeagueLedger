@@ -7,81 +7,108 @@
       <div class="flex flex-col md:flex-row justify-between items-center">
         <div class="mb-4 md:mb-0">
           <h1 class="text-2xl md:text-3xl font-bold text-white">{{ team.name }}</h1>
-          <p class="text-green-100 mb-1">{{ team.league.name if team.league else "Default League" }}</p>
-          <div class="flex items-center space-x-2 text-green-100">
-            <span><i class="fas fa-trophy mr-1"></i> Rank #{{ team_rank }}</span>
+          <p class="text-green-100 mb-1">{{ team.league.name if team.league else "" }}{% if overview.season %} · {{ overview.season.name }}{% endif %}</p>
+          <div class="flex flex-wrap items-center gap-x-2 text-green-100">
+            {% set standing = overview.standing %}
+            {% if standing %}
+            <span><i class="fas fa-trophy mr-1"></i> {{ _("Place %(rank)s of %(total)s", rank=standing.rank, total=overview.table_size) }}</span>
             <span class="hidden md:inline">•</span>
-            <span><i class="fas fa-star mr-1"></i> {{ total_points }} Points</span>
+            <span><i class="fas fa-star mr-1"></i> {{ _("%(points)s league points", points=standing.league_points) }}</span>
+            {% else %}
+            <span><i class="fas fa-trophy mr-1"></i> {{ _("No result in this season yet") }}</span>
+            {% endif %}
             <span class="hidden md:inline">•</span>
-            <span><i class="fas fa-users mr-1"></i> {{ team_members|length }} Members</span>
+            <span><i class="fas fa-users mr-1"></i> {{ _("%(count)s members", count=team_members|length) }}</span>
           </div>
         </div>
         <div>
           {% if not user %}
             <a href="/auth/login?next=/teams/{{ team.id }}" class="bg-white text-irish-green font-medium py-2 px-4 rounded-md hover:bg-opacity-90">
-              Login to Join
+              {{ _("Log in to join") }}
             </a>
           {% elif not is_team_member %}
             <div class="my-4 p-4 bg-gray-100 rounded">
-              <h3 class="text-xl font-semibold mb-2">Join This Team</h3>
+              <h3 class="text-xl font-semibold mb-2">{{ _("Join this team") }}</h3>
               
               {% if is_open %}
-                <p class="mb-3">This is an open team. You can join immediately.</p>
+                <p class="mb-3">{{ _("This is an open team. You can join right away.") }}</p>
                 <form action="/teams/join/{{ team.id }}" method="post">
                   <button type="submit" class="bg-kdq-gold text-kdq-deep py-2 px-6 rounded-md hover:bg-kdq-gold-hover transition font-semibold">
-                    Join Team
+                    {{ _("Join team") }}
                   </button>
                 </form>
               {% else %}
-                <p class="mb-3">This is a closed team. You need to request to join and be approved by a team captain.</p>
+                <p class="mb-3">{{ _("This is a closed team. Send a request and a team captain lets you in.") }}</p>
                 <a href="/teams/{{ team.id }}/join" class="inline-block bg-kdq-gold text-kdq-deep py-2 px-6 rounded-md hover:bg-kdq-gold-hover transition font-semibold">
-                  Request to Join
+                  {{ _("Request to join") }}
                 </a>
               {% endif %}
             </div>
           {% else %}
-            <button class="bg-white text-irish-green font-medium py-2 px-4 rounded-md hover:bg-opacity-90">
-              <i class="fas fa-share-alt mr-1"></i> Share Team
-            </button>
+            <a href="https://wa.me/?text={{ (team.name ~ ' ' ~ request.url)|urlencode }}" target="_blank" rel="noopener" class="bg-white text-irish-green font-medium py-2 px-4 rounded-md hover:bg-opacity-90">
+              <i class="fab fa-whatsapp mr-1"></i> {{ _("Share team") }}
+            </a>
           {% endif %}
         </div>
       </div>
     </div>
     
-    <!-- Team Stats -->
+    <!-- Team Stats (#211: booked quiz results only) -->
     <div class="p-6">
-      <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+      <div class="grid grid-cols-2 md:grid-cols-4 gap-4">
         <div>
-          <h3 class="text-sm font-medium text-gray-500 mb-1">POINTS THIS MONTH</h3>
-          <p class="text-2xl font-bold">{{ points_this_month }}</p>
-          <p class="text-sm {% if point_change_positive %}text-green-600{% else %}text-red-600{% endif %}">
-            <i class="fas {% if point_change_positive %}fa-arrow-up{% else %}fa-arrow-down{% endif %} mr-1"></i> 
-            {{ point_change|abs }} from last month
-          </p>
+          <h3 class="text-sm font-medium text-gray-500 mb-1 uppercase">{{ _("Season") }}</h3>
+          {% if overview.standing %}
+          <p class="text-2xl font-bold">{{ overview.standing.rank }}.</p>
+          <p class="text-sm text-gray-600">{{ _("%(points)s league points, %(nights)s nights", points=overview.standing.league_points, nights=overview.standing.quiz_nights) }}</p>
+          {% else %}
+          <p class="text-2xl font-bold text-gray-400">–</p>
+          <p class="text-sm text-gray-500">{{ _("No result in this season yet") }}</p>
+          {% endif %}
         </div>
         <div>
-          <h3 class="text-sm font-medium text-gray-500 mb-1">BEST PERFORMANCE</h3>
-          <p class="text-2xl font-bold">1st Place</p>
-          <p class="text-sm text-gray-600">August 12, 2023</p>
+          <h3 class="text-sm font-medium text-gray-500 mb-1 uppercase">{{ _("Last quiz night") }}</h3>
+          {% if overview.last_night %}
+          <p class="text-2xl font-bold">{{ overview.last_night.placement }}. <span class="text-base font-normal text-gray-600">/ {{ overview.last_night.teams }}</span></p>
+          <p class="text-sm text-gray-600">{{ _("%(points)s quiz points", points=overview.last_night.quiz_points) }} · {{ overview.last_night.date.strftime("%d.%m.%Y") }}</p>
+          {% else %}
+          <p class="text-2xl font-bold text-gray-400">–</p>
+          <p class="text-sm text-gray-500">{{ _("No quiz night yet") }}</p>
+          {% endif %}
         </div>
         <div>
-          <h3 class="text-sm font-medium text-gray-500 mb-1">TEAM FOUNDED</h3>
-          <p class="text-2xl font-bold">{{ days_ago }} days ago</p>
-          <p class="text-sm text-gray-600">{{ founded_date }}</p>
+          <h3 class="text-sm font-medium text-gray-500 mb-1 uppercase">{{ _("Best round") }}</h3>
+          {% if overview.best_round %}
+          <p class="text-2xl font-bold">{{ overview.best_round.points }}</p>
+          <p class="text-sm text-gray-600">{{ _("Round %(number)s", number=overview.best_round.round) }} · {{ overview.best_round.night.date.strftime("%d.%m.%Y") }}</p>
+          {% else %}
+          <p class="text-2xl font-bold text-gray-400">–</p>
+          <p class="text-sm text-gray-500">{{ _("No round totals yet") }}</p>
+          {% endif %}
+        </div>
+        <div>
+          <h3 class="text-sm font-medium text-gray-500 mb-1 uppercase">{{ _("All nights") }}</h3>
+          {% if overview.nights %}
+          <p class="text-2xl font-bold">{{ overview.nights|length }}</p>
+          <p class="text-sm text-gray-600">{{ _("%(wins)s wins, Ø %(average)s quiz points", wins=overview.wins, average=overview.average_quiz_points) }}</p>
+          {% else %}
+          <p class="text-2xl font-bold text-gray-400">0</p>
+          <p class="text-sm text-gray-500">{{ _("No quiz night yet") }}</p>
+          {% endif %}
         </div>
       </div>
+      {% if qr_points %}
+      <p class="text-xs text-gray-500 mt-3">{{ _("QR code points: %(points)s", points=qr_points) }}</p>
+      {% endif %}
     </div>
   </div>
-  
-  <!-- Team Members & Performance -->
-  <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+
+  <!-- Team Members -->
+  <div class="grid grid-cols-1 gap-6">
     <!-- Team Members -->
     <div class="bg-kdq-card rounded-lg shadow-sm p-6 border border-kdq-rule">
       <div class="flex justify-between items-center mb-4">
-        <h2 class="text-xl font-semibold text-irish-green">Team Members</h2>
-        <button class="text-irish-green hover:text-opacity-80">
-          <i class="fas fa-user-plus"></i> Invite
-        </button>
+        <h2 class="text-xl font-semibold text-irish-green">{{ _("Team members") }}</h2>
       </div>
       
       <div class="space-y-4">
@@ -101,124 +128,85 @@
               <p class="font-medium">
                 <a href="/auth/user/{{ member.user.id }}" class="hover:text-irish-green">{{ member.user.username }}</a>
               </p>
-              <p class="text-xs text-gray-500">Joined {{ member.joined }}</p>
+              {% if member.joined %}<p class="text-xs text-gray-500">{{ _("Member since %(date)s", date=member.joined) }}</p>{% endif %}
             </div>
           </div>
           {% if member.is_admin %}
-          <span class="bg-golden-ale text-black-stout text-xs px-2 py-1 rounded-full">Captain</span>
+          <span class="bg-golden-ale text-black-stout text-xs px-2 py-1 rounded-full">{{ _("Captain") }}</span>
           {% else %}
-          <span class="bg-gray-200 text-gray-700 text-xs px-2 py-1 rounded-full">Member</span>
+          <span class="bg-gray-200 text-gray-700 text-xs px-2 py-1 rounded-full">{{ _("Member") }}</span>
           {% endif %}
         </div>
         {% endfor %}
       </div>
     </div>
     
-    <!-- Performance Chart -->
-    <div class="bg-kdq-card rounded-lg shadow-sm p-6 border border-kdq-rule">
-      <h2 class="text-xl font-semibold text-irish-green mb-4">Team Performance</h2>
-      
-      <!-- Placeholder for a chart - in real app, use Chart.js or similar -->
-      <div class="bg-gray-100 p-4 rounded-lg h-64 flex items-center justify-center">
-        <div class="text-center">
-          <i class="fas fa-chart-line text-5xl text-irish-green mb-2"></i>
-          <p class="text-gray-500">Performance chart would appear here</p>
-        </div>
-      </div>
-      
-      <div class="mt-4 space-y-3">
-        <div class="flex justify-between items-center">
-          <p>Last quiz night</p>
-          <p class="font-medium">{{ performance.last_quiz }}</p>
-        </div>
-        <div class="flex justify-between items-center">
-          <p>Average per quiz</p>
-          <p class="font-medium">{{ performance.average }}</p>
-        </div>
-        <div class="flex justify-between items-center">
-          <p>Best streak</p>
-          <p class="font-medium">{{ performance.best_streak }}</p>
-        </div>
-      </div>
-    </div>
   </div>
-  
-  <!-- Recent Activity -->
-  <div class="bg-kdq-card rounded-lg shadow-sm p-6 border border-kdq-rule">
-    <h2 class="text-xl font-semibold text-irish-green mb-4">Recent Activity</h2>
-    
-    <div class="space-y-4">
-      {% for activity in activities %}
-        {% if activity.type == 'points' %}
-        <div class="flex items-start">
-          <div class="bg-green-100 p-2 rounded-full mr-3">
-            <i class="fas fa-trophy text-irish-green"></i>
-          </div>
-          <div>
-            <p class="font-medium">Earned {{ activity.points }} points in "{{ activity.event }}"</p>
-            <p class="text-sm text-gray-600">{{ activity.date }}</p>
-          </div>
-        </div>
-        {% elif activity.type == 'join' %}
-        <div class="flex items-start">
-          <div class="bg-blue-100 p-2 rounded-full mr-3">
-            <i class="fas fa-user-plus text-blue-700"></i>
-          </div>
-          <div>
-            <p class="font-medium">{{ activity.user }} joined the team</p>
-            <p class="text-sm text-gray-600">{{ activity.date }}</p>
-          </div>
-        </div>
-        {% elif activity.type == 'achievement' %}
-        <div class="flex items-start">
-          <div class="bg-golden-ale bg-opacity-20 p-2 rounded-full mr-3">
-            <i class="fas fa-medal text-kdq-rust"></i>
-          </div>
-          <div>
-            <p class="font-medium">Achieved {{ activity.achievement }} in "{{ activity.event }}"</p>
-            <p class="text-sm text-gray-600">{{ activity.date }}</p>
-          </div>
-        </div>
-        {% endif %}
-      {% endfor %}
-    </div>
-    
-    <div class="mt-6 text-center">
-      <a href="#" class="text-irish-green hover:underline">View Full History</a>
-    </div>
+
+  <!-- Quiz nights -->
+  <div class="bg-kdq-card rounded-lg shadow-sm border border-kdq-rule overflow-x-auto">
+    <h2 class="text-xl font-semibold text-irish-green p-6 pb-2">{{ _("Quiz nights") }}</h2>
+    {% if overview.nights %}
+    <table class="w-full text-sm">
+      <thead>
+        <tr class="text-xs font-semibold text-gray-600 uppercase border-b border-gray-200">
+          <th class="text-left p-3">{{ _("Date") }}</th>
+          <th class="text-left p-3">{{ _("Place") }}</th>
+          {% for number in range(1, overview.rounds + 1) %}<th class="p-2 text-center">{{ _("R%(number)s", number=number) }}</th>{% endfor %}
+          <th class="p-3 text-right">{{ _("Quiz points") }}</th>
+          <th class="p-3 text-right">{{ _("League points") }}</th>
+          <th class="text-left p-3">{{ _("Players") }}</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for night in overview.nights %}
+        <tr class="border-b border-gray-100 {% if night.placement == 1 %}bg-golden-ale bg-opacity-10 font-semibold{% endif %}">
+          <td class="p-3 whitespace-nowrap"><a href="/leaderboard/nights/{{ night.event.id }}" class="text-irish-green hover:underline">{{ night.date.strftime("%d.%m.%Y") }}</a>{% if night.venue %}<div class="text-xs text-gray-500 font-normal">{{ night.venue }}</div>{% endif %}</td>
+          <td class="p-3 whitespace-nowrap">{{ night.placement }}. <span class="text-xs text-gray-500 font-normal">/ {{ night.teams }}</span></td>
+          {% for number in range(overview.rounds) %}<td class="p-2 text-center">{{ night.rounds[number] if number < night.rounds|length and night.rounds[number] is not none else "" }}</td>{% endfor %}
+          <td class="p-3 text-right">{{ night.quiz_points }}</td>
+          <td class="p-3 text-right">{{ night.league_points }}</td>
+          <td class="p-3 text-xs text-gray-600 font-normal">{{ night.players|join(", ") }}</td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+    {% else %}
+    <p class="p-6 pt-2 text-gray-500">{{ _("This team has no booked quiz night yet. As soon as a quizmaster enters a result, it shows up here.") }}</p>
+    {% endif %}
   </div>
-  
+
   <!-- Team Management -->
   {% if is_user_admin %}
   <div class="bg-kdq-card rounded-lg shadow-sm p-6 border border-kdq-rule">
-    <h2 class="text-xl font-semibold text-irish-green mb-4">Team Management</h2>
+    <h2 class="text-xl font-semibold text-irish-green mb-4">{{ _("Team management") }}</h2>
     
     <div class="space-y-6">
       {% if is_user_owner %}
         <div class="bg-irish-green bg-opacity-10 p-3 rounded-md mb-4">
-          <p class="text-irish-green font-medium">You are the owner of this team</p>
+          <p class="text-irish-green font-medium">{{ _("You are the owner of this team") }}</p>
         </div>
       {% elif is_user_admin %}
         <div class="bg-golden-ale bg-opacity-10 p-3 rounded-md mb-4">
-          <p class="text-kdq-rust font-medium">You are an admin of this team</p>
+          <p class="text-kdq-rust font-medium">{{ _("You are an admin of this team") }}</p>
         </div>
       {% endif %}
       
       <form action="/teams/{{ team.id }}/update" method="post">
         <div class="mb-4">
-          <label for="team_name" class="block text-sm font-medium text-gray-700 mb-2">Team Name</label>
+          <label for="team_name" class="block text-sm font-medium text-gray-700 mb-2">{{ _("Team name") }}</label>
           <div class="flex">
             <input type="text" id="team_name" name="team_name" value="{{ team.name }}" class="flex-grow border border-gray-300 rounded-l-md px-3 py-2">
-            <button type="submit" class="bg-kdq-gold text-kdq-deep px-4 py-2 rounded-r-md hover:bg-kdq-gold-hover font-semibold">Save</button>
+            <button type="submit" class="bg-kdq-gold text-kdq-deep px-4 py-2 rounded-r-md hover:bg-kdq-gold-hover font-semibold">{{ _("Save") }}</button>
           </div>
         </div>
         
         <div class="mb-4">
-          <label class="block text-sm font-medium text-gray-700 mb-2">Team Privacy</label>
+          <label class="block text-sm font-medium text-gray-700 mb-2">{{ _("Team privacy") }}</label>
           <div class="flex items-center">
             <input type="checkbox" id="is_public" name="is_public" class="mr-2" 
                   {% if team.is_public %}checked{% endif %}>
-            <label for="is_public">Make team publicly joinable (no invitation needed)</label>
+            <label for="is_public">{{ _("Anyone can join the team (no invitation needed)") }}</label>
           </div>
         </div>
       </form>
@@ -229,11 +217,11 @@
   <!-- Leave team option - only for members -->
   {% if is_team_member and not is_user_owner %}
   <div class="bg-kdq-card rounded-lg shadow-sm p-6 mt-6 border border-kdq-rule">
-    <h2 class="text-xl font-semibold text-irish-green mb-4">Team Membership</h2>
-    <p class="mb-4">You are currently a member of this team.</p>
+    <h2 class="text-xl font-semibold text-irish-green mb-4">{{ _("Team membership") }}</h2>
+    <p class="mb-4">{{ _("You are a member of this team.") }}</p>
     <form action="/teams/{{ team.id }}/leave" method="post">
       <button type="submit" class="bg-red-600 hover:bg-red-700 text-white font-medium py-2 px-4 rounded-md">
-        Leave Team
+        {{ _("Leave team") }}
       </button>
     </form>
   </div>

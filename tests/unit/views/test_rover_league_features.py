@@ -111,7 +111,7 @@ def csrf_from(html):
 # --- leaderboard ----------------------------------------------------------------
 
 def test_leaderboard_defaults_to_current_season_and_shows_player_table(client, rover):
-    page = client.get(f"/leaderboard/?league_id={rover['league']}")
+    page = client.get(f"/leaderboard/?league_id={rover['league']}&view=teams")
     assert page.status_code == 200
     assert f"Rover League {date.today().year}" in page.text
     assert "Quizzly Bears" in page.text
