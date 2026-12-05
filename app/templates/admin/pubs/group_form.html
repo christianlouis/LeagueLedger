@@ -1,0 +1,45 @@
+{% extends "base.html" %}
+{% block content %}
+{% macro err(name) %}{% if errors[name] %}<p class="text-sm text-red-700 mt-1">{{ errors[name] }}</p>{% endif %}{% endmacro %}
+<div class="max-w-3xl mx-auto space-y-6">
+  <div class="bg-kdq-card rounded-lg shadow-sm p-6 border border-kdq-rule">
+    <p class="text-sm mb-2"><a href="/admin/pub-groups" class="text-irish-green hover:underline">&larr; All groups</a></p>
+    <h1 class="text-2xl font-bold text-irish-green mb-4">{% if group %}{{ group.name }}{% else %}New pub group{% endif %}</h1>
+    {% include "admin/pubs/_flash.html" %}
+    <form method="post" action="/admin/pub-groups/{% if group %}{{ group.id }}{% else %}new{% endif %}" class="space-y-4" novalidate>
+      <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+      <label class="block text-sm font-medium">Name<input name="name" value="{{ values.name }}" maxlength="100" class="border border-gray-300 rounded-md px-3 py-2 w-full">{{ err('name') }}</label>
+      <label class="block text-sm font-medium">Slug<input name="slug" value="{{ values.slug }}" maxlength="120" class="border border-gray-300 rounded-md px-3 py-2 w-full">{{ err('slug') }}</label>
+      <label class="block text-sm font-medium">Description<textarea name="description" rows="3" class="border border-gray-300 rounded-md px-3 py-2 w-full">{{ values.description }}</textarea></label>
+      <label class="flex items-center gap-2 text-sm"><input type="checkbox" name="exchange_points" value="1" {% if values.exchange_points %}checked{% endif %}> Exchange points: teams with the same name at several member pubs count as one team in the group table</label>
+      <label class="flex items-center gap-2 text-sm"><input type="checkbox" name="is_active" value="1" {% if values.is_active %}checked{% endif %}> Active (group table is public)</label>
+      <button class="bg-kdq-gold hover:bg-kdq-gold-hover text-kdq-deep font-medium py-2 px-4 rounded-md">{% if group %}Save{% else %}Create group{% endif %}</button>
+    </form>
+  </div>
+  {% if group %}
+  <div class="bg-kdq-card rounded-lg shadow-sm p-6 border border-kdq-rule">
+    <h2 class="text-xl font-bold text-irish-green mb-2">Member pubs</h2>
+    <ul class="mb-4 divide-y">
+      {% for pub in members %}
+      <li class="py-2 flex justify-between"><span>{{ pub.name }}</span>
+        <form method="post" action="/admin/pub-groups/{{ group.id }}/members/{{ pub.id }}/delete"><input type="hidden" name="csrf_token" value="{{ csrf_token }}"><button class="text-sm text-red-700 hover:underline">Remove</button></form></li>
+      {% else %}<li class="py-2 text-gray-500">No member pubs yet.</li>{% endfor %}
+    </ul>
+    {% if candidates %}
+    <form method="post" action="/admin/pub-groups/{{ group.id }}/members" class="flex gap-2"><input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+      <select name="pub_id" class="border border-gray-300 rounded-md px-3 py-2">{% for pub in candidates %}<option value="{{ pub.id }}">{{ pub.name }}</option>{% endfor %}</select>
+      <button class="border border-irish-green text-irish-green py-2 px-4 rounded-md">Add pub</button></form>
+    {% endif %}
+  </div>
+  <div class="bg-kdq-card rounded-lg shadow-sm p-6 border border-kdq-rule">
+    <h2 class="text-xl font-bold text-irish-green mb-2">Group league</h2>
+    {% if group.leagues %}
+      <p>Seasons come from <a class="text-irish-green underline" href="/admin/leagues/{{ group.leagues[0].id }}">{{ group.leagues[0].name }}</a>. Public table: <a class="underline" href="/leaderboard/groups/{{ group.slug }}">/leaderboard/groups/{{ group.slug }}</a></p>
+    {% else %}
+      <p class="text-sm text-gray-600 mb-2">Optional. Without a group league the group table runs per calendar year.</p>
+      <form method="post" action="/admin/pub-groups/{{ group.id }}/league"><input type="hidden" name="csrf_token" value="{{ csrf_token }}"><button class="bg-kdq-gold hover:bg-kdq-gold-hover text-kdq-deep font-medium py-2 px-4 rounded-md">Create group league</button></form>
+    {% endif %}
+  </div>
+  {% endif %}
+</div>
+{% endblock %}

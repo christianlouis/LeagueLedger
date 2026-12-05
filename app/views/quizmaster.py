@@ -615,6 +615,10 @@ def _venue_page(request, db, user, league, venue, *, message=None, error=None, s
         grant for grant in db.query(VenuePublican).filter(VenuePublican.league_id == league.id).all()
         if normalize_venue(grant.venue) == venue_key
     ]
+    # Publicans of the pub that runs this league (multi-pub)
+    if league.pub is not None and normalize_venue(league.pub.name) == venue_key:
+        listed = {grant.user_id for grant in publicans}
+        publicans += [link for link in league.pub.publicans if link.user_id not in listed]
     brand = venue_brand(db, league.id, venue)
     return templates.TemplateResponse(
         "quizmaster/venue.html",

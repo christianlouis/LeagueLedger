@@ -133,6 +133,10 @@ def run_migrations(engine):
         # Publicans: extra rights for quizmasters (venue_publicans and
         # event_changes are new tables created by create_all)
         add_quizmaster_right_columns(connection)
+
+        # Multi-pub: leagues belong to a pub or a pub group (pubs, pub_publicans,
+        # pub_groups and pub_group_members are new tables created by create_all)
+        add_multi_pub_columns(connection)
         
         print("Migrations completed successfully")
         
@@ -543,3 +547,30 @@ def add_quizmaster_right_columns(connection, bind=None):
                 connection.commit()
     except Exception as e:
         print(f"Error adding quizmaster right columns: {str(e)}")
+
+
+MULTI_PUB_COLUMNS = {
+    'pub_id': 'INTEGER NULL',
+    'pub_group_id': 'INTEGER NULL',
+}
+
+
+def add_multi_pub_columns(connection, bind=None):
+    """Link leagues to a pub (house league) or a pub group (group league).
+
+    Plain nullable columns: existing leagues keep working unchanged. The ORM
+    handles the relationship; no FK constraint is added to existing tables.
+    """
+    bind = bind or engine
+    try:
+        inspector = inspect(bind)
+        if 'leagues' not in inspector.get_table_names():
+            return
+        columns = [col['name'] for col in inspector.get_columns('leagues')]
+        for column_name, ddl in MULTI_PUB_COLUMNS.items():
+            if column_name not in columns:
+                print(f"Adding {column_name} column to leagues table")
+                connection.execute(text(f"ALTER TABLE leagues ADD COLUMN {column_name} {ddl}"))
+                connection.commit()
+    except Exception as e:
+        print(f"Error adding multi-pub columns: {str(e)}")

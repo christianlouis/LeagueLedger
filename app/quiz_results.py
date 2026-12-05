@@ -353,15 +353,30 @@ def _venue_in(venue: Optional[str], venues: Iterable[str]) -> bool:
     return normalize_venue(venue) in {normalize_venue(v) for v in venues}
 
 
-def publican_grants(db: Session, user: Optional[User]) -> List[VenuePublican]:
+def publican_grants(db: Session, user: Optional[User]) -> list:
+    """Publican rights of ``user``: per-venue grants plus those from their pubs.
+
+    Pub publicans (multi-pub, ``app.pubs``) get the same rights for their pub's
+    nights in every league the pub runs; those grants are ``PubGrant`` objects
+    with the same attributes as ``VenuePublican`` rows.
+    """
     if user is None:
         return []
-    return (
+    from .pubs import pub_publican_grants
+
+    grants: list = (
         db.query(VenuePublican)
         .join(League, League.id == VenuePublican.league_id)
         .filter(VenuePublican.user_id == user.id, League.is_active == True)  # noqa: E712
         .all()
     )
+    seen = {(grant.league_id, normalize_venue(grant.venue)) for grant in grants}
+    for grant in pub_publican_grants(db, user):
+        key = (grant.league_id, normalize_venue(grant.venue))
+        if key not in seen:
+            seen.add(key)
+            grants.append(grant)
+    return grants
 
 
 def is_publican(db: Session, user: Optional[User], league_id: int, venue: Optional[str]) -> bool:
@@ -414,7 +429,11 @@ def is_quizmaster(db: Session, user: Optional[User]) -> bool:
         return True
     if db.query(LeagueQuizmaster.id).filter(LeagueQuizmaster.user_id == user.id).first() is not None:
         return True
-    return db.query(VenuePublican.id).filter(VenuePublican.user_id == user.id).first() is not None
+    if db.query(VenuePublican.id).filter(VenuePublican.user_id == user.id).first() is not None:
+        return True
+    from .pubs import is_pub_publican
+
+    return is_pub_publican(db, user)
 
 
 def can_enter_results(db: Session, user: Optional[User], league_id: int, venue: str) -> bool:

@@ -132,9 +132,16 @@ class League(Base):
     # Number of rounds on the score sheet; the results form then asks for
     # points per round. NULL/0 = only a total per team.
     result_rounds = Column(Integer, nullable=True)
+    # Multi-pub: the pub that runs this league (its "house league"); its
+    # publicans get publican rights for the pub's nights in this league.
+    pub_id = Column(Integer, ForeignKey("pubs.id", ondelete="SET NULL"), nullable=True, index=True)
+    # Group league of a pub network (only used when PUB_GROUPS_ENABLED is on).
+    pub_group_id = Column(Integer, ForeignKey("pub_groups.id", ondelete="SET NULL"), nullable=True, index=True)
     created_at = Column(DateTime, server_default=func.now())
     updated_at = Column(DateTime, server_default=func.now(), onupdate=func.now())
 
+    pub = relationship("Pub", back_populates="leagues", foreign_keys=[pub_id])
+    pub_group = relationship("PubGroup", back_populates="leagues", foreign_keys=[pub_group_id])
     teams = relationship("Team", back_populates="league")
     qr_sets = relationship("QRSet", back_populates="league")
     qr_codes = relationship("QRCode", back_populates="league")
@@ -488,6 +495,77 @@ class VenuePublican(Base):
     user = relationship("User")
 
     __table_args__ = (UniqueConstraint('league_id', 'user_id', 'venue', name='_venue_publican_uc'),)
+
+
+class Pub(Base):
+    """A pub (venue) on the platform, created by an admin (multi-pub operation).
+
+    ``name`` is the venue name used for quiz nights (``Event.location``,
+    matched case-insensitively), e.g. "Irish Rover". ``slug`` is ready for the
+    planned per-pub subdomains (epic #193).
+    """
+    __tablename__ = "pubs"
+    id = Column(Integer, primary_key=True, index=True)
+    name = Column(String(200), unique=True, nullable=False)
+    slug = Column(String(120), unique=True, nullable=False, index=True)
+    city = Column(String(100), nullable=True)
+    website = Column(String(255), nullable=True)
+    is_active = Column(Boolean, nullable=False, default=True, server_default="1")
+    created_at = Column(DateTime, server_default=func.now())
+
+    leagues = relationship("League", back_populates="pub", foreign_keys="League.pub_id")
+    publicans = relationship("PubPublican", back_populates="pub", cascade="all, delete-orphan")
+    group_links = relationship("PubGroupMember", back_populates="pub", cascade="all, delete-orphan")
+
+    def __repr__(self):
+        return f"<Pub {self.name}>"
+
+
+class PubPublican(Base):
+    """A publican (Wirt) of a pub: publican rights for the pub's nights in all of its leagues."""
+    __tablename__ = "pub_publicans"
+    id = Column(Integer, primary_key=True, index=True)
+    pub_id = Column(Integer, ForeignKey("pubs.id", ondelete="CASCADE"), nullable=False, index=True)
+    user_id = Column(Integer, ForeignKey("users.id"), nullable=False, index=True)
+    created_by = Column(Integer, ForeignKey("users.id"), nullable=True)
+    created_at = Column(DateTime, server_default=func.now())
+
+    pub = relationship("Pub", back_populates="publicans")
+    user = relationship("User", foreign_keys=[user_id])
+
+    __table_args__ = (UniqueConstraint('pub_id', 'user_id', name='_pub_publican_uc'),)
+
+
+class PubGroup(Base):
+    """A network of pubs with a joint group league (feature flag PUB_GROUPS_ENABLED).
+
+    The group table combines the league points the member pubs' teams earn in
+    their own leagues. ``exchange_points`` lets the group table merge teams that
+    play under the same name at several member pubs.
+    """
+    __tablename__ = "pub_groups"
+    id = Column(Integer, primary_key=True, index=True)
+    name = Column(String(100), unique=True, nullable=False)
+    slug = Column(String(120), unique=True, nullable=False, index=True)
+    description = Column(Text, nullable=True)
+    is_active = Column(Boolean, nullable=False, default=False, server_default="0")
+    exchange_points = Column(Boolean, nullable=False, default=False, server_default="0")
+    created_at = Column(DateTime, server_default=func.now())
+
+    members = relationship("PubGroupMember", back_populates="group", cascade="all, delete-orphan")
+    leagues = relationship("League", back_populates="pub_group", foreign_keys="League.pub_group_id")
+
+
+class PubGroupMember(Base):
+    __tablename__ = "pub_group_members"
+    id = Column(Integer, primary_key=True, index=True)
+    group_id = Column(Integer, ForeignKey("pub_groups.id", ondelete="CASCADE"), nullable=False, index=True)
+    pub_id = Column(Integer, ForeignKey("pubs.id", ondelete="CASCADE"), nullable=False, index=True)
+
+    group = relationship("PubGroup", back_populates="members")
+    pub = relationship("Pub", back_populates="group_links")
+
+    __table_args__ = (UniqueConstraint('group_id', 'pub_id', name='_pub_group_member_uc'),)
 
 
 class VenueBrand(Base):

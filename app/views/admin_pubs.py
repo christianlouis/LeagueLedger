@@ -1,0 +1,434 @@
+"""Admin UI for multi-pub operation: pubs, their publicans and leagues, pub groups.
+
+Every admin route requires the ``admin`` scope and a CSRF token on POST (the
+same session token as the league admin). Pub groups are hidden (404) until
+``PUB_GROUPS_ENABLED`` is set.
+"""
+from typing import Dict, Optional
+
+from fastapi import APIRouter, Depends, Form, HTTPException, Request, status
+from fastapi.responses import HTMLResponse, RedirectResponse
+from sqlalchemy import func, or_
+from sqlalchemy.exc import IntegrityError
+from sqlalchemy.orm import Session
+
+from ..auth.permissions import require_admin
+from ..db import get_db
+from ..league_context import slugify
+from ..models import League, Pub, PubGroup, PubGroupMember, PubPublican, User
+from ..pubs import group_members, group_standings, pub_groups_enabled
+from ..seasons import current_season, season_window
+from ..templates_config import templates
+from .admin_leagues import SLUG_PATTERN, get_csrf_token, verify_csrf_token
+
+router = APIRouter()
+groups_router = APIRouter()
+public_router = APIRouter()
+
+PUBS_URL = "/admin/pubs"
+GROUPS_URL = "/admin/pub-groups"
+FLASH_KEY = "admin_pubs_flash"
+
+
+def _clean(value: Optional[str], limit: int) -> str:
+    return " ".join((value or "").split())[:limit]
+
+
+def _flash(request: Request, message: str, kind: str = "success") -> None:
+    request.session[FLASH_KEY] = {"message": message, "kind": kind}
+
+
+def _redirect(url: str) -> RedirectResponse:
+    return RedirectResponse(url=url, status_code=status.HTTP_303_SEE_OTHER)
+
+
+def _validate(db: Session, model, name: str, slug: str, record_id: Optional[int] = None) -> Dict[str, str]:
+    errors: Dict[str, str] = {}
+    if len(name) < 2:
+        errors["name"] = "Please enter a name (at least 2 characters)."
+    if not SLUG_PATTERN.match(slug or ""):
+        errors["slug"] = "Use lowercase letters, digits and hyphens only."
+    clash = db.query(model).filter(or_(func.lower(model.name) == name.casefold(), model.slug == slug))
+    if record_id is not None:
+        clash = clash.filter(model.id != record_id)
+    if not errors and clash.first() is not None:
+        errors["name"] = "This name or slug is already taken."
+    return errors
+
+
+def _find_user(db: Session, identifier: str) -> Optional[User]:
+    identifier = (identifier or "").strip()
+    if not identifier:
+        return None
+    return (
+        db.query(User)
+        .filter(or_(func.lower(User.username) == identifier.casefold(),
+                    func.lower(User.email) == identifier.casefold()))
+        .first()
+    )
+
+
+# --- Pubs ---------------------------------------------------------------------
+
+@router.get("", response_class=HTMLResponse)
+@require_admin()
+async def list_pubs(request: Request, db: Session = Depends(get_db)):
+    pubs = db.query(Pub).order_by(Pub.is_active.desc(), Pub.name).all()
+    return templates.TemplateResponse("admin/pubs/list.html", {
+        "request": request, "pubs": pubs, "flash": request.session.pop(FLASH_KEY, None),
+        "groups_enabled": pub_groups_enabled(),
+    })
+
+
+def _pub_page(request, db, pub, values, errors=None, status_code=200):
+    linkable = []
+    if pub is not None:
+        linkable = (
+            db.query(League)
+            .filter(League.pub_id.is_(None), League.pub_group_id.is_(None), League.is_active == True)  # noqa: E712
+            .order_by(League.name)
+            .all()
+        )
+    return templates.TemplateResponse("admin/pubs/form.html", {
+        "request": request, "pub": pub, "values": values, "errors": errors or {},
+        "csrf_token": get_csrf_token(request), "flash": request.session.pop(FLASH_KEY, None),
+        "linkable_leagues": linkable,
+    }, status_code=status_code)
+
+
+@router.get("/new", response_class=HTMLResponse)
+@require_admin()
+async def new_pub_form(request: Request, db: Session = Depends(get_db)):
+    return _pub_page(request, db, None, {"name": "", "slug": "", "city": "", "website": "", "is_active": True})
+
+
+def _pub_values(name, slug, city, website, is_active):
+    name = _clean(name, 200)
+    return {
+        "name": name,
+        "slug": _clean(slug, 120).lower() or slugify(name),
+        "city": _clean(city, 100),
+        "website": _clean(website, 255),
+        "is_active": bool(is_active),
+    }
+
+
+@router.post("/new")
+@require_admin()
+async def create_pub(request: Request, name: str = Form(""), slug: str = Form(""), city: str = Form(""),
+                     website: str = Form(""), is_active: Optional[str] = Form(None),
+                     csrf_token: str = Form(""), db: Session = Depends(get_db)):
+    verify_csrf_token(request, csrf_token)
+    values = _pub_values(name, slug, city, website, is_active)
+    errors = _validate(db, Pub, values["name"], values["slug"])
+    if values["website"] and not values["website"].startswith(("https://", "http://")):
+        errors["website"] = "The website must start with https://"
+    if errors:
+        return _pub_page(request, db, None, values, errors, status_code=400)
+    pub = Pub(name=values["name"], slug=values["slug"], city=values["city"] or None,
+              website=values["website"] or None, is_active=values["is_active"])
+    db.add(pub)
+    try:
+        db.commit()
+    except IntegrityError:
+        db.rollback()
+        return _pub_page(request, db, None, values, {"name": "This name or slug is already taken."}, 400)
+    _flash(request, f"Pub \"{pub.name}\" created. Add its publicans and its league below.")
+    return _redirect(f"{PUBS_URL}/{pub.id}")
+
+
+def _get_pub(db: Session, pub_id: int) -> Pub:
+    pub = db.get(Pub, pub_id)
+    if pub is None:
+        raise HTTPException(status_code=404, detail="Pub not found")
+    return pub
+
+
+@router.get("/{pub_id:int}", response_class=HTMLResponse)
+@require_admin()
+async def edit_pub_form(request: Request, pub_id: int, db: Session = Depends(get_db)):
+    pub = _get_pub(db, pub_id)
+    values = {"name": pub.name, "slug": pub.slug, "city": pub.city or "", "website": pub.website or "",
+              "is_active": pub.is_active}
+    return _pub_page(request, db, pub, values)
+
+
+@router.post("/{pub_id:int}")
+@require_admin()
+async def update_pub(request: Request, pub_id: int, name: str = Form(""), slug: str = Form(""),
+                     city: str = Form(""), website: str = Form(""), is_active: Optional[str] = Form(None),
+                     csrf_token: str = Form(""), db: Session = Depends(get_db)):
+    verify_csrf_token(request, csrf_token)
+    pub = _get_pub(db, pub_id)
+    values = _pub_values(name, slug, city, website, is_active)
+    errors = _validate(db, Pub, values["name"], values["slug"], record_id=pub.id)
+    if values["website"] and not values["website"].startswith(("https://", "http://")):
+        errors["website"] = "The website must start with https://"
+    if errors:
+        return _pub_page(request, db, pub, values, errors, status_code=400)
+    pub.name, pub.slug = values["name"], values["slug"]
+    pub.city, pub.website = values["city"] or None, values["website"] or None
+    pub.is_active = values["is_active"]
+    db.commit()
+    _flash(request, "Pub saved.")
+    return _redirect(f"{PUBS_URL}/{pub.id}")
+
+
+@router.post("/{pub_id:int}/publicans")
+@require_admin()
+async def add_publican(request: Request, pub_id: int, identifier: str = Form(""),
+                       csrf_token: str = Form(""), db: Session = Depends(get_db)):
+    verify_csrf_token(request, csrf_token)
+    pub = _get_pub(db, pub_id)
+    user = _find_user(db, identifier)
+    if user is None or not user.is_active:
+        _flash(request, "No active account with this username or e-mail. The publican must register first.",
+               "error")
+    elif any(link.user_id == user.id for link in pub.publicans):
+        _flash(request, f"{user.username} is already a publican of {pub.name}.", "error")
+    else:
+        db.add(PubPublican(pub_id=pub.id, user_id=user.id, created_by=request.session.get("user_id")))
+        db.commit()
+        _flash(request, f"{user.username} is now a publican of {pub.name}.")
+    return _redirect(f"{PUBS_URL}/{pub.id}")
+
+
+@router.post("/{pub_id:int}/publicans/{link_id:int}/delete")
+@require_admin()
+async def remove_publican(request: Request, pub_id: int, link_id: int, csrf_token: str = Form(""),
+                          db: Session = Depends(get_db)):
+    verify_csrf_token(request, csrf_token)
+    pub = _get_pub(db, pub_id)
+    link = db.query(PubPublican).filter(PubPublican.id == link_id, PubPublican.pub_id == pub.id).first()
+    if link is not None:
+        db.delete(link)
+        db.commit()
+        _flash(request, "Publican removed.")
+    return _redirect(f"{PUBS_URL}/{pub.id}")
+
+
+@router.post("/{pub_id:int}/leagues")
+@require_admin()
+async def link_league(request: Request, pub_id: int, league_id: str = Form(""), csrf_token: str = Form(""),
+                      db: Session = Depends(get_db)):
+    verify_csrf_token(request, csrf_token)
+    pub = _get_pub(db, pub_id)
+    try:
+        league = db.get(League, int(league_id))
+    except (TypeError, ValueError):
+        league = None
+    if league is None or league.pub_id is not None or league.pub_group_id is not None:
+        _flash(request, "This league cannot be linked (it already belongs to a pub or group).", "error")
+    else:
+        league.pub_id = pub.id
+        db.commit()
+        _flash(request, f"League \"{league.name}\" now belongs to {pub.name}.")
+    return _redirect(f"{PUBS_URL}/{pub.id}")
+
+
+@router.post("/{pub_id:int}/leagues/{league_id:int}/unlink")
+@require_admin()
+async def unlink_league(request: Request, pub_id: int, league_id: int, csrf_token: str = Form(""),
+                        db: Session = Depends(get_db)):
+    verify_csrf_token(request, csrf_token)
+    pub = _get_pub(db, pub_id)
+    league = db.get(League, league_id)
+    if league is not None and league.pub_id == pub.id:
+        league.pub_id = None
+        db.commit()
+        _flash(request, f"League \"{league.name}\" no longer belongs to {pub.name}.")
+    return _redirect(f"{PUBS_URL}/{pub.id}")
+
+
+@router.post("/{pub_id:int}/house-league")
+@require_admin()
+async def create_house_league(request: Request, pub_id: int, csrf_token: str = Form(""),
+                              db: Session = Depends(get_db)):
+    verify_csrf_token(request, csrf_token)
+    pub = _get_pub(db, pub_id)
+    name, slug = pub.name[:100], pub.slug
+    if db.query(League.id).filter(or_(func.lower(League.name) == name.casefold(), League.slug == slug)).first():
+        _flash(request, "A league with this pub's name or slug already exists. Link it instead.", "error")
+        return _redirect(f"{PUBS_URL}/{pub.id}")
+    league = League(name=name, slug=slug, publisher_name=pub.name[:100], is_active=True, pub_id=pub.id)
+    db.add(league)
+    db.commit()
+    _flash(request, f"League \"{league.name}\" created for {pub.name}. Add a season on the league page.")
+    return _redirect(f"{PUBS_URL}/{pub.id}")
+
+
+# --- Pub groups (feature flag) ------------------------------------------------
+
+def _require_groups() -> None:
+    if not pub_groups_enabled():
+        raise HTTPException(status_code=404, detail="Not Found")
+
+
+def _get_group(db: Session, group_id: int) -> PubGroup:
+    group = db.get(PubGroup, group_id)
+    if group is None:
+        raise HTTPException(status_code=404, detail="Group not found")
+    return group
+
+
+def _group_page(request, db, group, values, errors=None, status_code=200):
+    pubs = db.query(Pub).filter(Pub.is_active == True).order_by(Pub.name).all()  # noqa: E712
+    members = group_members(db, group) if group is not None else []
+    return templates.TemplateResponse("admin/pubs/group_form.html", {
+        "request": request, "group": group, "values": values, "errors": errors or {},
+        "csrf_token": get_csrf_token(request), "flash": request.session.pop(FLASH_KEY, None),
+        "members": members, "candidates": [pub for pub in pubs if pub not in members],
+    }, status_code=status_code)
+
+
+@groups_router.get("", response_class=HTMLResponse)
+@require_admin()
+async def list_groups(request: Request, db: Session = Depends(get_db)):
+    _require_groups()
+    groups = db.query(PubGroup).order_by(PubGroup.name).all()
+    return templates.TemplateResponse("admin/pubs/groups.html", {
+        "request": request, "groups": groups, "flash": request.session.pop(FLASH_KEY, None),
+    })
+
+
+@groups_router.get("/new", response_class=HTMLResponse)
+@require_admin()
+async def new_group_form(request: Request, db: Session = Depends(get_db)):
+    _require_groups()
+    return _group_page(request, db, None, {"name": "", "slug": "", "description": "", "is_active": False,
+                                           "exchange_points": False})
+
+
+def _group_values(name, slug, description, is_active, exchange_points):
+    name = _clean(name, 100)
+    return {"name": name, "slug": _clean(slug, 120).lower() or slugify(name),
+            "description": (description or "").strip()[:2000], "is_active": bool(is_active),
+            "exchange_points": bool(exchange_points)}
+
+
+@groups_router.post("/new")
+@require_admin()
+async def create_group(request: Request, name: str = Form(""), slug: str = Form(""), description: str = Form(""),
+                       is_active: Optional[str] = Form(None), exchange_points: Optional[str] = Form(None),
+                       csrf_token: str = Form(""), db: Session = Depends(get_db)):
+    _require_groups()
+    verify_csrf_token(request, csrf_token)
+    values = _group_values(name, slug, description, is_active, exchange_points)
+    errors = _validate(db, PubGroup, values["name"], values["slug"])
+    if errors:
+        return _group_page(request, db, None, values, errors, status_code=400)
+    group = PubGroup(**values)
+    group.description = group.description or None
+    db.add(group)
+    db.commit()
+    _flash(request, f"Group \"{group.name}\" created.")
+    return _redirect(f"{GROUPS_URL}/{group.id}")
+
+
+@groups_router.get("/{group_id:int}", response_class=HTMLResponse)
+@require_admin()
+async def edit_group_form(request: Request, group_id: int, db: Session = Depends(get_db)):
+    _require_groups()
+    group = _get_group(db, group_id)
+    values = {"name": group.name, "slug": group.slug, "description": group.description or "",
+              "is_active": group.is_active, "exchange_points": group.exchange_points}
+    return _group_page(request, db, group, values)
+
+
+@groups_router.post("/{group_id:int}")
+@require_admin()
+async def update_group(request: Request, group_id: int, name: str = Form(""), slug: str = Form(""),
+                       description: str = Form(""), is_active: Optional[str] = Form(None),
+                       exchange_points: Optional[str] = Form(None), csrf_token: str = Form(""),
+                       db: Session = Depends(get_db)):
+    _require_groups()
+    verify_csrf_token(request, csrf_token)
+    group = _get_group(db, group_id)
+    values = _group_values(name, slug, description, is_active, exchange_points)
+    errors = _validate(db, PubGroup, values["name"], values["slug"], record_id=group.id)
+    if errors:
+        return _group_page(request, db, group, values, errors, status_code=400)
+    for key, value in values.items():
+        setattr(group, key, value)
+    group.description = group.description or None
+    db.commit()
+    _flash(request, "Group saved.")
+    return _redirect(f"{GROUPS_URL}/{group.id}")
+
+
+@groups_router.post("/{group_id:int}/members")
+@require_admin()
+async def add_member(request: Request, group_id: int, pub_id: str = Form(""), csrf_token: str = Form(""),
+                     db: Session = Depends(get_db)):
+    _require_groups()
+    verify_csrf_token(request, csrf_token)
+    group = _get_group(db, group_id)
+    try:
+        pub = db.get(Pub, int(pub_id))
+    except (TypeError, ValueError):
+        pub = None
+    if pub is not None and not any(member.pub_id == pub.id for member in group.members):
+        db.add(PubGroupMember(group_id=group.id, pub_id=pub.id))
+        db.commit()
+        _flash(request, f"{pub.name} joined {group.name}.")
+    return _redirect(f"{GROUPS_URL}/{group.id}")
+
+
+@groups_router.post("/{group_id:int}/members/{pub_id:int}/delete")
+@require_admin()
+async def remove_member(request: Request, group_id: int, pub_id: int, csrf_token: str = Form(""),
+                        db: Session = Depends(get_db)):
+    _require_groups()
+    verify_csrf_token(request, csrf_token)
+    group = _get_group(db, group_id)
+    member = db.query(PubGroupMember).filter_by(group_id=group.id, pub_id=pub_id).first()
+    if member is not None:
+        db.delete(member)
+        db.commit()
+        _flash(request, "Pub removed from the group.")
+    return _redirect(f"{GROUPS_URL}/{group.id}")
+
+
+@groups_router.post("/{group_id:int}/league")
+@require_admin()
+async def create_group_league(request: Request, group_id: int, csrf_token: str = Form(""),
+                              db: Session = Depends(get_db)):
+    """The group league carries the seasons of the group table (no nights of its own)."""
+    _require_groups()
+    verify_csrf_token(request, csrf_token)
+    group = _get_group(db, group_id)
+    if group.leagues:
+        _flash(request, "This group already has a group league.", "error")
+        return _redirect(f"{GROUPS_URL}/{group.id}")
+    name, slug = group.name[:100], f"group-{group.slug}"[:120]
+    if db.query(League.id).filter(or_(func.lower(League.name) == name.casefold(), League.slug == slug)).first():
+        _flash(request, "A league with this group's name or slug already exists.", "error")
+        return _redirect(f"{GROUPS_URL}/{group.id}")
+    db.add(League(name=name, slug=slug, publisher_name=name, is_active=True, pub_group_id=group.id))
+    db.commit()
+    _flash(request, "Group league created. Add its season on the league page.")
+    return _redirect(f"{GROUPS_URL}/{group.id}")
+
+
+# --- Public group table (feature flag) -----------------------------------------
+
+@public_router.get("/groups/{slug}", response_class=HTMLResponse)
+async def group_table(request: Request, slug: str, year: Optional[int] = None, db: Session = Depends(get_db)):
+    _require_groups()
+    group = db.query(PubGroup).filter(PubGroup.slug == slug, PubGroup.is_active == True).first()  # noqa: E712
+    if group is None:
+        raise HTTPException(status_code=404, detail="Not Found")
+    from datetime import date, datetime
+
+    year = year if year and 2000 <= year <= 2100 else date.today().year
+    cutoff, until = datetime(year, 1, 1), datetime(year + 1, 1, 1)
+    group_league = next((league for league in group.leagues if league.is_active), None)
+    if group_league is not None and year == date.today().year:
+        season = current_season(db, group_league.id)
+        if season is not None:
+            window = season_window(season)
+            cutoff, until = window.cutoff, window.until
+    return templates.TemplateResponse("group_table.html", {
+        "request": request, "group": group, "members": group_members(db, group), "year": year,
+        "rows": group_standings(db, group, cutoff=cutoff, until=until),
+    })
