@@ -24,7 +24,8 @@ from sqlalchemy.orm import Session
 
 from .. import invitations as inv
 from ..db import get_db
-from ..i18n import request_language, translate
+from ..i18n import mail_language, request_language, supported_language, translate
+from ..language import start_session_language
 from ..models import Invitation, League, Pub, User
 from ..security import get_password_hash
 from ..security_config import safe_next_url
@@ -101,7 +102,16 @@ def invite_url(token: str) -> str:
     return f"{mail.APP_BASE_URL.rstrip('/')}/invite/{token}"
 
 
-async def _send_mail(invitation: Invitation, token: str, inviter: User, background_tasks: BackgroundTasks) -> None:
+def invitation_language(db: Session, invitation: Invitation) -> str:
+    """The invitee's own preference if they already have an account, else the
+    language picked when inviting, else German."""
+    account = db.query(User).filter(func.lower(User.email) == invitation.email).first()
+    return mail_language(account) if account is not None and account.language else \
+        (supported_language(invitation.language) or "de")
+
+
+async def _send_mail(db: Session, invitation: Invitation, token: str, inviter: User,
+                     background_tasks: BackgroundTasks) -> None:
     await mail.send_invitation_email(
         email_to=invitation.email,
         invite_url=invite_url(token),
@@ -111,7 +121,7 @@ async def _send_mail(invitation: Invitation, token: str, inviter: User, backgrou
         inviter_name=inviter.first_name or inviter.username,
         expires_at=invitation.expires_at,
         background_tasks=background_tasks,
-        lang=invitation.language or "de",
+        lang=invitation_language(db, invitation),
     )
 
 
@@ -191,14 +201,14 @@ async def create_invitation(request: Request, background_tasks: BackgroundTasks,
             pub_id=_int_or_none(form.get("pub_id")),
             can_edit_all_nights=form.get("can_edit_all_nights") == "1",
             can_merge_teams=form.get("can_merge_teams") == "1",
-            language=request_language(request),
+            language=supported_language(form.get("language")) or request_language(request),
         )
         db.commit()
     except inv.InvitationError as error:
         db.rollback()
         _flash(request, error.message, "error")
         return _redirect(return_to)
-    await _send_mail(sent.invitation, sent.token, user, background_tasks)
+    await _send_mail(db, sent.invitation, sent.token, user, background_tasks)
     message = "Invitation sent again to %(email)s. The previous link no longer works." if sent.resent \
         else "Invitation sent to %(email)s."
     _flash(request, message, email=sent.invitation.email)
@@ -234,7 +244,7 @@ async def resend_invitation(request: Request, invitation_id: int, background_tas
         db.rollback()
         _flash(request, error.message, "error")
         return _redirect(return_to)
-    await _send_mail(invitation, token, user, background_tasks)
+    await _send_mail(db, invitation, token, user, background_tasks)
     _flash(request, "Invitation sent again to %(email)s. The previous link no longer works.", email=invitation.email)
     return _redirect(return_to)
 
@@ -326,7 +336,9 @@ async def invitation_page(request: Request, token: str, db: Session = Depends(ge
 
 def _log_in(request: Request, user: User) -> None:
     """Same session as a password login (fresh session, no pre-login state)."""
+    ui_language = request_language(request)
     request.session.clear()
+    start_session_language(request, user, ui_language)
     request.session["user_id"] = user.id
     request.session["username"] = user.username
     request.session["is_authenticated"] = True
@@ -409,6 +421,8 @@ async def accept_invitation(request: Request, token: str, db: Session = Depends(
         account = User(username=username, email=invitation.email, hashed_password=get_password_hash(password),
                        is_active=True, is_verified=True)
         db.add(account)
+    if not account.language:
+        account.language = request_language(request)
     try:
         db.flush()
         granted = inv.redeem(db, invitation, account)

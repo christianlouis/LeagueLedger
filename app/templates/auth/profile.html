@@ -86,6 +86,19 @@
             <p class="text-xs text-gray-500 mt-1">{{ _("Shown in the player table and on public pages instead of your username. Leave empty to use your username.") }}</p>
           </div>
 
+          <div class="border-b border-gray-200 pb-4" id="language">
+            <h3 class="text-gray-700 font-medium mb-2"><label for="profile-language">{{ _("Language") }}</label></h3>
+            {% set profile_lang = user.language or current_language() %}
+            <form action="/auth/update-language" method="post" class="flex">
+              <select id="profile-language" name="language" class="flex-grow border border-gray-300 rounded-l-md px-3 py-2">
+                <option value="de" lang="de"{% if profile_lang == 'de' %} selected{% endif %}>Deutsch</option>
+                <option value="en" lang="en"{% if profile_lang == 'en' %} selected{% endif %}>English</option>
+              </select>
+              <button type="submit" class="bg-kdq-gold text-kdq-deep px-4 py-2 rounded-r-md hover:bg-kdq-gold-hover font-semibold">{{ _("Save") }}</button>
+            </form>
+            <p class="text-xs text-gray-500 mt-1">{{ _("Used for the pages and for e-mails we send you, e.g. when someone wants to join your team.") }}</p>
+          </div>
+
           <div class="border-b border-gray-200 pb-4" id="player-table">
             <h3 class="text-gray-700 font-medium mb-2">{{ _("Player table") }}</h3>
             {% set listed = (user.get_privacy_settings() or {}).get("points", "public") == "public" %}

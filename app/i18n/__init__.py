@@ -3,6 +3,7 @@ import os
 from fastapi import Request
 from babel.support import Translations
 from functools import lru_cache
+from typing import Optional
 
 DEFAULT_LANGUAGE = 'de'  # Default is German
 
@@ -22,36 +23,92 @@ def get_translation(lang_code: str) -> gettext.NullTranslations:
     )
     return translations
 
+SUPPORTED_LANGUAGES = ('de', 'en')
+# Browser asks for neither German nor English: English suits international players best.
+FALLBACK_LANGUAGE = 'en'
+# Session key of the explicit choice (``?lang=``, profile, login).
+SESSION_LANGUAGE_KEY = 'language'
+# Longest Accept-Language header we bother to parse.
+_ACCEPT_LANGUAGE_MAX = 500
+
+
+def supported_language(lang_code) -> Optional[str]:
+    """``'en-US'`` -> ``'en'``; ``None`` for anything we do not offer."""
+    if not isinstance(lang_code, str):
+        return None
+    code = lang_code.split('-')[0].split('_')[0].strip().lower()
+    return code if code in SUPPORTED_LANGUAGES else None
+
+
+def parse_accept_language(header: Optional[str]) -> Optional[str]:
+    """Best supported language for an Accept-Language header (RFC 9110 q-values).
+
+    ``None`` without a usable header (caller decides the default). Languages
+    with ``q=0`` are excluded; ``*`` stands for any language not excluded.
+    If the browser prefers neither German nor English, English is returned.
+    """
+    if not header or not header.strip():
+        return None
+    weighted = []
+    for position, part in enumerate(header[:_ACCEPT_LANGUAGE_MAX].split(',')):
+        tag, *params = [piece.strip() for piece in part.split(';')]
+        if not tag:
+            continue
+        quality = 1.0
+        for param in params:
+            name, _, value = param.partition('=')
+            if name.strip().lower() == 'q':
+                try:
+                    quality = float(value.strip())
+                except ValueError:
+                    quality = 0.0
+                if not 0.0 <= quality <= 1.0:
+                    quality = 0.0
+        weighted.append((quality, position, tag.lower()))
+    if not weighted:
+        return None
+    excluded = {supported_language(tag) for quality, _, tag in weighted if quality <= 0} - {None}
+    for quality, _, tag in sorted(weighted, key=lambda item: (-item[0], item[1])):
+        if quality <= 0:
+            break
+        if tag == '*':
+            for code in (DEFAULT_LANGUAGE, FALLBACK_LANGUAGE):
+                if code not in excluded:
+                    return code
+            continue
+        code = supported_language(tag)
+        if code and code not in excluded:
+            return code
+    return FALLBACK_LANGUAGE
+
+
+def user_language(user) -> Optional[str]:
+    """The stored preference of a (logged-in) user, if any."""
+    return supported_language(getattr(user, 'language', None))
+
+
 def get_locale_from_request(request: Request) -> str:
     """
-    Determine the best language based on:
-    1. URL parameter (e.g., '?lang=de')
-    2. User session
-    3. Accept-Language header
-    4. Default language
+    Determine the UI language:
+    1. URL parameter (``?lang=en``) - the explicit switch
+    2. Session (the explicit choice, also set from the profile on login)
+    3. The logged-in user's stored preference
+    4. Accept-Language header (q-values; English if it names neither language)
+    5. Default language (no header at all)
     """
-    # Check URL parameter
-    lang_param = request.query_params.get('lang')
-    if lang_param:
-        return lang_param
-        
-    # Check session
-    session = request.session.get('language')
-    if session:
-        return session
-    
-    # Check Accept-Language header
-    accept_language = request.headers.get('accept-language', '')
-    if accept_language:
-        for lang in accept_language.split(','):
-            lang_code = lang.split(';')[0].strip().lower()
-            lang_code = lang_code.split('-')[0]  # Convert 'en-US' to 'en'
-            return lang_code
-    
-    return DEFAULT_LANGUAGE
-
-
-SUPPORTED_LANGUAGES = ('de', 'en')
+    lang = supported_language(request.query_params.get('lang'))
+    if lang:
+        return lang
+    try:
+        lang = supported_language(request.session.get(SESSION_LANGUAGE_KEY))
+    except (AssertionError, AttributeError):  # no SessionMiddleware
+        lang = None
+    if lang:
+        return lang
+    lang = user_language(getattr(request, 'scope', {}).get('user'))
+    if lang:
+        return lang
+    return parse_accept_language(request.headers.get('accept-language')) or DEFAULT_LANGUAGE
 
 
 def normalize_language(lang_code: str) -> str:
@@ -87,3 +144,9 @@ def request_language(request) -> str:
         return normalize_language(get_locale_from_request(request))
     except Exception:
         return DEFAULT_LANGUAGE
+
+
+def mail_language(recipient=None, request=None) -> str:
+    """Language for a mail: the recipient's stored preference, else the
+    language of the request that triggers it, else German."""
+    return user_language(recipient) or (request_language(request) if request is not None else DEFAULT_LANGUAGE)

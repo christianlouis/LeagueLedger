@@ -148,7 +148,7 @@ async def show_night(request: Request, event_id: int, db: Session = Depends(get_
          "is_draft": is_draft, "table_url": table_url,
          "share_text": share_text(event, rows, f"{base}/leaderboard/nights/{event.id}",
                                   lang=request_language(request)),
-         "image_lang": request_language(request)},
+         "image_lang": request_language(request), "page_url": f"{base}/leaderboard/nights/{event.id}"},
     )
 
 

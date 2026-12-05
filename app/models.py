@@ -48,6 +48,9 @@ class User(Base, BaseUser):
     # Stored in the ``display_name`` column; the ``display_name`` property
     # below falls back to the username when it is empty.
     chosen_display_name = Column("display_name", String(40), nullable=True)
+    # UI and mail language the user picked ("de"/"en"); NULL = follow the browser.
+    # Last column on purpose: revision 0002 appends it to existing tables.
+    language = Column(String(5), nullable=True)
 
     # Relationships
     memberships = relationship("TeamMembership", back_populates="user")

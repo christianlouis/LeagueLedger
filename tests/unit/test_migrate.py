@@ -195,3 +195,21 @@ def test_mysql_blob_size_is_not_reported_as_a_type_change():
     assert migrate.compare_type(mysql, None, None, String(10), String(20)) is None
     sqlite = SimpleNamespace(dialect=SimpleNamespace(name="sqlite"))
     assert migrate.compare_type(sqlite, None, None, LONGBLOB(), big) is None
+
+
+def test_0002_adds_users_language_to_a_database_at_the_baseline(engine):
+    from alembic import command
+
+    config = migrate.alembic_config()
+    migrate._run(engine, config, command.upgrade, migrate.BASELINE_REVISION)
+    assert "language" not in [c["name"] for c in inspect(engine).get_columns("users")]
+    with engine.begin() as conn:
+        conn.execute(text("INSERT INTO users (username, email) VALUES ('alice', 'alice@example.com')"))
+
+    assert migrate.migrate(engine) == migrate.MANAGED
+    assert version(engine) == migrate.head_revision()
+    column = next(c for c in inspect(engine).get_columns("users") if c["name"] == "language")
+    assert column["nullable"] is True
+    with engine.connect() as conn:
+        assert conn.execute(text("SELECT username, language FROM users")).one() == ("alice", None)
+    assert migrate.schema_drift(engine) == []

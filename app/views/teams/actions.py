@@ -6,7 +6,7 @@ from fastapi.responses import RedirectResponse
 from sqlalchemy.orm import Session
 from starlette.status import HTTP_303_SEE_OTHER
 
-from ...i18n import request_language, translate
+from ...i18n import mail_language, request_language, translate
 from ...league_context import resolve_selected_league
 from ...models import Team, TeamJoinRequest, TeamMembership, User
 from ...templates_config import templates
@@ -207,7 +207,7 @@ async def join_team_request(
                     message=message,
                     approval_token=request_token,
                     background_tasks=background_tasks,
-                    lang=request_language(request),
+                    lang=mail_language(captain, request),
                 )
                 # Log success
                 print(f"Team join request notification sent to {captain.email}")
@@ -418,7 +418,7 @@ async def approve_join_request(request: Request, token: str, db: Session = Depen
             team_name=team.name,
             approved=True,
             background_tasks=background_tasks,
-            lang=request_language(request),
+            lang=mail_language(requester, request),
         )
     except Exception as e:
         print(f"Failed to send approval notification: {str(e)}")
@@ -498,7 +498,7 @@ async def deny_join_request(request: Request, token: str, db: Session = Depends(
             team_name=team.name,
             approved=False,
             background_tasks=background_tasks,
-            lang=request_language(request),
+            lang=mail_language(requester, request),
         )
     except Exception as e:
         print(f"Failed to send denial notification: {str(e)}")

@@ -43,10 +43,6 @@ msgstr "Dashboard"
 msgid "Admin"
 msgstr "Admin"
 
-#: app/templates/base.html:66
-msgid "Logout"
-msgstr "Abmelden"
-
 #: app/templates/base.html:71
 msgid "Sign In"
 msgstr "Anmelden"
@@ -828,7 +824,7 @@ msgstr "Benutzername geändert"
 msgid "Password changed successfully"
 msgstr "Passwort geändert"
 
-msgid "Password has been reset successfully. Please login with your new password."
+msgid "Your password has been reset. Please log in with your new password."
 msgstr "Dein Passwort wurde zurückgesetzt. Melde dich jetzt mit dem neuen Passwort an."
 
 msgid "Privacy settings updated successfully"
@@ -963,7 +959,7 @@ msgstr "Abgelehnt: die Beitrittsanfrage von %(user)s für %(team)s"
 msgid "LeagueLedger is your ultimate companion for tracking pub quiz team achievements. We aim to provide a fun and engaging platform for quiz enthusiasts to connect, compete, and celebrate their knowledge."
 msgstr "LeagueLedger ist dein Begleiter für alles, was dein Pubquiz-Team erreicht. Hier kommen Quizfans zusammen, treten gegeneinander an und feiern ihr Wissen."
 
-msgid "As a pub quiz master, you can generate printout QR codes for your top-ranking teams, distribute them, and let teams redeem them for points on our website."
+msgid "As a quizmaster, you can print QR codes for your top teams, hand them out, and let the teams redeem them for points on our website."
 msgstr "Als Quizmaster druckst du QR-Codes für deine besten Teams aus, verteilst sie, und die Teams lösen sie hier gegen Punkte ein."
 
 msgid "As a pub quiz team member, you can redeem QR codes, create a team name, invite other members, and use social logins for easy access."
@@ -1548,10 +1544,10 @@ msgstr "Weiter mit Facebook"
 msgid "Sign in with LinkedIn"
 msgstr "Mit LinkedIn anmelden"
 
-msgid "Login with GitHub"
+msgid "Sign in with GitHub"
 msgstr "Mit GitHub anmelden"
 
-msgid "Login with GMX, WEB.DE, or other email providers via netID"
+msgid "Sign in with GMX, WEB.DE or other e-mail providers via netID"
 msgstr "Mit GMX, WEB.DE oder anderen E-Mail-Anbietern über netID anmelden"
 
 msgid "Sign in with netID"
@@ -1569,7 +1565,7 @@ msgstr "Leg fest, wer welche Teile deines Profils sehen darf: alle, nur deine Te
 msgid "Full Name"
 msgstr "Vollständiger Name"
 
-msgid "Teams Membership"
+msgid "Team memberships"
 msgstr "Teammitgliedschaften"
 
 msgid "Points & Leaderboard Position"
@@ -2529,9 +2525,6 @@ msgstr "Teams"
 msgid "Join Team"
 msgstr "Team beitreten"
 
-msgid "Login to Join"
-msgstr "Zum Beitreten anmelden"
-
 msgid "No teams available yet."
 msgstr "Noch keine Teams da."
 
@@ -3155,16 +3148,16 @@ msgstr "Willkommen an Bord!"
 msgid "You are now %(role)s for every venue of the league %(place)s."
 msgstr "Du bist jetzt %(role)s für alle Spielorte der Liga %(place)s."
 
-msgid "You already were %(role)s for every venue of the league %(place)s."
+msgid "You were already %(role)s for every venue of the league %(place)s."
 msgstr "Du warst schon %(role)s für alle Spielorte der Liga %(place)s."
 
 msgid "You are now %(role)s at %(place)s."
 msgstr "Du bist jetzt %(role)s im %(place)s."
 
-msgid "You already were %(role)s at %(place)s."
+msgid "You were already %(role)s at %(place)s."
 msgstr "Du warst schon %(role)s im %(place)s."
 
-msgid "There already is an account with %(email)s. Log in with it to accept the invitation (forgot the password? You can reset it on the login page)."
+msgid "There is already an account with %(email)s. Log in with it to accept the invitation (forgot your password? You can reset it on the login page)."
 msgstr "Es gibt schon ein Konto mit %(email)s. Melde dich damit an, um die Einladung anzunehmen (Passwort vergessen? Auf der Anmeldeseite kannst du es zurücksetzen)."
 
 msgid "To the quizmaster area"
@@ -3322,3 +3315,19 @@ msgstr "Benutzernamen haben 3 bis 30 Zeichen: Buchstaben, Zahlen, Unterstriche u
 
 msgid "The password is too long."
 msgstr "Das Passwort ist zu lang."
+
+# Language preference (bilingual LeagueLedger)
+msgid "Language of the invitation e-mail"
+msgstr "Sprache der Einladungsmail"
+
+msgid "If the address already has an account with a language set, that language is used."
+msgstr "Hat die Adresse schon ein Konto mit eingestellter Sprache, wird diese verwendet."
+
+msgid "Used for the pages and for e-mails we send you, e.g. when someone wants to join your team."
+msgstr "Gilt für die Seiten und für E-Mails an dich, z. B. wenn jemand deinem Team beitreten möchte."
+
+msgid "Please choose a language from the list."
+msgstr "Bitte wähle eine Sprache aus der Liste."
+
+msgid "Language saved."
+msgstr "Sprache gespeichert."

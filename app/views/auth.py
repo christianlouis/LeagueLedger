@@ -22,7 +22,8 @@ from ..templates_config import templates
 from ..security import verify_password, get_password_hash
 from ..security_config import safe_next_url
 from ..utils.mail import send_password_reset_email
-from ..i18n import request_language, translate
+from ..i18n import SESSION_LANGUAGE_KEY, mail_language, request_language, translate
+from ..language import set_user_language, start_session_language
 from ..utils.rate_limit import RateLimiter
 from ..utils.uploads import (
     MAX_UPLOAD_BYTES,
@@ -146,16 +147,19 @@ async def login_post(
             }
         )
     
-    # Update the last login timestamp
-    user.last_login = datetime.utcnow()
-    db.commit()
-    
     # Set session data (fresh session: drop the pre-login state)
     pending_next = request.session.get(LOGIN_NEXT_KEY)
     pending_invite = request.session.get(PENDING_INVITE_KEY)
+    ui_language = request_language(request)
     request.session.clear()
     if pending_invite:
         request.session[PENDING_INVITE_KEY] = pending_invite
+    start_session_language(request, user, ui_language)
+
+    # Update the last login timestamp (and a newly adopted language preference)
+    user.last_login = datetime.utcnow()
+    db.commit()
+
     request.session["user_id"] = user.id
     request.session["username"] = user.username
     request.session["is_authenticated"] = True
@@ -239,7 +243,8 @@ async def register_post(
             is_verified=False,
             verification_token=verification_token,
             verification_token_expires_at=expiration,
-            last_verification_email_sent=datetime.utcnow()  # Add this line
+            last_verification_email_sent=datetime.utcnow(),
+            language=request_language(request),
         )
         
         db.add(new_user)
@@ -254,7 +259,7 @@ async def register_post(
                 username=username,
                 verification_token=verification_token,
                 background_tasks=background_tasks,
-                lang=request_language(request),
+                lang=mail_language(new_user, request),
             )
         except Exception as e:
             print(f"Failed to send verification email: {str(e)}")
@@ -303,7 +308,7 @@ async def verify_email(
             email_to=user.email,
             username=user.username,
             background_tasks=background_tasks,
-            lang=request_language(request),
+            lang=mail_language(user, request),
         )
     except Exception as e:
         print(f"Failed to queue welcome email: {str(e)}")
@@ -371,7 +376,7 @@ async def resend_verification(
             username=user.username,
             verification_token=verification_token,
             background_tasks=background_tasks,
-                lang=request_language(request),
+            lang=mail_language(user, request),
         )
         
         return RedirectResponse(
@@ -476,9 +481,12 @@ async def oauth_callback(
         # Set session data (fresh session: drop the pre-login state)
         pending_next = request.session.get(LOGIN_NEXT_KEY)
         pending_invite = request.session.get(PENDING_INVITE_KEY)
+        ui_language = request_language(request)
         request.session.clear()
         if pending_invite:
             request.session[PENDING_INVITE_KEY] = pending_invite
+        start_session_language(request, user, ui_language)
+        db.commit()
         request.session["user_id"] = user.id
         request.session["username"] = user.username
         request.session["is_authenticated"] = True
@@ -528,8 +536,11 @@ async def legacy_oauth_callback(
 
 @router.get("/logout")
 async def logout(request: Request):
-    """Log out the user"""
+    """Log out the user (the page language stays as it was)"""
+    language = request.session.get(SESSION_LANGUAGE_KEY)
     request.session.clear()
+    if language:
+        request.session[SESSION_LANGUAGE_KEY] = language
     return RedirectResponse("/", status_code=HTTP_303_SEE_OTHER)
 
 @router.get("/profile", response_class=HTMLResponse)
@@ -761,6 +772,22 @@ async def update_display_name(
     return _profile_message(request, "Display name saved.")
 
 
+@router.post("/update-language", response_class=HTMLResponse)
+async def update_language(
+    request: Request,
+    language: str = Form(..., max_length=10),
+    db: Session = Depends(get_db),
+):
+    """Preferred language for pages and e-mails."""
+    user = _session_user(request, db)
+    if user is None:
+        return RedirectResponse("/auth/login", status_code=HTTP_303_SEE_OTHER)
+    if not set_user_language(request, user, language):
+        return _profile_message(request, "Please choose a language from the list.")
+    db.commit()
+    return _profile_message(request, "Language saved.")
+
+
 @router.post("/player-table-visibility", response_class=HTMLResponse)
 async def update_player_table_visibility(
     request: Request,
@@ -934,7 +961,7 @@ async def forgot_password_post(
                 username=user.username,
                 reset_token=reset_token,
                 background_tasks=background_tasks,
-                lang=request_language(request),
+                lang=mail_language(user, request),
             )
         except Exception as e:
             print(f"Failed to send password reset email: {str(e)}")
@@ -1023,7 +1050,7 @@ async def reset_password_post(
     
     # Redirect to login page with success message
     return RedirectResponse(
-        "/auth/login?message=Password+has+been+reset+successfully.+Please+login+with+your+new+password.",
+        "/auth/login?message=Your+password+has+been+reset.+Please+log+in+with+your+new+password.",
         status_code=HTTP_303_SEE_OTHER
     )
 

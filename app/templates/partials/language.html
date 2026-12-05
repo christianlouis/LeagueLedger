@@ -1,0 +1,22 @@
+{# Language helpers. Import with context: {% import "partials/language.html" as language with context %} #}
+
+{# "DE | EN" switch: same page, ?lang= added (the middleware remembers the choice). #}
+{% macro switch(extra_class="") %}
+{% set active_lang = current_language() %}
+<nav class="language-switch flex items-center text-sm font-semibold {{ extra_class }}" aria-label="{{ _("Language") }}" data-language-switch>
+  <a href="{{ request.url.include_query_params(lang='de') }}" hreflang="de" lang="de" title="Deutsch"
+     class="px-1 {% if active_lang == 'de' %}text-golden-ale underline underline-offset-4{% else %}hover:text-golden-ale transition{% endif %}"
+     {% if active_lang == 'de' %}aria-current="true"{% endif %}>DE</a>
+  <span aria-hidden="true" class="opacity-60">|</span>
+  <a href="{{ request.url.include_query_params(lang='en') }}" hreflang="en" lang="en" title="English"
+     class="px-1 {% if active_lang == 'en' %}text-golden-ale underline underline-offset-4{% else %}hover:text-golden-ale transition{% endif %}"
+     {% if active_lang == 'en' %}aria-current="true"{% endif %}>EN</a>
+</nav>
+{% endmacro %}
+
+{# <link rel="alternate" hreflang> for a public page that others open via a shared link. #}
+{% macro hreflang(url) %}
+<link rel="alternate" hreflang="de" href="{{ url }}?lang=de">
+<link rel="alternate" hreflang="en" href="{{ url }}?lang=en">
+<link rel="alternate" hreflang="x-default" href="{{ url }}">
+{% endmacro %}

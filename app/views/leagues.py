@@ -16,6 +16,7 @@ from sqlalchemy import or_
 from sqlalchemy.orm import Session
 
 from ..db import SessionLocal
+from ..i18n import request_language
 from ..league_tables import build_tables, standings_window
 from ..models import Event, League, User, VenueBrand
 from ..night_report import venue_brand
@@ -107,7 +108,7 @@ def league_page(
     base = str(request.base_url).rstrip("/")
     og_image = None
     if recent:
-        og_image = f"{base}/leaderboard/nights/{recent[0].id}/share-square.png?lang=de"
+        og_image = f"{base}/leaderboard/nights/{recent[0].id}/share-square.png?lang={request_language(request)}"
     elif brand is not None and brand.logo_png is not None:
         og_image = f"{base}{league_url(league)}/logo.png"
 
