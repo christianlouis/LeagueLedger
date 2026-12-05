@@ -36,6 +36,20 @@ def build_legacy() -> None:
     run_migrations(engine)
 
 
+def normalise(ddl: str) -> str:
+    """Sort the index lines of a CREATE TABLE; columns and constraints keep their order.
+
+    create_all creates a table's indexes in set order (differs between runs),
+    and MySQL lists them in creation order. That order carries no meaning.
+    """
+    first, *body, last = ddl.split("\n")
+    body = [line.rstrip(",") for line in body]
+    is_index = [line.lstrip().startswith(("KEY ", "UNIQUE KEY ", "FULLTEXT KEY ")) for line in body]
+    indexes = iter(sorted(line for line, idx in zip(body, is_index, strict=True) if idx))
+    body = [next(indexes) if idx else line for line, idx in zip(body, is_index, strict=True)]
+    return "\n".join([first, *body, last])
+
+
 def dump(path: str) -> None:
     from app.db import engine
 
@@ -45,7 +59,7 @@ def dump(path: str) -> None:
             if table == "alembic_version":
                 continue
             ddl = conn.execute(text(f"SHOW CREATE TABLE `{table}`")).one()[1]
-            lines.append(re.sub(r" AUTO_INCREMENT=\d+", "", ddl) + ";\n")
+            lines.append(normalise(re.sub(r" AUTO_INCREMENT=\d+", "", ddl)) + ";\n")
     Path(path).write_text("\n".join(lines))
     print(f"{len(lines)} tables written to {path}")
 
