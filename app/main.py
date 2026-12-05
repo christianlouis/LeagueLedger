@@ -21,6 +21,7 @@ from .db import engine, get_db
 from . import models
 from .views import admin_leagues
 from .views import admin_pubs
+from .views import invitations
 from .templates_config import templates
 from .views import qr, redeem, teams, admin, leaderboard, leagues, dashboard, static, pages, auth, convenience, setup, quiz_results, quizmaster, public, checkin, schedule, calendar
 from .db_init import init_db
@@ -213,5 +214,7 @@ app.include_router(quiz_results.router, prefix="/api", tags=["Quiz results"])  #
 app.include_router(schedule.router, prefix="/quizmaster/schedule", tags=["Quizmaster"])  # Season plan (#213)
 app.include_router(quizmaster.router, prefix="/quizmaster", tags=["Quizmaster"])  # Manual result entry (#187)
 app.include_router(calendar.router, prefix="/leagues", tags=["Calendar"])  # ICS feed per league (#213)
+app.include_router(invitations.router, prefix="/invitations", tags=["Invitations"])  # send/resend/revoke (#214)
+app.include_router(invitations.accept_router, prefix="/invite", tags=["Invitations"])  # link from the mail
 app.include_router(static.router, tags=["Static"])  # Include the static router
 app.include_router(convenience.router, tags=["Convenience"])  # Include convenience routes

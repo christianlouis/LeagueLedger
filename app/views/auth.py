@@ -35,6 +35,8 @@ logger = logging.getLogger(__name__)
 
 # Session key: where to send the user after login (QR claim, player check-in).
 LOGIN_NEXT_KEY = "login_next"
+# Session key: the invitation being accepted across the login (#214); kept by the reset below.
+PENDING_INVITE_KEY = "pending_invite"
 
 router = APIRouter(tags=["Auth"])
 
@@ -150,7 +152,10 @@ async def login_post(
     
     # Set session data (fresh session: drop the pre-login state)
     pending_next = request.session.get(LOGIN_NEXT_KEY)
+    pending_invite = request.session.get(PENDING_INVITE_KEY)
     request.session.clear()
+    if pending_invite:
+        request.session[PENDING_INVITE_KEY] = pending_invite
     request.session["user_id"] = user.id
     request.session["username"] = user.username
     request.session["is_authenticated"] = True
@@ -470,7 +475,10 @@ async def oauth_callback(
 
         # Set session data (fresh session: drop the pre-login state)
         pending_next = request.session.get(LOGIN_NEXT_KEY)
+        pending_invite = request.session.get(PENDING_INVITE_KEY)
         request.session.clear()
+        if pending_invite:
+            request.session[PENDING_INVITE_KEY] = pending_invite
         request.session["user_id"] = user.id
         request.session["username"] = user.username
         request.session["is_authenticated"] = True

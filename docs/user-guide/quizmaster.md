@@ -40,6 +40,27 @@ every venue of that league. Admins can always enter results.
 Users sign in as usual: Authentik for the team, or any of the configured social
 logins for external quizmasters.
 
+### Invitations by e-mail
+
+People without an account yet are invited by e-mail (**Invite by e-mail** box):
+
+* admins on the league page (`/admin/leagues/<id>`: league-wide quizmaster, or
+  quizmaster / publican of a venue typed in), on the pub page
+  (`/admin/pubs/<id>`: publicans of the pub) and on `/quizmaster/venue`;
+* publicans on `/quizmaster/venue`, for quizmasters of their own venue only.
+
+The mail ("Du bist eingeladen: Quizmaster im Irish Rover") carries a link that
+creates the account, or uses the account that is logged in (also after signing
+in with Authentik or another login), and grants the role in one step. An
+account created this way needs no extra e-mail confirmation. If an account with
+the invited address already exists, it gets the role.
+
+A link works once and for 14 days. It stops working when it is revoked, when
+it is resent (the new mail has a new link) or when the person who sent it loses
+the right to invite. Open invitations are listed under the form with **Resend**
+and **Revoke**. The same address can be mailed again after 10 minutes at the
+earliest, and nobody sends more than 50 invitation mails a day.
+
 ## Publicans: the venue owners
 
 A **publican** owns a venue in a league (at the Irish Rover: Ralf and Neil).

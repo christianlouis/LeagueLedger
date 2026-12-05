@@ -1,0 +1,72 @@
+{# Invite by e-mail + open invitations. Context: invite_panel (see app/views/invitations.py). #}
+{% if invite_panel %}
+{% set p = invite_panel %}
+<div id="invitations" class="bg-kdq-card rounded-lg shadow-sm p-4 md:p-6 border border-kdq-rule">
+  <h2 class="font-bold text-lg mb-1">{{ _("Invite by e-mail") }}</h2>
+  <p class="text-sm text-gray-600 mb-3">{{ _("No account yet? Send an invitation: the link creates the account (or uses an existing one) and grants the role in one step. It works once, for 14 days.") }}</p>
+  {% if p.flash %}
+  <div role="status" class="mb-3 px-4 py-3 rounded-md {% if p.flash.kind == 'error' %}bg-red-100 text-red-800{% else %}bg-green-100 text-green-800{% endif %}">{{ p.flash.message }}</div>
+  {% endif %}
+  <form method="post" action="/invitations" class="space-y-3">
+    <input type="hidden" name="csrf_token" value="{{ p.csrf_token }}">
+    <input type="hidden" name="return_to" value="{{ p.return_to }}">
+    {% if p.league_id %}<input type="hidden" name="league_id" value="{{ p.league_id }}">{% endif %}
+    {% if p.pub_id %}<input type="hidden" name="pub_id" value="{{ p.pub_id }}">{% endif %}
+    {% if p.venue %}<input type="hidden" name="venue" value="{{ p.venue }}">{% endif %}
+    <label class="block">
+      <span class="text-sm font-semibold text-gray-700">{{ _("E-mail address") }}</span>
+      <input type="email" name="email" required maxlength="100" autocomplete="off" class="mt-1 w-full border border-gray-300 rounded-md px-3 py-2">
+    </label>
+    {% if p.roles|length > 1 %}
+    <label class="block">
+      <span class="text-sm font-semibold text-gray-700">{{ _("Role") }}</span>
+      <select name="role" class="mt-1 w-full border border-gray-300 rounded-md px-3 py-2">
+        {% for role in p.roles %}
+        <option value="{{ role }}">{% if role == "quizmaster" %}{{ _("Quizmaster") }}{% else %}{{ _("Publican") }}{% endif %}</option>
+        {% endfor %}
+      </select>
+    </label>
+    {% else %}
+    <input type="hidden" name="role" value="{{ p.roles[0] }}">
+    {% endif %}
+    {% if p.ask_venue %}
+    <label class="block">
+      <span class="text-sm font-semibold text-gray-700">{{ _("Venue (empty = every venue of the league, quizmasters only)") }}</span>
+      <input type="text" name="venue" maxlength="200" class="mt-1 w-full border border-gray-300 rounded-md px-3 py-2">
+    </label>
+    {% endif %}
+    {% if "quizmaster" in p.roles %}
+    <label class="text-sm flex items-center gap-2"><input type="checkbox" name="can_edit_all_nights" value="1"> {{ _("Quizmaster may correct all nights at this venue, not only their own") }}</label>
+    <label class="text-sm flex items-center gap-2"><input type="checkbox" name="can_merge_teams" value="1"> {{ _("Quizmaster may merge duplicate teams") }}</label>
+    {% endif %}
+    <button type="submit" class="bg-kdq-gold text-kdq-deep font-bold px-5 py-2 rounded-md hover:bg-kdq-gold-hover">{{ _("Send invitation") }}</button>
+  </form>
+
+  <h3 class="font-semibold mt-5 mb-1">{{ _("Open invitations") }}</h3>
+  <ul class="divide-y divide-gray-100">
+    {% for item in p.pending %}
+    <li class="py-2 flex flex-col sm:flex-row sm:items-center gap-1 sm:gap-3">
+      <span class="font-semibold break-all">{{ item.email }}</span>
+      <span class="text-sm text-gray-600">{{ _(item.role) }}{% if item.place %} · {{ item.place }}{% elif item.place is not none %} · {{ _("every venue") }}{% endif %}</span>
+      <span class="text-xs {% if item.expired %}text-red-700{% else %}text-gray-500{% endif %}">
+        {% if item.expired %}{{ _("expired") }}{% else %}{{ _("valid until %(date)s", date=item.expires_at.strftime("%d.%m.%Y")) }}{% endif %}
+      </span>
+      <span class="flex gap-3 sm:ml-auto text-sm">
+        <form method="post" action="/invitations/{{ item.id }}/resend">
+          <input type="hidden" name="csrf_token" value="{{ p.csrf_token }}">
+          <input type="hidden" name="return_to" value="{{ p.return_to }}">
+          <button type="submit" class="text-irish-green font-semibold hover:underline">{{ _("Resend") }}</button>
+        </form>
+        <form method="post" action="/invitations/{{ item.id }}/revoke">
+          <input type="hidden" name="csrf_token" value="{{ p.csrf_token }}">
+          <input type="hidden" name="return_to" value="{{ p.return_to }}">
+          <button type="submit" class="text-red-700 hover:underline">{{ _("Revoke") }}</button>
+        </form>
+      </span>
+    </li>
+    {% else %}
+    <li class="py-2 text-sm text-gray-600">{{ _("No open invitations.") }}</li>
+    {% endfor %}
+  </ul>
+</div>
+{% endif %}

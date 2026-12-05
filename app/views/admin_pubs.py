@@ -104,7 +104,17 @@ def _pub_page(request, db, pub, values, errors=None, status_code=200):
         "request": request, "pub": pub, "values": values, "errors": errors or {},
         "csrf_token": get_csrf_token(request), "flash": request.session.pop(FLASH_KEY, None),
         "linkable_leagues": linkable,
+        "invite_panel": _invite_panel(request, db, pub),
     }, status_code=status_code)
+
+
+def _invite_panel(request, db, pub):
+    if pub is None:
+        return None
+    from .invitations import invitation_panel
+
+    user = db.get(User, request.session.get("user_id") or 0)
+    return invitation_panel(request, db, user, pub=pub, return_to=f"{PUBS_URL}/{pub.id}#invitations")
 
 
 @router.get("/new", response_class=HTMLResponse)

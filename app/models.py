@@ -1,9 +1,9 @@
 #!/usr/bin/env python3
-from sqlalchemy import Column, Integer, String, ForeignKey, Boolean, Date, DateTime, Text, Float, UniqueConstraint, JSON, LargeBinary
+from sqlalchemy import Column, Integer, String, ForeignKey, Boolean, Date, DateTime, Text, Float, UniqueConstraint, JSON, LargeBinary, Index
 from sqlalchemy.orm import deferred, relationship
 from sqlalchemy.sql import func
 from sqlalchemy.ext.declarative import declarative_base
-from datetime import datetime
+from datetime import datetime, timezone
 from starlette.authentication import BaseUser
 
 # This Base should be the single source of truth
@@ -629,3 +629,54 @@ class UserPoints(Base):
     
     # Relationships
     user = relationship("User", back_populates="points")
+
+
+class Invitation(Base):
+    """An e-mail invitation to a role: quizmaster, venue publican or pub publican (#214).
+
+    The link carries a random token; only its SHA-256 hash is stored. An
+    invitation is valid for 14 days, once: ``accepted_at`` is set by a
+    conditional UPDATE, so two clicks at the same moment cannot both redeem it.
+    Scope: ``league_id`` (+ optional ``venue``) for quizmasters and venue
+    publicans, ``pub_id`` for pub publicans.
+    """
+    __tablename__ = "invitations"
+    id = Column(Integer, primary_key=True, index=True)
+    email = Column(String(100), nullable=False, index=True)
+    role = Column(String(20), nullable=False)  # quizmaster | venue_publican | pub_publican
+    league_id = Column(Integer, ForeignKey("leagues.id", ondelete="CASCADE"), nullable=True, index=True)
+    venue = Column(String(200), nullable=True)  # NULL = every venue of the league (quizmaster only)
+    pub_id = Column(Integer, ForeignKey("pubs.id", ondelete="CASCADE"), nullable=True, index=True)
+    can_edit_all_nights = Column(Boolean, nullable=False, default=False, server_default="0")
+    can_merge_teams = Column(Boolean, nullable=False, default=False, server_default="0")
+    token_hash = Column(String(64), nullable=False, unique=True)
+    language = Column(String(5), nullable=True)
+    invited_by = Column(Integer, ForeignKey("users.id", ondelete="SET NULL"), nullable=True, index=True)
+    created_at = Column(DateTime, nullable=False, default=lambda: datetime.now(timezone.utc).replace(tzinfo=None))
+    last_sent_at = Column(DateTime, nullable=False, default=lambda: datetime.now(timezone.utc).replace(tzinfo=None))
+    send_count = Column(Integer, nullable=False, default=1, server_default="1")
+    expires_at = Column(DateTime, nullable=False)
+    accepted_at = Column(DateTime, nullable=True)
+    accepted_by = Column(Integer, ForeignKey("users.id", ondelete="SET NULL"), nullable=True)
+    revoked_at = Column(DateTime, nullable=True)
+    revoked_by = Column(Integer, ForeignKey("users.id", ondelete="SET NULL"), nullable=True)
+
+    league = relationship("League")
+    pub = relationship("Pub")
+    inviter = relationship("User", foreign_keys=[invited_by])
+
+    def __repr__(self):
+        return f"<Invitation {self.role} {self.email}>"
+
+
+class InvitationSend(Base):
+    """One invitation mail sent (first send or resend), for the per-inviter daily cap (#214)."""
+    __tablename__ = "invitation_sends"
+    id = Column(Integer, primary_key=True, index=True)
+    invitation_id = Column(Integer, ForeignKey("invitations.id", ondelete="CASCADE"), nullable=True, index=True)
+    inviter_id = Column(Integer, ForeignKey("users.id", ondelete="CASCADE"), nullable=False)
+    sent_at = Column(DateTime, nullable=False, default=lambda: datetime.now(timezone.utc).replace(tzinfo=None))
+
+    invitation = relationship("Invitation")
+
+    __table_args__ = (Index("ix_invitation_sends_inviter_sent", "inviter_id", "sent_at"),)
