@@ -13,7 +13,7 @@ from fastapi import APIRouter, Depends, Request
 from fastapi.responses import Response
 from sqlalchemy.orm import Session
 
-from ..calendar_feed import build_calendar
+from ..calendar_feed import build_calendar, public_base_url, sequence_of, uid_host
 from ..db import SessionLocal
 from ..i18n import request_language, translate
 from ..models import Event, League
@@ -58,8 +58,8 @@ def league_calendar(request: Request, slug: str, db: Session = Depends(get_db)):
     if league is None:
         return Response("Unknown league.", status_code=404, media_type="text/plain")
     lang = request_language(request)
-    base = str(request.base_url).rstrip("/")
-    host = request.url.hostname or "leagueledger"
+    base = public_base_url(request)
+    host = uid_host(base)
     items = []
     for event in feed_events(db, league):
         cancelled = event.status == STATUS_CANCELLED
@@ -78,6 +78,8 @@ def league_calendar(request: Request, slug: str, db: Session = Depends(get_db)):
             "description": f"{league.name}\n{url}",
             "url": url,
             "cancelled": cancelled,
+            "last_modified": event.updated_at or event.created_at,
+            "sequence": sequence_of(event.created_at, event.updated_at),
         })
     body = build_calendar(league.name, items)
     return Response(

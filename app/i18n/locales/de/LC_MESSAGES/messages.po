@@ -3081,3 +3081,9 @@ msgstr "An diesem Tag gibt es an diesem Spielort schon einen Quizabend."
 
 msgid "Players have already checked in for this night, so it cannot be cancelled."
 msgstr "Für diesen Abend haben sich schon Spieler eingecheckt, deshalb kannst du ihn nicht absagen."
+
+msgid "Players have already checked in for this night, so only its time can be changed, not its day."
+msgstr "Für diesen Abend haben sich schon Spieler eingecheckt, deshalb kannst du nur die Uhrzeit ändern, nicht den Tag."
+
+msgid "This night is in the past and can no longer be restored."
+msgstr "Dieser Abend liegt in der Vergangenheit, du kannst ihn nicht mehr wiederherstellen."

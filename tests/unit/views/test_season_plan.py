@@ -239,3 +239,38 @@ def test_webhook_adopts_the_planned_night(client, db_session, setup, monkeypatch
     assert response.json()["leagueledger_event_id"] == night.id
     events = planned(db_session)
     assert len(events) == 1 and events[0].status == STATUS_PUBLISHED
+
+
+def test_far_future_dates_are_a_form_error(client, db_session, setup):
+    login(client, setup["qm"])
+    tok = token(client)
+    for overrides in ({"start_date": "9999-12-31"}, {"until": "9999-12-31", "count": ""}):
+        response = series(client, tok, setup["rover"], **overrides)
+        assert response.status_code == 400
+        assert "drei Jahre" in response.text
+    assert planned(db_session) == []
+
+
+def test_restore_of_a_past_night_is_refused(client, db_session, setup):
+    night = Event(league_id=setup["rover"].id, name="Pub Quiz", location="Irish Rover", source="manual",
+                  event_date=datetime.combine(date.today() - timedelta(days=2), time(19, 0)),
+                  status=STATUS_CANCELLED)
+    db_session.add(night)
+    db_session.commit()
+    login(client, setup["qm"])
+    response = client.post(f"/quizmaster/schedule/{night.id}/restore", data={"csrf_token": token(client)})
+    assert response.status_code == 409
+    assert "Vergangenheit" in response.text
+    db_session.refresh(night)
+    assert night.status == STATUS_CANCELLED
+
+
+def test_calendar_feed_uses_configured_base_url_and_versions(client, db_session, setup, monkeypatch):
+    monkeypatch.setenv("LEAGUELEDGER_BASE_URL", "https://quiz.example.org")
+    upcoming, cancelled, draft, played = _feed_setup(db_session, setup)
+    body = client.get("/leagues/irish-rover/calendar.ics").text
+    assert f"UID:night-{upcoming.id}@quiz.example.org" in body
+    assert "testserver" not in body
+    assert f"URL:https://quiz.example.org/leaderboard/nights/{played.id}" in body
+    assert "LAST-MODIFIED:" in body and "DTSTAMP:" in body
+    assert body.count("SEQUENCE:") == body.count("BEGIN:VEVENT") == 3

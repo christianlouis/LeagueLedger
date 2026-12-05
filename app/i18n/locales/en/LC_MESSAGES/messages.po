@@ -3081,3 +3081,9 @@ msgstr "There is already a quiz night at this venue on that day."
 
 msgid "Players have already checked in for this night, so it cannot be cancelled."
 msgstr "Players have already checked in for this night, so it cannot be cancelled."
+
+msgid "Players have already checked in for this night, so only its time can be changed, not its day."
+msgstr "Players have already checked in for this night, so only its time can be changed, not its day."
+
+msgid "This night is in the past and can no longer be restored."
+msgstr "This night is in the past and can no longer be restored."

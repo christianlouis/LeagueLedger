@@ -6,8 +6,10 @@ calendar apps show 19:00 whatever the server's time zone is.
 """
 from __future__ import annotations
 
+import os
 from datetime import date, datetime, timedelta, timezone
 from typing import Iterable, List, Optional
+from urllib.parse import urlsplit
 
 TZID = "Europe/Berlin"
 PRODID = "-//LeagueLedger//Quiz nights//DE"
@@ -35,6 +37,27 @@ VTIMEZONE = [
     "END:STANDARD",
     "END:VTIMEZONE",
 ]
+
+
+def public_base_url(request) -> str:
+    """The configured public base URL (as for e-mail links), else the request's own.
+
+    Behind a TLS-terminating ingress ``request.base_url`` is ``http://`` and the
+    host may be an internal one; feed URLs and event UIDs must stay stable.
+    """
+    configured = (os.getenv("LEAGUELEDGER_BASE_URL") or os.getenv("APP_BASE_URL") or "").strip().rstrip("/")
+    return configured or str(request.base_url).rstrip("/")
+
+
+def uid_host(base_url: str) -> str:
+    return (urlsplit(base_url).hostname or "leagueledger").lower()
+
+
+def sequence_of(created: Optional[datetime], updated: Optional[datetime]) -> int:
+    """A SEQUENCE that grows with every change: seconds between creation and last update."""
+    if created is None or updated is None:
+        return 0
+    return max(0, int((updated - created).total_seconds()))
 
 
 def local_iso(value: datetime) -> str:
@@ -91,7 +114,8 @@ def build_calendar(name: str, events: Iterable[dict], now: Optional[datetime] = 
     """Render the VCALENDAR.
 
     Each event dict has ``uid``, ``start`` (naive local datetime), ``all_day``,
-    ``summary``, ``location``, ``description``, ``url`` and ``cancelled``.
+    ``summary``, ``location``, ``description``, ``url`` and ``cancelled``, and
+    optionally ``last_modified`` (naive UTC datetime) and ``sequence``.
     """
     stamp = _utc_stamp(now or datetime.now(timezone.utc))
     lines = [
@@ -109,6 +133,9 @@ def build_calendar(name: str, events: Iterable[dict], now: Optional[datetime] = 
     for event in events:
         start: datetime = event["start"]
         lines += ["BEGIN:VEVENT", f"UID:{event['uid']}", f"DTSTAMP:{stamp}"]
+        if event.get("last_modified"):
+            lines.append(f"LAST-MODIFIED:{_utc_stamp(event['last_modified'].replace(tzinfo=timezone.utc))}")
+        lines.append(f"SEQUENCE:{int(event.get('sequence') or 0)}")
         if event.get("all_day"):
             lines += [f"DTSTART;VALUE=DATE:{_date(start.date())}",
                       f"DTEND;VALUE=DATE:{_date(start.date() + timedelta(days=1))}"]

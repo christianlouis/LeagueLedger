@@ -17,6 +17,7 @@ from fastapi import APIRouter, Depends, Request
 from fastapi.responses import HTMLResponse, RedirectResponse
 from sqlalchemy.orm import Session
 
+from ..calendar_feed import public_base_url
 from ..db import SessionLocal
 from ..models import Event, League
 from ..quiz_results import STATUS_PLANNED, can_enter_results, quizmaster_scopes
@@ -67,6 +68,8 @@ ERRORS = {
     "not_changeable": "Only planned nights without results can be changed.",
     "date_taken": "There is already a quiz night at this venue on that day.",
     "has_checkins": "Players have already checked in for this night, so it cannot be cancelled.",
+    "has_checkins_move": "Players have already checked in for this night, so only its time can be changed, not its day.",
+    "past_night": "This night is in the past and can no longer be restored.",
 }
 
 
@@ -135,7 +138,7 @@ def _page(request: Request, db: Session, user, scopes, league_id: Optional[int],
         message = MESSAGES[done]
         message_params = {"created": _parse_int(params.get("created")) or 0,
                           "skipped": _parse_int(params.get("skipped")) or 0}
-    base = str(request.base_url).rstrip("/")
+    base = public_base_url(request)
     return templates.TemplateResponse(
         "quizmaster/schedule.html",
         {

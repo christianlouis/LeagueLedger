@@ -17,7 +17,7 @@ from sqlalchemy import func
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
-from .models import Event, League
+from .models import Event, EventAttendee, EventPlayer, League
 from .quiz_results import (
     MANUAL_SOURCE,
     STATUS_CANCELLED,
@@ -45,9 +45,22 @@ class SeriesResult:
     skipped: List[date] = field(default_factory=list)
 
 
+def plan_horizon(today: Optional[date] = None) -> date:
+    """The last day a night may be planned on: ``MAX_PLAN_YEARS`` from today."""
+    return (today or date.today()) + timedelta(days=MAX_PLAN_YEARS * 366)
+
+
+def check_horizon(day: Optional[date], today: Optional[date] = None) -> None:
+    """Refuse days beyond the plan horizon (also keeps date arithmetic clear of ``date.max``)."""
+    if day is not None and day > plan_horizon(today):
+        raise ScheduleError("too_long")
+
+
 def series_dates(start: date, interval_days: int, until: Optional[date] = None,
                  count: Optional[int] = None) -> List[date]:
     """Every ``interval_days`` from ``start`` until ``until`` (inclusive) or ``count`` dates."""
+    check_horizon(start)
+    check_horizon(until)
     if interval_days is None or not 1 <= interval_days <= MAX_INTERVAL_DAYS:
         raise ScheduleError("invalid_interval")
     if count is None and until is None:
@@ -61,11 +74,17 @@ def series_dates(start: date, interval_days: int, until: Optional[date] = None,
             raise ScheduleError("too_long")
     days: List[date] = []
     day = start
+    horizon = plan_horizon()
     while (until is None or day <= until) and (count is None or len(days) < count):
+        if day > horizon:
+            raise ScheduleError("too_long")
         days.append(day)
         if len(days) > MAX_SERIES_NIGHTS:
             raise ScheduleError("too_many")
-        day += timedelta(days=interval_days)
+        try:
+            day += timedelta(days=interval_days)
+        except OverflowError:
+            raise ScheduleError("too_long") from None
     return days
 
 
@@ -128,9 +147,39 @@ def _require_changeable(event: Event, status: str) -> None:
         raise ScheduleError("not_changeable")
 
 
+def _lock(db: Session, event: Event) -> None:
+    """Lock the night's row and reload it, so a check-in cannot slip in between check and change.
+
+    On MySQL ``SELECT ... FOR UPDATE`` also blocks inserting check-ins for the
+    night (the foreign key check needs a shared lock on the row) until commit.
+    """
+    db.query(Event).filter(Event.id == event.id).with_for_update().populate_existing().one()
+    db.expire(event, ["results", "players", "attendees"])
+
+
+def _has_checkins(db: Session, event: Event) -> bool:
+    players = db.query(EventPlayer.id).filter(EventPlayer.event_id == event.id).first()
+    return players is not None or db.query(EventAttendee.id).filter(
+        EventAttendee.event_id == event.id).first() is not None
+
+
+def _require_not_past(day: date) -> None:
+    if day < date.today():
+        raise ScheduleError("in_past")
+
+
 def move_night(db: Session, event: Event, day: date, start_time: time) -> None:
-    """Move a planned night to another day and/or time (caller commits)."""
+    """Move a planned night to another day and/or time (caller commits).
+
+    Once players have checked in, only the time of the same day may change:
+    moving the night to another day would carry their check-ins along.
+    """
+    _require_not_past(day)
+    check_horizon(day)
+    _lock(db, event)
     _require_changeable(event, STATUS_PLANNED)
+    if day != event.event_date.date() and _has_checkins(db, event):
+        raise ScheduleError("has_checkins_move")
     if _night_on(db, event.league_id, event.location or "", day, exclude_id=event.id) is not None:
         raise ScheduleError("date_taken")
     event.event_date = datetime.combine(day, start_time)
@@ -139,16 +188,20 @@ def move_night(db: Session, event: Event, day: date, start_time: time) -> None:
 
 def cancel_night(db: Session, event: Event) -> None:
     """Cancel a planned night (caller commits). It keeps its row, but gives up its night key."""
+    _lock(db, event)
     _require_changeable(event, STATUS_PLANNED)
-    if event.players or event.attendees:
+    if _has_checkins(db, event):
         raise ScheduleError("has_checkins")
     event.status = STATUS_CANCELLED
     event.external_id = None
 
 
 def restore_night(db: Session, event: Event) -> None:
-    """Undo a cancellation (caller commits)."""
+    """Undo a cancellation of a night that is still ahead (caller commits)."""
+    _lock(db, event)
     _require_changeable(event, STATUS_CANCELLED)
+    if event.event_date.date() < date.today():
+        raise ScheduleError("past_night")
     if _night_on(db, event.league_id, event.location or "", event.event_date.date(),
                  exclude_id=event.id) is not None:
         raise ScheduleError("date_taken")
@@ -157,10 +210,26 @@ def restore_night(db: Session, event: Event) -> None:
 
 
 def _claim_night_key(db: Session, event: Event) -> None:
+    """Give the night its key, unless another night holds it.
+
+    The check and the write race with check-ins and webhooks; the unique
+    constraint decides. Losing that race leaves the night without a key (it
+    is still listed and editable) instead of failing the whole request.
+    """
     key = night_key(event.league_id, event.location or "", event.event_date.date())
+    if event.external_id == key:
+        return
     taken = db.query(Event.id).filter(Event.source == event.source, Event.external_id == key,
                                       Event.id != event.id).first()
-    event.external_id = None if taken else key
+    if taken:
+        event.external_id = None
+        return
+    try:
+        with db.begin_nested():
+            event.external_id = key
+            db.flush()
+    except IntegrityError:
+        event.external_id = None
 
 
 def today_start(now: Optional[datetime] = None) -> datetime:

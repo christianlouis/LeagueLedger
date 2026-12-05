@@ -1,12 +1,12 @@
 #!/usr/bin/env python3
 """Season plan service and ICS rendering (issue #213)."""
-from datetime import date, datetime, time, timedelta
+from datetime import date, datetime, time, timedelta, timezone
 
 import pytest
 from sqlalchemy import create_engine
 from sqlalchemy.orm import sessionmaker
 
-from app.calendar_feed import build_calendar, escape_text, fold
+from app.calendar_feed import build_calendar, escape_text, fold, public_base_url, sequence_of, uid_host
 from app.models import Base, Event, EventPlayer, EventResult, League, Team
 from app.quiz_results import (
     STATUS_CANCELLED,
@@ -16,6 +16,7 @@ from app.quiz_results import (
     find_quiz_night,
     league_standings,
     league_venues,
+    night_key,
     recent_result_events,
 )
 from app.schedule import (
@@ -197,3 +198,94 @@ def test_build_calendar():
     assert "DESCRIPTION:Liga\\nhttps://x\r\n" in body
     assert "STATUS:CANCELLED\r\n" in body and "STATUS:CONFIRMED\r\n" in body
     assert "TZID:Europe/Berlin" in body
+
+
+def test_move_with_checkins_only_changes_the_time(db, league):
+    night = plan_series(db, league, "Irish Rover", [future(0)], SEVEN_PM, "Pub Quiz").created[0]
+    team = Team(name="Quizzly Bears", league_id=league.id)
+    db.add(team)
+    db.flush()
+    db.add(EventPlayer(event_id=night.id, team_id=team.id, name="Anna", name_key="anna", source="checkin"))
+    db.commit()
+    with pytest.raises(ScheduleError, match="has_checkins_move"):
+        move_night(db, night, future(1), SEVEN_PM)
+    db.rollback()
+    move_night(db, night, future(0), time(20, 15))
+    db.commit()
+    assert night.event_date == datetime.combine(future(0), time(20, 15))
+    assert night.external_id == night_key(league.id, "Irish Rover", future(0))
+
+
+def test_move_refuses_past_and_far_future_days(db, league):
+    night = plan_series(db, league, "Irish Rover", [future(7)], SEVEN_PM, "Pub Quiz").created[0]
+    db.commit()
+    with pytest.raises(ScheduleError, match="in_past"):
+        move_night(db, night, future(-1), SEVEN_PM)
+    with pytest.raises(ScheduleError, match="too_long"):
+        move_night(db, night, date(9999, 12, 31), SEVEN_PM)
+
+
+@pytest.mark.parametrize("kwargs", [
+    {"start": date(9999, 12, 31), "count": 2},
+    {"start": date(9999, 12, 24), "until": date(9999, 12, 31)},
+    {"start": None, "until": date(9999, 12, 31)},
+    {"start": None, "count": 60, "interval_days": 366},
+])
+def test_series_dates_far_future_is_a_clean_error(kwargs):
+    start = kwargs.pop("start") or future(1)
+    interval = kwargs.pop("interval_days", 7)
+    with pytest.raises(ScheduleError, match="too_long"):
+        series_dates(start, interval, **kwargs)
+
+
+def test_restore_refuses_past_nights(db, league):
+    night = Event(league_id=league.id, name="Pub Quiz", location="Irish Rover", source="manual",
+                  event_date=datetime.combine(future(-1), SEVEN_PM), status=STATUS_CANCELLED)
+    db.add(night)
+    db.commit()
+    with pytest.raises(ScheduleError, match="past_night"):
+        restore_night(db, night)
+
+
+def test_losing_the_night_key_race_does_not_fail(db, league, monkeypatch):
+    night = plan_series(db, league, "Irish Rover", [future(3)], SEVEN_PM, "Pub Quiz").created[0]
+    cancel_night(db, night)
+    # A parallel request claimed the key between our check and our write.
+    rival = Event(league_id=league.id, name="Pub Quiz", location="Irish Rover", source="manual",
+                  event_date=datetime.combine(future(3), SEVEN_PM), status=STATUS_CANCELLED,
+                  external_id=night_key(league.id, "Irish Rover", future(3)))
+    db.add(rival)
+    db.commit()
+    real_query = db.query
+
+    class Miss:
+        def filter(self, *args):
+            return self
+
+        def first(self):
+            return None
+
+    monkeypatch.setattr(db, "query", lambda *args: Miss() if len(args) == 1 and args[0] is Event.id else real_query(*args))
+    restore_night(db, night)
+    db.commit()
+    assert night.status == STATUS_PLANNED and night.external_id is None
+
+
+def test_ics_metadata_helpers(monkeypatch):
+    class Req:
+        base_url = "http://internal:8000/"
+
+    monkeypatch.delenv("LEAGUELEDGER_BASE_URL", raising=False)
+    monkeypatch.delenv("APP_BASE_URL", raising=False)
+    assert public_base_url(Req()) == "http://internal:8000"
+    monkeypatch.setenv("APP_BASE_URL", "https://Quiz.example.org/")
+    assert public_base_url(Req()) == "https://Quiz.example.org"
+    assert uid_host(public_base_url(Req())) == "quiz.example.org"
+    assert sequence_of(None, None) == 0
+    assert sequence_of(datetime(2027, 1, 1, 12), datetime(2027, 1, 1, 12, 1, 30)) == 90
+    body = build_calendar("Liga", [{"uid": "night-1@x", "start": datetime(2027, 1, 7, 19), "summary": "Quiz",
+                                    "last_modified": datetime(2026, 12, 1, 10, 0, 5), "sequence": 7}],
+                          now=datetime(2026, 12, 5, 12, 0, tzinfo=timezone.utc))
+    assert "DTSTAMP:20261205T120000Z\r\n" in body
+    assert "LAST-MODIFIED:20261201T100005Z\r\n" in body
+    assert "SEQUENCE:7\r\n" in body

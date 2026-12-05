@@ -21,6 +21,7 @@ from fastapi import APIRouter, Depends, Query, Request
 from fastapi.responses import HTMLResponse, JSONResponse, Response
 from sqlalchemy.orm import Session
 
+from ..calendar_feed import public_base_url
 from ..db import SessionLocal
 from ..i18n import request_language
 from ..league_tables import build_tables, standings_window, tables_json
@@ -62,7 +63,7 @@ def _league_by_slug(db: Session, slug: str) -> Optional[League]:
 
 
 def _calendar_url(request: Request, league: League) -> str:
-    return f"{str(request.base_url).rstrip('/')}/leagues/{quote(league.slug, safe='')}/calendar.ics"
+    return f"{public_base_url(request)}/leagues/{quote(league.slug, safe='')}/calendar.ics"
 
 
 def _timeframe(season: Optional[str], timeframe: Optional[str]) -> tuple:
