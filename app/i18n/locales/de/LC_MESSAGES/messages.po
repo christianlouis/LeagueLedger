@@ -3331,3 +3331,69 @@ msgstr "Bitte wähle eine Sprache aus der Liste."
 
 msgid "Language saved."
 msgstr "Sprache gespeichert."
+
+msgid "Please confirm your e-mail address: we sent a link to %(email)s. Until then you cannot log in with your password again."
+msgstr "Bitte bestätige Deine E-Mail-Adresse: Wir haben Dir einen Link an %(email)s geschickt. Bis dahin kannst Du Dich nicht wieder mit Deinem Passwort einloggen."
+
+msgid "We send you a short confirmation mail; you need it for your next login."
+msgstr "Wir schicken Dir eine kurze Bestätigungsmail; die brauchst Du für Deinen nächsten Login."
+
+msgid "Back"
+msgstr "Zurück"
+
+msgid "Copied!"
+msgstr "Kopiert!"
+
+msgid "Copy link"
+msgstr "Link kopieren"
+
+msgid "Copy message"
+msgstr "Nachricht kopieren"
+
+msgid "For %(name)s as %(role)s at %(place)s."
+msgstr "Für %(name)s als %(role)s im %(place)s."
+
+msgid "For %(name)s as %(role)s for every venue of the league %(place)s."
+msgstr "Für %(name)s als %(role)s für alle Orte der Liga %(place)s."
+
+msgid "It works once, until %(date)s. Whoever opens it first gets the role, so send it only to this person. You see the link only now; if it gets lost, create a new one under Open invitations."
+msgstr "Er gilt einmal, bis %(date)s. Wer ihn zuerst öffnet, bekommt die Rolle, also schick ihn nur an diese Person. Den Link siehst Du nur jetzt; geht er verloren, erstell unter „Offene Einladungen“ einen neuen."
+
+msgid "Link only"
+msgstr "Nur der Link"
+
+msgid "Send via WhatsApp"
+msgstr "Per WhatsApp schicken"
+
+msgid "This is a new link. The previous one no longer works."
+msgstr "Das ist ein neuer Link. Der alte funktioniert nicht mehr."
+
+msgid "Your invitation link is ready"
+msgstr "Dein Einladungslink ist fertig"
+
+msgid "Don't know the e-mail address? Create a link and send it yourself, e.g. via WhatsApp. It works once, for 14 days; whoever opens it first creates their account and gets the role."
+msgstr "Du kennst die E-Mail-Adresse nicht? Erstell einen Link und schick ihn selbst, zum Beispiel per WhatsApp. Er gilt einmal, 14 Tage lang; wer ihn zuerst öffnet, legt sein Konto an und bekommt die Rolle."
+
+msgid "Create link"
+msgstr "Link erstellen"
+
+msgid "Invite by link (WhatsApp)"
+msgstr "Per Link einladen (WhatsApp)"
+
+msgid "Language of the message"
+msgstr "Sprache der Nachricht"
+
+msgid "Link"
+msgstr "Link"
+
+msgid "New link"
+msgstr "Neuer Link"
+
+msgid "Who is the link for?"
+msgstr "Für wen ist der Link?"
+
+msgid "e.g. Ralf"
+msgstr "z. B. Ralf"
+
+msgid "Please enter who the link is for."
+msgstr "Bitte gib an, für wen der Link ist."

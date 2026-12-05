@@ -1,4 +1,9 @@
-"""E-mail invitations to the quizmaster and publican roles (#214).
+"""Invitations to the quizmaster and publican roles (#214).
+
+Two kinds: by e-mail (the link goes to one address) and as a shareable link
+without an address (``email`` NULL, ``label`` = who it is meant for), which
+the inviter sends themselves, e.g. via WhatsApp. A link invitation proves no
+address, so it never verifies or takes over an existing account.
 
 Who may invite whom:
 
@@ -38,6 +43,7 @@ MAX_SENDS_PER_DAY = 50
 
 EMAIL_MAX_LENGTH = 100  # users.email is VARCHAR(100)
 VENUE_MAX_LENGTH = 200
+LABEL_MAX_LENGTH = 100
 TOKEN_MAX_LENGTH = 128
 EMAIL_PATTERN = re.compile(r"^[^@\s]+@[^@\s]+\.[^@\s]+$")
 
@@ -65,6 +71,20 @@ def new_token() -> str:
 
 def normalize_email(value: Optional[str]) -> str:
     return (value or "").strip().lower()
+
+
+def clean_label(value: Optional[str]) -> str:
+    return " ".join(str(value or "").split())[:LABEL_MAX_LENGTH]
+
+
+def is_link(invitation: Invitation) -> bool:
+    """A shareable link invitation (no e-mail address)."""
+    return not invitation.email
+
+
+def recipient(invitation: Invitation) -> str:
+    """Who the invitation is for, for lists and messages: the address or the link's label."""
+    return invitation.email or invitation.label or ""
 
 
 def clean_venue(value: Optional[str]) -> str:
@@ -262,6 +282,38 @@ def invite(db: Session, inviter: User, email: str, role: str, *, league_id: Opti
     return SentInvitation(invitation, token, resent=False)
 
 
+def create_link(db: Session, inviter: User, label: str, role: str, *, league_id: Optional[int] = None,
+                venue: Optional[str] = None, pub_id: Optional[int] = None, can_edit_all_nights: bool = False,
+                can_merge_teams: bool = False, language: Optional[str] = None) -> SentInvitation:
+    """Create a link invitation (no address) that the inviter shares themselves.
+
+    Same scope, rights, single use and 14 days as an e-mail invitation; counts
+    towards the daily cap. Does not commit; the plain token is returned once.
+    """
+    label = clean_label(label)
+    venue = clean_venue(venue)
+    if not label:
+        raise InvitationError("Please enter who the link is for.")
+    if role not in ROLES or not can_invite(db, inviter, role, league_id, venue, pub_id):
+        raise InvitationError("You may not send this invitation.")
+    if role == ROLE_PUB_PUBLICAN:
+        venue = ""
+    at = now()
+    _check_daily_limit(db, inviter, at)
+    token = new_token()
+    invitation = Invitation(
+        email=None, label=label, role=role, league_id=league_id if role != ROLE_PUB_PUBLICAN else None,
+        venue=venue or None, pub_id=pub_id if role == ROLE_PUB_PUBLICAN else None,
+        can_edit_all_nights=bool(can_edit_all_nights) and role == ROLE_QUIZMASTER,
+        can_merge_teams=bool(can_merge_teams) and role == ROLE_QUIZMASTER,
+        token_hash=hash_token(token), language=language, invited_by=inviter.id,
+        created_at=at, last_sent_at=at, send_count=1, expires_at=at + INVITE_TTL,
+    )
+    db.add(invitation)
+    _log_send(db, invitation, inviter, at)
+    return SentInvitation(invitation, token, resent=False)
+
+
 def _renew(invitation: Invitation, at: datetime, language: Optional[str]) -> str:
     token = new_token()
     invitation.token_hash = hash_token(token)
@@ -274,13 +326,16 @@ def _renew(invitation: Invitation, at: datetime, language: Optional[str]) -> str
 
 
 def resend(db: Session, user: User, invitation: Invitation) -> str:
-    """New link for an open (possibly expired) invitation; the old link stops working."""
+    """New link for an open (possibly expired) invitation; the old link stops working.
+
+    The caller mails it (e-mail invitation) or shows it to share (link invitation)."""
     if invitation.accepted_at is not None or invitation.revoked_at is not None:
         raise InvitationError("This invitation was already accepted or revoked.")
     if not can_manage(db, user, invitation):
         raise InvitationError("You may not send this invitation.")
     at = now()
-    _check_cooldown(invitation, at)
+    if not is_link(invitation):  # a new link mails nobody, so no cooldown
+        _check_cooldown(invitation, at)
     _check_daily_limit(db, user, at)
     token = _renew(invitation, at, None)
     _log_send(db, invitation, user, at)
@@ -343,6 +398,8 @@ def redeem(db: Session, invitation: Invitation, user: User) -> Optional[bool]:
     if updated != 1:
         return None
     granted = grant_role(db, invitation, user)
+    if is_link(invitation):
+        return granted  # proves no address; other open invitations stay as they are
     if normalize_email(user.email) == normalize_email(invitation.email) and not user.is_verified:
         user.is_verified = True  # the invitation link proves the address
     # Other open invitations of this address for the same role and place are done, too.

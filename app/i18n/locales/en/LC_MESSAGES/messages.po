@@ -3331,3 +3331,69 @@ msgstr "Please choose a language from the list."
 
 msgid "Language saved."
 msgstr "Language saved."
+
+msgid "Please confirm your e-mail address: we sent a link to %(email)s. Until then you cannot log in with your password again."
+msgstr "Please confirm your e-mail address: we sent a link to %(email)s. Until then you cannot log in with your password again."
+
+msgid "We send you a short confirmation mail; you need it for your next login."
+msgstr "We send you a short confirmation mail; you need it for your next login."
+
+msgid "Back"
+msgstr "Back"
+
+msgid "Copied!"
+msgstr "Copied!"
+
+msgid "Copy link"
+msgstr "Copy link"
+
+msgid "Copy message"
+msgstr "Copy message"
+
+msgid "For %(name)s as %(role)s at %(place)s."
+msgstr "For %(name)s as %(role)s at %(place)s."
+
+msgid "For %(name)s as %(role)s for every venue of the league %(place)s."
+msgstr "For %(name)s as %(role)s for every venue of the league %(place)s."
+
+msgid "It works once, until %(date)s. Whoever opens it first gets the role, so send it only to this person. You see the link only now; if it gets lost, create a new one under Open invitations."
+msgstr "It works once, until %(date)s. Whoever opens it first gets the role, so send it only to this person. You see the link only now; if it gets lost, create a new one under Open invitations."
+
+msgid "Link only"
+msgstr "Link only"
+
+msgid "Send via WhatsApp"
+msgstr "Send via WhatsApp"
+
+msgid "This is a new link. The previous one no longer works."
+msgstr "This is a new link. The previous one no longer works."
+
+msgid "Your invitation link is ready"
+msgstr "Your invitation link is ready"
+
+msgid "Don't know the e-mail address? Create a link and send it yourself, e.g. via WhatsApp. It works once, for 14 days; whoever opens it first creates their account and gets the role."
+msgstr "Don't know the e-mail address? Create a link and send it yourself, e.g. via WhatsApp. It works once, for 14 days; whoever opens it first creates their account and gets the role."
+
+msgid "Create link"
+msgstr "Create link"
+
+msgid "Invite by link (WhatsApp)"
+msgstr "Invite by link (WhatsApp)"
+
+msgid "Language of the message"
+msgstr "Language of the message"
+
+msgid "Link"
+msgstr "Link"
+
+msgid "New link"
+msgstr "New link"
+
+msgid "Who is the link for?"
+msgstr "Who is the link for?"
+
+msgid "e.g. Ralf"
+msgstr "e.g. Ralf"
+
+msgid "Please enter who the link is for."
+msgstr "Please enter who the link is for."

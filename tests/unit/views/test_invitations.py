@@ -631,3 +631,111 @@ def test_invitation_mail_renders_in_both_languages(league_wide):
     assert not re.search(r"\b(Sie|Ihr|Ihre|Ihnen)\b", mail.html_to_plain_text(german))
     hostile = mail.render_mail("email/invitation.html", **{**context, "place": "<script>x</script>"})
     assert "<script>x</script>" not in hostile
+
+
+# --------------------------------------------------------------------------- #
+# Link invitations (no e-mail address, shared via WhatsApp)
+# --------------------------------------------------------------------------- #
+
+def make_link(client, page_url, **fields):
+    token, _ = csrf(client, page_url)
+    return client.post("/invitations/link", data={"csrf_token": token, "return_to": page_url, **fields})
+
+
+def link_token(response):
+    match = re.search(r'id="invite-url"[^>]*value="[^"]*/invite/([A-Za-z0-9_\-]+)"', response.text)
+    assert match, response.text
+    return match.group(1)
+
+
+def test_link_invitation_registers_new_account_without_known_address(client, db, world, outbox):
+    login(client, world["ralf"])
+    created = make_link(client, venue_url(world), label="Padraig", role="quizmaster",
+                        league_id=world["league"], venue="Irish Rover", can_merge_teams="1", language="en")
+    assert created.status_code == 200, created.text
+    assert created.headers["cache-control"] == "no-store"
+    token = link_token(created)
+    assert "https://wa.me/?text=" in created.text
+    assert "Hi Padraig!" in created.text and "Quizmaster at Irish Rover" in created.text  # message in English
+    assert outbox == []  # nobody gets a mail
+    stored = db.query(Invitation).one()
+    assert stored.email is None and stored.label == "Padraig" and stored.can_merge_teams
+    assert stored.token_hash == inv.hash_token(token)
+    listing = client.get(venue_url(world)).text
+    assert "Padraig" in listing and "Neuer Link" in listing
+
+    logout(client)
+    opened = client.get(f"/invite/{token}")
+    assert opened.status_code == 200 and 'name="email"' in opened.text
+    bad = client.post(f"/invite/{token}", data={"username": "padraig", "email": "nope", "password": PASSWORD,
+                                                "confirm_password": PASSWORD})
+    assert bad.status_code == 400
+    done = client.post(f"/invite/{token}", data={"username": "padraig", "email": "Padraig@Example.com",
+                                                 "password": PASSWORD, "confirm_password": PASSWORD})
+    assert done.status_code == 200, done.text
+    assert "padraig@example.com" in done.text  # asked to confirm the address
+    db.expire_all()
+    padraig = db.query(User).filter_by(username="padraig").one()
+    assert padraig.email == "padraig@example.com"
+    assert not padraig.is_verified and padraig.verification_token  # the link proves no address
+    grant = db.query(LeagueQuizmaster).filter_by(user_id=padraig.id).one()
+    assert grant.venue == "Irish Rover" and grant.can_merge_teams
+    assert len(outbox) == 1 and outbox[0]["to"] == "padraig@example.com"  # verification mail
+    assert client.get("/_test/whoami").json()["user_id"] == padraig.id
+
+    logout(client)
+    assert client.get(f"/invite/{token}").status_code == 404  # used once
+
+
+def test_link_invitation_never_takes_over_an_existing_address(client, db, world, outbox):
+    login(client, world["ralf"])
+    token = link_token(make_link(client, venue_url(world), label="Someone", role="quizmaster",
+                                 league_id=world["league"], venue="Irish Rover"))
+    logout(client)
+    # "other" exists but is not verified: still only after logging in to it
+    response = client.post(f"/invite/{token}", data={"username": "taker", "email": "other@example.com",
+                                                     "password": PASSWORD, "confirm_password": PASSWORD})
+    assert response.status_code == 200
+    assert "/auth/login?next=/invite/continue" in response.text
+    db.expire_all()
+    other = db.get(User, world["other"])
+    assert other.hashed_password == "x" and other.username == "other"
+    assert db.query(User).filter_by(username="taker").count() == 0
+    assert db.query(Invitation).one().accepted_at is None
+
+
+def test_link_invitation_for_logged_in_user_and_new_link(client, db, world, outbox):
+    login(client, world["admin"])
+    page = f"/admin/pubs/{world['pub']}"
+    first = link_token(make_link(client, page, label="Neil", role="pub_publican", pub_id=world["pub"]))
+    invitation = db.query(Invitation).one()
+    token, _ = csrf(client, page)
+    renewed = client.post(f"/invitations/{invitation.id}/resend", data={"csrf_token": token, "return_to": page})
+    assert renewed.status_code == 200 and "Der alte funktioniert nicht mehr" in renewed.text
+    second = link_token(renewed)
+    assert second != first and outbox == []
+    logout(client)
+    assert client.get(f"/invite/{first}").status_code == 404
+
+    login(client, world["other"])
+    assert client.post(f"/invite/{second}").status_code == 200
+    db.expire_all()
+    assert db.query(PubPublican).filter_by(pub_id=world["pub"], user_id=world["other"]).count() == 1
+    other = db.get(User, world["other"])
+    assert not other.is_verified  # a link never verifies an address
+
+
+def test_link_invitation_respects_who_may_invite(client, db, world):
+    login(client, world["ralf"])
+    for extra in ({"role": "quizmaster", "league_id": world["league"], "venue": "Elsewhere"},
+                  {"role": "venue_publican", "league_id": world["league"], "venue": "Irish Rover"},
+                  {"role": "pub_publican", "pub_id": world["pub"]},
+                  {"role": "quizmaster", "league_id": world["league"], "venue": "Irish Rover", "label": "  "}):
+        data = {"label": "X", **extra}
+        assert make_link(client, venue_url(world), **data).status_code == 303
+    assert db.query(Invitation).count() == 0
+    logout(client)
+    login(client, world["other"])
+    assert client.post("/invitations/link", data={"label": "X", "role": "quizmaster",
+                                                   "league_id": world["league"]}).status_code == 303
+    assert db.query(Invitation).count() == 0

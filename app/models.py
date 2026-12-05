@@ -635,7 +635,10 @@ class UserPoints(Base):
 
 
 class Invitation(Base):
-    """An e-mail invitation to a role: quizmaster, venue publican or pub publican (#214).
+    """An invitation to a role: quizmaster, venue publican or pub publican (#214).
+
+    Either by e-mail (``email`` set) or as a shareable link without an address
+    (``email`` NULL, ``label`` names who it is meant for), e.g. for WhatsApp.
 
     The link carries a random token; only its SHA-256 hash is stored. An
     invitation is valid for 14 days, once: ``accepted_at`` is set by a
@@ -645,7 +648,7 @@ class Invitation(Base):
     """
     __tablename__ = "invitations"
     id = Column(Integer, primary_key=True, index=True)
-    email = Column(String(100), nullable=False, index=True)
+    email = Column(String(100), nullable=True, index=True)  # NULL = link invitation
     role = Column(String(20), nullable=False)  # quizmaster | venue_publican | pub_publican
     league_id = Column(Integer, ForeignKey("leagues.id", ondelete="CASCADE"), nullable=True, index=True)
     venue = Column(String(200), nullable=True)  # NULL = every venue of the league (quizmaster only)
@@ -663,13 +666,14 @@ class Invitation(Base):
     accepted_by = Column(Integer, ForeignKey("users.id", ondelete="SET NULL"), nullable=True)
     revoked_at = Column(DateTime, nullable=True)
     revoked_by = Column(Integer, ForeignKey("users.id", ondelete="SET NULL"), nullable=True)
+    label = Column(String(100), nullable=True)  # link invitations: who it is meant for (last: added by 0004)
 
     league = relationship("League")
     pub = relationship("Pub")
     inviter = relationship("User", foreign_keys=[invited_by])
 
     def __repr__(self):
-        return f"<Invitation {self.role} {self.email}>"
+        return f"<Invitation {self.role} {self.email or self.label}>"
 
 
 class InvitationSend(Base):

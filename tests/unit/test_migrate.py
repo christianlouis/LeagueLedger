@@ -398,5 +398,32 @@ def test_0003_restores_dropped_indexes_on_sqlite_and_is_a_noop_on_a_fresh_databa
             conn.execute(text(f"DROP INDEX {name}"))
     assert migrate.migrate(engine) == migrate.MANAGED
     assert version(engine) == migrate.head_revision()
-    assert schema_snapshot(engine) == before
+    after = schema_snapshot(engine)
+    # 0004 (link invitations) changes the invitations table on top; checked in its own test.
+    assert {k: v for k, v in after.items() if k != "invitations"} == \
+        {k: v for k, v in before.items() if k != "invitations"}
+    assert migrate.schema_drift(engine) == []
+
+
+# --- 0004_invitation_links -------------------------------------------------------
+
+def test_0004_makes_invitation_email_optional_and_adds_label(engine):
+    from alembic import command
+
+    config = migrate.alembic_config()
+    migrate._run(engine, config, command.upgrade, "0003_align_legacy_schema")
+    columns = {c["name"]: c for c in inspect(engine).get_columns("invitations")}
+    assert columns["email"]["nullable"] is False and "label" not in columns
+    with engine.begin() as conn:
+        conn.execute(text("INSERT INTO users (id, username, email) VALUES (1, 'admin', 'admin@example.com')"))
+        conn.execute(text(
+            "INSERT INTO invitations (email, role, token_hash, invited_by, created_at, last_sent_at, send_count, "
+            "expires_at, can_edit_all_nights, can_merge_teams) VALUES ('neil@example.com', 'quizmaster', 'abc', 1, "
+            "'2026-12-05', '2026-12-05', 1, '2026-12-19', 0, 0)"))
+
+    assert migrate.migrate(engine) == migrate.MANAGED
+    columns = {c["name"]: c for c in inspect(engine).get_columns("invitations")}
+    assert columns["email"]["nullable"] is True and columns["label"]["nullable"] is True
+    with engine.connect() as conn:
+        assert conn.execute(text("SELECT email, label FROM invitations")).one() == ("neil@example.com", None)
     assert migrate.schema_drift(engine) == []
