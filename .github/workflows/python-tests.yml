@@ -155,11 +155,49 @@ jobs:
       - name: (e) Migrations build exactly the schema the old startup built
         run: diff -u legacy_before.sql fresh_1.sql
 
+      - name: (f) Production drift (columns added without index/FK/unique) is repaired by 0003
+        env:
+          DB_NAME: ll_drift
+        run: |
+          python scripts/migration_ci.py create-db ll_drift
+          python scripts/migration_ci.py build-legacy
+          python scripts/migration_ci.py simulate-prod-drift
+          python -m app.migrate 2>&1 | tee drift_migrate.log
+          python scripts/migration_ci.py assert-state managed
+          alembic current | tee current.txt
+          grep -q "(head)" current.txt
+          test "$(grep -c 'Creating missing foreign key' drift_migrate.log)" -eq 8
+          if grep -q "Not adding" drift_migrate.log; then exit 1; fi
+          alembic check
+          python scripts/migration_ci.py dump drift_after.sql --strip-fk-names
+          DB_NAME=ll_legacy python scripts/migration_ci.py dump legacy_stripped.sql --strip-fk-names
+          diff -u legacy_stripped.sql drift_after.sql
+
+      - name: (g) Orphan rows and duplicate teams are reported, not deleted
+        env:
+          DB_NAME: ll_orphans
+        run: |
+          python scripts/migration_ci.py create-db ll_orphans
+          python scripts/migration_ci.py build-legacy
+          python scripts/migration_ci.py simulate-prod-drift
+          alembic stamp 0001_baseline
+          python scripts/migration_ci.py add-orphans
+          python -m app.migrate 2>&1 | tee orphans_migrate.log
+          grep "WARNING" orphans_migrate.log
+          grep -q "Not adding foreign key events.league_id -> leagues.id: 1 row(s)" orphans_migrate.log
+          grep -q "Not adding unique constraint _league_team_name_uc" orphans_migrate.log
+          grep -q "leagues.pub_id -> pubs.id: 1 row(s) pointed to missing pubs rows" orphans_migrate.log
+          alembic current | tee current.txt
+          grep -q "(head)" current.txt
+          python scripts/migration_ci.py assert-orphans
+
       - name: Upload schema dumps
         if: always()
         uses: actions/upload-artifact@v4
         with:
           name: migration-schema-dumps
-          path: '*.sql'
+          path: |
+            *.sql
+            *.log
           if-no-files-found: ignore
           retention-days: 7
