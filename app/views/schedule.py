@@ -1,0 +1,295 @@
+#!/usr/bin/env python3
+"""Season plan for quizmasters and publicans: quiz nights in advance (issue #213).
+
+* ``GET  /quizmaster/schedule`` - planned nights of a league and the series form.
+* ``POST /quizmaster/schedule/series`` - plan a night every N days.
+* ``POST /quizmaster/schedule/{event_id}/move|cancel|restore`` - change one night.
+
+Rights are those for entering results at the venue (``can_enter_results``):
+quizmasters with a grant for the venue (or the whole league), the venue's
+publicans and admins.
+"""
+from datetime import date, datetime, time
+from typing import List, Optional
+from urllib.parse import urlencode
+
+from fastapi import APIRouter, Depends, Request
+from fastapi.responses import HTMLResponse, RedirectResponse
+from sqlalchemy.orm import Session
+
+from ..db import SessionLocal
+from ..models import Event, League
+from ..quiz_results import STATUS_PLANNED, can_enter_results, quizmaster_scopes
+from ..schedule import (
+    DEFAULT_INTERVAL_DAYS,
+    DEFAULT_START_TIME,
+    MAX_INTERVAL_DAYS,
+    MAX_SERIES_NIGHTS,
+    NAME_MAX,
+    VENUE_MAX,
+    ScheduleError,
+    cancel_night,
+    move_night,
+    plan_series,
+    restore_night,
+    series_dates,
+    upcoming_nights,
+)
+from ..seasons import current_season
+from ..templates_config import templates
+from .quizmaster import csrf_token, csrf_valid, current_user, login_redirect
+
+router = APIRouter()
+
+LIST_LIMIT = 200
+
+MESSAGES = {
+    "planned": "%(created)s quiz nights planned.",
+    "planned_skipped": "%(created)s quiz nights planned, %(skipped)s dates skipped because a night already exists.",
+    "moved": "Quiz night moved.",
+    "cancelled": "Quiz night cancelled.",
+    "restored": "Quiz night restored.",
+}
+ERRORS = {
+    "csrf": "Your form expired. Please try again.",
+    "not_allowed": "You may not plan nights for this league and venue.",
+    "missing_venue": "Please enter the venue.",
+    "missing_name": "Please enter a name for the quiz nights.",
+    "invalid_date": "Please enter a valid date.",
+    "invalid_time": "Please enter a valid time (HH:MM).",
+    "in_past": "The first date must not be in the past.",
+    "invalid_interval": "The interval must be between 1 and %(max)s days.",
+    "missing_end": "Please enter an end date or the number of dates.",
+    "invalid_count": "Please plan between 1 and %(max)s dates.",
+    "end_before_start": "The end date is before the first date.",
+    "too_long": "Please plan at most three years ahead.",
+    "too_many": "That would be more than %(max)s dates. Please choose a shorter period or a longer interval.",
+    "not_changeable": "Only planned nights without results can be changed.",
+    "date_taken": "There is already a quiz night at this venue on that day.",
+    "has_checkins": "Players have already checked in for this night, so it cannot be cancelled.",
+}
+
+
+def get_db():
+    db = SessionLocal()
+    try:
+        yield db
+    finally:
+        db.close()
+
+
+def _parse_date(value: Optional[str]) -> Optional[date]:
+    try:
+        return datetime.strptime((value or "").strip(), "%Y-%m-%d").date()
+    except ValueError:
+        return None
+
+
+def _parse_time(value: Optional[str]) -> Optional[time]:
+    try:
+        return datetime.strptime((value or "").strip(), "%H:%M").time()
+    except ValueError:
+        return None
+
+
+def _parse_int(value: Optional[str]) -> Optional[int]:
+    try:
+        return int((value or "").strip())
+    except ValueError:
+        return None
+
+
+def _selected_scope(scopes, league_id: Optional[int]):
+    return next((s for s in scopes if s.league.id == league_id), scopes[0] if scopes else None)
+
+
+def _visible_nights(db: Session, scope) -> List[Event]:
+    nights = upcoming_nights(db, scope.league.id, limit=LIST_LIMIT, include_cancelled=True)
+    if scope.all_venues:
+        return nights
+    allowed = {" ".join(v.split()).casefold() for v in scope.venues}
+    return [night for night in nights if " ".join((night.location or "").split()).casefold() in allowed]
+
+
+def _default_values(db: Session, scope) -> dict:
+    season = current_season(db, scope.league.id) if scope else None
+    until = season.end_date if season is not None and season.end_date >= date.today() else None
+    return {
+        "venue": scope.venues[0] if scope and scope.venues else "",
+        "name": "Pub Quiz",
+        "start_date": date.today().isoformat(),
+        "start_time": DEFAULT_START_TIME.strftime("%H:%M"),
+        "interval_days": str(DEFAULT_INTERVAL_DAYS),
+        "until": until.isoformat() if until else "",
+        "count": "",
+    }
+
+
+def _page(request: Request, db: Session, user, scopes, league_id: Optional[int], *, values=None,
+          error=None, error_params=None, status_code=200):
+    scope = _selected_scope(scopes, league_id)
+    params = request.query_params
+    done = params.get("done")
+    message, message_params = None, {}
+    if done in MESSAGES:
+        message = MESSAGES[done]
+        message_params = {"created": _parse_int(params.get("created")) or 0,
+                          "skipped": _parse_int(params.get("skipped")) or 0}
+    base = str(request.base_url).rstrip("/")
+    return templates.TemplateResponse(
+        "quizmaster/schedule.html",
+        {
+            "request": request,
+            "user": user,
+            "scopes": scopes,
+            "scope": scope,
+            "nights": _visible_nights(db, scope) if scope else [],
+            "values": values or _default_values(db, scope),
+            "message": message,
+            "message_params": message_params,
+            "error": error,
+            "error_params": error_params or {},
+            "csrf_token": csrf_token(request),
+            "status_planned": STATUS_PLANNED,
+            "feed_url": f"{base}/leagues/{scope.league.slug}/calendar.ics" if scope else None,
+            "max_interval": MAX_INTERVAL_DAYS,
+            "max_nights": MAX_SERIES_NIGHTS,
+            "name_max": NAME_MAX,
+            "venue_max": VENUE_MAX,
+        },
+        status_code=status_code,
+    )
+
+
+def _redirect(league_id: int, done: str, **extra) -> RedirectResponse:
+    query = urlencode({"league_id": league_id, "done": done, **extra})
+    return RedirectResponse(url=f"/quizmaster/schedule?{query}", status_code=303)
+
+
+def _error_params(code: str) -> dict:
+    return {"max": MAX_SERIES_NIGHTS if code in ("invalid_count", "too_many") else MAX_INTERVAL_DAYS}
+
+
+@router.get("", response_class=HTMLResponse)
+async def schedule_page(request: Request, league_id: Optional[int] = None, db: Session = Depends(get_db)):
+    user = current_user(request, db)
+    if not user:
+        return login_redirect(request)
+    scopes = quizmaster_scopes(db, user)
+    if not scopes:
+        return RedirectResponse(url="/quizmaster/", status_code=303)
+    return _page(request, db, user, scopes, league_id)
+
+
+@router.post("/series", response_class=HTMLResponse)
+async def create_series(request: Request, db: Session = Depends(get_db)):
+    user = current_user(request, db)
+    if not user:
+        return login_redirect(request)
+    scopes = quizmaster_scopes(db, user)
+    if not scopes:
+        return RedirectResponse(url="/quizmaster/", status_code=303)
+    form = await request.form()
+    league_id = _parse_int(form.get("league_id"))
+    values = {
+        "venue": " ".join((form.get("venue") or "").split())[:VENUE_MAX],
+        "name": " ".join((form.get("name") or "").split())[:NAME_MAX],
+        "start_date": (form.get("start_date") or "").strip()[:10],
+        "start_time": (form.get("start_time") or "").strip()[:5],
+        "interval_days": (form.get("interval_days") or "").strip()[:4],
+        "until": (form.get("until") or "").strip()[:10],
+        "count": (form.get("count") or "").strip()[:4],
+    }
+
+    def fail(code: str, status_code: int = 400):
+        return _page(request, db, user, scopes, league_id, values=values, error=ERRORS[code],
+                     error_params=_error_params(code), status_code=status_code)
+
+    if not csrf_valid(request, form.get("csrf_token")):
+        return fail("csrf", 403)
+    if not values["venue"]:
+        return fail("missing_venue")
+    league = db.get(League, league_id) if league_id else None
+    if league is None or not can_enter_results(db, user, league.id, values["venue"]):
+        return fail("not_allowed", 403)
+    start = _parse_date(values["start_date"])
+    if start is None:
+        return fail("invalid_date")
+    if start < date.today():
+        return fail("in_past")
+    start_time = _parse_time(values["start_time"])
+    if start_time is None:
+        return fail("invalid_time")
+    until = _parse_date(values["until"]) if values["until"] else None
+    if values["until"] and until is None:
+        return fail("invalid_date")
+    count = _parse_int(values["count"]) if values["count"] else None
+    if values["count"] and count is None:
+        return fail("invalid_count")
+    interval = _parse_int(values["interval_days"])
+    try:
+        days = series_dates(start, interval, until=until, count=count)
+        result = plan_series(db, league, values["venue"], days, start_time, values["name"])
+    except ScheduleError as exc:
+        db.rollback()
+        return fail(str(exc))
+    db.commit()
+    done = "planned_skipped" if result.skipped else "planned"
+    return _redirect(league.id, done, created=len(result.created), skipped=len(result.skipped))
+
+
+async def _night_action(request: Request, db: Session, event_id: int, action: str):
+    user = current_user(request, db)
+    if not user:
+        return login_redirect(request)
+    scopes = quizmaster_scopes(db, user)
+    event = db.get(Event, event_id)
+    # Unknown nights and nights of other venues look the same: no probing.
+    if event is None or not scopes or not can_enter_results(db, user, event.league_id, event.location or ""):
+        return RedirectResponse(url="/quizmaster/schedule", status_code=303)
+    form = await request.form()
+
+    def fail(code: str, status_code: int = 400):
+        return _page(request, db, user, scopes, event.league_id, error=ERRORS[code],
+                     error_params=_error_params(code), status_code=status_code)
+
+    if not csrf_valid(request, form.get("csrf_token")):
+        return fail("csrf", 403)
+    try:
+        if action == "move":
+            day = _parse_date(form.get("date"))
+            if day is None:
+                return fail("invalid_date")
+            if day < date.today():
+                return fail("in_past")
+            start_time = _parse_time(form.get("time"))
+            if start_time is None:
+                return fail("invalid_time")
+            move_night(db, event, day, start_time)
+            done = "moved"
+        elif action == "cancel":
+            cancel_night(db, event)
+            done = "cancelled"
+        else:
+            restore_night(db, event)
+            done = "restored"
+    except ScheduleError as exc:
+        db.rollback()
+        return fail(str(exc), 409)
+    db.commit()
+    return _redirect(event.league_id, done)
+
+
+@router.post("/{event_id}/move", response_class=HTMLResponse)
+async def move(request: Request, event_id: int, db: Session = Depends(get_db)):
+    return await _night_action(request, db, event_id, "move")
+
+
+@router.post("/{event_id}/cancel", response_class=HTMLResponse)
+async def cancel(request: Request, event_id: int, db: Session = Depends(get_db)):
+    return await _night_action(request, db, event_id, "cancel")
+
+
+@router.post("/{event_id}/restore", response_class=HTMLResponse)
+async def restore(request: Request, event_id: int, db: Session = Depends(get_db)):
+    return await _night_action(request, db, event_id, "restore")

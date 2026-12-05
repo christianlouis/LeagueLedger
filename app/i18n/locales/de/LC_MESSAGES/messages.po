@@ -2956,3 +2956,128 @@ msgstr "Du bist Admin dieses Teams"
 
 msgid "You are the owner of this team"
 msgstr "Dir gehört dieses Team"
+msgid "Season plan"
+msgstr "Saisonplan"
+
+msgid "Plan your quiz nights in advance. Planned nights appear on the league page, in the embed widget and in the calendar feed. When you enter the results, they are booked on the planned night."
+msgstr "Plan deine Quizabende im Voraus. Geplante Abende erscheinen auf der Ligaseite, im Widget und im Kalender-Abo. Wenn du die Ergebnisse einträgst, landen sie beim geplanten Abend."
+
+msgid "Show"
+msgstr "Anzeigen"
+
+msgid "Calendar feed to subscribe to:"
+msgstr "Kalender zum Abonnieren:"
+
+msgid "Plan a series"
+msgstr "Serie planen"
+
+msgid "First date"
+msgstr "Erster Termin"
+
+msgid "Start time"
+msgstr "Uhrzeit"
+
+msgid "Every ... days"
+msgstr "Alle ... Tage"
+
+msgid "Until (e.g. season end)"
+msgstr "Bis (z. B. Saisonende)"
+
+msgid "or number of dates"
+msgstr "oder Anzahl Termine"
+
+msgid "If you fill in both, the series stops at whichever comes first. Days that already have a quiz night at this venue are skipped."
+msgstr "Füllst du beides aus, endet die Serie bei dem, was zuerst erreicht ist. Tage, an denen es an diesem Spielort schon einen Quizabend gibt, werden übersprungen."
+
+msgid "Plan nights"
+msgstr "Abende planen"
+
+msgid "Upcoming quiz nights"
+msgstr "Nächste Quizabende"
+
+msgid "Cancelled"
+msgstr "Abgesagt"
+
+msgid "New date"
+msgstr "Neues Datum"
+
+msgid "New time"
+msgstr "Neue Uhrzeit"
+
+msgid "Move"
+msgstr "Verschieben"
+
+msgid "Cancel night"
+msgstr "Abend absagen"
+
+msgid "Restore night"
+msgstr "Abend wiederherstellen"
+
+msgid "No quiz nights planned yet."
+msgstr "Noch keine Quizabende geplant."
+
+msgid "Next quiz night:"
+msgstr "Nächster Quizabend:"
+
+msgid "Then:"
+msgstr "Danach:"
+
+msgid "Subscribe to calendar"
+msgstr "Kalender abonnieren"
+
+msgid "Cancelled: %(name)s"
+msgstr "Abgesagt: %(name)s"
+
+msgid "%(created)s quiz nights planned."
+msgstr "%(created)s Quizabende geplant."
+
+msgid "%(created)s quiz nights planned, %(skipped)s dates skipped because a night already exists."
+msgstr "%(created)s Quizabende geplant, %(skipped)s Termine übersprungen, weil es dort schon einen Abend gibt."
+
+msgid "Quiz night moved."
+msgstr "Quizabend verschoben."
+
+msgid "Quiz night cancelled."
+msgstr "Quizabend abgesagt."
+
+msgid "Quiz night restored."
+msgstr "Quizabend wiederhergestellt."
+
+msgid "You may not plan nights for this league and venue."
+msgstr "Du darfst für diese Liga und diesen Spielort keine Abende planen."
+
+msgid "Please enter a name for the quiz nights."
+msgstr "Bitte gib einen Namen für die Quizabende ein."
+
+msgid "Please enter a valid time (HH:MM)."
+msgstr "Bitte gib eine gültige Uhrzeit ein (HH:MM)."
+
+msgid "The first date must not be in the past."
+msgstr "Der erste Termin darf nicht in der Vergangenheit liegen."
+
+msgid "The interval must be between 1 and %(max)s days."
+msgstr "Der Abstand muss zwischen 1 und %(max)s Tagen liegen."
+
+msgid "Please enter an end date or the number of dates."
+msgstr "Bitte gib ein Enddatum oder die Anzahl der Termine ein."
+
+msgid "Please plan between 1 and %(max)s dates."
+msgstr "Bitte plane zwischen 1 und %(max)s Terminen."
+
+msgid "The end date is before the first date."
+msgstr "Das Enddatum liegt vor dem ersten Termin."
+
+msgid "Please plan at most three years ahead."
+msgstr "Bitte plane höchstens drei Jahre im Voraus."
+
+msgid "That would be more than %(max)s dates. Please choose a shorter period or a longer interval."
+msgstr "Das wären mehr als %(max)s Termine. Wähl bitte einen kürzeren Zeitraum oder einen größeren Abstand."
+
+msgid "Only planned nights without results can be changed."
+msgstr "Nur geplante Abende ohne Ergebnisse lassen sich ändern."
+
+msgid "There is already a quiz night at this venue on that day."
+msgstr "An diesem Tag gibt es an diesem Spielort schon einen Quizabend."
+
+msgid "Players have already checked in for this night, so it cannot be cancelled."
+msgstr "Für diesen Abend haben sich schon Spieler eingecheckt, deshalb kannst du ihn nicht absagen."
