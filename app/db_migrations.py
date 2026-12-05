@@ -137,6 +137,9 @@ def run_migrations(engine):
         # Multi-pub: leagues belong to a pub or a pub group (pubs, pub_publicans,
         # pub_groups and pub_group_members are new tables created by create_all)
         add_multi_pub_columns(connection)
+
+        # Player privacy: public display name of users (issue #215)
+        add_user_display_name_column(connection)
         
         print("Migrations completed successfully")
         
@@ -574,3 +577,19 @@ def add_multi_pub_columns(connection, bind=None):
                 connection.commit()
     except Exception as e:
         print(f"Error adding multi-pub columns: {str(e)}")
+
+
+def add_user_display_name_column(connection, bind=None):
+    """Public display name of a user (issue #215): nullable, empty = username."""
+    bind = bind or engine
+    try:
+        inspector = inspect(bind)
+        if 'users' not in inspector.get_table_names():
+            return
+        columns = [col['name'] for col in inspector.get_columns('users')]
+        if 'display_name' not in columns:
+            print("Adding display_name column to users table")
+            connection.execute(text("ALTER TABLE users ADD COLUMN display_name VARCHAR(40) NULL"))
+            connection.commit()
+    except Exception as e:
+        print(f"Error adding user display_name column: {str(e)}")

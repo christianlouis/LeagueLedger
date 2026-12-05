@@ -3087,3 +3087,55 @@ msgstr "Players have already checked in for this night, so only its time can be 
 
 msgid "This night is in the past and can no longer be restored."
 msgstr "This night is in the past and can no longer be restored."
+# Player privacy (#215)
+msgid "Display name"
+msgstr "Display name"
+
+msgid "Shown in the player table and on public pages instead of your username. Leave empty to use your username."
+msgstr "Shown in the player table and on public pages instead of your username. Leave empty to use your username."
+
+msgid "You are listed in the public player table of your leagues."
+msgstr "You are listed in the public player table of your leagues."
+
+msgid "Hide me from the player table"
+msgstr "Hide me from the player table"
+
+msgid "You are hidden from the public player table. Your team still gets its points."
+msgstr "You are hidden from the public player table. Your team still gets its points."
+
+msgid "Show me in the player table"
+msgstr "Show me in the player table"
+
+msgid "Your data"
+msgstr "Your data"
+
+msgid "Download everything we store about you as a JSON file: account, teams, quiz nights, results and privacy settings."
+msgstr "Download everything we store about you as a JSON file: account, teams, quiz nights, results and privacy settings."
+
+msgid "Download my data"
+msgstr "Download my data"
+
+msgid "The display name must be at least 2 characters long."
+msgstr "The display name must be at least 2 characters long."
+
+msgid "The display name can be at most 40 characters long."
+msgstr "The display name can be at most 40 characters long."
+
+msgid "The display name may only contain letters, numbers, spaces, dots, hyphens and apostrophes."
+msgstr "The display name may only contain letters, numbers, spaces, dots, hyphens and apostrophes."
+
+msgid "This display name is not available."
+msgstr "This display name is not available."
+
+msgid "Display name removed. Public tables show your username again."
+msgstr "Display name removed. Public tables show your username again."
+
+msgid "Display name saved."
+msgstr "Display name saved."
+
+msgid "You are listed in the player table again."
+msgstr "You are listed in the player table again."
+
+msgid "You are hidden from the player table."
+msgstr "You are hidden from the player table."
+

@@ -44,6 +44,10 @@ class User(Base, BaseUser):
     # Privacy settings - JSON field to store privacy preferences
     # Default: { "email": "private", "teams": "public", "points": "public", "achievements": "public" }
     privacy_settings = Column(JSON, nullable=True)
+    # Name shown in public tables instead of the username (issue #215).
+    # Stored in the ``display_name`` column; the ``display_name`` property
+    # below falls back to the username when it is empty.
+    chosen_display_name = Column("display_name", String(40), nullable=True)
 
     # Relationships
     memberships = relationship("TeamMembership", back_populates="user")
@@ -59,8 +63,8 @@ class User(Base, BaseUser):
         
     @property
     def display_name(self) -> str:
-        """Return the display name for this user."""
-        return self.username
+        """The user's chosen public name, or the username."""
+        return self.chosen_display_name or self.username
         
     @property
     def identity(self) -> str:
