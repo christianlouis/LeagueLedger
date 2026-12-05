@@ -20,7 +20,6 @@ import asyncio
 
 from .models import User, League, Team, TeamMembership, QRCode, QRSet, TeamAchievement, Event, SystemSettings
 from .db import SessionLocal, engine
-from .db_migrations import run_migrations
 from .security_config import is_production
 
 logger = logging.getLogger(__name__)
@@ -38,13 +37,34 @@ def table_has_column(engine, table_name, column_name):
     columns = [col['name'] for col in inspector.get_columns(table_name)]
     return column_name in columns
 
+def ensure_schema(bind=None) -> None:
+    """Schema check at app startup (#218).
+
+    Schema changes are Alembic's job: ``python -m app.migrate`` runs before
+    uvicorn (see Dockerfile). When Alembic already manages the database, startup
+    runs no DDL at all - not even when the database is behind, so two processes
+    never migrate at the same time. Only a database that Alembic does not manage
+    yet (someone started uvicorn without the migrate step, e.g. an old compose
+    file) is migrated here, through the same locked code path.
+    """
+    from . import migrate
+
+    bind = bind or engine
+    managed, at_head = migrate.is_managed_and_current(bind)
+    if managed:
+        if not at_head:
+            logger.error(
+                "Database schema is not at the latest Alembic revision. "
+                "Run `python -m app.migrate` before starting the app."
+            )
+        return
+    logger.warning("Database is not managed by Alembic yet; migrating now. Run `python -m app.migrate` before the app instead.")
+    migrate.migrate(bind)
+
+
 async def init_db():
-    """Initialize the database, applying migrations and seeding data."""
-    # First, create all tables if they don't exist
-    from .models import Base
-    Base.metadata.create_all(bind=engine)
-    # Then, run any needed migrations
-    await asyncio.to_thread(run_migrations, engine)
+    """Initialize the database: schema check, then data seeding."""
+    await asyncio.to_thread(ensure_schema)
     # Demo data only on explicit request (never in production)
     if demo_seed_enabled():
         await asyncio.to_thread(seed_db)

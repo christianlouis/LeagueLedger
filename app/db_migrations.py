@@ -1,3 +1,13 @@
+"""FROZEN legacy schema migrations - do not add anything here (issue #218).
+
+Schema changes go through Alembic only (migrations/versions/, see
+docs/development/database-migrations.md). This module is kept for exactly one
+purpose: ``app.migrate`` runs ``run_migrations`` one last time on a database
+that predates Alembic, so a straggling install gets the columns it is missing,
+and then stamps the baseline revision. It is not run at startup anymore.
+
+Note: the helpers inspect the module-level ``engine`` from app.db.
+"""
 from sqlalchemy import text, inspect, Column, String, JSON, MetaData, Table
 from .db import engine
 
