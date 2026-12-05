@@ -128,6 +128,7 @@ For production deployments, make the following adjustments:
 | `SESSION_COOKIE_SECURE` | Secure flag for the session cookie. Defaults to true for `https://` base URLs. |
 | `ADMIN_EMAIL` / `ADMIN_PASSWORD` / `ADMIN_USERNAME` | First admin, created on start-up if no admin exists. Without `ADMIN_PASSWORD` a random password is logged once. |
 | `LEAGUELEDGER_SEED_DEMO` | Demo data with known passwords. Ignored in production. |
+| `ADMIN_OAUTH_PROVIDER` | Optional provider id (e.g. `authentik`). Lets the `ADMIN_EMAIL` admin sign in through that provider: on start-up the admin account is reserved for it, and the first login binds the provider's subject (the e-mail must count as verified). Accounts already bound to a provider are left alone. |
 | `OAUTH_TRUSTED_EMAIL_PROVIDERS` | Comma-separated provider ids (e.g. `authentik`) whose e-mail addresses count as verified even without an `email_verified` claim. Only list IdPs you control. See "OAuth account linking" below. |
 | `FORWARDED_ALLOW_IPS` | IP(s) of your reverse proxy. The image runs uvicorn with `--proxy-headers`, so the real client IP is used for rate limits only when the proxy is listed here. Default `127.0.0.1`. |
 | `WEB_CONCURRENCY` | Uvicorn worker count, default `1`. Rate limits are kept in process memory, so keep this at 1 unless you add a shared store. |
@@ -143,7 +144,8 @@ A social/OIDC login is attached to an existing account with the same e-mail addr
 only if the provider confirms the address (`email_verified`, or the provider is listed
 in `OAUTH_TRUSTED_EMAIL_PROVIDERS`). Microsoft and Facebook never count as verified.
 Admin accounts are never linked to a new provider automatically; they keep using the
-login method they already have. If your Authentik does not send `email_verified: true`,
+login method they already have, unless the operator sets `ADMIN_OAUTH_PROVIDER` for the
+`ADMIN_EMAIL` account. If your Authentik does not send `email_verified: true`,
 either fix the scope mapping in Authentik or set `OAUTH_TRUSTED_EMAIL_PROVIDERS=authentik`
 (only if Authentik itself verifies e-mail addresses).
 
