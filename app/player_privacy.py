@@ -13,6 +13,7 @@ import unicodedata
 from datetime import date, datetime, timezone
 from typing import Dict, Iterable, List, Optional, Set, Tuple
 
+from sqlalchemy import func, or_
 from sqlalchemy.orm import Session, joinedload
 
 from .models import (
@@ -33,18 +34,52 @@ from .players import clean_name, deleted_name_key, name_key
 
 DISPLAY_NAME_MIN_LENGTH = 2
 DISPLAY_NAME_MAX_LENGTH = 40
-# Letters (any script), digits, spaces and a few name punctuation marks.
-_DISPLAY_NAME_RE = re.compile(r"^[\w .'\-]+$", re.UNICODE)
-# Names the anonymised accounts use; nobody may pose as one.
-_RESERVED_PREFIXES = ("deleted_user_", "#deleted")
+# Latin letters only (ASCII, Latin-1 such as ä ö ü ß é ñ, Latin Extended-A such
+# as ł ő š), digits, spaces and a few name punctuation marks. Other scripts are
+# left out on purpose: Cyrillic "а" or Greek "ο" look like Latin letters and
+# would let someone pose as another player.
+_DISPLAY_NAME_RE = re.compile(r"^[A-Za-z0-9\u00C0-\u00D6\u00D8-\u00F6\u00F8-\u017F .'\-]+$")
+# Names the anonymised accounts use; nobody may pose as one (compared without
+# case, spaces and punctuation, so "Deleted User", "deleted.user" and
+# "deleted_user_7" are all caught).
+_RESERVED_COMPACT = ("deleteduser", "deletedaccount", "geloschternutzer", "geloschterbenutzer",
+                     "geloeschternutzer", "geloeschterbenutzer")
 
 EXPORT_FORMAT_VERSION = 1
 
 
-def validate_display_name(value: Optional[str]) -> Tuple[Optional[str], Optional[str]]:
+def _compact(value: str) -> str:
+    """Lower-case letters and digits only, accents stripped ("Gelöschter N." -> "geloschtern")."""
+    decomposed = unicodedata.normalize("NFKD", value.casefold())
+    return "".join(char for char in decomposed if char.isalnum() and not unicodedata.combining(char))
+
+
+def _name_taken(db: Session, text: str, user: Optional[User]) -> bool:
+    """Is ``text`` (ignoring case and spaces) another user's username or display name?"""
+    key = name_key(text).replace(" ", "")
+    if not key:
+        return False
+    candidates = {key, text.lower().replace(" ", "")}
+
+    def squashed(column):
+        return func.replace(func.lower(column), " ", "")
+
+    query = db.query(User.id).filter(
+        or_(squashed(User.username).in_(candidates), squashed(User.chosen_display_name).in_(candidates))
+    )
+    if user is not None and user.id is not None:
+        query = query.filter(User.id != user.id)
+    return query.first() is not None
+
+
+def validate_display_name(
+    value: Optional[str], db: Optional[Session] = None, user: Optional[User] = None
+) -> Tuple[Optional[str], Optional[str]]:
     """``(clean_name, None)`` or ``(None, error_msgid)``.
 
     An empty value is valid and means "use my username" (``clean_name`` None).
+    With ``db``, a name that (ignoring case and spaces) is another user's
+    username or display name is refused; ``user`` is the one choosing it.
     """
     text = unicodedata.normalize("NFC", " ".join((value or "").split()))
     if not text:
@@ -55,7 +90,10 @@ def validate_display_name(value: Optional[str]) -> Tuple[Optional[str], Optional
         return None, "The display name can be at most 40 characters long."
     if not _DISPLAY_NAME_RE.match(text):
         return None, "The display name may only contain letters, numbers, spaces, dots, hyphens and apostrophes."
-    if text.casefold().startswith(_RESERVED_PREFIXES):
+    compact = _compact(text)
+    if any(reserved in compact for reserved in _RESERVED_COMPACT):
+        return None, "This display name is not available."
+    if db is not None and _name_taken(db, text, user):
         return None, "This display name is not available."
     return text, None
 
@@ -252,28 +290,32 @@ def anonymise_player_rows(db: Session, user: User, anonymous_name: str) -> None:
     * Rows linked to the user keep team and night (results stay intact), but
       the name becomes ``anonymous_name`` and the key a one-way hash, so a
       re-sent roster does not publish the name again.
-    * On nights the user was checked into, typed rows under the user's
-      username, display name or full name are the same person listed twice:
-      they are turned into the same kind of tombstone and linked to the
-      deleted (inactive, hence hidden) account.
+    * On nights the user was checked into, typed rows of the *same team*
+      under the user's username, display name or full name are the same
+      person listed twice: they are turned into the same kind of tombstone
+      and linked to the deleted (inactive, hence hidden) account. A namesake
+      at another table that night is a different person and keeps the row.
     * Typed rows on other nights are left alone: a name alone does not prove
       it was this person, and public pages only show "Anna M." anyway.
     """
     keys = user_name_keys(user)
     linked = db.query(EventPlayer).filter(EventPlayer.user_id == user.id).all()
-    nights = {player.event_id for player in linked}
+    night_teams = {(player.event_id, player.team_id) for player in linked if player.team_id is not None}
     for player in linked:
         player.name = anonymous_name
         if not player.name_key.startswith("#deleted:"):
             player.name_key = deleted_name_key(player.name_key)
-    if nights and keys:
+    if night_teams and keys:
         typed = (
             db.query(EventPlayer)
-            .filter(EventPlayer.event_id.in_(nights), EventPlayer.user_id.is_(None),
+            .filter(EventPlayer.event_id.in_({event_id for event_id, _ in night_teams}),
+                    EventPlayer.user_id.is_(None),
                     EventPlayer.name_key.in_(keys))
             .all()
         )
         for player in typed:
+            if (player.event_id, player.team_id) not in night_teams:
+                continue
             player.name = anonymous_name
             player.name_key = deleted_name_key(player.name_key)
             player.user_id = user.id

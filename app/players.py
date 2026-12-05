@@ -183,16 +183,18 @@ def record_user_attendance(db: Session, event: Event, user: User, team_id: int, 
             .filter(EventPlayer.event_id == event.id, EventPlayer.name_key == name_key(user.username))
             .first()
         )
-    if player is None and user.chosen_display_name:
-        # The quizmaster may have typed the name the user shows in public;
-        # only an unlinked row of the very team the user checks in with is
-        # taken over, so nobody can claim another table's player by name.
+    full_name = clean_name(f"{user.first_name or ''} {user.last_name or ''}")
+    if player is None and full_name and " " in full_name:
+        # The quizmaster may have typed the user's real name. Only an unlinked
+        # row of the very team the user checks in with is taken over, and only
+        # under the account's first and last name: a freely chosen display
+        # name must not let anyone claim a teammate's row.
         player = (
             db.query(EventPlayer)
             .filter(EventPlayer.event_id == event.id,
                     EventPlayer.user_id.is_(None),
                     EventPlayer.team_id == team_id,
-                    EventPlayer.name_key == name_key(user.chosen_display_name))
+                    EventPlayer.name_key == name_key(full_name))
             .first()
         )
     if player is None:

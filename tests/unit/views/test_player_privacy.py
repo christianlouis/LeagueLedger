@@ -184,25 +184,127 @@ def test_profile_routes_need_login_and_same_origin(client, quiz):
     assert forged.status_code == 403
 
 
-def test_checkin_takes_over_typed_display_name_of_own_team_only(factory, quiz):
+def test_checkin_takes_over_typed_real_name_of_own_team_only(factory, quiz):
     db = factory()
     event = db.get(Event, quiz["event"])
     nerds = db.query(Team).filter_by(name="Nerds").one()
-    carla = User(username="carla", email="c@example.com", chosen_display_name="Padraic O'Brien", is_active=True)
-    db.add(carla)
+    padraic = User(username="paddy", email="p@example.com", first_name="Padraic", last_name="O'Brien",
+                   is_active=True)
+    db.add(padraic)
     db.flush()
     # Padraic was typed for Quizzly Bears; checking in with another team must not grab the row.
-    record_user_attendance(db, event, carla, nerds.id, "checkin")
+    record_user_attendance(db, event, padraic, nerds.id, "checkin")
     typed = db.query(EventPlayer).filter_by(event_id=event.id, name="Padraic O'Brien").one()
     assert typed.user_id is None
     # With the same team the typed row becomes the user's own.
-    db.query(EventPlayer).filter_by(event_id=event.id, user_id=carla.id).delete()
-    record_user_attendance(db, event, carla, quiz["team"], "checkin")
-    assert typed.user_id == carla.id
-    db.commit()
-    names = [p["name"] for p in player_standings(db, quiz["league"])]
-    assert "Padraic O'Brien" in names and "Padraic O." not in names
+    db.query(EventPlayer).filter_by(event_id=event.id, user_id=padraic.id).delete()
+    record_user_attendance(db, event, padraic, quiz["team"], "checkin")
+    assert typed.user_id == padraic.id
     db.close()
+
+
+def test_checkin_never_takes_over_a_row_by_display_name(factory, quiz):
+    db = factory()
+    event = db.get(Event, quiz["event"])
+    carla = User(username="carla", email="c@example.com", chosen_display_name="Padraic O'Brien", is_active=True)
+    db.add(carla)
+    db.flush()
+    own = record_user_attendance(db, event, carla, quiz["team"], "checkin")
+    typed = db.query(EventPlayer).filter_by(event_id=event.id, name="Padraic O'Brien").one()
+    assert typed.user_id is None and own.id != typed.id
+    db.close()
+
+
+@pytest.mark.parametrize("value", [
+    "Deleted User", "deleted.user", "DELETED-USER 7", "Deleted  User", "Gelöschter Nutzer",
+])
+def test_display_name_rejects_deleted_user_spellings(value):
+    assert validate_display_name(value)[1] is not None
+
+
+@pytest.mark.parametrize("value, ok", [
+    ("Jörg Weiß", True), ("Łukasz Żółć", True), ("José Núñez", True), ("Anna 2", True),
+    ("\u0410nna", False),   # Cyrillic A
+    ("Ann\u03bf", False),   # Greek omicron
+    ("Anna\uff11", False),  # full-width digit
+    ("Anna_B", False), ("李小龙", False),
+])
+def test_display_name_latin_script_only(value, ok):
+    assert (validate_display_name(value)[1] is None) is ok
+
+
+def test_display_name_cannot_impersonate_other_users(client, factory, quiz):
+    db = factory()
+    db.add(User(username="carla", email="c@example.com", chosen_display_name="Quiz Queen", is_active=True))
+    db.commit()
+    anna = db.get(User, quiz["anna"])
+    for taken in ("bob", "BOB", "Quiz Queen", "quiz  queen", "QuizQueen", "Car La"):
+        assert validate_display_name(taken, db=db, user=anna)[1] is not None, taken
+    # Her own username is fine, as is a free name.
+    assert validate_display_name("Anna", db=db, user=anna) == ("Anna", None)
+    assert validate_display_name("Anna S.", db=db, user=anna) == ("Anna S.", None)
+    db.close()
+
+    login(client, quiz["anna"])
+    response = client.post("/auth/update-display-name", data={"display_name": "Bob"}, headers={"Origin": ORIGIN})
+    assert response.status_code == 400
+    db = factory()
+    assert db.get(User, quiz["anna"]).chosen_display_name is None
+    db.close()
+
+
+def test_public_profile_shows_display_name_not_username(client, factory, quiz):
+    db = factory()
+    anna = db.get(User, quiz["anna"])
+    anna.username = "anna_secret_login"
+    db.commit()
+    db.close()
+    page = client.get(f"/auth/user/{quiz['anna']}").text
+    assert "anna_secret_login" in page
+
+    db = factory()
+    db.get(User, quiz["anna"]).chosen_display_name = "Quiz Queen"
+    db.commit()
+    db.close()
+    page = client.get(f"/auth/user/{quiz['anna']}").text
+    assert "Quiz Queen" in page and "anna_secret_login" not in page
+
+
+def test_admin_can_save_a_user_with_display_name(client, factory, quiz, monkeypatch):
+    from app.views import admin as admin_view
+
+    monkeypatch.setattr(admin_view, "SessionLocal", factory)
+
+    def override():
+        db = factory()
+        try:
+            yield db
+        finally:
+            db.close()
+
+    main.app.dependency_overrides[admin_view.get_db] = override
+    db = factory()
+    boss = User(username="boss", email="boss@example.com", is_active=True, is_admin=True)
+    db.add(boss)
+    db.get(User, quiz["anna"]).chosen_display_name = "Quiz Queen"
+    db.commit()
+    boss_id = boss.id
+    db.close()
+    login(client, boss_id)
+
+    form = client.get(f"/admin/user/{quiz['anna']}")
+    assert form.status_code == 200
+    assert 'name="chosen_display_name"' in form.text and 'value="Quiz Queen"' in form.text
+    assert 'name="display_name"' not in form.text
+
+    saved = client.post(f"/admin/user/{quiz['anna']}", headers={"Origin": ORIGIN}, data={
+        "username": "anna", "email": "anna@example.com", "chosen_display_name": "Anna Banana",
+    })
+    assert saved.status_code == 303
+    db = factory()
+    assert db.get(User, quiz["anna"]).chosen_display_name == "Anna Banana"
+    db.close()
+    assert client.get("/admin/user").status_code == 200
 
 
 # --- export ---------------------------------------------------------------------------
@@ -267,4 +369,23 @@ def test_deleting_account_removes_name_from_all_nights(client, factory, quiz):
     ])
     db.commit()
     assert "Anna S." not in [p["name"] for p in player_standings(db, quiz["league"])]
+    db.close()
+
+
+def test_deleting_account_spares_namesake_at_another_table(client, factory, quiz):
+    db = factory()
+    nerds = db.query(Team).filter_by(name="Nerds").one().id
+    # The typed "Anna Schmidt" played for the Nerds, not with Anna's team: another person.
+    namesake = db.query(EventPlayer).filter_by(event_id=quiz["event"], name="Anna Schmidt").one()
+    namesake.team_id = nerds
+    db.commit()
+    namesake_id = namesake.id
+    db.close()
+
+    login(client, quiz["anna"])
+    assert client.post("/auth/delete-account", headers={"Origin": ORIGIN}).status_code == 200
+    db = factory()
+    row = db.get(EventPlayer, namesake_id)
+    assert row.name == "Anna Schmidt" and row.user_id is None and row.name_key == "anna schmidt"
+    assert db.query(EventPlayer).filter_by(user_id=quiz["anna"]).count() == 1
     db.close()

@@ -741,7 +741,7 @@ async def update_display_name(
     user = _session_user(request, db)
     if user is None:
         return RedirectResponse("/auth/login", status_code=HTTP_303_SEE_OTHER)
-    clean, error = validate_display_name(display_name)
+    clean, error = validate_display_name(display_name, db=db, user=user)
     if error:
         return templates.TemplateResponse(
             "auth/profile.html", {"request": request, "user": user, "error": error}, status_code=400

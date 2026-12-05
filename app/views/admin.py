@@ -218,27 +218,33 @@ def get_system_health(db: Session) -> Dict[str, Any]:
     return health_info
 
 def get_model_info(model_class: Type[Base]) -> Dict[str, Dict[str, Any]]:
-    """Get column information for a model."""
+    """Get column information for a model, keyed by the mapped attribute name.
+
+    The attribute name can differ from the DB column name (``User.chosen_display_name``
+    lives in the ``display_name`` column, while ``User.display_name`` is a read-only
+    property), so forms, prefill and saving all go through the attribute key.
+    """
     mapper = inspect(model_class)
     columns = {}
-    
-    for column in mapper.columns:
+
+    for attr in mapper.column_attrs:
+        column = attr.columns[0]
         is_primary = column.primary_key
         is_foreign_key = bool(column.foreign_keys)
         foreign_key_target = None
-        
+
         if is_foreign_key:
             for fk in column.foreign_keys:
                 foreign_key_target = fk.target_fullname
 
-        columns[column.name] = {
+        columns[attr.key] = {
             'type': str(column.type),
             'nullable': column.nullable,
             'primary_key': is_primary,
             'foreign_key': is_foreign_key,
             'foreign_key_target': foreign_key_target,
         }
-    
+
     return columns
 
 def get_relationships(model_class: Type[Base]) -> Dict[str, str]:
