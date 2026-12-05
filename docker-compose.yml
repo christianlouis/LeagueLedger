@@ -94,7 +94,7 @@ services:
       NETID_CLIENT_ID: ${NETID_CLIENT_ID:-}
       NETID_CLIENT_SECRET: ${NETID_CLIENT_SECRET:-}
 
-    command: uvicorn app.main:app --host 0.0.0.0 --reload
+    command: sh -c "python -m app.migrate && exec uvicorn app.main:app --host 0.0.0.0 --reload"
     ports:
       - "8000:8000"
     volumes:

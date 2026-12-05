@@ -31,6 +31,9 @@ USER app
 
 EXPOSE 8000
 
-# Production server: no --reload (that is a dev-only file watcher, see docker-compose.yml).
-# Behind a reverse proxy, set FORWARDED_ALLOW_IPS to the proxy's address.
-CMD ["sh", "-c", "exec uvicorn app.main:app --host 0.0.0.0 --port 8000 --proxy-headers --forwarded-allow-ips \"${FORWARDED_ALLOW_IPS:-127.0.0.1}\" --workers ${WEB_CONCURRENCY:-1}"]
+# 1. Schema migrations (Alembic, issue #218) as their own step: a failure stops
+#    the container before the app serves anything. Runs inside the startup
+#    probe window; MySQL GET_LOCK serialises pods starting at the same time.
+# 2. Production server: no --reload (that is a dev-only file watcher, see docker-compose.yml).
+#    Behind a reverse proxy, set FORWARDED_ALLOW_IPS to the proxy's address.
+CMD ["sh", "-c", "python -m app.migrate && exec uvicorn app.main:app --host 0.0.0.0 --port 8000 --proxy-headers --forwarded-allow-ips \"${FORWARDED_ALLOW_IPS:-127.0.0.1}\" --workers ${WEB_CONCURRENCY:-1}"]

@@ -79,3 +79,87 @@ jobs:
           path: coverage.xml
           if-no-files-found: ignore
           retention-days: 14
+
+  # Alembic migrations against a real MySQL 8 (#218)
+  migrations-mysql:
+    runs-on: ubuntu-latest
+    services:
+      mysql:
+        image: mysql:8.0
+        env:
+          MYSQL_ROOT_PASSWORD: root
+          MYSQL_DATABASE: ll_fresh
+        ports:
+          - 3306:3306
+        options: >-
+          --health-cmd="mysqladmin ping -h 127.0.0.1 -uroot -proot"
+          --health-interval=5s
+          --health-timeout=5s
+          --health-retries=30
+    env:
+      DB_HOST: 127.0.0.1
+      DB_PORT: '3306'
+      DB_USER: root
+      DB_PASS: root
+      DB_NAME: ll_fresh
+      LEAGUELEDGER_ENV: test
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.13'
+          cache: pip
+          cache-dependency-path: requirements.txt
+
+      - name: Install dependencies
+        run: |
+          python -m pip install --upgrade pip
+          python -m pip install -r requirements.txt
+
+      - name: (a) Migrate an empty database
+        run: |
+          python scripts/migration_ci.py assert-state empty
+          python -m app.migrate
+          python scripts/migration_ci.py assert-state managed
+          alembic current | tee current.txt
+          grep -q "(head)" current.txt
+          python scripts/migration_ci.py dump fresh_1.sql
+
+      - name: (b) Second run is a no-op
+        run: |
+          python -m app.migrate
+          python scripts/migration_ci.py dump fresh_2.sql
+          diff -u fresh_1.sql fresh_2.sql
+
+      - name: (c) Models and migrations agree (alembic check)
+        run: alembic check
+
+      - name: (d) Pre-Alembic database is stamped without schema changes
+        env:
+          DB_NAME: ll_legacy
+        run: |
+          python scripts/migration_ci.py create-db ll_legacy
+          python scripts/migration_ci.py build-legacy
+          python scripts/migration_ci.py assert-state legacy
+          python scripts/migration_ci.py dump legacy_before.sql
+          python -m app.migrate
+          python scripts/migration_ci.py assert-state managed
+          alembic current | tee current.txt
+          grep -q "(head)" current.txt
+          python scripts/migration_ci.py dump legacy_after.sql
+          diff -u legacy_before.sql legacy_after.sql
+          alembic check
+
+      - name: (e) Migrations build exactly the schema the old startup built
+        run: diff -u legacy_before.sql fresh_1.sql
+
+      - name: Upload schema dumps
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: migration-schema-dumps
+          path: '*.sql'
+          if-no-files-found: ignore
+          retention-days: 7

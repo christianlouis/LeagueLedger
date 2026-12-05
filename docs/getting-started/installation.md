@@ -112,8 +112,11 @@ Customize the values as needed.
 ### Step 5: Initialize the Database
 
 ```bash
-python -c "from app.db_init import init_db; init_db()"
+python -m app.migrate
 ```
+
+This creates all tables (or brings an existing database up to date) with
+Alembic. See [Database migrations](../development/database-migrations.md).
 
 ### Step 6: Run the Application
 

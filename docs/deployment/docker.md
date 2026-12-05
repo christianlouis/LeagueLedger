@@ -136,6 +136,10 @@ For production deployments, make the following adjustments:
 | `MAX_PROFILE_PICTURE_BYTES` | Upload limit for profile pictures, default 2 MB. Uploads are decoded and re-encoded (JPEG/PNG/WebP only, max. 512x512). |
 
 The production image runs as the unprivileged user `app` (UID 10001) without `--reload`.
+Before uvicorn starts, the container runs `python -m app.migrate` (Alembic schema migrations,
+see [Database migrations](../development/database-migrations.md)). If it fails, the container
+exits non-zero and the app does not start. `MIGRATE_DB_WAIT_SECONDS` (default 120) sets how long
+it waits for the database to become reachable.
 If you mount a volume for `/app/app/static/uploads`, make it writable for UID 10001.
 `docker-compose.yml` is the local development stack and keeps `--reload` on purpose.
 
