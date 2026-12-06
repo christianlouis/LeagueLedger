@@ -10,7 +10,7 @@
     </div>
     <form method="get" action="/teams/">
       <label for="league_id" class="block text-sm font-medium text-gray-700">{{ _("League") }}</label>
-      <select id="league_id" name="league_id" onchange="this.form.submit()"
+      <select id="league_id" name="league_id" data-autosubmit
               class="mt-1 border border-gray-300 rounded-md px-3 py-2 bg-white focus:outline-none focus:ring-2 focus:ring-kdq-focus">
         {% for league in leagues %}
           <option value="{{ league.id }}" {% if selected_league and selected_league.id == league.id %}selected{% endif %}>

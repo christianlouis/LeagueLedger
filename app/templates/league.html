@@ -30,7 +30,7 @@
   {% if seasons|length > 1 %}
   <form method="get" class="flex items-center gap-2 text-sm">
     <label for="season" class="text-gray-600">{{ _("Season") }}</label>
-    <select id="season" name="season" onchange="this.form.submit()" class="border border-gray-300 rounded-md px-3 py-1 bg-white">
+    <select id="season" name="season" data-autosubmit class="border border-gray-300 rounded-md px-3 py-1 bg-white">
       {% for season in seasons %}
       <option value="{{ season.id }}" {% if window.season and window.season.id == season.id %}selected{% endif %}>{{ season.name }}</option>
       {% endfor %}

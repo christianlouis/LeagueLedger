@@ -76,7 +76,7 @@
                 <div class="flex items-center">
                   <label class="flex-grow bg-golden-ale hover:bg-kdq-gold-hover text-black font-medium py-2 px-4 rounded-l-md cursor-pointer text-center transition">
                     <i class="fas fa-camera mr-1"></i> {{ _("Upload Photo") }}
-                    <input type="file" name="file" accept="image/jpeg,image/png" class="hidden" onchange="this.form.submit()">
+                    <input type="file" name="file" accept="image/jpeg,image/png" class="hidden" data-autosubmit>
                   </label>
                   <button type="submit" class="bg-kdq-gold text-kdq-deep px-3 py-2 rounded-r-md hover:bg-kdq-gold-hover font-semibold">
                     <i class="fas fa-upload"></i>
@@ -177,7 +177,7 @@
     <p class="text-gray-600 mb-4">{{ _("The following actions are irreversible. Please proceed with caution.") }}</p>
     
     <div class="flex flex-col sm:flex-row gap-4">
-      <form action="/auth/delete-account" method="post" onsubmit="return confirm({{ _("Are you sure you want to delete your account? This action cannot be undone.")|tojson|forceescape }});">
+      <form action="/auth/delete-account" method="post" data-confirm="{{ _("Are you sure you want to delete your account? This action cannot be undone.") }}">
         <button type="submit" class="bg-white hover:bg-red-50 text-red-600 border border-red-600 font-medium py-2 px-4 rounded-md transition">
           {{ _("Delete Account") }}
         </button>

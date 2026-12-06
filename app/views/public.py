@@ -124,10 +124,9 @@ def embed_standings(
     db: Session = Depends(get_db),
 ):
     league = _league_by_slug(db, slug)
-    headers = {
-        "Cache-Control": PUBLIC_CACHE,
-        "Content-Security-Policy": "frame-ancestors *",
-    }
+    # Framing by any site (frame-ancestors *) comes from SecurityHeadersMiddleware,
+    # which treats /embed/ as the only frameable path (app/security_headers.py).
+    headers = {"Cache-Control": PUBLIC_CACHE}
     if league is None:
         return HTMLResponse("<p>Unknown league.</p>", status_code=404, headers=headers)
     if limit is None and not print_view:

@@ -13,7 +13,7 @@
       <form method="get" action="/leaderboard/" class="flex flex-col sm:flex-row gap-3">
         <input type="hidden" name="view" value="{{ view }}">
         <select name="league_id"
-                onchange="this.form.submit()"
+                data-autosubmit
                 aria-label="{{ _('League') }}"
                 class="border border-gray-300 rounded-md px-3 py-2 focus:outline-none focus:ring-2 focus:ring-kdq-focus bg-white">
           {% for league in leagues %}
@@ -24,7 +24,7 @@
         </select>
         {% if venues|length > 1 or selected_venue %}
         <select name="venue"
-                onchange="this.form.submit()"
+                data-autosubmit
                 aria-label="{{ _('Venue') }}"
                 class="border border-gray-300 rounded-md px-3 py-2 focus:outline-none focus:ring-2 focus:ring-kdq-focus bg-white">
           <option value="">{{ _("All venues") }}</option>
@@ -34,7 +34,7 @@
         </select>
         {% endif %}
         <select name="season"
-                onchange="this.form.submit()"
+                data-autosubmit
                 aria-label="{{ _('Season') }}"
                 class="border border-gray-300 rounded-md px-3 py-2 focus:outline-none focus:ring-2 focus:ring-kdq-focus bg-white">
           {% for season in seasons %}

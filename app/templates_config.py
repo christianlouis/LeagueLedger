@@ -9,6 +9,7 @@ from typing import Any
 from jinja2 import pass_context
 
 from .i18n import request_language, translate
+from .security_headers import get_csp_nonce
 
 BASE_DIR = Path(__file__).resolve().parent
 
@@ -61,3 +62,12 @@ def _current_language(context) -> str:
 
 
 templates.env.globals["current_language"] = _current_language
+
+
+@pass_context
+def _csp_nonce(context) -> str:
+    """Per-request nonce for inline ``<script>``/``<style>`` blocks (see app/security_headers.py)."""
+    return get_csp_nonce(context.get("request"))
+
+
+templates.env.globals["csp_nonce"] = _csp_nonce

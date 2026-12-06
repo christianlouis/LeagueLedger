@@ -154,7 +154,7 @@
 {% endblock %}
 
 {% block extra_scripts %}
-<script>
+<script nonce="{{ csp_nonce() }}">
     document.addEventListener('DOMContentLoaded', function() {
         const elevateBtn = document.getElementById('elevateBtn');
         const successModal = document.getElementById('successModal');

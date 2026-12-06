@@ -15,6 +15,24 @@ concurrency:
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
+  tailwind-css:
+    # app/static/css/tailwind.min.css is prebuilt and committed (no Node at runtime).
+    # Fail when a template uses classes the committed stylesheet does not contain.
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Set up Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+
+      - name: Rebuild Tailwind CSS
+        run: ./scripts/build-css.sh
+
+      - name: Committed CSS is up to date
+        run: git diff --exit-code -- app/static/css/tailwind.min.css || { echo "::error::Run scripts/build-css.sh and commit app/static/css/tailwind.min.css"; exit 1; }
+
   ruff:
     runs-on: ubuntu-latest
     steps:

@@ -1,0 +1,4 @@
+/* Input for scripts/build-css.sh -> app/static/css/tailwind.min.css */
+@tailwind base;
+@tailwind components;
+@tailwind utilities;

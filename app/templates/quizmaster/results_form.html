@@ -169,7 +169,7 @@
   </div>
   {% endif %}
 </div>
-<script>
+<script nonce="{{ csp_nonce() }}">
   document.getElementById('add-row').addEventListener('click', function () {
     var rows = document.getElementById('result-rows');
     var template = rows.querySelector('.result-row');

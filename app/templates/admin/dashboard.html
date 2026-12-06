@@ -4,7 +4,7 @@
 
 {% block extra_head %}
 <!-- Chart.js for statistics visualization -->
-<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+<script src="{{ url_for('static', path='vendor/chart.js/4.6.3/chart.umd.min.js') }}"></script>
 {% endblock %}
 
 {% block content %}
@@ -108,7 +108,7 @@
         <div class="bg-kdq-card rounded-lg shadow-sm p-6 border border-kdq-rule">
             <div class="flex items-center justify-between mb-4">
                 <h3 class="text-lg font-semibold text-irish-green">{{ _("System") }}</h3>
-                <span class="bg-{{ 'green' if system_health.database_status == 'online' else 'red' }}-100 text-{{ 'green' if system_health.database_status == 'online' else 'red' }}-800 text-xs font-medium px-2.5 py-0.5 rounded-full">
+                <span class="{{ 'bg-green-100 text-green-800' if system_health.database_status == 'online' else 'bg-red-100 text-red-800' }} text-xs font-medium px-2.5 py-0.5 rounded-full">
                     {{ system_health.database_status }}
                 </span>
             </div>
@@ -214,7 +214,7 @@
 {% endblock %}
 
 {% block extra_scripts %}
-<script>
+<script nonce="{{ csp_nonce() }}">
     document.addEventListener('DOMContentLoaded', function() {
         // User growth chart with real data from backend
         const userGrowthCtx = document.getElementById('userGrowthChart').getContext('2d');

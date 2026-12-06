@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>{{ _("Player check-in") }} · {{ league.name }}</title>
-  <style>
+  <style nonce="{{ csp_nonce() }}">
     body { font-family: "DM Sans", system-ui, sans-serif; color: #123c30; text-align: center; margin: 0; padding: 24px; }
     h1 { font-size: 34pt; margin: 10mm 0 4mm; }
     h2 { font-size: 18pt; margin: 0 0 8mm; font-weight: 500; }
@@ -26,6 +26,6 @@
     <li>{{ _("Pick the team you play for tonight") }}</li>
   </ol>
   <p class="url">{{ url }}</p>
-  <p class="noprint"><button onclick="window.print()">{{ _("Print") }}</button></p>
+  <p class="noprint"><button data-print>{{ _("Print") }}</button></p>
 </body>
 </html>
