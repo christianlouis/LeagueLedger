@@ -75,7 +75,7 @@
                                     {% if league.slug != default_slug %}
                                         {% if league.is_active %}
                                             <form method="post" action="/admin/leagues/{{ league.id }}/archive" class="inline"
-                                                  onsubmit="return confirm({{ _("Archive this league? It will be hidden from league selection; all data is kept.")|tojson|forceescape }});">
+                                                  data-confirm="{{ _("Archive this league? It will be hidden from league selection; all data is kept.") }}">
                                                 <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
                                                 <button type="submit" class="text-kdq-rust hover:text-opacity-70" title="{{ _("Archive") }}">
                                                     <i class="fas fa-archive"></i><span class="sr-only">{{ _("Archive") }}</span>
@@ -91,7 +91,7 @@
                                         {% endif %}
                                         {% if not in_use %}
                                             <form method="post" action="/admin/leagues/{{ league.id }}/delete" class="inline"
-                                                  onsubmit="return confirm({{ _("Permanently delete this empty league?")|tojson|forceescape }});">
+                                                  data-confirm="{{ _("Permanently delete this empty league?") }}">
                                                 <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
                                                 <button type="submit" class="text-guinness-red hover:text-opacity-70" title="{{ _("Delete") }}">
                                                     <i class="fas fa-trash"></i><span class="sr-only">{{ _("Delete") }}</span>

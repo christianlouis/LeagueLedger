@@ -14,77 +14,18 @@
     <link rel="manifest" href="/static/images/favicon/site.webmanifest">
 
 
-    <!-- Font Awesome for icons -->
-    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0-beta3/css/all.min.css">
+    <!-- Font Awesome for icons (self-hosted, pinned: static/vendor/VENDOR.md) -->
+    <link rel="stylesheet" href="{{ url_for('static', path='vendor/fontawesome-free/6.7.2/css/all.min.css') }}">
     
     <!-- Fonts: DM Serif Text + DM Sans, self-hosted (see static/css/styles.css) -->
     <link rel="preload" href="{{ url_for('static', path='fonts/dm-sans-latin.woff2') }}" as="font" type="font/woff2" crossorigin>
     <link rel="preload" href="{{ url_for('static', path='fonts/dm-serif-text-latin.woff2') }}" as="font" type="font/woff2" crossorigin>
     
-    <!-- Tailwind CSS -->
-    <script src="https://cdn.tailwindcss.com"></script>
-    <script>
-        // Colours come from the KDQ token block in static/css/styles.css (:root).
-        // Each token is an RGB channel triple so Tailwind opacity modifiers work.
-        const kdq = (name) => `rgb(var(--kdq-${name}-rgb) / <alpha-value>)`;
-        tailwind.config = {
-            theme: {
-                extend: {
-                    colors: {
-                        kdq: {
-                            forest: kdq('forest'),
-                            deep: kdq('deep'),
-                            ink: kdq('ink'),
-                            muted: kdq('muted'),
-                            paper: kdq('paper'),
-                            card: kdq('card'),
-                            sage: kdq('sage'),
-                            gold: kdq('gold'),
-                            'gold-hover': kdq('gold-hover'),
-                            rust: kdq('rust'),
-                            rule: kdq('rule'),
-                            field: kdq('field'),
-                            focus: kdq('focus'),
-                        },
-                        // Legacy LeagueLedger names used across templates, mapped onto the tokens
-                        'irish-green': kdq('forest'),
-                        'golden-ale': kdq('gold'),
-                        'cream-white': kdq('sage'),
-                        'black-stout': kdq('deep'),
-                        'guinness-red': kdq('rust'),
-                        // Neutral surfaces/text follow the KDQ palette instead of Tailwind's cool greys
-                        white: kdq('card'),
-                        gray: {
-                            50: kdq('paper'),
-                            100: kdq('sage'),
-                            200: kdq('rule'),
-                            300: kdq('field'),
-                            400: kdq('muted'),
-                            500: kdq('muted'),
-                            600: kdq('muted'),
-                            700: kdq('ink'),
-                            800: kdq('ink'),
-                            900: kdq('deep'),
-                        },
-                    },
-                    fontFamily: {
-                        sans: ['"DM Sans"', 'system-ui', '-apple-system', '"Segoe UI"', 'sans-serif'],
-                        serif: ['"DM Serif Text"', 'Georgia', 'serif'],
-                        garamond: ['"DM Serif Text"', 'Georgia', 'serif'],
-                    },
-                    ringColor: {
-                        DEFAULT: kdq('focus'),
-                    },
-                }
-            }
-        }
-    </script>
+    <!-- Tailwind CSS, prebuilt from tailwind.config.js (regenerate: scripts/build-css.sh) -->
+    <link rel="stylesheet" href="{{ url_for('static', path='css/tailwind.min.css') }}">
     
     <!-- Custom CSS -->
     <link rel="stylesheet" href="{{ url_for('static', path='css/styles.css') }}">
-    
-    <!-- HTML5 QR Code Scanner library -->
-    <script src="https://unpkg.com/html5-qrcode"></script>
     
     {% block extra_head %}{% endblock %}
 </head>
@@ -242,32 +183,8 @@
             </div>
         </div>
     </footer>
-    <!-- Custom JavaScript -->
+    <!-- Custom JavaScript (mobile menu, e-mail links, data-confirm/data-autosubmit) -->
     <script src="{{ url_for('static', path='js/main.js') }}"></script>
-    <!-- Mobile menu toggle script -->
-    <script>
-        document.getElementById('mobile-menu-button').addEventListener('click', function() {
-            const menu = document.getElementById('mobile-menu');
-            menu.classList.toggle('hidden');
-        });
-    </script>
-    <!-- Email Protection Script -->
-    <script>
-        document.addEventListener('DOMContentLoaded', function() {
-            // Decrypt email addresses
-            const emailElements = document.querySelectorAll('.email-protection');
-            emailElements.forEach(function(element) {
-                const email = element.dataset.email;
-                // Create clickable email link
-                const link = document.createElement('a');
-                link.href = 'mailto:' + email;
-                link.textContent = email;
-                link.className = element.className;
-                // Replace placeholder with actual email link
-                element.parentNode.replaceChild(link, element);
-            });
-        });
-    </script>
     {% block extra_scripts %}{% endblock %}
 </body>
 </html>

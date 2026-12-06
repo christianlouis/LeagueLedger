@@ -12,6 +12,7 @@ from sqlalchemy.pool import StaticPool
 from starlette.middleware.sessions import SessionMiddleware
 
 from app.models import Base
+from app.security_headers import SecurityHeadersMiddleware
 from app.templates_config import templates
 from app.views import calendar, leaderboard, leagues, public, quiz_results, quizmaster, schedule
 from app.views.teams import routes as team_routes
@@ -51,6 +52,7 @@ def client(session_factory, monkeypatch):
 
     app = FastAPI()
     app.add_middleware(SessionMiddleware, secret_key="test-secret")
+    app.add_middleware(SecurityHeadersMiddleware)
     app.mount("/static", StaticFiles(directory=str(APP_DIR / "static")), name="static")
     app.include_router(quiz_results.router, prefix="/api")
     app.include_router(schedule.router, prefix="/quizmaster/schedule")

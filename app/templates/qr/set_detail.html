@@ -75,7 +75,8 @@
 
       <div class="space-y-3">
         <button class="w-full border border-gray-200 rounded-md p-3 hover:bg-gray-50 text-left"
-                onclick="useQRTemplate('1st Place', 25, 'First Place Winner', false, 'First place award (25 points)')">
+                data-qr-title="1st Place" data-qr-points="25" data-qr-achievement="First Place Winner"
+                data-qr-achievement-only="false" data-qr-description="First place award (25 points)">
           <div class="flex items-center">
             <div class="bg-yellow-500 rounded-full h-6 w-6 flex items-center justify-center mr-3">
               <i class="fas fa-trophy text-white text-xs"></i>
@@ -88,7 +89,8 @@
         </button>
 
         <button class="w-full border border-gray-200 rounded-md p-3 hover:bg-gray-50 text-left"
-                onclick="useQRTemplate('2nd Place', 15, 'Second Place Winner', false, 'Second place award (15 points)')">
+                data-qr-title="2nd Place" data-qr-points="15" data-qr-achievement="Second Place Winner"
+                data-qr-achievement-only="false" data-qr-description="Second place award (15 points)">
           <div class="flex items-center">
             <div class="bg-gray-400 rounded-full h-6 w-6 flex items-center justify-center mr-3">
               <i class="fas fa-medal text-white text-xs"></i>
@@ -101,7 +103,8 @@
         </button>
 
         <button class="w-full border border-gray-200 rounded-md p-3 hover:bg-gray-50 text-left"
-                onclick="useQRTemplate('3rd Place', 10, 'Third Place Winner', false, 'Third place award (10 points)')">
+                data-qr-title="3rd Place" data-qr-points="10" data-qr-achievement="Third Place Winner"
+                data-qr-achievement-only="false" data-qr-description="Third place award (10 points)">
           <div class="flex items-center">
             <div class="bg-amber-700 rounded-full h-6 w-6 flex items-center justify-center mr-3">
               <i class="fas fa-award text-white text-xs"></i>
@@ -114,7 +117,8 @@
         </button>
 
         <button class="w-full border border-gray-200 rounded-md p-3 hover:bg-gray-50 text-left"
-                onclick="useQRTemplate('Estimate Winner', 0, 'Closest Guess Award', true, 'Achievement for closest estimate')">
+                data-qr-title="Estimate Winner" data-qr-points="0" data-qr-achievement="Closest Guess Award"
+                data-qr-achievement-only="true" data-qr-description="Achievement for closest estimate">
           <div class="flex items-center">
             <div class="bg-blue-500 rounded-full h-6 w-6 flex items-center justify-center mr-3">
               <i class="fas fa-bullseye text-white text-xs"></i>
@@ -251,7 +255,7 @@
   </div>
 </div>
 
-<script>
+<script nonce="{{ csp_nonce() }}">
   // QR Code template function
   function useQRTemplate(title, points, achievement, isAchievementOnly, description) {
     document.getElementById('title').value = title;
@@ -263,6 +267,13 @@
     // Scroll to the form
     document.getElementById('qrCodeForm').scrollIntoView({ behavior: 'smooth' });
   }
+
+  document.querySelectorAll('[data-qr-title]').forEach(function(button) {
+    button.addEventListener('click', function() {
+      useQRTemplate(button.dataset.qrTitle, Number(button.dataset.qrPoints), button.dataset.qrAchievement,
+                    button.dataset.qrAchievementOnly === 'true', button.dataset.qrDescription);
+    });
+  });
 
   // Delete Set confirmation
   document.getElementById('deleteSetBtn').addEventListener('click', function() {

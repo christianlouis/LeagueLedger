@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="robots" content="noindex">
   <title>{{ league.name }} · LeagueLedger</title>
-  <style>
+  <style nonce="{{ csp_nonce() }}">
     :root { --forest:#123c30; --ink:#153e33; --muted:#486055; --card:#fffcef; --gold:#f5c067; --rule:#c7c8b4; }
     * { box-sizing: border-box; }
     body { margin: 0; padding: 12px; font-family: "DM Sans", system-ui, -apple-system, "Segoe UI", sans-serif; color: var(--ink); background: transparent; font-size: 15px; }
@@ -98,6 +98,6 @@
     {% if not print_view %}<a href="{{ leaderboard_url }}" target="_blank" rel="noopener">LeagueLedger</a>
     · <a href="{{ calendar_url }}" target="_blank" rel="noopener">{{ _("Subscribe to calendar") }}</a>{% else %}leagueledger.net{% endif %}
   </footer>
-  {% if print_view %}<script>window.addEventListener("load", function () { window.print(); });</script>{% endif %}
+  {% if print_view %}<script nonce="{{ csp_nonce() }}">window.addEventListener("load", function () { window.print(); });</script>{% endif %}
 </body>
 </html>

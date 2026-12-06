@@ -32,7 +32,7 @@
           <form action="/auth/update-profile-picture" method="post" enctype="multipart/form-data">
             <label class="block w-full bg-gray-200 text-center py-2 px-3 rounded{% if not user.picture %}-md{% else %}-t{% endif %} cursor-pointer hover:bg-gray-300 transition">
               <i class="fas fa-camera mr-1"></i> {{ _("Change Picture") }}
-              <input type="file" name="file" accept="image/jpeg,image/png" class="hidden" onchange="this.form.submit()">
+              <input type="file" name="file" accept="image/jpeg,image/png" class="hidden" data-autosubmit>
             </label>
           </form>
           
@@ -144,7 +144,7 @@
           <div class="pt-4">
             <h3 class="text-gray-700 font-medium mb-2">{{ _("Danger Zone") }}</h3>
             <p class="text-sm text-gray-600 mb-3">{{ _("Permanently delete your account and all of your data.") }}</p>
-            <form action="/auth/delete-account" method="post" onsubmit="return confirm({{ _("Are you sure you want to delete your account? This action cannot be undone.")|tojson|forceescape }});">
+            <form action="/auth/delete-account" method="post" data-confirm="{{ _("Are you sure you want to delete your account? This action cannot be undone.") }}">
               <button type="submit" class="border border-red-600 text-red-600 py-2 px-4 rounded-md hover:bg-red-600 hover:text-white transition">
                 {{ _("Delete Account") }}
               </button>

@@ -9,7 +9,7 @@
   <form method="get" action="/qr/" class="mb-6 flex flex-col sm:flex-row sm:items-end gap-3">
     <div>
       <label for="league_filter" class="block text-sm font-medium text-gray-700">{{ _("League") }}</label>
-      <select id="league_filter" name="league_id" onchange="this.form.submit()"
+      <select id="league_filter" name="league_id" data-autosubmit
         class="mt-1 border border-gray-300 rounded-md px-3 py-2 bg-white focus:outline-none focus:ring-2 focus:ring-kdq-focus">
         {% for league in leagues %}
           <option value="{{ league.id }}" {% if selected_league and selected_league.id == league.id %}selected{% endif %}>
@@ -60,22 +60,22 @@
 
       <div class="space-y-3">
         <div class="border rounded-md p-3 hover:bg-gray-50 cursor-pointer" 
-             onclick="useTemplate('Standard Pub Quiz', 
-             'Contains QR codes for 1st place (25 points), 2nd place (15 points), 3rd place (10 points), and 4th place (5 points)')">
+             data-template-name="Standard Pub Quiz"
+             data-template-description="Contains QR codes for 1st place (25 points), 2nd place (15 points), 3rd place (10 points), and 4th place (5 points)">
           <h3 class="font-medium">{{ _("Standard Pub Quiz") }}</h3>
           <p class="text-xs text-gray-500">{{ _("1st, 2nd, 3rd and 4th place") }}</p>
         </div>
 
         <div class="border rounded-md p-3 hover:bg-gray-50 cursor-pointer"
-             onclick="useTemplate('Trivia Night',
-             'Special trivia night with QR codes for winners and achievement codes for trivia categories')">
+             data-template-name="Trivia Night"
+             data-template-description="Special trivia night with QR codes for winners and achievement codes for trivia categories">
           <h3 class="font-medium">{{ _("Trivia Night") }}</h3>
           <p class="text-xs text-gray-500">{{ _("With category achievements") }}</p>
         </div>
 
         <div class="border rounded-md p-3 hover:bg-gray-50 cursor-pointer"
-             onclick="useTemplate('Weekly League',
-             'Complete set for tracking weekly league progress with placements and special achievements')">
+             data-template-name="Weekly League"
+             data-template-description="Complete set for tracking weekly league progress with placements and special achievements">
           <h3 class="font-medium">{{ _("Weekly League") }}</h3>
           <p class="text-xs text-gray-500">{{ _("For ongoing competitions") }}</p>
         </div>
@@ -179,7 +179,7 @@
   </div>
 </div>
 
-<script>
+<script nonce="{{ csp_nonce() }}">
   // Template selection
   function useTemplate(name, description) {
     document.getElementById('name').value = name;
@@ -188,6 +188,12 @@
 
   // Quick QR Modal
   document.addEventListener('DOMContentLoaded', function() {
+    document.querySelectorAll('[data-template-name]').forEach(function(card) {
+      card.addEventListener('click', function() {
+        useTemplate(card.dataset.templateName, card.dataset.templateDescription);
+      });
+    });
+
     const quickQrBtn = document.getElementById('quickQrBtn');
     const quickQrModal = document.getElementById('quickQrModal');
     const closeModal = document.getElementById('closeModal');

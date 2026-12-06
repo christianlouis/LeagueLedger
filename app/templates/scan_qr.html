@@ -6,7 +6,7 @@
     <p class="text-gray-600 mb-6">{{ _("Position the QR code from your quiz master in the camera view") }}</p>
     
     <!-- QR Scanner Container -->
-    <div class="relative bg-black rounded-lg overflow-hidden" style="height: 300px;">
+    <div class="relative bg-black rounded-lg overflow-hidden h-[300px]">
       <div id="qr-reader" class="w-full h-full"></div>
       <div id="scanner-overlay" class="absolute inset-0 flex items-center justify-center">
         <div class="text-white">
@@ -84,8 +84,8 @@
 </div>
 
 <!-- HTML5 QR Code Scanner Library -->
-<script src="https://unpkg.com/html5-qrcode"></script>
-<script>
+<script src="{{ url_for('static', path='vendor/html5-qrcode/2.3.8/html5-qrcode.min.js') }}"></script>
+<script nonce="{{ csp_nonce() }}">
   document.addEventListener('DOMContentLoaded', async function() {
     const cameraSelect = document.getElementById('camera-select');
     const html5QrCode = new Html5Qrcode("qr-reader");

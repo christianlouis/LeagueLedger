@@ -21,8 +21,11 @@ Query parameters:
 | `limit` | 1–200 rows per table | 20 |
 | `print` | `1` opens a print-friendly page and the print dialog | – |
 
-The widget sends `Content-Security-Policy: frame-ancestors *`, so any site may
-frame it. The league admin page shows a ready-to-copy snippet.
+The widget's Content-Security-Policy contains `frame-ancestors *` (and no
+`X-Frame-Options`), so any site may frame it; every other LeagueLedger page sends
+`frame-ancestors 'none'`. The policy is set centrally in
+`app/security_headers.py` (`FRAMEABLE_PREFIXES`). The league admin page shows a
+ready-to-copy snippet.
 
 ## 2. Public JSON
 

@@ -28,7 +28,7 @@
     <p class="mt-6 text-center"><a href="{{ return_to }}#invitations" class="text-irish-green hover:underline">{{ _("Back") }}</a></p>
   </div>
 </div>
-<script>
+<script nonce="{{ csp_nonce() }}">
   document.querySelectorAll("[data-copy]").forEach(function (button) {
     button.addEventListener("click", function () {
       var field = document.getElementById(button.getAttribute("data-copy"));

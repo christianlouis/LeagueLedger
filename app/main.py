@@ -27,6 +27,7 @@ from .views import qr, redeem, teams, admin, leaderboard, leagues, dashboard, st
 from .db_init import init_db
 from .auth.middleware import SessionAuthBackend, on_auth_error
 from .csrf import OriginCheckMiddleware
+from .security_headers import SecurityHeadersMiddleware
 from .language import apply_language_switch
 from .security_config import get_allowed_origins, get_secret_key, session_cookie_secure
 
@@ -60,7 +61,7 @@ async def add_template_globals(request: Request, call_next):
 
 
 # Important: Order of middleware matters! (last added = first executed)
-# Request flow: CORS -> CSRF origin check -> Session -> Authentication -> template globals -> app
+# Request flow: security headers -> CORS -> CSRF origin check -> Session -> Authentication -> template globals -> app
 app.add_middleware(BaseHTTPMiddleware, dispatch=add_template_globals)
 
 app.add_middleware(
@@ -87,6 +88,10 @@ app.add_middleware(
     allow_methods=["GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"],
     allow_headers=["*"],
 )
+
+# Outermost: per-request CSP nonce + security headers on every response
+# (strict Content-Security-Policy; only /embed/ may be framed, see app/security_headers.py).
+app.add_middleware(SecurityHeadersMiddleware)
 
 # Function to check database connection
 async def check_db_connection(max_retries=10, initial_retry_delay=1):

@@ -6,11 +6,84 @@
 
 // Initialize all components when document is ready
 document.addEventListener('DOMContentLoaded', () => {
+  initializeMobileMenu();
+  initializeEmailLinks();
   initializeQrScanner();
   setupModalHandlers();
   initializeTooltips();
   initializeDropdowns();
 });
+
+/*
+ * Declarative replacements for inline event handlers, which the
+ * Content-Security-Policy blocks (no 'unsafe-inline' for scripts):
+ *   <form data-confirm="Sure?">            confirm before submitting
+ *   <a|button data-confirm="Sure?">         confirm before following/clicking
+ *   <select|input data-autosubmit>          submit the form on change
+ *   <textarea|input data-select-on-click>   select the text on click
+ *   <button data-print>                     window.print()
+ * Delegated on document, so they also work for markup added later.
+ */
+document.addEventListener('submit', (e) => {
+  const form = e.target;
+  if (form instanceof HTMLFormElement && form.dataset.confirm !== undefined) {
+    if (!window.confirm(form.dataset.confirm)) {
+      e.preventDefault();
+      e.stopImmediatePropagation();
+    }
+  }
+}, true);
+
+document.addEventListener('click', (e) => {
+  const target = e.target instanceof Element ? e.target : null;
+  if (!target) return;
+  const confirmEl = target.closest('a[data-confirm], button[data-confirm]');
+  if (confirmEl && !window.confirm(confirmEl.dataset.confirm)) {
+    e.preventDefault();
+    e.stopImmediatePropagation();
+    return;
+  }
+  const selectEl = target.closest('[data-select-on-click]');
+  if (selectEl && typeof selectEl.select === 'function') {
+    selectEl.select();
+  }
+  if (target.closest('[data-print]')) {
+    window.print();
+  }
+}, true);
+
+document.addEventListener('change', (e) => {
+  const el = e.target;
+  if (el instanceof Element && el.matches('[data-autosubmit]') && el.form) {
+    el.form.submit();  // same as the former onchange="this.form.submit()"
+  }
+});
+
+/**
+ * Mobile navigation toggle
+ */
+function initializeMobileMenu() {
+  const button = document.getElementById('mobile-menu-button');
+  const menu = document.getElementById('mobile-menu');
+  if (!button || !menu) return;
+  button.addEventListener('click', () => {
+    menu.classList.toggle('hidden');
+  });
+}
+
+/**
+ * Turn obfuscated e-mail placeholders (.email-protection[data-email]) into mailto links
+ */
+function initializeEmailLinks() {
+  document.querySelectorAll('.email-protection').forEach((element) => {
+    const email = element.dataset.email;
+    const link = document.createElement('a');
+    link.href = 'mailto:' + email;
+    link.textContent = email;
+    link.className = element.className;
+    element.parentNode.replaceChild(link, element);
+  });
+}
 
 /**
  * QR Code Scanner initialization
@@ -18,7 +91,8 @@ document.addEventListener('DOMContentLoaded', () => {
 function initializeQrScanner() {
   const scannerContainer = document.getElementById('qr-reader');
   
-  if (!scannerContainer) return; // Exit if scanner container doesn't exist
+  // Exit if there is no scanner container or the (page-specific) library is not loaded
+  if (!scannerContainer || typeof Html5Qrcode === 'undefined') return;
   
   // Check if camera access is available
   if (navigator.mediaDevices && navigator.mediaDevices.getUserMedia) {

@@ -150,7 +150,8 @@ def test_public_standings_unknown_league(client, rover):
 def test_embed_can_be_framed_and_printed(client, rover):
     response = client.get("/embed/leagues/irish-rover?view=both&print=1")
     assert response.status_code == 200
-    assert response.headers["content-security-policy"] == "frame-ancestors *"
+    csp = response.headers["content-security-policy"]
+    assert "frame-ancestors *" in csp and "x-frame-options" not in response.headers
     assert "Quizzly Bears" in response.text and "Padraic" in response.text
     assert "window.print" in response.text
     # Plain embed has no print script; the halfway view only counts nights up to the halfway date.
