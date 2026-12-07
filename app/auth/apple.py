@@ -204,10 +204,30 @@ class AppleOAuth(OAuthProvider):
             "last_name": last,
             "picture": None,
             # Apple only hands out addresses it has verified, including
-            # privaterelay.appleid.com relay addresses.
-            "email_verified": claim_is_true(user_info.get("email_verified")),
+            # privaterelay.appleid.com relay addresses. The claim is not
+            # always present in the ID token, so only an explicit "false"
+            # (possible for managed/business Apple IDs) counts as unverified.
+            "email_verified": apple_email_verified(user_info),
             "raw": raw,
         }
+
+
+def apple_email_verified(claims: Dict[str, Any]) -> bool:
+    """Return whether Apple vouches for the e-mail in ``claims``."""
+    if not claims.get("email"):
+        return False
+    value = claims.get("email_verified")
+    logger.info(
+        "Apple ID token: email_verified=%r (%s), is_private_email=%r",
+        value, type(value).__name__, claims.get("is_private_email"),
+    )
+    if value is None:
+        return True
+    if isinstance(value, str) and value.strip().lower() == "false":
+        return False
+    if value is False:
+        return False
+    return claim_is_true(value)
 
 
 # --- sealing the cross-site form_post -------------------------------------

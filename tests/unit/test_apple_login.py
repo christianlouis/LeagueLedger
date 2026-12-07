@@ -123,7 +123,9 @@ def test_normalized_data_uses_first_login_name_and_verified_flag(provider):
     assert (data["first_name"], data["last_name"], data["name"]) == ("Ada", "Lovelace", "Ada Lovelace")
     assert "_apple_name" not in data["raw"]
     repeat = provider.get_normalized_user_data({"sub": "s1", "email": "a@x.de"})
-    assert repeat["name"] is None and repeat["email_verified"] is False
+    assert repeat["name"] is None and repeat["email_verified"] is True
+    managed = provider.get_normalized_user_data({"sub": "s2", "email": "b@x.de", "email_verified": "false"})
+    assert managed["email_verified"] is False
 
 
 def test_sealed_callback_is_encrypted_tamper_proof_and_expires(monkeypatch):
@@ -266,3 +268,24 @@ def test_failed_code_exchange_shows_generic_error(provider, db_factory, id_token
     posted = client.post("/auth/oauth-callback/apple", data={"code": "c", "state": params["state"]})
     done = client.get(posted.headers["location"])
     assert done.headers["location"].startswith("/auth/login?error=")
+
+
+def test_apple_email_verified_rules():
+    from app.auth.apple import apple_email_verified
+
+    assert apple_email_verified({"email": "a@example.com", "email_verified": True})
+    assert apple_email_verified({"email": "a@example.com", "email_verified": "true"})
+    # Apple does not always include the claim; it only shares verified addresses.
+    assert apple_email_verified({"email": "a@example.com"})
+    assert not apple_email_verified({"email": "a@example.com", "email_verified": "false"})
+    assert not apple_email_verified({"email": "a@example.com", "email_verified": False})
+    assert not apple_email_verified({"email_verified": True})
+
+
+def test_static_url_has_content_hash():
+    from starlette.testclient import TestClient
+
+    from app.main import app
+
+    html = TestClient(app).get("/auth/login").text
+    assert "/static/css/styles.css?v=" in html
