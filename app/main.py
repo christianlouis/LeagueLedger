@@ -78,7 +78,11 @@ app.add_middleware(
 )
 
 # Reject cookie-authenticated state-changing requests from foreign origins.
-app.add_middleware(OriginCheckMiddleware, trusted_origins=ALLOWED_ORIGINS)
+app.add_middleware(
+    OriginCheckMiddleware,
+    trusted_origins=ALLOWED_ORIGINS,
+    exempt_paths=("/auth/oauth-callback/apple",),
+)
 
 # CORS: only explicitly configured origins, never "*" together with credentials.
 app.add_middleware(

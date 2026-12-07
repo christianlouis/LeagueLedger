@@ -13,6 +13,10 @@ Rules for POST/PUT/PATCH/DELETE requests that carry the session cookie:
     current browsers send ``Origin`` on POST requests.
 Requests without the session cookie cannot ride on a victim's login and are
 passed through unchanged (e.g. future server-to-server webhooks).
+
+``exempt_paths`` lists endpoints that legitimately receive cross-site POSTs and
+never read or change the session, e.g. Sign in with Apple's ``form_post``
+callback (it only seals the fields and redirects to a GET on our own origin).
 """
 from __future__ import annotations
 
@@ -41,13 +45,19 @@ class OriginCheckMiddleware:
         app: ASGIApp,
         trusted_origins: Iterable[str] = (),
         session_cookie: str = "session",
+        exempt_paths: Iterable[str] = (),
     ) -> None:
         self.app = app
+        self.exempt_paths = frozenset(exempt_paths)
         self.trusted_origins = {o.lower().rstrip("/") for o in trusted_origins}
         self.session_cookie = session_cookie
 
     async def __call__(self, scope: Scope, receive: Receive, send: Send) -> None:
-        if scope["type"] != "http" or scope["method"] not in UNSAFE_METHODS:
+        if (
+            scope["type"] != "http"
+            or scope["method"] not in UNSAFE_METHODS
+            or scope.get("path") in self.exempt_paths
+        ):
             await self.app(scope, receive, send)
             return
 

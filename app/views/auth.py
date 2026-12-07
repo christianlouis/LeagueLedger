@@ -18,9 +18,10 @@ from ..db import get_db
 from ..models import User
 from ..auth.oauth import oauth_manager
 from ..auth.linking import OAuthLinkError, resolve_oauth_user
+from ..auth.apple import open_callback as open_apple_callback, seal_callback as seal_apple_callback
 from ..templates_config import templates
 from ..security import verify_password, get_password_hash
-from ..security_config import safe_next_url
+from ..security_config import get_secret_key, safe_next_url
 from ..utils.mail import send_password_reset_email
 from ..i18n import SESSION_LANGUAGE_KEY, mail_language, request_language, translate
 from ..language import set_user_language, start_session_language
@@ -426,6 +427,23 @@ async def oauth_login(request: Request, provider_id: str):
             status_code=HTTP_303_SEE_OTHER
         )
 
+@router.post("/oauth-callback/apple")
+async def apple_form_post_callback(request: Request):
+    """Apple posts the callback cross-site (response_mode=form_post).
+
+    The SameSite=Lax session cookie is not sent with this POST, so the session
+    (state, nonce) is not available here - and touching ``request.session``
+    would overwrite the user's cookie. Seal the form fields and bounce to the
+    GET callback on our own origin, where the session cookie is sent again.
+    """
+    form = await request.form()
+    sealed = seal_apple_callback(get_secret_key(), dict(form))
+    return RedirectResponse(
+        f"/auth/oauth-callback/apple?sealed={quote_plus(sealed)}",
+        status_code=HTTP_303_SEE_OTHER,
+    )
+
+
 @router.get("/oauth-callback/{provider_id}")
 async def oauth_callback(
     request: Request, 
@@ -433,9 +451,23 @@ async def oauth_callback(
     code: Optional[str] = None, 
     state: Optional[str] = None, 
     error: Optional[str] = None, 
+    sealed: Optional[str] = None,
     db: Session = Depends(get_db)
 ):
     """Handle the OAuth callback for the specified provider"""
+    if provider_id == "apple":
+        # Apple only ever reaches us through apple_form_post_callback.
+        payload = open_apple_callback(get_secret_key(), sealed) if sealed else None
+        if payload is None:
+            return RedirectResponse(
+                "/auth/login?error=Apple+login+expired.+Please+try+again.",
+                status_code=HTTP_303_SEE_OTHER
+            )
+        code = payload.get("code") or None
+        state = payload.get("state") or None
+        error = payload.get("error") or None
+        request.state.apple_user = payload.get("user") or {}
+
     if error:
         return RedirectResponse(
             f"/auth/login?error={quote_plus('OAuth login failed: ' + error[:100])}",

@@ -3,7 +3,9 @@
 This guide provides instructions for setting up various social login providers for LeagueLedger.
 
 ## Table of Contents
+- [How accounts are linked](#how-accounts-are-linked)
 - [Google OAuth Setup](#google-oauth-setup)
+- [Sign in with Apple Setup](#sign-in-with-apple-setup)
 - [Facebook Login Setup](#facebook-login-setup) 
 - [GitHub OAuth Setup](#github-oauth-setup)
 - [LinkedIn OAuth Setup](#linkedin-oauth-setup)
@@ -11,25 +13,79 @@ This guide provides instructions for setting up various social login providers f
 - [Discord OAuth Setup](#discord-oauth-setup)
 - [NetID OAuth Setup](#netid-oauth-setup)
 
+## How accounts are linked
+
+A provider login is matched to an account by the provider's subject id first.
+An existing account with the same e-mail is only linked when the provider
+confirms the address (`email_verified`). Google and Apple do; Facebook and
+Microsoft never count as verified. Admin accounts are never linked to a new
+provider by e-mail (see `app/auth/linking.py`). Users who hide their e-mail
+with Apple get a `@privaterelay.appleid.com` address and therefore a new,
+separate account.
+
+The login page shows a provider button only when all of its variables are set.
+`AUTHENTIK_DISPLAY_NAME` relabels the Authentik button (e.g. "Quizmaster login").
+
 ## Google OAuth Setup
 
-1. Go to [Google Cloud Console](https://console.cloud.google.com/)
-2. Create a new project or select an existing one
-3. Navigate to "APIs & Services" > "Credentials"
-4. Click "Create Credentials" > "OAuth client ID"
-5. Select "Web application" as the application type
-6. Add the following authorized redirect URI:
+1. Go to [Google Cloud Console](https://console.cloud.google.com/) and select the project (prod: `leagueledger`)
+2. "Google Auth Platform" > "Branding": app name LeagueLedger, support e-mail, logo,
+   home page `https://app.leagueledger.net`, privacy policy `https://app.leagueledger.net/privacy`,
+   authorised domain `leagueledger.net`
+3. "Audience": user type **External**, then **Publish app** (only the scopes
+   `openid`, `email` and `profile` are used, so Google needs no verification review)
+4. "Clients" > "Create client" > "Web application", name `LeagueLedger web`
+5. Authorised redirect URIs:
    ```
+   https://app.leagueledger.net/auth/oauth-callback/google
    http://localhost:8000/auth/oauth-callback/google
    ```
-   (Plus your production URL if applicable)
-7. Click "Create"
-8. Note the Client ID and Client Secret
-9. Add to your `.env` file:
+6. Copy the Client ID and Client Secret into the environment:
    ```
-   GOOGLE_CLIENT_ID=your-client-id
-   GOOGLE_CLIENT_SECRET=your-client-secret
+   GOOGLE_CLIENT_ID=....apps.googleusercontent.com
+   GOOGLE_CLIENT_SECRET=GOCSPX-...
    ```
+
+LeagueLedger asks only for sign-in scopes and no offline access (no refresh token is stored).
+
+## Sign in with Apple Setup
+
+Needs a paid Apple Developer account (Account Holder or Admin role).
+In [Certificates, Identifiers & Profiles](https://developer.apple.com/account/resources/identifiers/list):
+
+1. **App ID** (Identifiers > + > App IDs > App): description `LeagueLedger`,
+   bundle id `net.leagueledger.app`, tick the capability **Sign in with Apple**
+   (Enable as a primary App ID). Apple requires an App ID even for web-only login.
+2. **Services ID** (Identifiers > + > Services IDs): description `LeagueLedger`,
+   identifier `net.leagueledger.signin`. This identifier is `APPLE_CLIENT_ID`.
+   Tick **Sign in with Apple** > Configure:
+   - Primary App ID: the one from step 1
+   - Domains and Subdomains: `app.leagueledger.net`
+   - Return URLs: `https://app.leagueledger.net/auth/oauth-callback/apple`
+3. **Key** (Keys > +): name `LeagueLedger Sign in with Apple`, tick **Sign in with Apple**,
+   Configure > primary App ID from step 1. Download `AuthKey_<KEYID>.p8`
+   (only possible once). The key id is `APPLE_KEY_ID`, the file content is `APPLE_PRIVATE_KEY`.
+4. Your **Team ID** (top right in the developer portal, 10 characters) is `APPLE_TEAM_ID`.
+
+```
+APPLE_CLIENT_ID=net.leagueledger.signin
+APPLE_TEAM_ID=ABCDE12345
+APPLE_KEY_ID=XYZ987WVUT
+APPLE_PRIVATE_KEY="-----BEGIN PRIVATE KEY-----\nMIGT...\n-----END PRIVATE KEY-----"
+```
+
+`APPLE_PRIVATE_KEY` may contain real line breaks or literal `\n`. The client secret
+JWT Apple wants is generated from the key on every login (valid for 5 minutes), so
+nothing expires after six months.
+
+Notes:
+- Apple does not accept `localhost` or plain `http` return URLs. Test locally with a
+  tunnel (e.g. Cloudflare Tunnel) and add that host to the Services ID.
+- Apple posts the callback cross-site (`form_post`). `POST /auth/oauth-callback/apple`
+  encrypts the fields and redirects to the GET callback so the session cookie
+  (`SameSite=Lax`) is available for the state and nonce checks.
+- Apple sends the user's name only on the first login. If a user deletes the account
+  and signs in again, Apple sends no name; they can set it in their profile.
 
 ## Facebook Login Setup
 
