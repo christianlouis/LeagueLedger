@@ -497,6 +497,43 @@ summary:focus-visible {
   font-weight: 600;
 }
 
+/* Sign in with Apple (black style, Apple HIG) */
+.apple-login-button {
+  background-color: #000;
+  border: none;
+  border-radius: 6px;
+  color: #fff;
+  font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif;
+  font-size: 14px;
+  font-weight: 600;
+  height: 40px;
+  padding: 0;
+  width: 100%;
+  max-width: 280px;
+  margin: 0 auto 8px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  transition: background-color 0.2s;
+}
+
+.apple-login-button:hover {
+  background-color: #1d1d1f;
+}
+
+.apple-login-button .apple-icon {
+  display: inline-block;
+  margin-right: 8px;
+  height: 18px;
+  width: 15px;
+}
+
+.apple-login-button .apple-icon svg {
+  height: 18px;
+  width: 15px;
+}
+
 /* NetID Login Button */
 .netid-login-button {
   background-color: #76b82a;

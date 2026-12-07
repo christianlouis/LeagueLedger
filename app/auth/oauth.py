@@ -33,6 +33,7 @@ except ImportError:
             )
 
 from httpx_oauth.clients.openid import OpenID
+from .apple import AppleOAuth
 from httpx_oauth.oauth2 import GetAccessTokenError
 from fastapi import HTTPException, Request
 from starlette.responses import RedirectResponse
@@ -41,76 +42,10 @@ import json
 import httpx
 from urllib.parse import urlencode
 
-def claim_is_true(value: Any) -> bool:
-    """OIDC boolean claims sometimes arrive as strings ("true")."""
-    if isinstance(value, bool):
-        return value
-    if isinstance(value, str):
-        return value.strip().lower() == "true"
-    return False
+# Base class lives in provider_base so provider modules (apple.py) can import it
+# without a cycle; re-exported here for existing imports.
+from .provider_base import OAuthProvider, claim_is_true  # noqa: E402,F401
 
-
-class OAuthProvider(ABC):
-    """Base class for all OAuth providers"""
-    
-    # Provider identifier - should be unique and lowercase
-    provider_id = "base"
-    
-    # Display name for UI
-    display_name = "Base Provider"
-    
-    # Icon class (for UI rendering, e.g. Font Awesome)
-    icon_class = "fas fa-sign-in-alt"
-    
-    # Default button color (hex or valid CSS color name)
-    button_color = "#333333"
-    
-    def __init__(self):
-        self.client = None
-        self.initialize_client()
-    
-    @abstractmethod
-    def initialize_client(self):
-        """Initialize the specific OAuth client"""
-        pass
-        
-    @abstractmethod
-    async def get_login_url(self, request: Request, redirect_uri: str) -> str:
-        """Get the authorization URL for this provider"""
-        pass
-        
-    @abstractmethod
-    async def get_user_info(self, request: Request, redirect_uri: str, code: str) -> Dict[str, Any]:
-        """Get user information from the provider"""
-        pass
-    
-    def get_normalized_user_data(self, user_info: Dict[str, Any]) -> Dict[str, Any]:
-        """
-        Normalize provider-specific user data into a standard format
-        
-        Returns:
-            Dict with standard fields:
-                - id: Unique identifier from provider
-                - email: User email (if available)
-                - name: User's full/display name
-                - first_name: User's first name (if available)
-                - last_name: User's last name (if available)
-                - picture: URL to user's avatar/picture (if available)
-                - email_verified: True only if the provider asserts the
-                  address is verified (used to decide account linking)
-                - raw: The original user_info dict
-        """
-        # Default implementation - should be overridden by providers
-        return {
-            "id": str(user_info.get("id", "")),
-            "email": user_info.get("email"),
-            "name": user_info.get("name"),
-            "first_name": user_info.get("given_name"),
-            "last_name": user_info.get("family_name"),
-            "picture": user_info.get("picture"),
-            "email_verified": claim_is_true(user_info.get("email_verified")),
-            "raw": user_info
-        }
 
 class AuthentikOAuth(OAuthProvider):
     """Authentik OpenID Connect OAuth provider"""
@@ -125,6 +60,8 @@ class AuthentikOAuth(OAuthProvider):
         self.client_secret = os.getenv("AUTHENTIK_CLIENT_SECRET", "yourAuthentikClientSecret")
         self.config_url = os.getenv("AUTHENTIK_CONFIG_URL", 
                                   "https://authentik.example.com/application/o/leagueledger/.well-known/openid-configuration")
+        # Players don't know what "Authentik" is; operators can relabel the button.
+        self.display_name = os.getenv("AUTHENTIK_DISPLAY_NAME", "").strip() or AuthentikOAuth.display_name
         super().__init__()
 
     def get_normalized_user_data(self, user_info: Dict[str, Any]) -> Dict[str, Any]:
@@ -247,7 +184,8 @@ class GoogleOAuth(OAuthProvider):
                 redirect_uri=redirect_uri,
                 scope=["openid", "email", "profile"],
                 state=str(request.session.get("session_id", "")),
-                extras_params={"access_type": "offline", "prompt": "select_account"}
+                # Login only: no refresh token ("offline" access) is requested.
+                extras_params={"prompt": "select_account"}
             )
             return authorization_url
         except Exception as e:
@@ -1006,9 +944,12 @@ class OAuthManager:
         self.register_default_providers()
     
     def register_default_providers(self):
-        """Register all available providers"""
-        self.register_provider(AuthentikOAuth())
+        """Register all available providers (login page shows them in this order)"""
+        # Apple's guidelines want "Sign in with Apple" at least as prominent as
+        # other providers, so Apple and Google come first.
+        self.register_provider(AppleOAuth())
         self.register_provider(GoogleOAuth())
+        self.register_provider(AuthentikOAuth())
         self.register_provider(FacebookOAuth())
         self.register_provider(GitHubOAuth())
         self.register_provider(MicrosoftOAuth())

@@ -1544,6 +1544,9 @@ msgstr "Weiter mit Facebook"
 msgid "Sign in with LinkedIn"
 msgstr "Mit LinkedIn anmelden"
 
+msgid "Sign in with Apple"
+msgstr "Mit Apple anmelden"
+
 msgid "Sign in with GitHub"
 msgstr "Mit GitHub anmelden"
 
