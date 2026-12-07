@@ -22,10 +22,10 @@
     <link rel="preload" href="{{ url_for('static', path='fonts/dm-serif-text-latin.woff2') }}" as="font" type="font/woff2" crossorigin>
     
     <!-- Tailwind CSS, prebuilt from tailwind.config.js (regenerate: scripts/build-css.sh) -->
-    <link rel="stylesheet" href="{{ url_for('static', path='css/tailwind.min.css') }}">
+    <link rel="stylesheet" href="{{ static_url('css/tailwind.min.css') }}">
     
     <!-- Custom CSS -->
-    <link rel="stylesheet" href="{{ url_for('static', path='css/styles.css') }}">
+    <link rel="stylesheet" href="{{ static_url('css/styles.css') }}">
     
     {% block extra_head %}{% endblock %}
 </head>
@@ -184,7 +184,7 @@
         </div>
     </footer>
     <!-- Custom JavaScript (mobile menu, e-mail links, data-confirm/data-autosubmit) -->
-    <script src="{{ url_for('static', path='js/main.js') }}"></script>
+    <script src="{{ static_url('js/main.js') }}"></script>
     {% block extra_scripts %}{% endblock %}
 </body>
 </html>

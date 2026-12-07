@@ -4,6 +4,8 @@ from pathlib import Path
 from jinja2 import Environment, FileSystemLoader
 from starlette.templating import _TemplateResponse
 from datetime import datetime
+from functools import lru_cache
+import hashlib
 from typing import Any
 
 from jinja2 import pass_context
@@ -71,3 +73,24 @@ def _csp_nonce(context) -> str:
 
 
 templates.env.globals["csp_nonce"] = _csp_nonce
+
+
+@lru_cache(maxsize=64)
+def _static_hash(path: str) -> str:
+    try:
+        data = (BASE_DIR / "static" / path).read_bytes()
+    except OSError:
+        return ""
+    return hashlib.sha256(data).hexdigest()[:10]
+
+
+@pass_context
+def _static_url(context, path: str) -> str:
+    """``url_for('static')`` plus a content hash, so CDN/browser caches
+    (Cloudflare keeps /static for hours) pick up a new file right after a deploy."""
+    url = str(context["request"].url_for("static", path=path))
+    digest = _static_hash(path)
+    return f"{url}?v={digest}" if digest else url
+
+
+templates.env.globals["static_url"] = _static_url
