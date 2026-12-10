@@ -69,10 +69,16 @@
         <input type="date" name="event_date" value="{{ values.event_date or '' }}" required
                class="mt-1 w-full border border-gray-300 rounded-md px-3 py-3 focus:outline-none focus:ring-2 focus:ring-kdq-focus">
       </label>
-      <label class="block sm:col-span-2">
+      <label class="block">
         <span class="text-sm font-semibold text-gray-700">{{ _("Quizmaster") }}</span>
         <input type="text" name="quizmaster_name" value="{{ values.quizmaster_name or '' }}" maxlength="100"
                class="mt-1 w-full border border-gray-300 rounded-md px-3 py-3 focus:outline-none focus:ring-2 focus:ring-kdq-focus">
+      </label>
+      <label class="block">
+        <span class="text-sm font-semibold text-gray-700">{{ _("Question set (optional)") }}</span>
+        <input type="text" name="quiz_set" value="{{ values.quiz_set or '' }}" maxlength="40" placeholder="{{ _('e.g. 117') }}"
+               class="mt-1 w-full border border-gray-300 rounded-md px-3 py-3 focus:outline-none focus:ring-2 focus:ring-kdq-focus">
+        <span class="text-xs text-gray-500">{{ _("Teams see on their page which sets they already know.") }}</span>
       </label>
     </div>
 

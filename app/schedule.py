@@ -17,11 +17,12 @@ from sqlalchemy import func
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
-from .models import Event, EventAttendee, EventPlayer, League
+from .models import Event, EventAttendee, EventPlayer, EventResult, League, Team
 from .quiz_results import (
     MANUAL_SOURCE,
     STATUS_CANCELLED,
     STATUS_PLANNED,
+    STATUS_PUBLISHED,
     night_key,
     normalize_venue,
 )
@@ -102,6 +103,31 @@ def _night_on(db: Session, league_id: int, venue: str, day: date, exclude_id: Op
         if event.id != exclude_id and normalize_venue(event.location) == key:
             return event
     return None
+
+
+QUIZ_SET_MAX = 40
+
+
+def clean_quiz_set(value: Optional[str]) -> Optional[str]:
+    """Question set of a night, e.g. "117" (a leading "#" is dropped)."""
+    text = " ".join((value or "").split()).lstrip("#").strip()
+    return text[:QUIZ_SET_MAX] or None
+
+
+def teams_who_played(db: Session, league_id: int, quiz_set: Optional[str]) -> List[str]:
+    """Teams of the league with a published result on a night with ``quiz_set``."""
+    if not quiz_set:
+        return []
+    rows = (
+        db.query(Team.name)
+        .join(EventResult, EventResult.team_id == Team.id)
+        .join(Event, Event.id == EventResult.event_id)
+        .filter(Event.league_id == league_id, Event.status == STATUS_PUBLISHED,
+                func.lower(Event.quiz_set) == quiz_set.lower())
+        .distinct()
+        .all()
+    )
+    return sorted({name for (name,) in rows}, key=str.casefold)
 
 
 def clean_quizmaster(value: Optional[str]) -> Optional[str]:

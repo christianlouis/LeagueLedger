@@ -12,6 +12,7 @@ from sqlalchemy.orm import Session, selectinload
 from ..db import SessionLocal
 from ..league_context import get_active_leagues, resolve_selected_league
 from ..league_tables import build_tables, standings_window
+from ..ranks import league_ranks
 from ..i18n import request_language
 from ..models import Event, EventResult, User
 from ..night_report import night_card, night_rows, share_filename, share_text, table_movement, venue_brand
@@ -95,6 +96,8 @@ async def show_leaderboard(
         {
             "request": request,
             "teams": ranked_teams,
+            "guests": tables["guests"],
+            "ranks": league_ranks(db, selected_league) if view == "teams" else {},
             "players": tables["players"],
             "view": view,
             "top_teams": top_teams,

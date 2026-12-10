@@ -3649,3 +3649,189 @@ msgstr "Die Posts werden auf dieser Seite automatisch geladen."
 
 msgid "Stop loading automatically"
 msgstr "Nicht mehr automatisch laden"
+
+msgid "Guest list"
+msgstr "Gästeliste"
+
+msgid "Optional. One rank per line as “points: name”, lowest first, starting at 0. Teams climb with all the league points they ever won. Empty = the default ranks shown in grey."
+msgstr "Optional. Ein Rang pro Zeile als „Punkte: Name“, der niedrigste zuerst, beginnend bei 0. Teams steigen mit allen Ligapunkten auf, die sie je geholt haben. Leer = die grau angezeigten Standard-Ränge."
+
+msgid "Optional. With e.g. 2, teams with fewer than 2 nights and no win are listed below the table as guests, without a place, so one-off teams do not crowd the table. Empty = everyone gets a place."
+msgstr "Optional. Mit z. B. 2 stehen Teams mit weniger als 2 Abenden und ohne Sieg als Gäste unter der Tabelle, ohne Platz. So verstopfen Eintagsfliegen die Tabelle nicht. Leer = alle bekommen einen Platz."
+
+msgid "Ranks"
+msgstr "Ränge"
+
+msgid "Guests (%(count)s): teams with fewer than %(nights)s nights and no win"
+msgstr "Gäste (%(count)s): Teams mit weniger als %(nights)s Abenden und ohne Sieg"
+
+msgid "Rank %(level)s of %(levels)s"
+msgstr "Rang %(level)s von %(levels)s"
+
+msgid "Every night counts for good: teams climb the ranks with all the league points they ever won here. Always play under the same team name."
+msgstr "Jeder Abend zählt für immer: Teams steigen mit allen Ligapunkten auf, die sie hier je geholt haben. Spielt immer unter demselben Teamnamen."
+
+msgid "Guests without a place (fewer than %(nights)s nights, no win):"
+msgstr "Gäste ohne Platz (weniger als %(nights)s Abende, kein Sieg):"
+
+msgid "from %(points)s pts"
+msgstr "ab %(points)s Pkt."
+
+msgid "Set #%(set)s"
+msgstr "Satz #%(set)s"
+
+msgid "(your team page shows the sets you already know)"
+msgstr "(auf eurer Teamseite seht ihr, welche Sätze ihr schon kennt)"
+
+msgid "Question set #%(set)s"
+msgstr "Fragensatz #%(set)s"
+
+msgid "Question set (optional)"
+msgstr "Fragensatz (optional)"
+
+msgid "Teams see on their page which sets they already know."
+msgstr "Teams sehen auf ihrer Seite, welche Sätze sie schon kennen."
+
+msgid "e.g. 117"
+msgstr "z. B. 117"
+
+msgid "Set #%(set)s was already played by: %(teams)s"
+msgstr "Satz #%(set)s haben schon gespielt: %(teams)s"
+
+msgid "Set"
+msgstr "Satz"
+
+msgid "%(missing)s points to %(name)s"
+msgstr "Noch %(missing)s Punkte bis %(name)s"
+
+msgid "All ranks and their points"
+msgstr "Alle Ränge und ihre Punkte"
+
+msgid "Badges"
+msgstr "Abzeichen"
+
+msgid "Earned on quiz nights. The grey ones are still open."
+msgstr "Auf Quizabenden verdient. Die grauen sind noch offen."
+
+msgid "Guest in this season (no place yet)"
+msgstr "Gast in dieser Saison (noch kein Platz)"
+
+msgid "Highest rank reached."
+msgstr "Höchster Rang erreicht."
+
+msgid "Question sets this team already knows:"
+msgstr "Fragensätze, die dieses Team schon kennt:"
+
+msgid "Rank %(level)s of %(levels)s · %(points)s league points in total"
+msgstr "Rang %(level)s von %(levels)s · %(points)s Ligapunkte insgesamt"
+
+msgid "since %(date)s"
+msgstr "seit %(date)s"
+
+msgid "Rookies"
+msgstr "Frischlinge"
+
+msgid "Contenders"
+msgstr "Herausforderer"
+
+msgid "Regulars"
+msgstr "Stammgäste"
+
+msgid "Brainboxes"
+msgstr "Schlaumeier"
+
+msgid "Quiz sharks"
+msgstr "Quizhaie"
+
+msgid "Masterminds"
+msgstr "Superhirne"
+
+msgid "Legends"
+msgstr "Legenden"
+
+msgid "Hall of Fame"
+msgstr "Ruhmeshalle"
+
+msgid "Champions"
+msgstr "Sieger"
+
+msgid "Won a quiz night."
+msgstr "Einen Quizabend gewonnen."
+
+msgid "So close"
+msgstr "Knapp daneben"
+
+msgid "Finished second."
+msgstr "Zweiter Platz."
+
+msgid "On the podium"
+msgstr "Aufs Treppchen"
+
+msgid "Finished third."
+msgstr "Dritter Platz."
+
+msgid "Clear winner"
+msgstr "Klarer Sieg"
+
+msgid "Won by two or more points."
+msgstr "Mit zwei oder mehr Punkten Vorsprung gewonnen."
+
+msgid "Back to back"
+msgstr "Doppelschlag"
+
+msgid "Won two nights in a row."
+msgstr "Zwei Abende in Folge gewonnen."
+
+msgid "Nerves of steel"
+msgstr "Nervenstark"
+
+msgid "Won a night that was tied on points."
+msgstr "Einen punktgleichen Abend gewonnen."
+
+msgid "Teacher's pet"
+msgstr "Streber"
+
+msgid "Best team in every round of a night."
+msgstr "An einem Abend in jeder Runde vorn."
+
+msgid "Estimate ace"
+msgstr "Schätzkönig"
+
+msgid "Closest to the estimate question."
+msgstr "Am nächsten an der Schätzfrage."
+
+msgid "Comeback"
+msgstr "Comeback"
+
+msgid "On the podium right after finishing in the bottom third."
+msgstr "Aufs Treppchen direkt nach einem Abend im letzten Drittel."
+
+msgid "Played 5 quiz nights."
+msgstr "5 Quizabende gespielt."
+
+msgid "Part of the furniture"
+msgstr "Gehört zum Inventar"
+
+msgid "Played 10 quiz nights."
+msgstr "10 Quizabende gespielt."
+
+msgid "Old hands"
+msgstr "Urgesteine"
+
+msgid "Played 25 quiz nights."
+msgstr "25 Quizabende gespielt."
+
+msgid "Living legends"
+msgstr "Lebende Legenden"
+
+msgid "Played 50 quiz nights."
+msgstr "50 Quizabende gespielt."
+
+msgid "Red lantern"
+msgstr "Rote Laterne"
+
+msgid "Finished last. Someone has to."
+msgstr "Letzter Platz. Einer muss es ja machen."
+
+msgid "Familiar faces"
+msgstr "Bekannte Gesichter"

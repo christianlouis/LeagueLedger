@@ -31,11 +31,13 @@ from ..schedule import (
     VENUE_MAX,
     ScheduleError,
     cancel_night,
+    clean_quiz_set,
     clean_quizmaster,
     move_night,
     plan_series,
     restore_night,
     series_dates,
+    teams_who_played,
     upcoming_nights,
 )
 from ..seasons import current_season
@@ -142,6 +144,9 @@ def _page(request: Request, db: Session, user, scopes, league_id: Optional[int],
         message_params = {"created": _parse_int(params.get("created")) or 0,
                           "skipped": _parse_int(params.get("skipped")) or 0}
     base = public_base_url(request)
+    nights = _visible_nights(db, scope) if scope else []
+    played_by = {night.id: teams_who_played(db, night.league_id, night.quiz_set)
+                 for night in nights if night.quiz_set and night.status == STATUS_PLANNED}
     return templates.TemplateResponse(
         "quizmaster/schedule.html",
         {
@@ -149,7 +154,8 @@ def _page(request: Request, db: Session, user, scopes, league_id: Optional[int],
             "user": user,
             "scopes": scopes,
             "scope": scope,
-            "nights": _visible_nights(db, scope) if scope else [],
+            "nights": nights,
+            "played_by": {key: value for key, value in played_by.items() if value},
             "values": values or _default_values(db, scope),
             "message": message,
             "message_params": message_params,
@@ -276,6 +282,8 @@ async def _night_action(request: Request, db: Session, event_id: int, action: st
             move_night(db, event, day, start_time)
             if "quizmaster" in form:
                 event.quizmaster_name = clean_quizmaster(form.get("quizmaster"))
+            if "quiz_set" in form:
+                event.quiz_set = clean_quiz_set(form.get("quiz_set"))
             done = "moved"
         elif action == "cancel":
             cancel_night(db, event)

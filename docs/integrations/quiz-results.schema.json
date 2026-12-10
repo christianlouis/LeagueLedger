@@ -20,6 +20,7 @@
     "name": {"type": "string", "minLength": 1, "maxLength": 100, "description": "Title of the quiz night."},
     "date": {"type": "string", "format": "date-time", "description": "Start of the quiz night (ISO 8601). Stored as venue-local wall-clock time; the offset is dropped."},
     "description": {"type": ["string", "null"], "maxLength": 2000},
+    "quiz_set": {"type": ["string", "null"], "maxLength": 40, "description": "Optional question set played, e.g. '117'. Teams see which sets they already know; omit to keep the set from the season plan."},
     "quizmaster": {
       "type": ["object", "null"],
       "properties": {

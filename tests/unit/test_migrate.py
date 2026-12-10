@@ -399,6 +399,9 @@ def test_0003_restores_dropped_indexes_on_sqlite_and_is_a_noop_on_a_fresh_databa
     assert migrate.migrate(engine) == migrate.MANAGED
     assert version(engine) == migrate.head_revision()
     after = schema_snapshot(engine)
+    # 0006 (ranks, guest list, question sets) only appends nullable columns; checked in its own test.
+    for table, added in {"leagues": {"rank_tiers", "guest_min_nights"}, "events": {"quiz_set"}}.items():
+        after[table]["columns"] = [column for column in after[table]["columns"] if column[0] not in added]
     # 0004 (link invitations) and 0005 (pub showcase) change their tables on top; checked in own tests.
     later = {"invitations", "pubs"}
     assert {k: v for k, v in after.items() if k not in later} == \
@@ -449,3 +452,21 @@ def test_0005_adds_pub_showcase_columns_and_unique_domain(engine):
     with engine.connect() as conn:
         assert conn.execute(text("SELECT show_facebook_page, custom_domain, custom_domain_verified FROM pubs")).one() == (0, None, 0)
     assert migrate.schema_drift(engine) == []
+
+
+# --- 0006_ranks_guests_quiz_sets ------------------------------------------------
+
+def test_0006_adds_rank_guest_and_quiz_set_columns_and_downgrades(engine):
+    from alembic import command
+
+    config = migrate.alembic_config()
+    migrate._run(engine, config, command.upgrade, "0005_pub_showcase")
+    assert "rank_tiers" not in {c["name"] for c in inspect(engine).get_columns("leagues")}
+    migrate._run(engine, config, command.upgrade, "0006_ranks_guests_quiz_sets")
+    insp = inspect(engine)
+    assert {"rank_tiers", "guest_min_nights"} <= {c["name"] for c in insp.get_columns("leagues")}
+    assert "quiz_set" in {c["name"] for c in insp.get_columns("events")}
+    migrate._run(engine, config, command.downgrade, "0005_pub_showcase")
+    insp = inspect(engine)
+    assert "guest_min_nights" not in {c["name"] for c in insp.get_columns("leagues")}
+    assert "quiz_set" not in {c["name"] for c in insp.get_columns("events")}
