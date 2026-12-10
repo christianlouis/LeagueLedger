@@ -17,7 +17,7 @@
     <h2 class="font-bold text-lg">{{ _("About the pub") }}</h2>
     <label class="block">
       <span class="text-sm font-semibold text-gray-700">{{ _("Tagline") }}</span>
-      <input type="text" name="tagline" value="{{ values.tagline }}" maxlength="{{ tagline_max }}" placeholder="{{ _('Every other Wednesday, 7 pm: the toughest quiz in town.') }}" class="mt-1 w-full border border-gray-300 rounded-md px-3 py-2">
+      <input type="text" name="tagline" value="{{ values.tagline }}" maxlength="{{ tagline_max }}" placeholder="{{ _('Every other Thursday, 7 pm: the friendliest quiz in town.') }}" class="mt-1 w-full border border-gray-300 rounded-md px-3 py-2">
     </label>
     <label class="block">
       <span class="text-sm font-semibold text-gray-700">{{ _("About the quiz") }}</span>
@@ -50,6 +50,11 @@
         <input type="text" name="facebook_url" value="{{ values.facebook_url }}" maxlength="255" placeholder="https://www.facebook.com/..." class="mt-1 w-full border border-gray-300 rounded-md px-3 py-2">
       </label>
     </div>
+    <label class="flex items-start gap-2 text-sm">
+      <input type="checkbox" name="show_instagram_profile" value="1" class="mt-1" {% if values.show_instagram_profile %}checked{% endif %}>
+      <span>{{ _("Show the Instagram profile with its latest posts on the showcase (ideal for event posters)") }}
+        <span class="block text-xs text-gray-500">{{ _("Works for public profiles that allow embedding (Instagram settings → Embeds).") }}</span></span>
+    </label>
     <label class="inline-flex items-center gap-2 text-sm">
       <input type="checkbox" name="show_facebook_page" value="1" {% if values.show_facebook_page %}checked{% endif %}>
       {{ _("Show the timeline of the Facebook page on the showcase") }}
@@ -57,7 +62,7 @@
     <label class="block">
       <span class="text-sm font-semibold text-gray-700">{{ _("Posts to show (links, one per line, at most %(max)s)", max=max_posts) }}</span>
       <textarea name="feed_posts" rows="4" class="mt-1 w-full border border-gray-300 rounded-md px-3 py-2 font-mono text-sm" placeholder="https://www.instagram.com/p/...">{{ values.feed_posts }}</textarea>
-      <span class="text-xs text-gray-500">{{ _("Copy the link of an Instagram or Facebook post (\"Share\" → \"Copy link\"). Instagram does not allow showing a whole profile without a business account and an API key, so you pick the posts here.") }}</span>
+      <span class="text-xs text-gray-500">{{ _("Optional, for single posts you want to pin: copy the link of an Instagram or Facebook post (\"Share\" → \"Copy link\").") }}</span>
     </label>
     <p class="text-xs text-gray-500"><i class="fas fa-shield-alt mr-1"></i>{{ _("Visitors only load posts from Meta after a click (GDPR).") }}</p>
     <label class="block">
@@ -87,5 +92,49 @@
 
     <button type="submit" class="bg-kdq-gold text-kdq-deep font-bold px-5 py-3 rounded-md hover:bg-kdq-gold-hover transition"><i class="fas fa-save mr-2"></i>{{ _("Save showcase") }}</button>
   </form>
+
+  <section id="news" class="bg-kdq-card rounded-lg shadow-sm p-4 border border-kdq-rule space-y-4">
+    <h2 class="font-bold text-lg">{{ _("News") }}</h2>
+    <p class="text-sm text-gray-600">{{ _("Short news at the top of the showcase, e.g. a new start time or a special prize. Write it in the language of your quiz.") }}</p>
+    {% if news_items %}
+    <ul class="divide-y divide-gray-100">
+      {% for item in news_items %}
+      <li class="py-2 flex flex-col sm:flex-row sm:justify-between gap-2">
+        <div>
+          <p class="font-semibold">{{ item.title }}</p>
+          {% if item.body %}<p class="text-sm text-gray-700 whitespace-pre-line">{{ item.body }}</p>{% endif %}
+          <p class="text-xs text-gray-500">{{ _("Shown from %(start)s", start=item.starts_on.strftime("%d.%m.%Y")) }}{% if item.ends_on %} {{ _("until %(end)s", end=item.ends_on.strftime("%d.%m.%Y")) }}{% endif %}{% if item.ends_on and item.ends_on < today %} · {{ _("expired") }}{% elif item.starts_on > today %} · {{ _("scheduled") }}{% endif %}</p>
+        </div>
+        <form method="post" action="/quizmaster/pubs/{{ pub.id }}/news/{{ item.id }}/delete">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+          <button type="submit" class="text-red-700 hover:underline text-sm"><i class="fas fa-trash mr-1"></i>{{ _("Delete") }}</button>
+        </form>
+      </li>
+      {% endfor %}
+    </ul>
+    {% endif %}
+    <form method="post" action="/quizmaster/pubs/{{ pub.id }}/news" class="space-y-3">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+      <label class="block">
+        <span class="text-sm font-semibold text-gray-700">{{ _("Title") }}</span>
+        <input type="text" name="news_title" required maxlength="{{ news_title_max }}" placeholder="{{ _('Quiz starts at 7 pm again from January') }}" class="mt-1 w-full border border-gray-300 rounded-md px-3 py-2">
+      </label>
+      <label class="block">
+        <span class="text-sm font-semibold text-gray-700">{{ _("Text (optional)") }}</span>
+        <textarea name="news_body" rows="3" maxlength="{{ news_body_max }}" class="mt-1 w-full border border-gray-300 rounded-md px-3 py-2"></textarea>
+      </label>
+      <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+        <label class="block">
+          <span class="text-sm font-semibold text-gray-700">{{ _("Show from") }}</span>
+          <input type="date" name="news_starts_on" value="{{ today.isoformat() }}" class="mt-1 w-full border border-gray-300 rounded-md px-3 py-2">
+        </label>
+        <label class="block">
+          <span class="text-sm font-semibold text-gray-700">{{ _("Show until (optional)") }}</span>
+          <input type="date" name="news_ends_on" class="mt-1 w-full border border-gray-300 rounded-md px-3 py-2">
+        </label>
+      </div>
+      <button type="submit" class="bg-kdq-gold text-kdq-deep font-bold px-5 py-3 rounded-md hover:bg-kdq-gold-hover transition"><i class="fas fa-bullhorn mr-2"></i>{{ _("Publish news") }}</button>
+    </form>
+  </section>
 </div>
 {% endblock %}

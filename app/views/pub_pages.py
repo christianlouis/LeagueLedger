@@ -13,11 +13,14 @@ For the pub's people (``/quizmaster/pubs``):
 
 * ``GET/POST /quizmaster/pubs/{id}/edit`` - edit the showcase (publicans, admins;
   the own domain only admins).
+* ``POST /quizmaster/pubs/{id}/news`` and ``.../news/{news_id}/delete`` - the
+  showcase's news section (publicans, admins).
 * ``GET /quizmaster/pubs/{id}/social`` - ready-made posts: winners image +
   text, announcement image + text (publicans and the pub's quizmasters).
 """
 from __future__ import annotations
 
+from datetime import date
 from typing import Optional
 
 from fastapi import APIRouter, Depends, Request
@@ -31,7 +34,7 @@ from ..bookings import effective_mode
 from ..db import SessionLocal
 from ..i18n import request_language
 from ..league_tables import build_tables, standings_window
-from ..models import Event, Pub
+from ..models import Event, Pub, PubNews
 from ..night_report import night_rows, venue_brand
 from ..quiz_results import normalize_venue
 from ..seasons import STAGE_FULL
@@ -49,9 +52,12 @@ from ..showcase import (
     DESCRIPTION_MAX,
     HASHTAGS_MAX,
     MAX_FEED_POSTS,
+    NEWS_BODY_MAX,
+    NEWS_TITLE_MAX,
     TAGLINE_MAX,
     WEEKDAYS,
     ShowcaseError,
+    active_news,
     announcement_caption,
     can_edit_showcase,
     can_post_for_pub,
@@ -61,11 +67,13 @@ from ..showcase import (
     has_time,
     house_league,
     instagram_handle,
+    instagram_profile_embed,
     manageable_pubs,
     normalize_domain,
     normalize_facebook,
     normalize_instagram,
     parse_feed_posts,
+    parse_news,
     recent_pub_nights,
     time_label,
     upcoming_pub_nights,
@@ -91,6 +99,10 @@ ERRORS = {
     "too_many_posts": "At most %(max)s posts.",
     "invalid_domain": "Please enter a subdomain like quiz.your-pub.de (no https://, no path).",
     "domain_taken": "This domain already belongs to another pub.",
+    "news_title_missing": "Please give the news a title.",
+    "news_title_too_long": "The title is too long.",
+    "news_body_too_long": "The text is too long.",
+    "invalid_news_date": "Please check the dates: the end cannot be before the start.",
 }
 
 
@@ -173,6 +185,8 @@ def pub_page(request: Request, slug: str, db: Session = Depends(get_db)):
             "winners": {event.id: ", ".join(winners_of(event)) for event in recent},
             "posts": feed_posts(pub),
             "facebook_page": facebook_page_embed(pub),
+            "instagram_profile": instagram_profile_embed(pub),
+            "news": active_news(pub, date.today()),
             "instagram_handle": instagram_handle(pub.instagram_url),
             "brand_bg": (brand and valid_color(brand.background_color)) or DEFAULT_BACKGROUND,
             "brand_accent": (brand and valid_color(brand.accent_color)) or DEFAULT_ACCENT,
@@ -279,6 +293,7 @@ def _edit_page(request, db, user, pub, *, values=None, error=None, error_params=
             "city": pub.city or "", "website": pub.website or "",
             "instagram_url": pub.instagram_url or "", "facebook_url": pub.facebook_url or "",
             "feed_posts": "\n".join(pub.feed_posts or []), "show_facebook_page": bool(pub.show_facebook_page),
+            "show_instagram_profile": bool(pub.show_instagram_profile),
             "hashtags": pub.hashtags or "", "custom_domain": pub.custom_domain or "",
             "custom_domain_verified": bool(pub.custom_domain_verified),
         }
@@ -289,7 +304,9 @@ def _edit_page(request, db, user, pub, *, values=None, error=None, error_params=
          "max_posts": MAX_FEED_POSTS, "tagline_max": TAGLINE_MAX, "address_max": ADDRESS_MAX,
          "description_max": DESCRIPTION_MAX, "hashtags_max": HASHTAGS_MAX,
          "domains_enabled": custom_domains.enabled(), "public_url": pub_url(request, pub),
-         "cname_target": custom_domains.cname_target()},
+         "cname_target": custom_domains.cname_target(),
+         "news_items": pub.news, "news_title_max": NEWS_TITLE_MAX, "news_body_max": NEWS_BODY_MAX,
+         "today": date.today()},
         status_code=status_code,
     )
 
@@ -302,7 +319,8 @@ async def edit_showcase(request: Request, pub_id: int, db: Session = Depends(get
     pub = _load(db, pub_id)
     if pub is None or not can_edit_showcase(db, user, pub):
         return RedirectResponse(url="/quizmaster/", status_code=303)
-    message = "Showcase saved." if request.query_params.get("msg") == "saved" else None
+    message = {"saved": "Showcase saved.", "news": "News published.",
+               "news_deleted": "News deleted."}.get(request.query_params.get("msg") or "")
     return _edit_page(request, db, user, pub, message=message)
 
 
@@ -329,6 +347,7 @@ async def save_showcase(request: Request, pub_id: int, db: Session = Depends(get
         "facebook_url": (form.get("facebook_url") or "").strip()[:255],
         "feed_posts": (form.get("feed_posts") or "")[:4000],
         "show_facebook_page": form.get("show_facebook_page") == "1",
+        "show_instagram_profile": form.get("show_instagram_profile") == "1",
         "hashtags": _text(form, "hashtags", HASHTAGS_MAX),
         "custom_domain": (form.get("custom_domain") or "").strip()[:253],
         "custom_domain_verified": form.get("custom_domain_verified") == "1",
@@ -363,6 +382,7 @@ async def save_showcase(request: Request, pub_id: int, db: Session = Depends(get
     pub.facebook_url = facebook
     pub.feed_posts = posts or None
     pub.show_facebook_page = bool(values["show_facebook_page"] and facebook)
+    pub.show_instagram_profile = bool(values["show_instagram_profile"] and instagram)
     pub.hashtags = values["hashtags"] or None
     if user.is_admin:
         # A new or changed domain starts unverified (links keep using /pubs/<slug>);
@@ -377,6 +397,50 @@ async def save_showcase(request: Request, pub_id: int, db: Session = Depends(get
         return fail("domain_taken", 409)
     custom_domains.directory.invalidate()
     return RedirectResponse(url=f"/quizmaster/pubs/{pub.id}/edit?msg=saved", status_code=303)
+
+
+async def _news_access(request: Request, db: Session, pub_id: int):
+    user = current_user(request, db)
+    if not user:
+        return None, None, login_redirect(request)
+    pub = _load(db, pub_id)
+    if pub is None or not can_edit_showcase(db, user, pub):
+        return None, None, RedirectResponse(url="/quizmaster/", status_code=303)
+    return user, pub, None
+
+
+@manage_router.post("/{pub_id}/news", response_class=HTMLResponse)
+async def add_news(request: Request, pub_id: int, db: Session = Depends(get_db)):
+    user, pub, denied = await _news_access(request, db, pub_id)
+    if denied:
+        return denied
+    form = await request.form()
+    if not csrf_valid(request, form.get("csrf_token")):
+        return _edit_page(request, db, user, pub, error=ERRORS["csrf"], status_code=403)
+    try:
+        item = parse_news(form.get("news_title"), form.get("news_body"), form.get("news_starts_on"),
+                          form.get("news_ends_on"), date.today())
+    except ShowcaseError as exc:
+        return _edit_page(request, db, user, pub, error=ERRORS[str(exc)], status_code=400)
+    db.add(PubNews(pub_id=pub.id, title=item.title, body=item.body, starts_on=item.starts_on,
+                   ends_on=item.ends_on, created_by=user.id))
+    db.commit()
+    return RedirectResponse(url=f"/quizmaster/pubs/{pub.id}/edit?msg=news#news", status_code=303)
+
+
+@manage_router.post("/{pub_id}/news/{news_id}/delete", response_class=HTMLResponse)
+async def delete_news(request: Request, pub_id: int, news_id: int, db: Session = Depends(get_db)):
+    user, pub, denied = await _news_access(request, db, pub_id)
+    if denied:
+        return denied
+    form = await request.form()
+    if not csrf_valid(request, form.get("csrf_token")):
+        return _edit_page(request, db, user, pub, error=ERRORS["csrf"], status_code=403)
+    item = db.query(PubNews).filter(PubNews.id == news_id, PubNews.pub_id == pub.id).first()
+    if item is not None:
+        db.delete(item)
+        db.commit()
+    return RedirectResponse(url=f"/quizmaster/pubs/{pub.id}/edit?msg=news_deleted#news", status_code=303)
 
 
 @manage_router.get("/{pub_id}/social", response_class=HTMLResponse)

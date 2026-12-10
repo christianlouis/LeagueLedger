@@ -1,7 +1,7 @@
 """leagues: rank tiers + guest list; events: question set.
 
-Revision ID: 0006_ranks_guests_quiz_sets
-Revises: 0005_pub_showcase
+Revision ID: 0007_ranks_guests_quiz_sets
+Revises: 0006_pub_news
 Create Date: 2026-12-11
 
 Additive and nullable. Columns that already exist (a database built by
@@ -12,8 +12,8 @@ from collections.abc import Sequence
 import sqlalchemy as sa
 from alembic import op
 
-revision: str = '0006_ranks_guests_quiz_sets'
-down_revision: str | Sequence[str] | None = '0005_pub_showcase'
+revision: str = '0007_ranks_guests_quiz_sets'
+down_revision: str | Sequence[str] | None = '0006_pub_news'
 branch_labels: str | Sequence[str] | None = None
 depends_on: str | Sequence[str] | None = None
 

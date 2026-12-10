@@ -1,7 +1,7 @@
 """pubs: table booking mode; new tables pub_tables (seat plan) and table_bookings.
 
-Revision ID: 0007_table_booking
-Revises: 0006_ranks_guests_quiz_sets
+Revision ID: 0008_table_booking
+Revises: 0007_ranks_guests_quiz_sets
 Create Date: 2026-12-11
 
 Additive. Columns and tables that already exist (a database built by
@@ -12,8 +12,8 @@ from collections.abc import Sequence
 import sqlalchemy as sa
 from alembic import op
 
-revision: str = '0007_table_booking'
-down_revision: str | Sequence[str] | None = '0006_ranks_guests_quiz_sets'
+revision: str = '0008_table_booking'
+down_revision: str | Sequence[str] | None = '0007_ranks_guests_quiz_sets'
 branch_labels: str | Sequence[str] | None = None
 depends_on: str | Sequence[str] | None = None
 

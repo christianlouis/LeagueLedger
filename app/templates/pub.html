@@ -34,6 +34,8 @@
         <p class="uppercase text-sm font-semibold" style="color: {{ brand_accent }}; letter-spacing: 0.08em;">{{ _("Pub quiz") }}{% if pub.city %} · {{ pub.city }}{% endif %}</p>
         <h1 class="text-3xl md:text-4xl font-garamond font-bold">{{ pub.name }}</h1>
         {% if pub.tagline %}<p class="text-lg mt-1 opacity-80">{{ pub.tagline }}</p>{% endif %}
+        {% if pub.address %}<p class="text-sm mt-2 opacity-80"><i class="fas fa-map-marker-alt mr-1"></i>{{ pub.address }}
+          <a class="underline ml-1" target="_blank" rel="noopener" href="https://www.openstreetmap.org/search?query={{ (pub.name ~ ', ' ~ pub.address)|urlencode }}">{{ _("Map") }}</a></p>{% endif %}
         <div class="flex flex-wrap gap-3 mt-4 text-sm">
           {% if pub.instagram_url %}<a href="{{ pub.instagram_url }}" target="_blank" rel="noopener" class="inline-flex items-center px-3 py-2 rounded-md border" style="border-color: {{ brand_accent }};"><i class="fab fa-instagram mr-2"></i>{% if instagram_handle %}@{{ instagram_handle }}{% else %}Instagram{% endif %}</a>{% endif %}
           {% if pub.facebook_url %}<a href="{{ pub.facebook_url }}" target="_blank" rel="noopener" class="inline-flex items-center px-3 py-2 rounded-md border" style="border-color: {{ brand_accent }};"><i class="fab fa-facebook mr-2"></i>Facebook</a>{% endif %}
@@ -51,6 +53,21 @@
       <a href="/quizmaster/pubs/{{ pub.id }}/edit" class="text-irish-green font-semibold hover:underline"><i class="fas fa-pen mr-1"></i>{{ _("Edit showcase") }}</a>
       <a href="/quizmaster/pubs/{{ pub.id }}/social" class="text-irish-green font-semibold hover:underline"><i class="fas fa-share-alt mr-1"></i>{{ _("Social media posts") }}</a>
     </div>
+    {% endif %}
+
+    {% if news %}
+    <!-- News -->
+    <section class="bg-kdq-card rounded-lg shadow-sm border border-kdq-rule p-6" style="border-left: 6px solid {{ brand_accent }};">
+      <h2 class="text-xl font-semibold text-irish-green mb-3"><i class="fas fa-bullhorn mr-2"></i>{{ _("News") }}</h2>
+      <ul class="space-y-3">
+        {% for item in news %}
+        <li>
+          <p class="font-bold text-lg">{{ item.title }}</p>
+          {% if item.body %}<p class="text-gray-700 whitespace-pre-line">{{ item.body }}</p>{% endif %}
+        </li>
+        {% endfor %}
+      </ul>
+    </section>
     {% endif %}
 
     <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
@@ -146,7 +163,7 @@
     </section>
     {% endif %}
 
-    {% if posts or facebook_page %}
+    {% if posts or facebook_page or instagram_profile %}
     <!-- Social media: third-party content, loaded only after a click -->
     <section class="bg-kdq-card rounded-lg shadow-sm border border-kdq-rule p-6">
       <h2 class="text-xl font-semibold text-irish-green mb-3"><i class="fas fa-hashtag mr-2"></i>{{ _("From the pub's social media") }}</h2>
@@ -161,6 +178,11 @@
       <p data-embed-revoke class="hidden text-sm text-gray-600 mb-4">{{ _("Posts are loaded automatically on this site.") }}
         <button type="button" data-embed-forget class="underline text-irish-green">{{ _("Stop loading automatically") }}</button></p>
       <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+        {% if instagram_profile %}
+        <div data-embed-src="{{ instagram_profile }}" data-embed-height="760" data-embed-scroll="yes" data-embed-title="Instagram: {{ pub.name }}" class="md:col-span-2 lg:col-span-3 bg-white rounded-md border border-kdq-rule p-4 text-sm text-gray-500">
+          <i class="fab fa-instagram mr-1"></i><a href="{{ pub.instagram_url }}" target="_blank" rel="noopener" class="underline">{{ _("Instagram profile of %(pub)s", pub=pub.name) }}</a>
+        </div>
+        {% endif %}
         {% if facebook_page %}
         <div data-embed-src="{{ facebook_page }}" data-embed-height="650" data-embed-title="Facebook: {{ pub.name }}" class="bg-white rounded-md border border-kdq-rule p-4 text-sm text-gray-500">
           <i class="fab fa-facebook mr-1"></i><a href="{{ pub.facebook_url }}" target="_blank" rel="noopener" class="underline">{{ _("Facebook page of %(pub)s", pub=pub.name) }}</a>
