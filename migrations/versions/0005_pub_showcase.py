@@ -28,7 +28,8 @@ COLUMNS = [
     sa.Column("hashtags", sa.String(length=200), nullable=True),
     sa.Column("custom_domain", sa.String(length=253), nullable=True),
 ]
-UNIQUE = "uq_pubs_custom_domain"
+# Same name MySQL gives the unique key that create_all makes from unique=True.
+UNIQUE = "custom_domain"
 
 
 def _columns() -> set:
@@ -50,7 +51,7 @@ def upgrade() -> None:
             for column in missing:
                 batch_op.add_column(column)
     unique = _unique_names()
-    has_unique = UNIQUE in unique or any("custom_domain" in (name or "") for name in unique)
+    has_unique = any("custom_domain" in (name or "") for name in unique)
     if not has_unique:
         with op.batch_alter_table("pubs") as batch_op:
             batch_op.create_unique_constraint(UNIQUE, ["custom_domain"])
