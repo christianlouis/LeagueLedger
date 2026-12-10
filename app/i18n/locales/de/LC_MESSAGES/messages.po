@@ -3649,3 +3649,66 @@ msgstr "Die Posts werden auf dieser Seite automatisch geladen."
 
 msgid "Stop loading automatically"
 msgstr "Nicht mehr automatisch laden"
+
+msgid "Every other Thursday, 7 pm: the friendliest quiz in town."
+msgstr "Jeden zweiten Donnerstag, 19 Uhr: das geselligste Quiz der Stadt."
+
+msgid "Show the Instagram profile with its latest posts on the showcase (ideal for event posters)"
+msgstr "Instagram-Profil mit den neuesten Posts im Schaufenster zeigen (ideal für Veranstaltungsplakate)"
+
+msgid "Works for public profiles that allow embedding (Instagram settings → Embeds)."
+msgstr "Klappt bei öffentlichen Profilen, die Einbetten erlauben (Instagram-Einstellungen → Einbettungen)."
+
+msgid "Optional, for single posts you want to pin: copy the link of an Instagram or Facebook post (\"Share\" → \"Copy link\")."
+msgstr "Optional, für einzelne Posts, die Du anpinnen willst: Kopier den Link eines Instagram- oder Facebook-Posts („Teilen“ → „Link kopieren“)."
+
+msgid "News"
+msgstr "News"
+
+msgid "Short news at the top of the showcase, e.g. a new start time or a special prize. Write it in the language of your quiz."
+msgstr "Kurze News oben im Schaufenster, z. B. eine neue Startzeit oder ein Sonderpreis. Schreib sie in der Sprache Deines Quiz."
+
+msgid "Shown from %(start)s"
+msgstr "Sichtbar ab %(start)s"
+
+msgid "until %(end)s"
+msgstr "bis %(end)s"
+
+msgid "scheduled"
+msgstr "geplant"
+
+msgid "Quiz starts at 7 pm again from January"
+msgstr "Ab Januar startet das Quiz wieder um 19 Uhr"
+
+msgid "Text (optional)"
+msgstr "Text (optional)"
+
+msgid "Show from"
+msgstr "Anzeigen ab"
+
+msgid "Show until (optional)"
+msgstr "Anzeigen bis (optional)"
+
+msgid "Publish news"
+msgstr "News veröffentlichen"
+
+msgid "Instagram profile of %(pub)s"
+msgstr "Instagram-Profil von %(pub)s"
+
+msgid "News published."
+msgstr "News veröffentlicht."
+
+msgid "News deleted."
+msgstr "News gelöscht."
+
+msgid "Please give the news a title."
+msgstr "Gib der News bitte einen Titel."
+
+msgid "The title is too long."
+msgstr "Der Titel ist zu lang."
+
+msgid "The text is too long."
+msgstr "Der Text ist zu lang."
+
+msgid "Please check the dates: the end cannot be before the start."
+msgstr "Prüf bitte die Daten: Das Ende kann nicht vor dem Start liegen."

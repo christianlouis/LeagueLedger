@@ -399,8 +399,8 @@ def test_0003_restores_dropped_indexes_on_sqlite_and_is_a_noop_on_a_fresh_databa
     assert migrate.migrate(engine) == migrate.MANAGED
     assert version(engine) == migrate.head_revision()
     after = schema_snapshot(engine)
-    # 0004 (link invitations) and 0005 (pub showcase) change their tables on top; checked in own tests.
-    later = {"invitations", "pubs"}
+    # 0004 (link invitations), 0005 (pub showcase) and 0006 (pub news) change their tables on top; checked in own tests.
+    later = {"invitations", "pubs", "pub_news"}
     assert {k: v for k, v in after.items() if k not in later} == \
         {k: v for k, v in before.items() if k not in later}
     assert migrate.schema_drift(engine) == []
@@ -448,4 +448,22 @@ def test_0005_adds_pub_showcase_columns_and_unique_domain(engine):
     assert ("custom_domain",) in {tuple(u["column_names"]) for u in inspect(engine).get_unique_constraints("pubs")}
     with engine.connect() as conn:
         assert conn.execute(text("SELECT show_facebook_page, custom_domain, custom_domain_verified FROM pubs")).one() == (0, None, 0)
+    assert migrate.schema_drift(engine) == []
+
+
+# --- 0006_pub_news -----------------------------------------------------------------
+
+def test_0006_adds_pub_news_and_instagram_profile_flag(engine):
+    from alembic import command
+
+    config = migrate.alembic_config()
+    migrate._run(engine, config, command.upgrade, "0005_pub_showcase")
+    assert not inspect(engine).has_table("pub_news")
+    with engine.begin() as conn:
+        conn.execute(text("INSERT INTO pubs (id, name, slug, is_active) VALUES (1, 'Irish Rover', 'irish-rover', 1)"))
+
+    assert migrate.migrate(engine) == migrate.MANAGED
+    assert inspect(engine).has_table("pub_news")
+    with engine.connect() as conn:
+        assert conn.execute(text("SELECT show_instagram_profile FROM pubs")).scalar_one() == 0
     assert migrate.schema_drift(engine) == []

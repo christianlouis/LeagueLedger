@@ -24,6 +24,7 @@ from app.showcase import (
     normalize_instagram,
     parse_feed_post,
     parse_feed_posts,
+    parse_news,
     winners_caption,
 )
 from app.templates_config import templates
@@ -289,6 +290,82 @@ def test_publican_edits_showcase_but_not_the_domain(client, db_session, rover):
     showcase = client.get("/pubs/irish-rover").text
     assert "plugins/page.php?href=https%3A%2F%2Fwww.facebook.com%2FIrishRoverHamburg" in showcase
     assert "Schaufenster bearbeiten" in showcase
+
+
+def test_instagram_profile_embed_is_click_to_load(client, db_session, rover):
+    login(client, rover["ralf"])
+    page = client.get(f"/quizmaster/pubs/{rover['pub'].id}/edit")
+    client.post(f"/quizmaster/pubs/{rover['pub'].id}/edit", data={
+        "csrf_token": csrf(page.text), "instagram_url": "@irishroverhh", "show_instagram_profile": "1",
+        "address": "Großneumarkt 8, 20459 Hamburg"}, follow_redirects=False)
+    db_session.expire_all()
+    assert db_session.get(Pub, rover["pub"].id).show_instagram_profile is True
+    showcase = client.get("/pubs/irish-rover").text
+    assert 'data-embed-src="https://www.instagram.com/irishroverhh/embed/"' in showcase
+    assert "<iframe" not in showcase  # nothing from Meta before the click
+    assert "Großneumarkt 8, 20459 Hamburg" in showcase
+    # Without a profile the flag does nothing.
+    client.post(f"/quizmaster/pubs/{rover['pub'].id}/edit", data={
+        "csrf_token": csrf(page.text), "show_instagram_profile": "1"}, follow_redirects=False)
+    db_session.expire_all()
+    assert db_session.get(Pub, rover["pub"].id).show_instagram_profile is False
+
+
+def test_parse_news_rules():
+    today = date(2026, 12, 11)
+    item = parse_news("  Quiz  starts at 7pm  ", "Line 1\r\nLine 2", "", "2027-01-31", today)
+    assert item.title == "Quiz starts at 7pm" and item.body == "Line 1\nLine 2"
+    assert item.starts_on == today and item.ends_on == date(2027, 1, 31)
+    for args in (("", None, "", ""), ("x" * 121, None, "", ""), ("T", "x" * 1001, "", ""),
+                 ("T", None, "2027-01-02", "2027-01-01"), ("T", None, "31.12.2026", "")):
+        with pytest.raises(ShowcaseError):
+            parse_news(*args, today)
+
+
+def test_publican_publishes_and_deletes_news(client, db_session, rover):
+    login(client, rover["ralf"])
+    url = f"/quizmaster/pubs/{rover['pub'].id}"
+    tok = csrf(client.get(f"{url}/edit").text)
+    today = date.today()
+    response = client.post(f"{url}/news", data={
+        "csrf_token": tok, "news_title": "Quiz starting 7pm again from January 2027",
+        "news_body": "Special prize: a Guinness Xmas tree ornament for each member of the winning team.",
+        "news_starts_on": today.isoformat(), "news_ends_on": ""}, follow_redirects=False)
+    assert response.status_code == 303
+    client.post(f"{url}/news", data={"csrf_token": tok, "news_title": "Later",
+                                     "news_starts_on": (today + timedelta(days=3)).isoformat()})
+    client.post(f"{url}/news", data={"csrf_token": tok, "news_title": "Old",
+                                     "news_starts_on": (today - timedelta(days=9)).isoformat(),
+                                     "news_ends_on": (today - timedelta(days=1)).isoformat()})
+    showcase = client.get("/pubs/irish-rover").text
+    assert "Quiz starting 7pm again from January 2027" in showcase and "Guinness Xmas tree ornament" in showcase
+    assert "Later" not in showcase and ">Old<" not in showcase
+    editor = client.get(f"{url}/edit").text
+    assert "geplant" in editor and "abgelaufen" in editor
+    assert client.post(f"{url}/news", data={"csrf_token": tok, "news_title": ""}).status_code == 400
+    assert client.post(f"{url}/news", data={"csrf_token": "x", "news_title": "T"}).status_code == 403
+    from app.models import PubNews
+    news_id = db_session.query(PubNews).filter(PubNews.title.like("Quiz starting%")).one().id
+    client.post(f"{url}/news/{news_id}/delete", data={"csrf_token": tok}, follow_redirects=False)
+    assert "Guinness Xmas tree ornament" not in client.get("/pubs/irish-rover").text
+
+
+def test_quizmasters_and_other_pubs_cannot_touch_news(client, db_session, rover):
+    from app.models import PubNews
+    db_session.add(PubNews(pub_id=rover["pub"].id, title="Keep me", starts_on=date.today()))
+    db_session.commit()
+    news_id = db_session.query(PubNews).one().id
+    login(client, rover["dirk"])
+    tok = csrf(client.get(f"/quizmaster/schedule?league_id={rover['league'].id}").text)
+    assert client.post(f"/quizmaster/pubs/{rover['pub'].id}/news", data={"csrf_token": tok, "news_title": "X"},
+                       follow_redirects=False).status_code == 303
+    client.post(f"/quizmaster/pubs/{rover['pub'].id}/news/{news_id}/delete", data={"csrf_token": tok})
+    # A publican of another pub cannot delete it through their own pub either.
+    login(client, rover["admin"])
+    tok = csrf(client.get(f"/quizmaster/pubs/{rover['other_pub'].id}/edit").text)
+    client.post(f"/quizmaster/pubs/{rover['other_pub'].id}/news/{news_id}/delete", data={"csrf_token": tok})
+    db_session.expire_all()
+    assert [n.title for n in db_session.query(PubNews).all()] == ["Keep me"]
 
 
 def test_bad_links_are_rejected_with_a_message(client, db_session, rover):

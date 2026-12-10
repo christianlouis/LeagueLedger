@@ -537,13 +537,33 @@ class Pub(Base):
     custom_domain = Column(String(253), unique=True, nullable=True)
     # Set by an admin once DNS + certificate work; only then do links use the domain.
     custom_domain_verified = Column(Boolean, nullable=False, default=False, server_default="0")
+    # Instagram profile embed (header + latest posts, token-free), also click-to-load.
+    show_instagram_profile = Column(Boolean, nullable=False, default=False, server_default="0")
 
     leagues = relationship("League", back_populates="pub", foreign_keys="League.pub_id")
     publicans = relationship("PubPublican", back_populates="pub", cascade="all, delete-orphan")
     group_links = relationship("PubGroupMember", back_populates="pub", cascade="all, delete-orphan")
+    news = relationship("PubNews", back_populates="pub", cascade="all, delete-orphan",
+                        order_by="PubNews.starts_on.desc(), PubNews.id.desc()")
 
     def __repr__(self):
         return f"<Pub {self.name}>"
+
+
+class PubNews(Base):
+    """A short news item on the pub's showcase ("Quiz starts at 7 pm from January")."""
+    __tablename__ = "pub_news"
+    id = Column(Integer, primary_key=True, index=True)
+    pub_id = Column(Integer, ForeignKey("pubs.id", ondelete="CASCADE"), nullable=False, index=True)
+    title = Column(String(120), nullable=False)
+    body = Column(Text, nullable=True)
+    # Shown from starts_on until ends_on (inclusive; open-ended when empty).
+    starts_on = Column(Date, nullable=False)
+    ends_on = Column(Date, nullable=True)
+    created_by = Column(Integer, ForeignKey("users.id", ondelete="SET NULL"), nullable=True)
+    created_at = Column(DateTime, server_default=func.now())
+
+    pub = relationship("Pub", back_populates="news")
 
 
 class PubPublican(Base):

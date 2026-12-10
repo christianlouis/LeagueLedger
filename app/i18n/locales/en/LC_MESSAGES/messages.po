@@ -3649,3 +3649,66 @@ msgstr "Posts are loaded automatically on this site."
 
 msgid "Stop loading automatically"
 msgstr "Stop loading automatically"
+
+msgid "Every other Thursday, 7 pm: the friendliest quiz in town."
+msgstr "Every other Thursday, 7 pm: the friendliest quiz in town."
+
+msgid "Show the Instagram profile with its latest posts on the showcase (ideal for event posters)"
+msgstr "Show the Instagram profile with its latest posts on the showcase (ideal for event posters)"
+
+msgid "Works for public profiles that allow embedding (Instagram settings → Embeds)."
+msgstr "Works for public profiles that allow embedding (Instagram settings → Embeds)."
+
+msgid "Optional, for single posts you want to pin: copy the link of an Instagram or Facebook post (\"Share\" → \"Copy link\")."
+msgstr "Optional, for single posts you want to pin: copy the link of an Instagram or Facebook post (\"Share\" → \"Copy link\")."
+
+msgid "News"
+msgstr "News"
+
+msgid "Short news at the top of the showcase, e.g. a new start time or a special prize. Write it in the language of your quiz."
+msgstr "Short news at the top of the showcase, e.g. a new start time or a special prize. Write it in the language of your quiz."
+
+msgid "Shown from %(start)s"
+msgstr "Shown from %(start)s"
+
+msgid "until %(end)s"
+msgstr "until %(end)s"
+
+msgid "scheduled"
+msgstr "scheduled"
+
+msgid "Quiz starts at 7 pm again from January"
+msgstr "Quiz starts at 7 pm again from January"
+
+msgid "Text (optional)"
+msgstr "Text (optional)"
+
+msgid "Show from"
+msgstr "Show from"
+
+msgid "Show until (optional)"
+msgstr "Show until (optional)"
+
+msgid "Publish news"
+msgstr "Publish news"
+
+msgid "Instagram profile of %(pub)s"
+msgstr "Instagram profile of %(pub)s"
+
+msgid "News published."
+msgstr "News published."
+
+msgid "News deleted."
+msgstr "News deleted."
+
+msgid "Please give the news a title."
+msgstr "Please give the news a title."
+
+msgid "The title is too long."
+msgstr "The title is too long."
+
+msgid "The text is too long."
+msgstr "The text is too long."
+
+msgid "Please check the dates: the end cannot be before the start."
+msgstr "Please check the dates: the end cannot be before the start."

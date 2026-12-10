@@ -105,7 +105,7 @@ function loadEmbeds() {
     frame.src = slot.dataset.embedSrc;
     frame.title = slot.dataset.embedTitle || '';
     frame.loading = 'lazy';
-    frame.setAttribute('scrolling', 'no');
+    if (slot.dataset.embedScroll !== 'yes') frame.setAttribute('scrolling', 'no');
     frame.setAttribute('allowtransparency', 'true');
     frame.setAttribute('allow', 'encrypted-media; picture-in-picture; web-share');
     frame.style.border = '0';
