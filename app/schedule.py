@@ -33,6 +33,7 @@ MAX_SERIES_NIGHTS = 60
 MAX_PLAN_YEARS = 3
 NAME_MAX = 100
 VENUE_MAX = 200
+QUIZMASTER_MAX = 100
 
 
 class ScheduleError(ValueError):
@@ -103,8 +104,13 @@ def _night_on(db: Session, league_id: int, venue: str, day: date, exclude_id: Op
     return None
 
 
+def clean_quizmaster(value: Optional[str]) -> Optional[str]:
+    """Public quizmaster name for announcements (optional, free text)."""
+    return " ".join((value or "").split())[:QUIZMASTER_MAX] or None
+
+
 def plan_series(db: Session, league: League, venue: str, days: List[date], start_time: time,
-                name: str) -> SeriesResult:
+                name: str, quizmaster: Optional[str] = None) -> SeriesResult:
     """Create a planned night on each of ``days`` (caller commits).
 
     Days that already have a night at the venue (planned, cancelled, opened by
@@ -129,6 +135,7 @@ def plan_series(db: Session, league: League, venue: str, days: List[date], start
             source=MANUAL_SOURCE,
             external_id=night_key(league.id, venue, day),
             status=STATUS_PLANNED,
+            quizmaster_name=clean_quizmaster(quizmaster),
         )
         try:
             with db.begin_nested():

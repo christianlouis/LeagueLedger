@@ -22,6 +22,8 @@ from . import models
 from .views import admin_leagues
 from .views import admin_pubs
 from .views import invitations
+from .views import pub_pages
+from .custom_domains import CustomDomainMiddleware
 from .templates_config import templates
 from .views import qr, redeem, teams, admin, leaderboard, leagues, dashboard, static, pages, auth, convenience, setup, quiz_results, quizmaster, public, checkin, schedule, calendar, health
 from .db_init import init_db
@@ -96,6 +98,10 @@ app.add_middleware(
 # Outermost: per-request CSP nonce + security headers on every response
 # (strict Content-Security-Policy; only /embed/ may be framed, see app/security_headers.py).
 app.add_middleware(SecurityHeadersMiddleware)
+
+# Outermost of all: a pub's own domain (CUSTOM_DOMAINS_ENABLED) shows its
+# showcase; non-public paths there redirect to the main address.
+app.add_middleware(CustomDomainMiddleware)
 
 # Function to check database connection
 async def check_db_connection(max_retries=10, initial_retry_delay=1):
@@ -215,6 +221,8 @@ app.include_router(admin.router, prefix="/admin", tags=["Admin"])
 app.include_router(admin_pubs.public_router, prefix="/leaderboard", tags=["leaderboard"])  # group tables
 app.include_router(leaderboard.router, prefix="/leaderboard", tags=["leaderboard"])
 app.include_router(leagues.router, prefix="/leagues", tags=["leagues"])  # public league page (#212)
+app.include_router(pub_pages.router, prefix="/pubs", tags=["pubs"])  # pub showcase (public)
+app.include_router(pub_pages.manage_router, prefix="/quizmaster/pubs", tags=["Quizmaster"])  # showcase + social kit
 app.include_router(dashboard.router, prefix="/dashboard", tags=["Dashboard"])
 app.include_router(public.api_router, prefix="/api/public", tags=["Public API"])  # read-only league tables (JSON)
 app.include_router(public.embed_router, tags=["Embed"])  # iframe widget for pub websites

@@ -39,9 +39,9 @@ HEX_COLOR = re.compile(r"^#[0-9a-fA-F]{6}$")
 
 TEXTS = {
     "de": {"winners": "Die Sieger", "points": "Punkte", "quizmaster": "Quizmaster", "night": "Quiz-Nacht",
-           "table": "Tabelle"},
+           "table": "Tabelle", "next": "Nächstes Pub-Quiz", "oclock": "Uhr"},
     "en": {"winners": "The winners", "points": "points", "quizmaster": "Quizmaster", "night": "Quiz night",
-           "table": "Table"},
+           "table": "Table", "next": "Next pub quiz", "oclock": ""},
 }
 
 
@@ -411,3 +411,121 @@ def _row(draw, winner, texts, x, y, w, h, ink, soft, accent, fill, big, story, l
             draw.text((text_x, ty + 10), points_label, font=pts_font, fill=accent)
         else:
             draw.text((x + w - pad - pts_w, y + (h - pts_font.size) // 2 - 4), points_label, font=pts_font, fill=soft)
+
+
+# --------------------------------------------------------------------------- #
+# Announcement of the next quiz night
+# --------------------------------------------------------------------------- #
+
+@dataclass
+class AnnouncementCard:
+    venue: str
+    weekday: str
+    date_label: str             # "17.12.2026"
+    time_label: Optional[str]   # "19:00" or None (no time planned)
+    place: Optional[str]        # address or city
+    quizmaster: Optional[str]
+    footer_url: Optional[str] = None
+
+
+def render_announcement(card: AnnouncementCard, brand: Brand, fmt: str = "square", lang: str = "de") -> bytes:
+    """PNG of "next pub quiz: weekday, date, time, place, quizmaster" in the venue's look."""
+    if fmt not in FORMATS:
+        raise ValueError(fmt)
+    key = "announce:" + hashlib.sha256(json.dumps(
+        [asdict(card), brand.background, brand.accent, fmt, lang], sort_keys=True, default=str).encode()
+        + (brand.logo_png or b"")).hexdigest()
+    with _CACHE_LOCK:
+        cached = _CACHE.get(key)
+        if cached is not None:
+            _CACHE.move_to_end(key)
+            return cached
+    png = _render_announcement(card, brand, fmt, lang)
+    with _CACHE_LOCK:
+        _CACHE[key] = png
+        if len(_CACHE) > _CACHE_SIZE:
+            _CACHE.popitem(last=False)
+    return png
+
+
+def _render_announcement(card: AnnouncementCard, brand: Brand, fmt: str, lang: str) -> bytes:
+    texts = TEXTS.get(lang, TEXTS["de"])
+    width, height = FORMATS[fmt]
+    story = fmt == "story"
+    base, accent = _rgb(brand.background), _rgb(brand.accent)
+    ink = _text_on(base)
+    soft = _mix(ink, base, 0.30)
+    image = _background((width, height), base)
+    draw = ImageDraw.Draw(image)
+    margin = 80
+    inner = width - 2 * margin
+    draw.rounded_rectangle((28, 28, width - 29, height - 29), radius=36, outline=accent, width=4)
+
+    y = 150 if story else 70
+    logo_side = 320 if story else 200
+    logo = _logo_image(brand, logo_side, max_width=inner - 40)
+    image.paste(logo, ((width - logo.width) // 2, y + (logo_side - logo.height) // 2), logo)
+    y += logo_side + (90 if story else 40)
+
+    footer_top = height - (250 if story else 140)
+    # Centre the block (kicker, weekday, date, time, venue, place) between logo and footer.
+    end_y = _announcement_block(draw, card, texts, y, width, inner, ink, soft, accent, story, measure=True)
+    space = (footer_top - (40 if story else 20)) - y
+    y += max(0, (space - (end_y - y)) // 2)
+    _announcement_block(draw, card, texts, y, width, inner, ink, soft, accent, story, measure=False)
+
+    y = footer_top
+    draw.line((width / 2 - 60, y, width / 2 + 60, y), fill=accent, width=3)
+    y += 30
+    if card.quizmaster:
+        font = _font("sans", 38 if story else 32)
+        _centered(draw, y, f"{texts['quizmaster']}: {printable(card.quizmaster, 'sans')}", font, ink, width)
+        y += font.size + 12
+    if card.footer_url:
+        font = _font("sans", 28 if story else 24)
+        _centered(draw, y, card.footer_url, font, soft, width)
+
+    out = io.BytesIO()
+    image.save(out, format="PNG", optimize=True)
+    return out.getvalue()
+
+
+
+def _announcement_block(draw, card, texts, y, width, inner, ink, soft, accent, story, measure):
+    """Draw (or only measure) the middle of the announcement; returns the y below it."""
+    def put(top, text, font, fill):
+        if not measure:
+            _centered(draw, top, text, font, fill, width)
+
+    font, lines = _fit(draw, printable(texts["next"], "sans").upper(), "bold", 48 if story else 40, inner,
+                       max_lines=1, min_size=24)
+    put(y, lines[0], font, accent)
+    y += font.size + (60 if story else 26)
+
+    font, lines = _fit(draw, printable(card.weekday, "serif"), "serif", 150 if story else 112, inner,
+                       max_lines=1, min_size=48)
+    put(y, lines[0], font, ink)
+    y += round(font.size * 1.15)
+
+    font = _font("bold", 96 if story else 72)
+    put(y, printable(card.date_label, "bold"), font, ink)
+    y += round(font.size * 1.2)
+
+    if card.time_label:
+        font = _font("bold", 88 if story else 64)
+        put(y, printable(f"{card.time_label} {texts['oclock']}".strip(), "bold"), font, accent)
+        y += round(font.size * 1.3)
+    y += 40 if story else 10
+
+    font, lines = _fit(draw, printable(card.venue, "sans"), "bold", 52 if story else 40, inner, max_lines=2,
+                       min_size=26)
+    for line in lines:
+        put(y, line, font, ink)
+        y += round(font.size * 1.15)
+    if card.place:
+        font, lines = _fit(draw, printable(card.place, "sans"), "sans", 38 if story else 30, inner, max_lines=2,
+                           min_size=22)
+        for line in lines:
+            put(y, line, font, soft)
+            y += round(font.size * 1.2)
+    return y

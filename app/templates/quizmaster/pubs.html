@@ -1,0 +1,26 @@
+{% extends "base.html" %}
+{% block content %}
+<div class="max-w-3xl mx-auto px-4 space-y-5">
+  <div>
+    <a href="/quizmaster/" class="text-irish-green hover:underline text-sm"><i class="fas fa-arrow-left mr-1"></i>{{ _("Quizmaster") }}</a>
+    <h1 class="text-2xl md:text-3xl font-garamond font-bold text-irish-green">{{ _("Pub showcase & social media") }}</h1>
+    <p class="text-gray-600 text-sm">{{ _("Every pub gets a public showcase page for its quiz, plus ready-made posts for Instagram and Facebook.") }}</p>
+  </div>
+  {% if pubs %}
+  <ul class="bg-kdq-card rounded-lg shadow-sm border border-kdq-rule divide-y divide-gray-100">
+    {% for pub in pubs %}
+    <li class="px-4 py-3 flex flex-wrap items-center justify-between gap-3">
+      <span class="font-semibold">{{ pub.name }}{% if pub.city %} <span class="text-gray-500 font-normal">· {{ pub.city }}</span>{% endif %}</span>
+      <span class="flex flex-wrap gap-4 text-sm">
+        <a href="/pubs/{{ pub.slug }}" class="text-irish-green hover:underline"><i class="fas fa-store mr-1"></i>{{ _("Showcase") }}</a>
+        <a href="/quizmaster/pubs/{{ pub.id }}/social" class="text-irish-green hover:underline"><i class="fas fa-share-alt mr-1"></i>{{ _("Social media posts") }}</a>
+        {% if pub.id in editable %}<a href="/quizmaster/pubs/{{ pub.id }}/edit" class="text-irish-green hover:underline"><i class="fas fa-pen mr-1"></i>{{ _("Edit showcase") }}</a>{% endif %}
+      </span>
+    </li>
+    {% endfor %}
+  </ul>
+  {% else %}
+  <p class="text-gray-500">{{ _("You are not a publican or quizmaster of a pub yet.") }}</p>
+  {% endif %}
+</div>
+{% endblock %}

@@ -1,0 +1,183 @@
+<!DOCTYPE html>
+{% import "partials/language.html" as language with context %}
+<html lang="{{ current_language() }}">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>{{ _("Pub quiz at %(pub)s", pub=pub.name) }}{% if pub.city %} · {{ pub.city }}{% endif %}</title>
+  <meta name="description" content="{{ pub.tagline or _('Pub quiz at %(pub)s: next dates, winners and league table.', pub=pub.name) }}">
+  <meta property="og:type" content="website">
+  <meta property="og:title" content="{{ _('Pub quiz at %(pub)s', pub=pub.name) }}">
+  <meta property="og:description" content="{{ pub.tagline or _('Pub quiz at %(pub)s: next dates, winners and league table.', pub=pub.name) }}">
+  <meta property="og:url" content="{{ page_url }}">
+  {% if og_image %}<meta property="og:image" content="{{ og_image }}">
+  <meta name="twitter:card" content="summary_large_image">{% endif %}
+  <link rel="canonical" href="{{ page_url }}">
+  {{ language.hreflang(page_url) }}
+  <meta name="theme-color" content="{{ brand_bg }}">
+  {% if has_logo %}<link rel="icon" type="image/png" href="/pubs/{{ pub.slug }}/logo.png">{% else %}
+  <link rel="icon" type="image/png" sizes="32x32" href="/static/images/favicon/favicon-32x32.png">{% endif %}
+  <link rel="stylesheet" href="{{ url_for('static', path='vendor/fontawesome-free/6.7.2/css/all.min.css') }}">
+  <link rel="preload" href="{{ url_for('static', path='fonts/dm-sans-latin.woff2') }}" as="font" type="font/woff2" crossorigin>
+  <link rel="preload" href="{{ url_for('static', path='fonts/dm-serif-text-latin.woff2') }}" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="{{ static_url('css/tailwind.min.css') }}">
+  <link rel="stylesheet" href="{{ static_url('css/styles.css') }}">
+</head>
+<body class="bg-kdq-paper text-kdq-ink font-sans min-h-screen flex flex-col">
+  <!-- Hero in the pub's colours -->
+  <header style="background: {{ brand_bg }}; color: #fff;">
+    <div class="max-w-5xl mx-auto px-4 py-8 md:py-12 flex flex-col md:flex-row md:items-center gap-6">
+      {% if has_logo %}
+      <img src="/pubs/{{ pub.slug }}/logo.png" alt="{{ pub.name }}" class="h-24 w-auto object-contain self-start" style="max-width: 280px;">
+      {% endif %}
+      <div class="flex-1">
+        <p class="uppercase text-sm font-semibold" style="color: {{ brand_accent }}; letter-spacing: 0.08em;">{{ _("Pub quiz") }}{% if pub.city %} · {{ pub.city }}{% endif %}</p>
+        <h1 class="text-3xl md:text-4xl font-garamond font-bold">{{ pub.name }}</h1>
+        {% if pub.tagline %}<p class="text-lg mt-1 opacity-80">{{ pub.tagline }}</p>{% endif %}
+        <div class="flex flex-wrap gap-3 mt-4 text-sm">
+          {% if pub.instagram_url %}<a href="{{ pub.instagram_url }}" target="_blank" rel="noopener" class="inline-flex items-center px-3 py-2 rounded-md border" style="border-color: {{ brand_accent }};"><i class="fab fa-instagram mr-2"></i>{% if instagram_handle %}@{{ instagram_handle }}{% else %}Instagram{% endif %}</a>{% endif %}
+          {% if pub.facebook_url %}<a href="{{ pub.facebook_url }}" target="_blank" rel="noopener" class="inline-flex items-center px-3 py-2 rounded-md border" style="border-color: {{ brand_accent }};"><i class="fab fa-facebook mr-2"></i>Facebook</a>{% endif %}
+          {% if pub.website %}<a href="{{ pub.website }}" target="_blank" rel="noopener" class="inline-flex items-center px-3 py-2 rounded-md border" style="border-color: {{ brand_accent }};"><i class="fas fa-globe mr-2"></i>{{ _("Website") }}</a>{% endif %}
+          {% if league %}<a href="/leagues/{{ league.slug }}/calendar.ics" class="inline-flex items-center px-3 py-2 rounded-md border" style="border-color: {{ brand_accent }};"><i class="fas fa-calendar-plus mr-2"></i>{{ _("Dates in your calendar") }}</a>{% endif %}
+        </div>
+      </div>
+      <div class="text-sm self-start md:self-center">{{ language.switch() }}</div>
+    </div>
+  </header>
+
+  <main class="max-w-5xl mx-auto px-4 py-8 space-y-6 w-full flex-1">
+    {% if can_edit %}
+    <div class="bg-kdq-card border border-kdq-rule rounded-lg px-4 py-3 text-sm flex flex-wrap gap-4">
+      <a href="/quizmaster/pubs/{{ pub.id }}/edit" class="text-irish-green font-semibold hover:underline"><i class="fas fa-pen mr-1"></i>{{ _("Edit showcase") }}</a>
+      <a href="/quizmaster/pubs/{{ pub.id }}/social" class="text-irish-green font-semibold hover:underline"><i class="fas fa-share-alt mr-1"></i>{{ _("Social media posts") }}</a>
+    </div>
+    {% endif %}
+
+    <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
+      <!-- Next quiz -->
+      <section class="md:col-span-2 bg-kdq-card rounded-lg shadow-sm border border-kdq-rule p-6">
+        <h2 class="text-xl font-semibold text-irish-green mb-3"><i class="fas fa-calendar-alt mr-2"></i>{{ _("Next quiz") }}</h2>
+        {% if upcoming %}
+        {% set next = upcoming[0] %}
+        <p class="text-3xl font-garamond font-bold">{{ date_label(next) }}</p>
+        {% if time_label(next) %}<p class="text-2xl font-bold" style="color: {{ brand_bg }};">{{ time_label(next) }}</p>{% endif %}
+        <ul class="mt-3 space-y-1 text-gray-700">
+          <li><i class="fas fa-map-marker-alt w-5 text-kdq-rust"></i>{{ next.location or pub.name }}{% if pub.address %}, {{ pub.address }}{% elif pub.city %}, {{ pub.city }}{% endif %}
+            {% if pub.address %}<a class="text-irish-green hover:underline text-sm ml-1" target="_blank" rel="noopener" href="https://www.openstreetmap.org/search?query={{ (pub.name ~ ', ' ~ pub.address)|urlencode }}">{{ _("Map") }}</a>{% endif %}</li>
+          {% if next.quizmaster_name %}<li><i class="fas fa-microphone w-5 text-kdq-rust"></i>{{ _("Quizmaster: %(name)s", name=next.quizmaster_name) }}</li>{% endif %}
+        </ul>
+        <p class="mt-4 text-sm">
+          <a href="https://wa.me/?text={{ (_('Pub quiz at %(pub)s', pub=pub.name) ~ ': ' ~ date_label(next) ~ ((', ' ~ time_label(next)) if time_label(next) else '') ~ ' ' ~ page_url)|urlencode }}" target="_blank" rel="noopener" class="text-irish-green hover:underline font-semibold"><i class="fab fa-whatsapp mr-1"></i>{{ _("Tell your team") }}</a>
+        </p>
+        {% if upcoming|length > 1 %}
+        <h3 class="font-semibold mt-5 mb-2">{{ _("Further dates") }}</h3>
+        <ul class="text-sm space-y-1">
+          {% for event in upcoming[1:] %}
+          <li>{{ date_label(event) }}{% if time_label(event) %} · {{ time_label(event) }}{% endif %}{% if event.quizmaster_name %} · {{ _("Quizmaster: %(name)s", name=event.quizmaster_name) }}{% endif %}</li>
+          {% endfor %}
+        </ul>
+        {% endif %}
+        {% else %}
+        <p class="text-gray-500">{{ _("The next dates will be announced here soon.") }}{% if pub.instagram_url or pub.facebook_url %} {{ _("Follow the pub to hear first.") }}{% endif %}</p>
+        {% endif %}
+      </section>
+
+      <!-- Latest winners -->
+      <section class="bg-kdq-card rounded-lg shadow-sm border border-kdq-rule p-6">
+        <h2 class="text-xl font-semibold text-irish-green mb-3"><i class="fas fa-trophy mr-2"></i>{{ _("Latest winners") }}</h2>
+        {% if recent %}
+        {% set last = recent[0] %}
+        <a href="/leaderboard/nights/{{ last.id }}" class="block">
+          <img src="/leaderboard/nights/{{ last.id }}/share-square.png?lang={{ current_language() }}" alt="{{ _('Winners of %(date)s', date=last.event_date.strftime('%d.%m.%Y')) }}" class="w-full rounded-md border border-kdq-rule" loading="lazy">
+        </a>
+        <ul class="mt-3 text-sm space-y-1">
+          {% for event in recent %}
+          <li><a href="/leaderboard/nights/{{ event.id }}" class="text-irish-green hover:underline font-semibold">{{ event.event_date.strftime("%d.%m.%Y") }}</a>{% if winners[event.id] %} · {{ winners[event.id] }}{% endif %}</li>
+          {% endfor %}
+        </ul>
+        {% else %}
+        <p class="text-gray-500 text-sm">{{ _("No quiz night yet.") }}</p>
+        {% endif %}
+      </section>
+    </div>
+
+    {% if pub.description %}
+    <section class="bg-kdq-card rounded-lg shadow-sm border border-kdq-rule p-6">
+      <h2 class="text-xl font-semibold text-irish-green mb-2">{{ _("About the quiz") }}</h2>
+      <div class="text-gray-700 whitespace-pre-line">{{ pub.description }}</div>
+    </section>
+    {% endif %}
+
+    {% if league %}
+    <!-- League table -->
+    <section class="bg-kdq-card rounded-lg shadow-sm border border-kdq-rule overflow-x-auto">
+      <h2 class="text-xl font-semibold text-irish-green p-4 pb-2">{{ _("League table") }}{% if season %} · {{ season.name }}{% endif %}</h2>
+      {% if teams %}
+      <table class="w-full text-sm">
+        <thead>
+          <tr class="text-xs font-semibold text-gray-600 uppercase border-b border-gray-200">
+            <th class="text-left p-3">{{ _("Place") }}</th>
+            <th class="text-left p-3">{{ _("Team") }}</th>
+            <th class="p-3 text-right">{{ _("Nights") }}</th>
+            <th class="p-3 text-right">{{ _("League points") }}</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for team in teams %}
+          <tr class="border-b border-gray-100 {% if team.rank == 1 %}font-semibold{% endif %}">
+            <td class="p-3">{{ team.rank }}.</td>
+            <td class="p-3">{{ team.name }}</td>
+            <td class="p-3 text-right">{{ team.quiz_nights }}</td>
+            <td class="p-3 text-right font-semibold">{{ team.league_points }}</td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+      {% else %}
+      <p class="p-4 pt-0 text-gray-500">{{ _("No results in this season yet. The table fills up after the first quiz night.") }}</p>
+      {% endif %}
+      <p class="px-4 py-3 text-sm"><a href="/leagues/{{ league.slug }}" class="text-irish-green hover:underline font-semibold">{{ _("Full table, players and all nights") }} <i class="fas fa-arrow-right ml-1"></i></a></p>
+    </section>
+    {% endif %}
+
+    {% if posts or facebook_page %}
+    <!-- Social media: third-party content, loaded only after a click -->
+    <section class="bg-kdq-card rounded-lg shadow-sm border border-kdq-rule p-6">
+      <h2 class="text-xl font-semibold text-irish-green mb-3"><i class="fas fa-hashtag mr-2"></i>{{ _("From the pub's social media") }}</h2>
+      <div data-embed-consent class="bg-kdq-sage rounded-md p-4 text-sm mb-4">
+        <p>{{ _("These posts come from Instagram/Facebook (Meta). When you load them, Meta receives your IP address and can set cookies.") }}
+          <a href="{{ main_url }}/privacy" class="underline">{{ _("Privacy Policy") }}</a></p>
+        <div class="flex flex-wrap items-center gap-4 mt-3">
+          <button type="button" data-embed-load class="bg-kdq-gold text-kdq-deep font-bold px-4 py-2 rounded-md hover:bg-kdq-gold-hover">{{ _("Load posts") }}</button>
+          <label class="inline-flex items-center gap-2"><input type="checkbox" id="embed-remember"> {{ _("Always load on this site") }}</label>
+        </div>
+      </div>
+      <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+        {% if facebook_page %}
+        <div data-embed-src="{{ facebook_page }}" data-embed-height="650" data-embed-title="Facebook: {{ pub.name }}" class="bg-white rounded-md border border-kdq-rule p-4 text-sm text-gray-500">
+          <i class="fab fa-facebook mr-1"></i><a href="{{ pub.facebook_url }}" target="_blank" rel="noopener" class="underline">{{ _("Facebook page of %(pub)s", pub=pub.name) }}</a>
+        </div>
+        {% endif %}
+        {% for post in posts %}
+        <div data-embed-src="{{ post.embed_url }}" data-embed-height="{{ '640' if post.network == 'instagram' else '560' }}" data-embed-title="{{ post.network|capitalize }}: {{ pub.name }}" class="bg-white rounded-md border border-kdq-rule p-4 text-sm text-gray-500">
+          <i class="fab fa-{{ post.network }} mr-1"></i><a href="{{ post.url }}" target="_blank" rel="noopener" class="underline">{{ _("Open post") }}</a>
+        </div>
+        {% endfor %}
+      </div>
+    </section>
+    {% endif %}
+  </main>
+
+  <footer class="border-t border-kdq-rule bg-kdq-card text-sm text-gray-600">
+    <div class="max-w-5xl mx-auto px-4 py-4 flex flex-wrap gap-4 justify-between">
+      <span>{{ _("League and results by") }} <a href="{{ main_url }}" class="underline">LeagueLedger</a></span>
+      <span class="flex gap-4">
+        <a href="{{ main_url }}/impressum" class="underline">{{ _("Imprint") }}</a>
+        <a href="{{ main_url }}/privacy" class="underline">{{ _("Privacy Policy") }}</a>
+        {% if not on_own_domain %}<a href="/quizmaster/pubs" class="underline">{{ _("For the pub") }}</a>{% endif %}
+      </span>
+    </div>
+  </footer>
+  <script src="{{ static_url('js/main.js') }}"></script>
+</body>
+</html>

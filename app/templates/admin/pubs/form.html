@@ -6,6 +6,11 @@
     <p class="text-sm mb-2"><a href="/admin/pubs" class="text-irish-green hover:underline">&larr; {{ _("All pubs") }}</a></p>
     <h1 class="text-2xl font-bold text-irish-green mb-4">{% if pub %}{{ pub.name }}{% else %}{{ _("New pub") }}{% endif %}</h1>
     {% include "admin/pubs/_flash.html" %}
+    {% if pub %}<p class="text-sm mb-3 flex flex-wrap gap-4">
+      <a href="/pubs/{{ pub.slug }}" class="text-irish-green hover:underline"><i class="fas fa-store mr-1"></i>{{ _("Showcase") }}</a>
+      <a href="/quizmaster/pubs/{{ pub.id }}/edit" class="text-irish-green hover:underline"><i class="fas fa-pen mr-1"></i>{{ _("Edit showcase") }}{% if pub.custom_domain %} ({{ pub.custom_domain }}){% endif %}</a>
+      <a href="/quizmaster/pubs/{{ pub.id }}/social" class="text-irish-green hover:underline"><i class="fas fa-share-alt mr-1"></i>{{ _("Social media posts") }}</a>
+    </p>{% endif %}
     <form method="post" action="/admin/pubs/{% if pub %}{{ pub.id }}{% else %}new{% endif %}" class="space-y-4" novalidate>
       <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
       <label class="block text-sm font-medium">{{ _("Name (as used for the venue of quiz nights)") }}

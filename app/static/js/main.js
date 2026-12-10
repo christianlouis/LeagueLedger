@@ -22,6 +22,8 @@ document.addEventListener('DOMContentLoaded', () => {
  *   <select|input data-autosubmit>          submit the form on change
  *   <textarea|input data-select-on-click>   select the text on click
  *   <button data-print>                     window.print()
+ *   <button data-copy-target="#id">         copy the text of #id, show #id-done
+ *   <button data-embed-load>                load the third-party embeds (click-to-load)
  * Delegated on document, so they also work for markup added later.
  */
 document.addEventListener('submit', (e) => {
@@ -50,7 +52,70 @@ document.addEventListener('click', (e) => {
   if (target.closest('[data-print]')) {
     window.print();
   }
+  const copyEl = target.closest('[data-copy-target]');
+  if (copyEl) {
+    copyText(copyEl.dataset.copyTarget);
+  }
+  const embedEl = target.closest('[data-embed-load]');
+  if (embedEl) {
+    const remember = document.getElementById('embed-remember');
+    if (remember && remember.checked) {
+      try { window.localStorage.setItem(EMBED_CONSENT_KEY, '1'); } catch (err) { /* private mode */ }
+    }
+    loadEmbeds();
+  }
 }, true);
+
+/*
+ * Copy the value/text of an element to the clipboard (social media captions).
+ */
+function copyText(selector) {
+  const source = document.querySelector(selector);
+  if (!source) return;
+  const text = 'value' in source ? source.value : source.textContent;
+  const done = () => {
+    const note = document.querySelector(selector + '-done');
+    if (note) note.classList.remove('hidden');
+  };
+  if (navigator.clipboard && window.isSecureContext) {
+    navigator.clipboard.writeText(text).then(done);
+  } else if (typeof source.select === 'function') {
+    source.select();
+    document.execCommand('copy');
+    done();
+  }
+}
+
+/*
+ * Third-party embeds (Instagram/Facebook) are only placeholders until the
+ * visitor clicks "load": no request to Meta before that (GDPR). The choice can
+ * be remembered in localStorage for this site.
+ */
+const EMBED_CONSENT_KEY = 'leagueledger-social-embeds';
+
+function loadEmbeds() {
+  document.querySelectorAll('[data-embed-src]').forEach((slot) => {
+    if (slot.querySelector('iframe')) return;
+    const frame = document.createElement('iframe');
+    frame.src = slot.dataset.embedSrc;
+    frame.title = slot.dataset.embedTitle || '';
+    frame.loading = 'lazy';
+    frame.setAttribute('scrolling', 'no');
+    frame.setAttribute('allowtransparency', 'true');
+    frame.setAttribute('allow', 'encrypted-media; picture-in-picture; web-share');
+    frame.style.border = '0';
+    frame.style.width = '100%';
+    frame.style.height = (slot.dataset.embedHeight || '600') + 'px';
+    slot.replaceChildren(frame);
+  });
+  document.querySelectorAll('[data-embed-consent]').forEach((el) => el.classList.add('hidden'));
+}
+
+document.addEventListener('DOMContentLoaded', () => {
+  let remembered = false;
+  try { remembered = window.localStorage.getItem(EMBED_CONSENT_KEY) === '1'; } catch (err) { /* private mode */ }
+  if (remembered && document.querySelector('[data-embed-src]')) loadEmbeds();
+});
 
 document.addEventListener('change', (e) => {
   const el = e.target;
