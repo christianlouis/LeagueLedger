@@ -545,3 +545,18 @@ def test_domain_middleware_is_off_without_flag(session_factory, monkeypatch):
     asyncio.run(middleware({"type": "http", "path": "/", "method": "GET", "headers": [(b"host", b"x.y.de")]},
                            None, None))
     assert calls == ["/"]
+
+
+def test_local_today_uses_hamburg_time(monkeypatch):
+    from datetime import timezone
+
+    from app import showcase
+
+    class FakeDatetime(datetime):
+        @classmethod
+        def now(cls, tz=None):
+            # 23:30 UTC on 10 Dec is already 11 Dec in Hamburg.
+            return datetime(2026, 12, 10, 23, 30, tzinfo=timezone.utc).astimezone(tz)
+
+    monkeypatch.setattr(showcase, "datetime", FakeDatetime)
+    assert showcase.local_today() == date(2026, 12, 11)
