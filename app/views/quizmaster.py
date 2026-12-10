@@ -43,6 +43,7 @@ from ..share_image import (
     render_night,
     valid_color,
 )
+from ..showcase import can_post_for_pub
 from ..team_merge import SIMILARITY_THRESHOLD, TeamMergeError, find_by_alias, merge_teams, similar_teams, similarity
 from ..templates_config import templates
 
@@ -280,6 +281,8 @@ async def quizmaster_home(request: Request, db: Session = Depends(get_db)):
         {"request": request, "user": user, "scopes": scopes, "events": events,
          "can_edit": {event.id: can_edit_event(db, user, event) for event in events},
          "can_merge": {scope.league.id: can_merge_teams(db, user, scope.league.id) for scope in scopes},
+         "social_pubs": {scope.league.id: bool(scope.league.pub and can_post_for_pub(db, user, scope.league.pub))
+                         for scope in scopes},
          "checkin_venues": {scope.league.id: (scope.venues or league_venues(db, scope.league.id))
                             for scope in scopes},
          "saved": request.query_params.get("saved")},

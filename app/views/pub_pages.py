@@ -114,7 +114,7 @@ def pub_brand(db: Session, pub: Pub):
 
 def pub_url(request: Request, pub: Pub) -> str:
     """Public address of the showcase: the pub's own domain when it is live, else /pubs/<slug>."""
-    if pub.custom_domain and custom_domains.enabled():
+    if pub.custom_domain and pub.custom_domain_verified and custom_domains.enabled():
         return f"https://{pub.custom_domain}/"
     return f"{str(request.base_url).rstrip('/')}/pubs/{pub.slug}"
 
@@ -276,6 +276,7 @@ def _edit_page(request, db, user, pub, *, values=None, error=None, error_params=
             "instagram_url": pub.instagram_url or "", "facebook_url": pub.facebook_url or "",
             "feed_posts": "\n".join(pub.feed_posts or []), "show_facebook_page": bool(pub.show_facebook_page),
             "hashtags": pub.hashtags or "", "custom_domain": pub.custom_domain or "",
+            "custom_domain_verified": bool(pub.custom_domain_verified),
         }
     return templates.TemplateResponse(
         "quizmaster/pub_edit.html",
@@ -326,6 +327,7 @@ async def save_showcase(request: Request, pub_id: int, db: Session = Depends(get
         "show_facebook_page": form.get("show_facebook_page") == "1",
         "hashtags": _text(form, "hashtags", HASHTAGS_MAX),
         "custom_domain": (form.get("custom_domain") or "").strip()[:253],
+        "custom_domain_verified": form.get("custom_domain_verified") == "1",
     }
 
     def fail(code: str, status_code: int = 400):
@@ -358,6 +360,11 @@ async def save_showcase(request: Request, pub_id: int, db: Session = Depends(get
     pub.feed_posts = posts or None
     pub.show_facebook_page = bool(values["show_facebook_page"] and facebook)
     pub.hashtags = values["hashtags"] or None
+    if user.is_admin:
+        # A new or changed domain starts unverified (links keep using /pubs/<slug>);
+        # the admin ticks "works" in a second save once DNS and certificate are live.
+        pub.custom_domain_verified = bool(domain and values["custom_domain_verified"]
+                                          and domain == pub.custom_domain)
     pub.custom_domain = domain
     try:
         db.commit()

@@ -64,6 +64,11 @@ document.addEventListener('click', (e) => {
     }
     loadEmbeds();
   }
+  if (target.closest('[data-embed-forget]')) {
+    // Withdraw the remembered consent: as easy as giving it (GDPR Art. 7(3)).
+    try { window.localStorage.removeItem(EMBED_CONSENT_KEY); } catch (err) { /* private mode */ }
+    window.location.reload();
+  }
 }, true);
 
 /*
@@ -114,7 +119,10 @@ function loadEmbeds() {
 document.addEventListener('DOMContentLoaded', () => {
   let remembered = false;
   try { remembered = window.localStorage.getItem(EMBED_CONSENT_KEY) === '1'; } catch (err) { /* private mode */ }
-  if (remembered && document.querySelector('[data-embed-src]')) loadEmbeds();
+  if (remembered && document.querySelector('[data-embed-src]')) {
+    loadEmbeds();
+    document.querySelectorAll('[data-embed-revoke]').forEach((el) => el.classList.remove('hidden'));
+  }
 });
 
 document.addEventListener('change', (e) => {

@@ -3637,3 +3637,15 @@ msgstr "Please enter a subdomain like quiz.your-pub.de (no https://, no path)."
 
 msgid "This domain already belongs to another pub."
 msgstr "This domain already belongs to another pub."
+
+msgid "Domain works (DNS and certificate checked): use it in links and posts"
+msgstr "Domain works (DNS and certificate checked): use it in links and posts"
+
+msgid "being set up"
+msgstr "being set up"
+
+msgid "Posts are loaded automatically on this site."
+msgstr "Posts are loaded automatically on this site."
+
+msgid "Stop loading automatically"
+msgstr "Stop loading automatically"

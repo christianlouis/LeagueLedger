@@ -444,8 +444,8 @@ def test_0005_adds_pub_showcase_columns_and_unique_domain(engine):
     assert migrate.migrate(engine) == migrate.MANAGED
     columns = {c["name"] for c in inspect(engine).get_columns("pubs")}
     assert {"tagline", "description", "address", "instagram_url", "facebook_url", "feed_posts",
-            "show_facebook_page", "hashtags", "custom_domain"} <= columns
+            "show_facebook_page", "hashtags", "custom_domain", "custom_domain_verified"} <= columns
     assert ("custom_domain",) in {tuple(u["column_names"]) for u in inspect(engine).get_unique_constraints("pubs")}
     with engine.connect() as conn:
-        assert conn.execute(text("SELECT show_facebook_page, custom_domain FROM pubs")).one() == (0, None)
+        assert conn.execute(text("SELECT show_facebook_page, custom_domain, custom_domain_verified FROM pubs")).one() == (0, None, 0)
     assert migrate.schema_drift(engine) == []

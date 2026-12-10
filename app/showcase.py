@@ -201,14 +201,22 @@ def normalize_domain(value: Optional[str]) -> Optional[str]:
     if "://" in value:
         value = urlparse(value).hostname or ""
     value = value.split("/")[0].rstrip(".")
-    try:
-        value = value.encode("idna").decode("ascii")
-    except UnicodeError as exc:
-        raise ShowcaseError("invalid_domain") from exc
+    if not value.isascii():
+        # IDNA2008/UTS46 like browsers and Cloudflare (Python's "idna" codec is IDNA2003: ß -> ss).
+        try:
+            import idna
+            value = idna.encode(value, uts46=True).decode("ascii")
+        except ImportError as exc:
+            raise ShowcaseError("invalid_domain") from exc
+        except idna.IDNAError as exc:
+            raise ShowcaseError("invalid_domain") from exc
     labels = value.split(".")
     if (len(value) > DOMAIN_MAX or len(labels) < 3 or not all(_DOMAIN_LABEL.match(label) for label in labels)
             or labels[-1].isdigit()):
         # Three labels at least: an apex domain cannot carry a CNAME.
+        raise ShowcaseError("invalid_domain")
+    from .custom_domains import reserved_host
+    if reserved_host(value):
         raise ShowcaseError("invalid_domain")
     return value
 

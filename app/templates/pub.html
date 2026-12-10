@@ -152,6 +152,8 @@
           <label class="inline-flex items-center gap-2"><input type="checkbox" id="embed-remember"> {{ _("Always load on this site") }}</label>
         </div>
       </div>
+      <p data-embed-revoke class="hidden text-sm text-gray-600 mb-4">{{ _("Posts are loaded automatically on this site.") }}
+        <button type="button" data-embed-forget class="underline text-irish-green">{{ _("Stop loading automatically") }}</button></p>
       <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
         {% if facebook_page %}
         <div data-embed-src="{{ facebook_page }}" data-embed-height="650" data-embed-title="Facebook: {{ pub.name }}" class="bg-white rounded-md border border-kdq-rule p-4 text-sm text-gray-500">

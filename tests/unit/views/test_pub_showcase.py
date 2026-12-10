@@ -76,12 +76,14 @@ def test_feed_posts_become_token_free_embeds():
     ("Quiz.Irish-Rover.de", "quiz.irish-rover.de"),
     ("https://quiz.irish-rover.de/", "quiz.irish-rover.de"),
     ("quiz.bücherstube.de", "quiz.xn--bcherstube-9db.de"),
+    ("quiz.straße.de", "quiz.xn--strae-oqa.de"),  # IDNA2008 like browsers, not "strasse"
 ])
 def test_domains_are_normalized(value, expected):
     assert normalize_domain(value) == expected
 
 
-@pytest.mark.parametrize("value", ["irish-rover.de", "quiz..de", "-quiz.pub.de", "quiz.pub.123", "a b.pub.de"])
+@pytest.mark.parametrize("value", ["irish-rover.de", "quiz..de", "-quiz.pub.de", "quiz.pub.123", "a b.pub.de",
+                                   "www.leagueledger.net", "pubs.leagueledger.net", "app.leagueledger.net"])
 def test_bad_domains_are_refused(value):
     with pytest.raises(ShowcaseError):
         normalize_domain(value)
@@ -323,7 +325,28 @@ def test_admin_sets_unique_domain(client, db_session, rover):
                        data={"csrf_token": tok, "custom_domain": "quiz.irish-rover.de"},
                        follow_redirects=False).status_code == 303
     db_session.expire_all()
-    assert db_session.get(Pub, rover["pub"].id).custom_domain == "quiz.irish-rover.de"
+    pub = db_session.get(Pub, rover["pub"].id)
+    assert pub.custom_domain == "quiz.irish-rover.de" and not pub.custom_domain_verified
+
+
+def test_links_use_the_domain_only_once_verified(client, db_session, rover, monkeypatch):
+    monkeypatch.setenv("CUSTOM_DOMAINS_ENABLED", "1")
+    login(client, rover["admin"])
+    url = f"/quizmaster/pubs/{rover['pub'].id}/edit"
+    tok = csrf(client.get(url).text)
+    data = {"csrf_token": tok, "custom_domain": "quiz.irish-rover.de", "custom_domain_verified": "1"}
+    client.post(url, data=data, follow_redirects=False)
+    db_session.expire_all()
+    assert not db_session.get(Pub, rover["pub"].id).custom_domain_verified  # new domain: not yet
+    assert "https://quiz.irish-rover.de/" not in client.get("/pubs/irish-rover").text
+    client.post(url, data=data, follow_redirects=False)
+    db_session.expire_all()
+    assert db_session.get(Pub, rover["pub"].id).custom_domain_verified
+    assert "https://quiz.irish-rover.de/" in client.get("/pubs/irish-rover").text
+    # Changing the domain resets the check.
+    client.post(url, data={**data, "custom_domain": "quiz2.irish-rover.de"}, follow_redirects=False)
+    db_session.expire_all()
+    assert not db_session.get(Pub, rover["pub"].id).custom_domain_verified
 
 
 # --------------------------------------------------------------------------- #
@@ -403,11 +426,10 @@ def test_own_domain_root_shows_the_showcase(domain_client):
 
 def test_own_domain_via_worker_header_uses_the_pub_host(domain_client, monkeypatch):
     headers = {"host": "app.leagueledger.net", "x-ll-pub-host": "quiz.irish-rover.de"}
-    page = domain_client.get("/", headers=headers)
-    assert page.status_code == 200 and "Pub-Quiz im Irish Rover" in page.text
-    # A secret, once configured, must match.
+    # Without a configured secret the header is never trusted (spoofing).
+    assert domain_client.get("/", headers=headers).status_code == 404
     monkeypatch.setenv("CUSTOM_DOMAIN_PROXY_SECRET", "s3cret")
-    plain = domain_client.get("/pubs/irish-rover", headers=headers)
+    plain = domain_client.get("/pubs/irish-rover", headers={**headers, "x-ll-proxy-secret": "wrong"})
     assert plain.status_code == 200 and "Für den Pub" in plain.text  # served as the main site
     ok = domain_client.get("/", headers={**headers, "x-ll-proxy-secret": "s3cret"})
     assert "Pub-Quiz im Irish Rover" in ok.text and "Für den Pub" not in ok.text
@@ -421,6 +443,10 @@ def test_own_domain_redirects_private_paths_to_the_main_address(domain_client):
     response = domain_client.post("/pubs/irish-rover", headers=host, follow_redirects=False)
     assert response.status_code == 302
     assert domain_client.get("/leagues/irish-rover", headers=host).status_code == 200
+    # Other pubs and leagues never show under this pub's domain.
+    other = domain_client.get("/pubs/other-pub", headers=host, follow_redirects=False)
+    assert other.status_code == 302 and other.headers["location"] == "https://app.leagueledger.net/pubs/other-pub"
+    assert domain_client.get("/leagues/someone-else", headers=host, follow_redirects=False).status_code == 302
     assert domain_client.get("/teams/1/join", headers=host, follow_redirects=False).status_code == 302
     assert custom_domains.is_public_path("/teams/12") and not custom_domains.is_public_path("/teams/approve-request/x")
 

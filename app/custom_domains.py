@@ -9,13 +9,17 @@ arrives with the custom host directly in ``Host`` works the same way.
 On a pub domain:
 
 * ``/`` shows the pub's showcase page (``/pubs/<slug>``),
-* public read-only pages (league table, night pages, share images, static
-  files, embed, public API) are served as they are, under the pub's domain,
+* the pub's own showcase and its own leagues, plus read-only public pages
+  (night pages, team profiles, share images, static files, embed, public API)
+  are served under the pub's domain; other pubs' and leagues' pages redirect
+  to the main address,
 * everything else (login, quizmaster, admin, check-in, ...) redirects to the
   main LeagueLedger address: sessions, OAuth callbacks and CSRF checks only
   ever run there.
 
 Switched on with ``CUSTOM_DOMAINS_ENABLED``. Unknown hosts are left alone.
+``X-LL-Pub-Host`` is only trusted together with ``CUSTOM_DOMAIN_PROXY_SECRET``
+(otherwise any client could pretend to come from a pub domain).
 """
 from __future__ import annotations
 
@@ -24,9 +28,10 @@ import re
 import secrets
 import threading
 import time
-from typing import Dict, Optional
+from typing import Dict, FrozenSet, NamedTuple, Optional
 from urllib.parse import urlparse
 
+from starlette.concurrency import run_in_threadpool
 from starlette.datastructures import Headers
 from starlette.responses import RedirectResponse
 from starlette.types import ASGIApp, Receive, Scope, Send
@@ -56,6 +61,13 @@ def cname_target() -> str:
     return os.getenv("CUSTOM_DOMAIN_CNAME_TARGET", "pubs.leagueledger.net").strip()
 
 
+def reserved_host(host: str) -> bool:
+    """LeagueLedger's own hosts can never become a pub domain."""
+    host = (host or "").lower().rstrip(".")
+    own = {canonical_host(), cname_target().lower(), "leagueledger.net"}
+    return host in own or host.endswith(".leagueledger.net")
+
+
 def canonical_base() -> str:
     from .security_config import get_base_url
     return get_base_url()
@@ -65,14 +77,23 @@ def canonical_host() -> str:
     return (urlparse(canonical_base()).hostname or "").lower()
 
 
+class DomainEntry(NamedTuple):
+    slug: str
+    leagues: FrozenSet[str] = frozenset()
+
+
 class DomainDirectory:
-    """``custom_domain -> pub slug`` for active pubs, cached for ``CACHE_SECONDS``."""
+    """``custom_domain -> DomainEntry`` for active pubs, cached for ``CACHE_SECONDS``.
+
+    The cache lives per process: after an edit other workers pick it up within
+    ``CACHE_SECONDS``.
+    """
 
     def __init__(self, session_factory=None):
         self._session_factory = session_factory
         self._lock = threading.Lock()
         self._loaded_at = 0.0
-        self._domains: Dict[str, str] = {}
+        self._domains: Dict[str, DomainEntry] = {}
 
     def _factory(self):
         if self._session_factory is not None:
@@ -84,7 +105,12 @@ class DomainDirectory:
         with self._lock:
             self._loaded_at = 0.0
 
-    def slug_for(self, host: str) -> Optional[str]:
+    def stale(self) -> bool:
+        with self._lock:
+            return time.monotonic() - self._loaded_at >= CACHE_SECONDS
+
+    def entry_for(self, host: str) -> Optional[DomainEntry]:
+        """Blocking when the cache is stale (database query): call it off the event loop then."""
         now = time.monotonic()
         with self._lock:
             fresh = now - self._loaded_at < CACHE_SECONDS
@@ -95,14 +121,21 @@ class DomainDirectory:
                 self._domains, self._loaded_at = domains, now
         return domains.get(host)
 
-    def _load(self) -> Dict[str, str]:
+    def slug_for(self, host: str) -> Optional[str]:
+        entry = self.entry_for(host)
+        return entry.slug if entry else None
+
+    def _load(self) -> Dict[str, DomainEntry]:
         from .models import Pub
         db = self._factory()()
         try:
-            rows = (db.query(Pub.custom_domain, Pub.slug)
+            pubs = (db.query(Pub)
                     .filter(Pub.custom_domain != None, Pub.is_active == True)  # noqa: E711,E712
                     .all())
-            return {domain.lower(): slug for domain, slug in rows if domain}
+            return {pub.custom_domain.lower(): DomainEntry(
+                        pub.slug, frozenset(league.slug for league in pub.leagues
+                                            if league.slug and league.is_active and not league.pub_group_id))
+                    for pub in pubs if pub.custom_domain}
         except Exception:  # database down: serve the main site, never fail requests here
             return self._domains
         finally:
@@ -117,7 +150,7 @@ def request_host(headers: Headers) -> tuple:
     forwarded = (headers.get(PUB_HOST_HEADER) or "").strip().lower()
     if forwarded:
         secret = proxy_secret()
-        if not secret or secrets.compare_digest(secret, headers.get(PROXY_SECRET_HEADER) or ""):
+        if secret and secrets.compare_digest(secret, headers.get(PROXY_SECRET_HEADER) or ""):
             return forwarded.split(":")[0], True
     return (headers.get("host") or "").strip().lower().split(":")[0], False
 
@@ -127,6 +160,14 @@ TEAM_PAGE = re.compile(r"^/teams/\d+/?$")  # team profile only, not join/approve
 
 def is_public_path(path: str) -> bool:
     return path == "/" or path.startswith(PUBLIC_PREFIXES) or bool(TEAM_PAGE.match(path))
+
+
+def belongs_to(path: str, entry: DomainEntry) -> bool:
+    """On a pub domain, /pubs/... and /leagues/... only for that pub and its own leagues."""
+    for prefix, allowed in (("/pubs/", {entry.slug}), ("/leagues/", entry.leagues)):
+        if path.startswith(prefix):
+            return path[len(prefix):].split("/")[0] in allowed
+    return True
 
 
 class CustomDomainMiddleware:
@@ -150,13 +191,18 @@ class CustomDomainMiddleware:
         if not host or host == canonical_host() or host in {"localhost", "127.0.0.1", "testserver"}:
             await self.app(scope, receive, send)
             return
-        slug = self.domains.slug_for(host)
-        if slug is None:
+        if self.domains.stale():
+            entry = await run_in_threadpool(self.domains.entry_for, host)
+        else:
+            entry = self.domains.entry_for(host)
+        if entry is None:
             await self.app(scope, receive, send)
             return
+        slug = entry.slug
 
         path = scope.get("path", "/")
-        if scope.get("method") not in SAFE_METHODS or not is_public_path(path):
+        if (scope.get("method") not in SAFE_METHODS or not is_public_path(path)
+                or not belongs_to(path, entry)):
             query = scope.get("query_string", b"").decode("latin-1")
             target = canonical_base() + path + (f"?{query}" if query else "")
             await RedirectResponse(target, status_code=302)(scope, receive, send)

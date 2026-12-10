@@ -71,8 +71,12 @@
       <span class="text-sm font-semibold text-gray-700">{{ _("Domain, e.g. quiz.your-pub.de") }}</span>
       <input type="text" name="custom_domain" value="{{ values.custom_domain }}" maxlength="253" placeholder="quiz.irish-rover.de" class="mt-1 w-full border border-gray-300 rounded-md px-3 py-2">
     </label>
+    <label class="inline-flex items-center gap-2 text-sm">
+      <input type="checkbox" name="custom_domain_verified" value="1" {% if values.custom_domain_verified %}checked{% endif %}>
+      {{ _("Domain works (DNS and certificate checked): use it in links and posts") }}
+    </label>
     {% else %}
-    <p class="text-sm">{% if values.custom_domain %}<span class="font-semibold">{{ values.custom_domain }}</span>{% else %}{{ _("Not set up yet.") }}{% endif %}</p>
+    <p class="text-sm">{% if values.custom_domain %}<span class="font-semibold">{{ values.custom_domain }}</span>{% if not values.custom_domain_verified %} ({{ _("being set up") }}){% endif %}{% else %}{{ _("Not set up yet.") }}{% endif %}</p>
     {% endif %}
     <div class="bg-kdq-sage rounded-md p-3 text-sm space-y-1">
       <p>{{ _("Your showcase can run under your own address, e.g. quiz.your-pub.de. Set this DNS record at your domain provider:") }}</p>

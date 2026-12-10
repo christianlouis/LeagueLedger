@@ -27,6 +27,7 @@ COLUMNS = [
     sa.Column("show_facebook_page", sa.Boolean(), nullable=False, server_default="0"),
     sa.Column("hashtags", sa.String(length=200), nullable=True),
     sa.Column("custom_domain", sa.String(length=253), nullable=True),
+    sa.Column("custom_domain_verified", sa.Boolean(), nullable=False, server_default="0"),
 ]
 # Same name MySQL gives the unique key that create_all makes from unique=True.
 UNIQUE = "custom_domain"

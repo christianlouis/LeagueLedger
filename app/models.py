@@ -535,6 +535,8 @@ class Pub(Base):
     hashtags = Column(String(200), nullable=True)
     # Own domain, e.g. "quiz.irish-rover.de" (CNAME to LeagueLedger, set by an admin).
     custom_domain = Column(String(253), unique=True, nullable=True)
+    # Set by an admin once DNS + certificate work; only then do links use the domain.
+    custom_domain_verified = Column(Boolean, nullable=False, default=False, server_default="0")
 
     leagues = relationship("League", back_populates="pub", foreign_keys="League.pub_id")
     publicans = relationship("PubPublican", back_populates="pub", cascade="all, delete-orphan")

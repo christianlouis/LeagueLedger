@@ -52,11 +52,18 @@ dates and times must be exact.
    `pubs.leagueledger.net`, and the Worker in
    `integrations/cloudflare/custom-domain-worker.js` on the custom hostnames.
    The Worker forwards to `app.leagueledger.net` with `X-LL-Pub-Host`.
-4. App settings: `CUSTOM_DOMAINS_ENABLED=1`, optional
-   `CUSTOM_DOMAIN_PROXY_SECRET` (same value as the Worker's `PROXY_SECRET`),
-   optional `CUSTOM_DOMAIN_CNAME_TARGET` (default `pubs.leagueledger.net`).
+4. App settings: `CUSTOM_DOMAINS_ENABLED=1`, `CUSTOM_DOMAIN_PROXY_SECRET`
+   (required for the Worker: same value as its `PROXY_SECRET`; without it
+   `X-LL-Pub-Host` is ignored so clients cannot spoof a pub domain), optional
+   `CUSTOM_DOMAIN_CNAME_TARGET` (default `pubs.leagueledger.net`).
+5. Once the domain answers with a valid certificate, the admin ticks "Domain
+   works" in the editor (a second save; changing the domain resets it). Only
+   then do canonical URLs, captions and share images use the domain.
 
-On a pub domain `/` shows the showcase, public read-only pages (league,
-nights, teams, images, static files) are served under that domain, and every
-other path (login, quizmaster, admin, check-in, any POST) redirects to the main
-address. Unknown hosts are left alone.
+On a pub domain `/` shows the showcase; the pub's own `/pubs/<slug>` and its
+own leagues plus public read-only pages (nights, teams, images, static files)
+are served under that domain. Other pubs' and leagues' pages and every other
+path (login, quizmaster, admin, check-in, any POST) redirect to the main
+address. Unknown hosts are left alone. LeagueLedger's own hosts
+(`*.leagueledger.net`) cannot be entered as a pub domain. The domain list is
+cached per process for 60 seconds.
