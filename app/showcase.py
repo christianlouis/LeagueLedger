@@ -181,12 +181,71 @@ def feed_posts(pub: Pub) -> List[FeedPost]:
     return posts
 
 
+def instagram_profile_embed(pub: Pub) -> Optional[str]:
+    """Instagram's own token-free profile embed: header plus the latest posts (event posters)."""
+    if not (pub.show_instagram_profile and pub.instagram_url):
+        return None
+    return pub.instagram_url.rstrip("/") + "/embed/"
+
+
 def facebook_page_embed(pub: Pub) -> Optional[str]:
     if not (pub.show_facebook_page and pub.facebook_url):
         return None
     return ("https://www.facebook.com/plugins/page.php?href=" + quote(pub.facebook_url, safe="")
             + "&tabs=timeline&width=500&height=650&small_header=true&adapt_container_width=true"
             "&hide_cover=false&show_facepile=false")
+
+
+# --------------------------------------------------------------------------- #
+# News
+# --------------------------------------------------------------------------- #
+
+NEWS_TITLE_MAX = 120
+NEWS_BODY_MAX = 1000
+NEWS_SHOWN = 5
+
+
+@dataclass
+class NewsInput:
+    title: str
+    body: Optional[str]
+    starts_on: date
+    ends_on: Optional[date]
+
+
+def _parse_day(value: Optional[str]) -> Optional[date]:
+    value = (value or "").strip()
+    if not value:
+        return None
+    try:
+        return date.fromisoformat(value)
+    except ValueError as exc:
+        raise ShowcaseError("invalid_news_date") from exc
+
+
+def parse_news(title: Optional[str], body: Optional[str], starts_on: Optional[str], ends_on: Optional[str],
+               today: date) -> NewsInput:
+    """Validate a news item: title required, body optional, shown from starts_on (default today) to ends_on."""
+    title = " ".join((title or "").split())
+    if not title:
+        raise ShowcaseError("news_title_missing")
+    if len(title) > NEWS_TITLE_MAX:
+        raise ShowcaseError("news_title_too_long")
+    body = (body or "").strip().replace("\r\n", "\n")
+    if len(body) > NEWS_BODY_MAX:
+        raise ShowcaseError("news_body_too_long")
+    start = _parse_day(starts_on) or today
+    end = _parse_day(ends_on)
+    if end is not None and end < start:
+        raise ShowcaseError("invalid_news_date")
+    return NewsInput(title, body or None, start, end)
+
+
+def active_news(pub: Pub, today: date, limit: int = NEWS_SHOWN) -> list:
+    """News shown today, newest first."""
+    shown = [item for item in pub.news
+             if item.starts_on <= today and (item.ends_on is None or item.ends_on >= today)]
+    return sorted(shown, key=lambda item: (item.starts_on, item.id), reverse=True)[:limit]
 
 
 # --------------------------------------------------------------------------- #

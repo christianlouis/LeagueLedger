@@ -21,9 +21,13 @@ which now also takes an optional, public quizmaster name per night).
   `facebook.com/plugins/post.php`). No token, no app review.
 - **Facebook page**: the page plugin (`facebook.com/plugins/page.php`) shows the
   page's timeline. No token.
-- **Whole Instagram profile feed**: Meta only offers this through the Instagram
-  API with a business/creator account linked to a Meta app and an access token
-  per pub. Not built; the post picker covers the use case without secrets.
+- **Instagram profile**: Instagram's own profile embed
+  (`instagram.com/<handle>/embed/`) shows the profile header and the latest
+  posts, e.g. the pub's event posters. No token; the profile must be public
+  and allow embedding. A custom-styled feed would need the Instagram API with a
+  Meta app and a token per pub (not built).
+- **News**: short items (title, optional text, shown from/until) at the top of
+  the showcase, managed by publicans and admins in the editor.
 
 GDPR: no request goes to Meta before the visitor clicks "load posts". The choice
 can be remembered in the browser (`localStorage`). The CSP allows frames only
