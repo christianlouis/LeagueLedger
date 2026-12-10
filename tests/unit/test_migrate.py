@@ -403,7 +403,8 @@ def test_0003_restores_dropped_indexes_on_sqlite_and_is_a_noop_on_a_fresh_databa
     for table, added in {"leagues": {"rank_tiers", "guest_min_nights"}, "events": {"quiz_set"}}.items():
         after[table]["columns"] = [column for column in after[table]["columns"] if column[0] not in added]
     # 0004 (link invitations) and 0005 (pub showcase) change their tables on top; checked in own tests.
-    later = {"invitations", "pubs"}
+    # 0007 (table booking) adds pub columns and the tables pub_tables / table_bookings.
+    later = {"invitations", "pubs", "pub_tables", "table_bookings"}
     assert {k: v for k, v in after.items() if k not in later} == \
         {k: v for k, v in before.items() if k not in later}
     assert migrate.schema_drift(engine) == []
@@ -470,3 +471,25 @@ def test_0006_adds_rank_guest_and_quiz_set_columns_and_downgrades(engine):
     insp = inspect(engine)
     assert "guest_min_nights" not in {c["name"] for c in insp.get_columns("leagues")}
     assert "quiz_set" not in {c["name"] for c in insp.get_columns("events")}
+
+
+# --- 0007_table_booking ---------------------------------------------------------
+
+def test_0007_adds_booking_columns_and_tables_and_downgrades(engine):
+    from alembic import command
+
+    config = migrate.alembic_config()
+    migrate._run(engine, config, command.upgrade, "0006_ranks_guests_quiz_sets")
+    assert "pub_tables" not in inspect(engine).get_table_names()
+    with engine.begin() as conn:
+        conn.execute(text("INSERT INTO pubs (id, name, slug, is_active) VALUES (1, 'Irish Rover', 'irish-rover', 1)"))
+    migrate._run(engine, config, command.upgrade, "0007_table_booking")
+    insp = inspect(engine)
+    assert {"pub_tables", "table_bookings"} <= set(insp.get_table_names())
+    with engine.connect() as conn:
+        assert conn.execute(text("SELECT booking_mode FROM pubs")).scalar() == "none"
+    assert migrate.schema_drift(engine) == []
+    migrate._run(engine, config, command.downgrade, "0006_ranks_guests_quiz_sets")
+    insp = inspect(engine)
+    assert "table_bookings" not in insp.get_table_names()
+    assert "booking_mode" not in {c["name"] for c in insp.get_columns("pubs")}

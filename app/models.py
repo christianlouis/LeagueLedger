@@ -547,12 +547,71 @@ class Pub(Base):
     # Set by an admin once DNS + certificate work; only then do links use the domain.
     custom_domain_verified = Column(Boolean, nullable=False, default=False, server_default="0")
 
+    # Table booking on the showcase: "none" (first come, first served),
+    # "reserve" (free reservation of a whole table) or "tickets" (a whole table
+    # is bought in advance; KaufDeinQuiz collects and pays the pub's share out).
+    booking_mode = Column(String(20), nullable=False, default="none", server_default="none")
+    # Ticket price per table in cents, gross (tickets mode).
+    table_price_cents = Column(Integer, nullable=True)
+    # Revenue share: percent of the ticket price that is paid out to the pub (set by an admin).
+    pub_share_percent = Column(Integer, nullable=True)
+    booking_note = Column(String(500), nullable=True)
+
     leagues = relationship("League", back_populates="pub", foreign_keys="League.pub_id")
     publicans = relationship("PubPublican", back_populates="pub", cascade="all, delete-orphan")
+    tables = relationship("PubTable", back_populates="pub", cascade="all, delete-orphan",
+                          order_by="PubTable.position")
     group_links = relationship("PubGroupMember", back_populates="pub", cascade="all, delete-orphan")
 
     def __repr__(self):
         return f"<Pub {self.name}>"
+
+
+class PubTable(Base):
+    """A table of a pub that can be reserved or bought as a whole (seat plan)."""
+    __tablename__ = "pub_tables"
+    id = Column(Integer, primary_key=True, index=True)
+    pub_id = Column(Integer, ForeignKey("pubs.id", ondelete="CASCADE"), nullable=False, index=True)
+    label = Column(String(40), nullable=False)
+    seats = Column(Integer, nullable=False)
+    position = Column(Integer, nullable=False, default=0, server_default="0")
+    is_active = Column(Boolean, nullable=False, default=True, server_default="1")
+
+    pub = relationship("Pub", back_populates="tables")
+
+
+class TableBooking(Base):
+    """A whole table booked for one quiz night (reservation or bought ticket).
+
+    ``slot`` is "<event_id>:<table_id>" while the booking holds the table and
+    NULL once it is cancelled or expired; its unique key makes a double booking
+    impossible even when two people click at the same moment. Contact data is
+    removed some weeks after the night (``bookings.purge_contacts``); amounts
+    stay for the payout to the pub.
+    """
+    __tablename__ = "table_bookings"
+    id = Column(Integer, primary_key=True, index=True)
+    event_id = Column(Integer, ForeignKey("events.id", ondelete="CASCADE"), nullable=False, index=True)
+    pub_table_id = Column(Integer, ForeignKey("pub_tables.id", ondelete="CASCADE"), nullable=False, index=True)
+    slot = Column(String(40), nullable=True, unique=True)
+    status = Column(String(20), nullable=False)  # reserved | pending | paid | cancelled | expired
+    team_name = Column(String(100), nullable=False)
+    contact_name = Column(String(100), nullable=True)
+    email = Column(String(100), nullable=True)
+    persons = Column(Integer, nullable=False)
+    amount_cents = Column(Integer, nullable=False, default=0, server_default="0")
+    pub_share_cents = Column(Integer, nullable=False, default=0, server_default="0")
+    token_hash = Column(String(64), nullable=False, unique=True)
+    stripe_session_id = Column(String(255), nullable=True, unique=True)
+    hold_until = Column(DateTime, nullable=True)  # pending: table held while paying
+    created_at = Column(DateTime, nullable=False, default=lambda: datetime.now(timezone.utc).replace(tzinfo=None))
+    paid_at = Column(DateTime, nullable=True)
+    cancelled_at = Column(DateTime, nullable=True)
+    paid_out_at = Column(DateTime, nullable=True)  # pub share paid out (admin)
+    language = Column(String(5), nullable=True)  # language of the guest's mails
+
+    event = relationship("Event")
+    table = relationship("PubTable")
 
 
 class PubPublican(Base):

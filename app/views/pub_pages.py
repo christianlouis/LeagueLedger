@@ -27,6 +27,7 @@ from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
 from .. import custom_domains
+from ..bookings import effective_mode
 from ..db import SessionLocal
 from ..i18n import request_language
 from ..league_tables import build_tables, standings_window
@@ -183,6 +184,9 @@ def pub_page(request: Request, slug: str, db: Session = Depends(get_db)):
             "on_own_domain": on_own_domain,
             "can_edit": can_edit_showcase(db, user, pub),
             "main_url": custom_domains.canonical_base(),
+            "booking_mode": effective_mode(pub),
+            # Booking forms need the session, which lives on the main address.
+            "book_base": custom_domains.canonical_base().rstrip("/") if on_own_domain else "",
         },
     )
 

@@ -1,0 +1,368 @@
+#!/usr/bin/env python3
+"""Table booking: three levels per pub, seat plan, reservation, Stripe tickets, payout."""
+import hashlib
+import hmac
+import json
+import time
+from datetime import datetime, timedelta
+
+import pytest
+from fastapi.testclient import TestClient
+from test_pub_showcase import NEXT_WEEK, add_night, app_factory, csrf, login, rover  # noqa: F401
+
+from app import bookings as bk
+from app.models import PubTable, TableBooking
+from app.quiz_results import STATUS_PLANNED
+from app.views import bookings as booking_views
+
+
+@pytest.fixture()
+def client(app_factory):
+    app = app_factory()
+    app.include_router(booking_views.router, prefix="/pubs")
+    app.include_router(booking_views.guest_router, prefix="/bookings")
+    app.include_router(booking_views.webhook_router, prefix="/api/stripe")
+    app.include_router(booking_views.manage_router, prefix="/quizmaster/pubs")
+    with TestClient(app) as test_client:
+        yield test_client
+
+
+@pytest.fixture()
+def mails(monkeypatch):
+    sent = []
+
+    async def fake_send(email_to, subject, html_content, background_tasks, plain_text_content=None):
+        sent.append({"to": email_to, "subject": subject, "html": html_content})
+        return True
+
+    monkeypatch.setattr(booking_views, "send_email", fake_send)
+    booking_views.booking_limiter.reset()
+    return sent
+
+
+@pytest.fixture()
+def stripe_env(monkeypatch):
+    monkeypatch.setenv("STRIPE_SECRET_KEY", "sk_test_dummy")
+    monkeypatch.setenv("STRIPE_WEBHOOK_SECRET", "whsec_test")
+
+
+def seat_plan(db_session, pub, mode="reserve", price=None, share=None):
+    pub.booking_mode = mode
+    pub.table_price_cents = price
+    pub.pub_share_percent = share
+    pub.tables = [PubTable(label="Table 1", seats=6, position=0), PubTable(label="Window", seats=4, position=1)]
+    db_session.commit()
+    return pub.tables
+
+
+def form(client, path, **fields):
+    page = client.get(path)
+    assert page.status_code == 200, page.text
+    return client.post(path, data={"csrf_token": csrf(page.text), **fields}, follow_redirects=False)
+
+
+# --------------------------------------------------------------------------- #
+# Pure helpers
+# --------------------------------------------------------------------------- #
+
+def test_parse_tables_prices_and_shares():
+    specs = bk.parse_tables("Table 1: 6\n\n  Window :4\nBig table by the bar: 10")
+    assert [(s.label, s.seats) for s in specs] == [("Table 1", 6), ("Window", 4), ("Big table by the bar", 10)]
+    for bad in ("Table 1", "Table: x", "Table: 0", "Table: 31", ": 4"):
+        with pytest.raises(bk.BookingError):
+            bk.parse_tables(bad)
+    with pytest.raises(bk.BookingError, match="duplicate_table"):
+        bk.parse_tables("A: 4\na: 6")
+    assert bk.parse_price("49") == 4900 and bk.parse_price("49,9") == 4990 and bk.parse_price("12.05") == 1205
+    assert bk.parse_price("") is None
+    for bad in ("0", "abc", "10001", "1,234"):
+        with pytest.raises(bk.BookingError):
+            bk.parse_price(bad)
+    assert bk.format_price(4990) == "49,90"
+    assert bk.parse_share("70 %") == 70
+    with pytest.raises(bk.BookingError):
+        bk.parse_share("101")
+    assert bk.share_cents(4990, 70) == 3493 and bk.share_cents(4990, None) == 0
+
+
+def test_stripe_signature_check():
+    payload = b'{"id":"evt_1"}'
+    now = int(time.time())
+    sig = hmac.new(b"whsec_test", f"{now}.".encode() + payload, hashlib.sha256).hexdigest()
+    assert bk.verify_signature(payload, f"t={now},v1={sig}", "whsec_test")
+    assert bk.verify_signature(payload, f"t={now},v1=deadbeef,v1={sig}", "whsec_test")
+    assert not bk.verify_signature(payload + b" ", f"t={now},v1={sig}", "whsec_test")
+    assert not bk.verify_signature(payload, f"t={now},v1={sig}", "other")
+    assert not bk.verify_signature(payload, f"t={now - 1000},v1={sig}", "whsec_test")
+    assert not bk.verify_signature(payload, None, "whsec_test")
+
+
+def test_tickets_need_stripe_and_price(db_session, rover, monkeypatch):
+    pub = rover["pub"]
+    seat_plan(db_session, pub, mode="tickets", price=4990)
+    monkeypatch.delenv("STRIPE_SECRET_KEY", raising=False)
+    assert bk.effective_mode(pub) == "none"
+    monkeypatch.setenv("STRIPE_SECRET_KEY", "sk")
+    monkeypatch.setenv("STRIPE_WEBHOOK_SECRET", "wh")
+    assert bk.effective_mode(pub) == "tickets"
+    pub.table_price_cents = None
+    assert bk.effective_mode(pub) == "none"
+    pub.booking_mode = "reserve"
+    for table in pub.tables:
+        table.is_active = False
+    assert bk.effective_mode(pub) == "none"
+
+
+# --------------------------------------------------------------------------- #
+# Showcase + free reservation
+# --------------------------------------------------------------------------- #
+
+def test_no_booking_mode_shows_first_come_first_served(client, db_session, rover):
+    rover["pub"].booking_note = "Be early!"
+    db_session.commit()
+    night = add_night(db_session, rover["league"], NEXT_WEEK, status=STATUS_PLANNED)
+    text = client.get("/pubs/irish-rover").text
+    assert "Keine Reservierung" in text and "Be early!" in text
+    assert f"/book/{night.id}" not in text
+    assert client.post(f"/pubs/irish-rover/book/{night.id}", data={}).status_code == 403  # no csrf
+
+
+def test_reservation_flow_with_mail_and_guest_cancel(client, db_session, rover, mails):
+    tables = seat_plan(db_session, rover["pub"])
+    night = add_night(db_session, rover["league"], NEXT_WEEK, status=STATUS_PLANNED)
+    assert f"/pubs/irish-rover/book/{night.id}" in client.get("/pubs/irish-rover").text
+
+    path = f"/pubs/irish-rover/book/{night.id}"
+    response = form(client, path, table_id=str(tables[0].id), team_name="Quizzly Bears", persons="5",
+                    contact_name="Anna", email="anna@example.com", privacy="1")
+    assert response.status_code == 303
+    status_path = response.headers["location"]
+    assert status_path.startswith("/bookings/")
+    booking = db_session.query(TableBooking).one()
+    assert booking.status == "reserved" and booking.slot == f"{night.id}:{tables[0].id}"
+    assert len(mails) == 1 and mails[0]["to"] == "anna@example.com" and "Quizzly Bears" in mails[0]["html"]
+    token = status_path.split("/")[2].split("?")[0]
+    assert f"/bookings/{token}" in mails[0]["html"]
+
+    # The table is gone for the next team, the other one is still free.
+    page = client.get(path).text
+    assert "gebucht" in page
+    again = form(client, path, table_id=str(tables[0].id), team_name="Pub Fiction", persons="4",
+                 contact_name="Ben", email="ben@example.com", privacy="1")
+    assert again.status_code == 409
+    too_many = form(client, path, table_id=str(tables[1].id), team_name="Pub Fiction", persons="5",
+                    contact_name="Ben", email="ben@example.com", privacy="1")
+    assert too_many.status_code == 400
+
+    status = client.get(f"/bookings/{token}")
+    assert status.status_code == 200 and "Quizzly Bears" in status.text
+    cancel = client.post(f"/bookings/{token}/cancel", data={"csrf_token": csrf(status.text)},
+                         follow_redirects=False)
+    assert cancel.status_code == 303
+    db_session.expire_all()
+    booking = db_session.query(TableBooking).one()
+    assert booking.status == "cancelled" and booking.slot is None
+    # Free again
+    ok = form(client, path, table_id=str(tables[0].id), team_name="Pub Fiction", persons="4",
+              contact_name="Ben", email="ben@example.com", privacy="1")
+    assert ok.status_code == 303
+
+
+def test_privacy_consent_and_closed_nights(client, db_session, rover, mails):
+    tables = seat_plan(db_session, rover["pub"])
+    night = add_night(db_session, rover["league"], NEXT_WEEK, status=STATUS_PLANNED)
+    path = f"/pubs/irish-rover/book/{night.id}"
+    response = form(client, path, table_id=str(tables[0].id), team_name="A", persons="2", contact_name="A",
+                    email="a@example.com")
+    assert response.status_code == 400 and not db_session.query(TableBooking).count()
+    # Unknown night / other pub's night: 404
+    assert client.get("/pubs/irish-rover/book/999").status_code == 404
+    other = add_night(db_session, rover["league"], NEXT_WEEK, status=STATUS_PLANNED, location="Elsewhere")
+    assert client.get(f"/pubs/irish-rover/book/{other.id}").status_code == 404
+
+
+def test_contacts_are_purged_after_the_night(db_session, rover):
+    tables = seat_plan(db_session, rover["pub"])
+    old = add_night(db_session, rover["league"], datetime.now() - timedelta(days=40))
+    db_session.add(TableBooking(event_id=old.id, pub_table_id=tables[0].id, status="paid", team_name="T",
+                                contact_name="Anna", email="anna@example.com", persons=4, amount_cents=4990,
+                                pub_share_cents=3493, token_hash="x" * 64))
+    db_session.commit()
+    assert bk.purge_contacts(db_session) == 1
+    booking = db_session.query(TableBooking).one()
+    assert booking.email is None and booking.contact_name is None and booking.amount_cents == 4990
+
+
+# --------------------------------------------------------------------------- #
+# Tickets via Stripe
+# --------------------------------------------------------------------------- #
+
+def signed(payload: dict, secret="whsec_test"):
+    body = json.dumps(payload).encode()
+    now = int(time.time())
+    sig = hmac.new(secret.encode(), f"{now}.".encode() + body, hashlib.sha256).hexdigest()
+    return body, {"stripe-signature": f"t={now},v1={sig}", "content-type": "application/json"}
+
+
+def test_ticket_flow_hold_webhook_and_payout(client, db_session, rover, mails, stripe_env, monkeypatch):
+    tables = seat_plan(db_session, rover["pub"], mode="tickets", price=4990, share=70)
+    night = add_night(db_session, rover["league"], NEXT_WEEK, status=STATUS_PLANNED)
+    calls = []
+
+    def fake_checkout(booking, pub, event, table, *, success_url, cancel_url, lang):
+        calls.append({"amount": booking.amount_cents, "success": success_url})
+        return "cs_test_123", "https://checkout.stripe.com/c/pay/cs_test_123"
+
+    monkeypatch.setattr(bk, "create_checkout", fake_checkout)
+    assert "Tisch kaufen" in client.get("/pubs/irish-rover").text
+    path = f"/pubs/irish-rover/book/{night.id}"
+    response = form(client, path, table_id=str(tables[0].id), team_name="Quizzly Bears", persons="6",
+                    contact_name="Anna", email="anna@example.com", privacy="1")
+    assert response.status_code == 303
+    assert response.headers["location"] == "https://checkout.stripe.com/c/pay/cs_test_123"
+    assert calls[0]["amount"] == 4990 and "?paid=1" in calls[0]["success"]
+    booking = db_session.query(TableBooking).one()
+    assert booking.status == "pending" and booking.pub_share_cents == 3493 and booking.hold_until is not None
+    assert not mails  # mail only once paid
+
+    # Forged webhook is refused
+    body, headers = signed({"type": "checkout.session.completed"}, secret="wrong")
+    assert client.post("/api/stripe/webhook", content=body, headers=headers).status_code == 400
+
+    event = {"type": "checkout.session.completed",
+             "data": {"object": {"object": "checkout.session", "id": "cs_test_123", "payment_status": "paid"}}}
+    body, headers = signed(event)
+    assert client.post("/api/stripe/webhook", content=body, headers=headers).status_code == 200
+    db_session.expire_all()
+    booking = db_session.query(TableBooking).one()
+    assert booking.status == "paid" and booking.paid_at is not None
+    assert len(mails) == 1 and "49,90" in mails[0]["html"]
+    # Replayed event: no second mail
+    body, headers = signed(event)
+    client.post("/api/stripe/webhook", content=body, headers=headers)
+    assert len(mails) == 1
+
+    # Publican sees the booking and the open payout; cannot cancel a paid table or mark payouts.
+    login(client, rover["ralf"])
+    page = client.get(f"/quizmaster/pubs/{rover['pub'].id}/bookings")
+    assert page.status_code == 200
+    assert "Quizzly Bears" in page.text and "34,93 €" in page.text
+    token = csrf(page.text)
+    client.post(f"/quizmaster/pubs/{rover['pub'].id}/bookings/{booking.id}/cancel", data={"csrf_token": token})
+    client.post(f"/quizmaster/pubs/{rover['pub'].id}/bookings/{booking.id}/paid-out", data={"csrf_token": token})
+    db_session.expire_all()
+    booking = db_session.query(TableBooking).one()
+    assert booking.status == "paid" and booking.paid_out_at is None
+
+    login(client, rover["admin"])
+    page = client.get(f"/quizmaster/pubs/{rover['pub'].id}/bookings")
+    client.post(f"/quizmaster/pubs/{rover['pub'].id}/bookings/{booking.id}/paid-out",
+                data={"csrf_token": csrf(page.text)})
+    db_session.expire_all()
+    assert db_session.query(TableBooking).one().paid_out_at is not None
+
+
+def test_expired_checkout_releases_the_table(client, db_session, rover, mails, stripe_env, monkeypatch):
+    tables = seat_plan(db_session, rover["pub"], mode="tickets", price=4990)
+    night = add_night(db_session, rover["league"], NEXT_WEEK, status=STATUS_PLANNED)
+    monkeypatch.setattr(bk, "create_checkout", lambda *a, **k: ("cs_exp", "https://checkout.stripe.com/x"))
+    form(client, f"/pubs/irish-rover/book/{night.id}", table_id=str(tables[0].id), team_name="T", persons="2",
+         contact_name="A", email="a@example.com", privacy="1")
+    body, headers = signed({"type": "checkout.session.expired",
+                            "data": {"object": {"object": "checkout.session", "id": "cs_exp"}}})
+    client.post("/api/stripe/webhook", content=body, headers=headers)
+    db_session.expire_all()
+    booking = db_session.query(TableBooking).one()
+    assert booking.status == "expired" and booking.slot is None
+
+    # A hold that ran out without any webhook is released on the next page view.
+    booking.status, booking.slot = "pending", f"{night.id}:{tables[1].id}"
+    booking.hold_until = datetime.utcnow() - timedelta(minutes=1)
+    booking.pub_table_id = tables[1].id
+    db_session.commit()
+    client.get(f"/pubs/irish-rover/book/{night.id}")
+    db_session.expire_all()
+    assert db_session.query(TableBooking).one().status == "expired"
+
+
+def test_payment_after_table_was_taken_is_a_conflict(db_session, rover):
+    tables = seat_plan(db_session, rover["pub"], mode="tickets", price=4990)
+    night = add_night(db_session, rover["league"], NEXT_WEEK, status=STATUS_PLANNED)
+    late = TableBooking(event_id=night.id, pub_table_id=tables[0].id, slot=None, status="expired", team_name="Late",
+                        persons=2, amount_cents=4990, token_hash="a" * 64, stripe_session_id="cs_late")
+    winner = TableBooking(event_id=night.id, pub_table_id=tables[0].id, slot=f"{night.id}:{tables[0].id}",
+                          status="reserved", team_name="Winner", persons=2, token_hash="b" * 64)
+    db_session.add_all([late, winner])
+    db_session.commit()
+    bk.handle_stripe_event(db_session, {"type": "checkout.session.completed", "data": {"object": {
+        "object": "checkout.session", "id": "cs_late", "payment_status": "paid"}}})
+    db_session.expire_all()
+    assert db_session.get(TableBooking, late.id).status == "conflict"
+    assert db_session.get(TableBooking, winner.id).status == "reserved"
+
+
+# --------------------------------------------------------------------------- #
+# Settings
+# --------------------------------------------------------------------------- #
+
+def test_settings_publican_vs_admin(client, db_session, rover, monkeypatch):
+    pub = rover["pub"]
+    pub.pub_share_percent = 50
+    db_session.commit()
+    login(client, rover["ralf"])
+    path = f"/quizmaster/pubs/{pub.id}/bookings"
+    response = form(client, path, booking_mode="reserve", tables="Table 1: 6\nWindow: 4", table_price="",
+                    pub_share_percent="100", booking_note="Held until 18:45")
+    assert response.status_code == 303
+    db_session.expire_all()
+    assert pub.booking_mode == "reserve" and [t.label for t in pub.tables] == ["Table 1", "Window"]
+    assert pub.pub_share_percent == 50  # publicans cannot change the share
+    first_id = pub.tables[0].id
+
+    # Removing a table deactivates it; renaming keeps the id of a matching label.
+    form(client, path, booking_mode="reserve", tables="table 1: 8", table_price="")
+    db_session.expire_all()
+    by_label = {t.label: t for t in pub.tables}
+    assert by_label["table 1"].id == first_id and by_label["table 1"].seats == 8
+    assert by_label["Window"].is_active is False
+
+    # Tickets without Stripe are refused
+    monkeypatch.delenv("STRIPE_SECRET_KEY", raising=False)
+    refused = form(client, path, booking_mode="tickets", tables="Table 1: 6", table_price="49")
+    assert refused.status_code == 400
+
+    # Quizmasters see bookings but no settings form
+    login(client, rover["dirk"])
+    page = client.get(path)
+    assert page.status_code == 200 and 'name="booking_mode"' not in page.text
+    login(client, rover["bob"])
+    assert client.get(path, follow_redirects=False).status_code == 303
+
+    login(client, rover["admin"])
+    monkeypatch.setenv("STRIPE_SECRET_KEY", "sk")
+    monkeypatch.setenv("STRIPE_WEBHOOK_SECRET", "wh")
+    form(client, path, booking_mode="tickets", tables="Table 1: 6", table_price="49,90", pub_share_percent="70")
+    db_session.expire_all()
+    assert (pub.booking_mode, pub.table_price_cents, pub.pub_share_percent) == ("tickets", 4990, 70)
+
+
+def test_returning_from_stripe_without_paying_frees_the_table(client, db_session, rover, mails, stripe_env,
+                                                               monkeypatch):
+    tables = seat_plan(db_session, rover["pub"], mode="tickets", price=4990)
+    night = add_night(db_session, rover["league"], NEXT_WEEK, status=STATUS_PLANNED)
+    seen = {}
+
+    def fake_checkout(booking, pub, event, table, *, success_url, cancel_url, lang):
+        seen["cancel"] = cancel_url
+        return "cs_abort", "https://checkout.stripe.com/x"
+
+    monkeypatch.setattr(bk, "create_checkout", fake_checkout)
+    form(client, f"/pubs/irish-rover/book/{night.id}", table_id=str(tables[0].id), team_name="T", persons="2",
+         contact_name="A", email="a@example.com", privacy="1")
+    path = seen["cancel"].split("testserver", 1)[-1] if "testserver" in seen["cancel"] else \
+        "/bookings/" + seen["cancel"].split("/bookings/", 1)[1]
+    page = client.get(path)
+    assert page.status_code == 200 and "wieder frei" in page.text
+    db_session.expire_all()
+    booking = db_session.query(TableBooking).one()
+    assert booking.status == "expired" and booking.slot is None
