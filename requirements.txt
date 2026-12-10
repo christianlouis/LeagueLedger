@@ -7,6 +7,7 @@ starlette>=0.27.0
 # TypeError. Remove this cap once fastapi supports the new signature.
 opentelemetry-api<1.46
 httpx>=0.25.0  # HTTP client for making requests
+idna>=3.4  # IDNA2008/UTS46 for pub domains (also pulled in by httpx)
 
 # Database
 sqlalchemy>=2.0.20

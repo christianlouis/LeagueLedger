@@ -5,6 +5,11 @@
     <a href="/quizmaster/" class="text-irish-green hover:underline text-sm"><i class="fas fa-arrow-left mr-1"></i>{{ _("Quizmaster") }}</a>
     <h1 class="text-2xl md:text-3xl font-garamond font-bold text-irish-green">{{ venue }}</h1>
     <p class="text-gray-600 text-sm">{{ league.name }} · {{ _("Your venue: add quizmasters and decide what they may do. Every quizmaster enters the results of their own nights.") }}</p>
+    {% if league.pub %}<p class="text-sm mt-1 flex flex-wrap gap-4">
+      <a href="/pubs/{{ league.pub.slug }}" class="text-irish-green hover:underline"><i class="fas fa-store mr-1"></i>{{ _("Showcase") }}</a>
+      <a href="/quizmaster/pubs/{{ league.pub.id }}/edit" class="text-irish-green hover:underline"><i class="fas fa-pen mr-1"></i>{{ _("Edit showcase") }}</a>
+      <a href="/quizmaster/pubs/{{ league.pub.id }}/social" class="text-irish-green hover:underline"><i class="fas fa-share-alt mr-1"></i>{{ _("Social media posts") }}</a>
+    </p>{% endif %}
   </div>
 
   {% if message %}<div class="bg-green-100 border border-green-300 text-green-800 px-4 py-3 rounded-md"><i class="fas fa-check-circle mr-2"></i>{{ _(message) }}</div>{% endif %}

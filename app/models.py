@@ -520,6 +520,24 @@ class Pub(Base):
     is_active = Column(Boolean, nullable=False, default=True, server_default="1")
     created_at = Column(DateTime, server_default=func.now())
 
+    # Public showcase page /pubs/<slug> (or the pub's own domain): the shop
+    # window of the pub's quiz. Edited by the pub's publicans and admins.
+    tagline = Column(String(200), nullable=True)
+    description = Column(Text, nullable=True)
+    address = Column(String(255), nullable=True)
+    instagram_url = Column(String(255), nullable=True)
+    facebook_url = Column(String(255), nullable=True)
+    # Up to MAX_FEED_POSTS links to single Instagram/Facebook posts, embedded
+    # with the networks' token-free post embeds (loaded only after a click).
+    feed_posts = Column(JSON, nullable=True)
+    # Facebook page plugin (timeline of the page), also click-to-load.
+    show_facebook_page = Column(Boolean, nullable=False, default=False, server_default="0")
+    hashtags = Column(String(200), nullable=True)
+    # Own domain, e.g. "quiz.irish-rover.de" (CNAME to LeagueLedger, set by an admin).
+    custom_domain = Column(String(253), unique=True, nullable=True)
+    # Set by an admin once DNS + certificate work; only then do links use the domain.
+    custom_domain_verified = Column(Boolean, nullable=False, default=False, server_default="0")
+
     leagues = relationship("League", back_populates="pub", foreign_keys="League.pub_id")
     publicans = relationship("PubPublican", back_populates="pub", cascade="all, delete-orphan")
     group_links = relationship("PubGroupMember", back_populates="pub", cascade="all, delete-orphan")

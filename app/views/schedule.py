@@ -27,9 +27,11 @@ from ..schedule import (
     MAX_INTERVAL_DAYS,
     MAX_SERIES_NIGHTS,
     NAME_MAX,
+    QUIZMASTER_MAX,
     VENUE_MAX,
     ScheduleError,
     cancel_night,
+    clean_quizmaster,
     move_night,
     plan_series,
     restore_night,
@@ -47,7 +49,7 @@ LIST_LIMIT = 200
 MESSAGES = {
     "planned": "%(created)s quiz nights planned.",
     "planned_skipped": "%(created)s quiz nights planned, %(skipped)s dates skipped because a night already exists.",
-    "moved": "Quiz night moved.",
+    "moved": "Quiz night saved.",
     "cancelled": "Quiz night cancelled.",
     "restored": "Quiz night restored.",
 }
@@ -125,6 +127,7 @@ def _default_values(db: Session, scope) -> dict:
         "interval_days": str(DEFAULT_INTERVAL_DAYS),
         "until": until.isoformat() if until else "",
         "count": "",
+        "quizmaster": "",
     }
 
 
@@ -202,6 +205,7 @@ async def create_series(request: Request, db: Session = Depends(get_db)):
         "interval_days": (form.get("interval_days") or "").strip()[:4],
         "until": (form.get("until") or "").strip()[:10],
         "count": (form.get("count") or "").strip()[:4],
+        "quizmaster": " ".join((form.get("quizmaster") or "").split())[:QUIZMASTER_MAX],
     }
 
     def fail(code: str, status_code: int = 400):
@@ -232,7 +236,8 @@ async def create_series(request: Request, db: Session = Depends(get_db)):
     interval = _parse_int(values["interval_days"])
     try:
         days = series_dates(start, interval, until=until, count=count)
-        result = plan_series(db, league, values["venue"], days, start_time, values["name"])
+        result = plan_series(db, league, values["venue"], days, start_time, values["name"],
+                             quizmaster=values["quizmaster"])
     except ScheduleError as exc:
         db.rollback()
         return fail(str(exc))
@@ -269,6 +274,8 @@ async def _night_action(request: Request, db: Session, event_id: int, action: st
             if start_time is None:
                 return fail("invalid_time")
             move_night(db, event, day, start_time)
+            if "quizmaster" in form:
+                event.quizmaster_name = clean_quizmaster(form.get("quizmaster"))
             done = "moved"
         elif action == "cancel":
             cancel_night(db, event)

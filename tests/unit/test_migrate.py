@@ -399,9 +399,10 @@ def test_0003_restores_dropped_indexes_on_sqlite_and_is_a_noop_on_a_fresh_databa
     assert migrate.migrate(engine) == migrate.MANAGED
     assert version(engine) == migrate.head_revision()
     after = schema_snapshot(engine)
-    # 0004 (link invitations) changes the invitations table on top; checked in its own test.
-    assert {k: v for k, v in after.items() if k != "invitations"} == \
-        {k: v for k, v in before.items() if k != "invitations"}
+    # 0004 (link invitations) and 0005 (pub showcase) change their tables on top; checked in own tests.
+    later = {"invitations", "pubs"}
+    assert {k: v for k, v in after.items() if k not in later} == \
+        {k: v for k, v in before.items() if k not in later}
     assert migrate.schema_drift(engine) == []
 
 
@@ -426,4 +427,25 @@ def test_0004_makes_invitation_email_optional_and_adds_label(engine):
     assert columns["email"]["nullable"] is True and columns["label"]["nullable"] is True
     with engine.connect() as conn:
         assert conn.execute(text("SELECT email, label FROM invitations")).one() == ("neil@example.com", None)
+    assert migrate.schema_drift(engine) == []
+
+
+# --- 0005_pub_showcase -------------------------------------------------------------
+
+def test_0005_adds_pub_showcase_columns_and_unique_domain(engine):
+    from alembic import command
+
+    config = migrate.alembic_config()
+    migrate._run(engine, config, command.upgrade, "0004_invitation_links")
+    assert "custom_domain" not in {c["name"] for c in inspect(engine).get_columns("pubs")}
+    with engine.begin() as conn:
+        conn.execute(text("INSERT INTO pubs (id, name, slug, is_active) VALUES (1, 'Irish Rover', 'irish-rover', 1)"))
+
+    assert migrate.migrate(engine) == migrate.MANAGED
+    columns = {c["name"] for c in inspect(engine).get_columns("pubs")}
+    assert {"tagline", "description", "address", "instagram_url", "facebook_url", "feed_posts",
+            "show_facebook_page", "hashtags", "custom_domain", "custom_domain_verified"} <= columns
+    assert ("custom_domain",) in {tuple(u["column_names"]) for u in inspect(engine).get_unique_constraints("pubs")}
+    with engine.connect() as conn:
+        assert conn.execute(text("SELECT show_facebook_page, custom_domain, custom_domain_verified FROM pubs")).one() == (0, None, 0)
     assert migrate.schema_drift(engine) == []

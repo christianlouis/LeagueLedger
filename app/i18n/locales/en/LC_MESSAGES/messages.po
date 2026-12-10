@@ -3400,3 +3400,252 @@ msgstr "e.g. Ralf"
 
 msgid "Please enter who the link is for."
 msgstr "Please enter who the link is for."
+
+msgid "Showcase"
+msgstr "Showcase"
+
+msgid "Edit showcase"
+msgstr "Edit showcase"
+
+msgid "Social media posts"
+msgstr "Social media posts"
+
+msgid "Pub page: next dates & social media"
+msgstr "Pub page: next dates & social media"
+
+msgid "Pub quiz at %(pub)s"
+msgstr "Pub quiz at %(pub)s"
+
+msgid "Pub quiz at %(pub)s: next dates, winners and league table."
+msgstr "Pub quiz at %(pub)s: next dates, winners and league table."
+
+msgid "Pub quiz"
+msgstr "Pub quiz"
+
+msgid "Dates in your calendar"
+msgstr "Dates in your calendar"
+
+msgid "Next quiz"
+msgstr "Next quiz"
+
+msgid "Map"
+msgstr "Map"
+
+msgid "Quizmaster: %(name)s"
+msgstr "Quizmaster: %(name)s"
+
+msgid "Tell your team"
+msgstr "Tell your team"
+
+msgid "Further dates"
+msgstr "Further dates"
+
+msgid "The next dates will be announced here soon."
+msgstr "The next dates will be announced here soon."
+
+msgid "Follow the pub to hear first."
+msgstr "Follow the pub to hear first."
+
+msgid "Latest winners"
+msgstr "Latest winners"
+
+msgid "Winners of %(date)s"
+msgstr "Winners of %(date)s"
+
+msgid "About the quiz"
+msgstr "About the quiz"
+
+msgid "Full table, players and all nights"
+msgstr "Full table, players and all nights"
+
+msgid "From the pub's social media"
+msgstr "From the pub's social media"
+
+msgid "These posts come from Instagram/Facebook (Meta). When you load them, Meta receives your IP address and can set cookies."
+msgstr "These posts come from Instagram/Facebook (Meta). When you load them, Meta receives your IP address and can set cookies."
+
+msgid "Load posts"
+msgstr "Load posts"
+
+msgid "Always load on this site"
+msgstr "Always load on this site"
+
+msgid "Facebook page of %(pub)s"
+msgstr "Facebook page of %(pub)s"
+
+msgid "Open post"
+msgstr "Open post"
+
+msgid "League and results by"
+msgstr "League and results by"
+
+msgid "For the pub"
+msgstr "For the pub"
+
+msgid "Pub showcase & social media"
+msgstr "Pub showcase & social media"
+
+msgid "Showcase of %(pub)s"
+msgstr "Showcase of %(pub)s"
+
+msgid "The public page of your quiz:"
+msgstr "The public page of your quiz:"
+
+msgid "Colours and logo come from the look of your share images (venue page). Dates come from the season plan."
+msgstr "Colours and logo come from the look of your share images (venue page). Dates come from the season plan."
+
+msgid "About the pub"
+msgstr "About the pub"
+
+msgid "Tagline"
+msgstr "Tagline"
+
+msgid "Every other Wednesday, 7 pm: the toughest quiz in town."
+msgstr "Every other Wednesday, 7 pm: the toughest quiz in town."
+
+msgid "Rounds, team size, prizes, how to join."
+msgstr "Rounds, team size, prizes, how to join."
+
+msgid "Address"
+msgstr "Address"
+
+msgid "Street 1, 20000 City"
+msgstr "Street 1, 20000 City"
+
+msgid "Instagram & Facebook"
+msgstr "Instagram & Facebook"
+
+msgid "Instagram profile"
+msgstr "Instagram profile"
+
+msgid "Facebook page"
+msgstr "Facebook page"
+
+msgid "Show the timeline of the Facebook page on the showcase"
+msgstr "Show the timeline of the Facebook page on the showcase"
+
+msgid "Posts to show (links, one per line, at most %(max)s)"
+msgstr "Posts to show (links, one per line, at most %(max)s)"
+
+msgid "Copy the link of an Instagram or Facebook post (\"Share\" → \"Copy link\"). Instagram does not allow showing a whole profile without a business account and an API key, so you pick the posts here."
+msgstr "Copy the link of an Instagram or Facebook post (\"Share\" → \"Copy link\"). Instagram does not allow showing a whole profile without a business account and an API key, so you pick the posts here."
+
+msgid "Visitors only load posts from Meta after a click (GDPR)."
+msgstr "Visitors only load posts from Meta after a click (GDPR)."
+
+msgid "Hashtags for posts"
+msgstr "Hashtags for posts"
+
+msgid "Empty: #pubquiz #quiz, the pub's name and city."
+msgstr "Empty: #pubquiz #quiz, the pub's name and city."
+
+msgid "Own domain"
+msgstr "Own domain"
+
+msgid "Domain, e.g. quiz.your-pub.de"
+msgstr "Domain, e.g. quiz.your-pub.de"
+
+msgid "Not set up yet."
+msgstr "Not set up yet."
+
+msgid "Your showcase can run under your own address, e.g. quiz.your-pub.de. Set this DNS record at your domain provider:"
+msgstr "Your showcase can run under your own address, e.g. quiz.your-pub.de. Set this DNS record at your domain provider:"
+
+msgid "Then tell us the domain; we switch it on and the certificate is created automatically."
+msgstr "Then tell us the domain; we switch it on and the certificate is created automatically."
+
+msgid "(Own domains are not switched on on this server yet.)"
+msgstr "(Own domains are not switched on on this server yet.)"
+
+msgid "Save showcase"
+msgstr "Save showcase"
+
+msgid "Social media posts for %(pub)s"
+msgstr "Social media posts for %(pub)s"
+
+msgid "Download the image, copy the text, post it on Instagram, Facebook or WhatsApp. Everything is built from your results and your season plan."
+msgstr "Download the image, copy the text, post it on Instagram, Facebook or WhatsApp. Everything is built from your results and your season plan."
+
+msgid "Text language:"
+msgstr "Text language:"
+
+msgid "Post for the winners"
+msgstr "Post for the winners"
+
+msgid "Post (square)"
+msgstr "Post (square)"
+
+msgid "Story"
+msgstr "Story"
+
+msgid "No published quiz night at this pub yet. Enter results first."
+msgstr "No published quiz night at this pub yet. Enter results first."
+
+msgid "Announce the next quiz"
+msgstr "Announce the next quiz"
+
+msgid "Announcement image"
+msgstr "Announcement image"
+
+msgid "Tip: add the quizmaster's name to the night in the season plan, then it shows on the image and in the text."
+msgstr "Tip: add the quizmaster's name to the night in the season plan, then it shows on the image and in the text."
+
+msgid "No quiz night planned yet."
+msgstr "No quiz night planned yet."
+
+msgid "Plan dates in the season plan"
+msgstr "Plan dates in the season plan"
+
+msgid "Every pub gets a public showcase page for its quiz, plus ready-made posts for Instagram and Facebook."
+msgstr "Every pub gets a public showcase page for its quiz, plus ready-made posts for Instagram and Facebook."
+
+msgid "You are not a publican or quizmaster of a pub yet."
+msgstr "You are not a publican or quizmaster of a pub yet."
+
+msgid "Quizmaster (optional, shown publicly)"
+msgstr "Quizmaster (optional, shown publicly)"
+
+msgid "Showcase saved."
+msgstr "Showcase saved."
+
+msgid "Quiz night saved."
+msgstr "Quiz night saved."
+
+msgid "Your form has expired. Please reload the page and try again."
+msgstr "Your form has expired. Please reload the page and try again."
+
+msgid "Please enter an Instagram profile, e.g. @irishroverhamburg or its link."
+msgstr "Please enter an Instagram profile, e.g. @irishroverhamburg or its link."
+
+msgid "Please enter the link to a Facebook page."
+msgstr "Please enter the link to a Facebook page."
+
+msgid "Please enter a valid link."
+msgstr "Please enter a valid link."
+
+msgid "That link is too long."
+msgstr "That link is too long."
+
+msgid "Please paste links to single Instagram or Facebook posts only, one per line."
+msgstr "Please paste links to single Instagram or Facebook posts only, one per line."
+
+msgid "At most %(max)s posts."
+msgstr "At most %(max)s posts."
+
+msgid "Please enter a subdomain like quiz.your-pub.de (no https://, no path)."
+msgstr "Please enter a subdomain like quiz.your-pub.de (no https://, no path)."
+
+msgid "This domain already belongs to another pub."
+msgstr "This domain already belongs to another pub."
+
+msgid "Domain works (DNS and certificate checked): use it in links and posts"
+msgstr "Domain works (DNS and certificate checked): use it in links and posts"
+
+msgid "being set up"
+msgstr "being set up"
+
+msgid "Posts are loaded automatically on this site."
+msgstr "Posts are loaded automatically on this site."
+
+msgid "Stop loading automatically"
+msgstr "Stop loading automatically"

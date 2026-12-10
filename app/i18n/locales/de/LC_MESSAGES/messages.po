@@ -3400,3 +3400,252 @@ msgstr "z. B. Ralf"
 
 msgid "Please enter who the link is for."
 msgstr "Bitte gib an, für wen der Link ist."
+
+msgid "Showcase"
+msgstr "Schaufenster"
+
+msgid "Edit showcase"
+msgstr "Schaufenster bearbeiten"
+
+msgid "Social media posts"
+msgstr "Social-Media-Posts"
+
+msgid "Pub page: next dates & social media"
+msgstr "Pub-Seite: nächste Termine & Social Media"
+
+msgid "Pub quiz at %(pub)s"
+msgstr "Pub-Quiz im %(pub)s"
+
+msgid "Pub quiz at %(pub)s: next dates, winners and league table."
+msgstr "Pub-Quiz im %(pub)s: nächste Termine, Sieger und Ligatabelle."
+
+msgid "Pub quiz"
+msgstr "Pub-Quiz"
+
+msgid "Dates in your calendar"
+msgstr "Termine in Deinen Kalender"
+
+msgid "Next quiz"
+msgstr "Nächstes Quiz"
+
+msgid "Map"
+msgstr "Karte"
+
+msgid "Quizmaster: %(name)s"
+msgstr "Quizmaster: %(name)s"
+
+msgid "Tell your team"
+msgstr "Sag's Deinem Team"
+
+msgid "Further dates"
+msgstr "Weitere Termine"
+
+msgid "The next dates will be announced here soon."
+msgstr "Die nächsten Termine stehen bald hier."
+
+msgid "Follow the pub to hear first."
+msgstr "Folg dem Pub, dann erfährst Du es zuerst."
+
+msgid "Latest winners"
+msgstr "Die letzten Sieger"
+
+msgid "Winners of %(date)s"
+msgstr "Sieger vom %(date)s"
+
+msgid "About the quiz"
+msgstr "Über das Quiz"
+
+msgid "Full table, players and all nights"
+msgstr "Ganze Tabelle, Spieler und alle Abende"
+
+msgid "From the pub's social media"
+msgstr "Aus den Social Media des Pubs"
+
+msgid "These posts come from Instagram/Facebook (Meta). When you load them, Meta receives your IP address and can set cookies."
+msgstr "Diese Beiträge kommen von Instagram/Facebook (Meta). Wenn Du sie lädst, bekommt Meta Deine IP-Adresse und kann Cookies setzen."
+
+msgid "Load posts"
+msgstr "Beiträge laden"
+
+msgid "Always load on this site"
+msgstr "Auf dieser Seite immer laden"
+
+msgid "Facebook page of %(pub)s"
+msgstr "Facebook-Seite vom %(pub)s"
+
+msgid "Open post"
+msgstr "Beitrag öffnen"
+
+msgid "League and results by"
+msgstr "Liga und Ergebnisse mit"
+
+msgid "For the pub"
+msgstr "Für den Pub"
+
+msgid "Pub showcase & social media"
+msgstr "Pub-Schaufenster & Social Media"
+
+msgid "Showcase of %(pub)s"
+msgstr "Schaufenster vom %(pub)s"
+
+msgid "The public page of your quiz:"
+msgstr "Die öffentliche Seite Deines Quiz:"
+
+msgid "Colours and logo come from the look of your share images (venue page). Dates come from the season plan."
+msgstr "Farben und Logo kommen aus dem Look Deiner Teilen-Bilder (Venue-Seite). Die Termine kommen aus dem Saisonplan."
+
+msgid "About the pub"
+msgstr "Über den Pub"
+
+msgid "Tagline"
+msgstr "Slogan"
+
+msgid "Every other Wednesday, 7 pm: the toughest quiz in town."
+msgstr "Jeden zweiten Mittwoch, 19 Uhr: das härteste Quiz der Stadt."
+
+msgid "Rounds, team size, prizes, how to join."
+msgstr "Runden, Teamgröße, Preise, wie man mitmacht."
+
+msgid "Address"
+msgstr "Adresse"
+
+msgid "Street 1, 20000 City"
+msgstr "Straße 1, 20000 Stadt"
+
+msgid "Instagram & Facebook"
+msgstr "Instagram & Facebook"
+
+msgid "Instagram profile"
+msgstr "Instagram-Profil"
+
+msgid "Facebook page"
+msgstr "Facebook-Seite"
+
+msgid "Show the timeline of the Facebook page on the showcase"
+msgstr "Chronik der Facebook-Seite im Schaufenster zeigen"
+
+msgid "Posts to show (links, one per line, at most %(max)s)"
+msgstr "Beiträge, die gezeigt werden (Links, einer pro Zeile, höchstens %(max)s)"
+
+msgid "Copy the link of an Instagram or Facebook post (\"Share\" → \"Copy link\"). Instagram does not allow showing a whole profile without a business account and an API key, so you pick the posts here."
+msgstr "Kopier den Link eines Instagram- oder Facebook-Beitrags („Teilen“ → „Link kopieren“). Ein ganzes Instagram-Profil lässt Instagram nur mit Business-Konto und API-Schlüssel einbinden, deshalb wählst Du die Beiträge hier aus."
+
+msgid "Visitors only load posts from Meta after a click (GDPR)."
+msgstr "Besucher laden Beiträge von Meta erst nach einem Klick (DSGVO)."
+
+msgid "Hashtags for posts"
+msgstr "Hashtags für Posts"
+
+msgid "Empty: #pubquiz #quiz, the pub's name and city."
+msgstr "Leer: #pubquiz #quiz, Name und Stadt des Pubs."
+
+msgid "Own domain"
+msgstr "Eigene Domain"
+
+msgid "Domain, e.g. quiz.your-pub.de"
+msgstr "Domain, z. B. quiz.dein-pub.de"
+
+msgid "Not set up yet."
+msgstr "Noch nicht eingerichtet."
+
+msgid "Your showcase can run under your own address, e.g. quiz.your-pub.de. Set this DNS record at your domain provider:"
+msgstr "Dein Schaufenster kann unter Deiner eigenen Adresse laufen, z. B. quiz.dein-pub.de. Leg dazu bei Deinem Domain-Anbieter diesen DNS-Eintrag an:"
+
+msgid "Then tell us the domain; we switch it on and the certificate is created automatically."
+msgstr "Dann sag uns die Domain; wir schalten sie frei und das Zertifikat entsteht automatisch."
+
+msgid "(Own domains are not switched on on this server yet.)"
+msgstr "(Eigene Domains sind auf diesem Server noch nicht eingeschaltet.)"
+
+msgid "Save showcase"
+msgstr "Schaufenster speichern"
+
+msgid "Social media posts for %(pub)s"
+msgstr "Social-Media-Posts für den %(pub)s"
+
+msgid "Download the image, copy the text, post it on Instagram, Facebook or WhatsApp. Everything is built from your results and your season plan."
+msgstr "Bild runterladen, Text kopieren, auf Instagram, Facebook oder WhatsApp posten. Alles kommt direkt aus Deinen Ergebnissen und Deinem Saisonplan."
+
+msgid "Text language:"
+msgstr "Sprache des Texts:"
+
+msgid "Post for the winners"
+msgstr "Post für die Sieger"
+
+msgid "Post (square)"
+msgstr "Post (quadratisch)"
+
+msgid "Story"
+msgstr "Story"
+
+msgid "No published quiz night at this pub yet. Enter results first."
+msgstr "Noch kein veröffentlichter Quizabend in diesem Pub. Trag zuerst Ergebnisse ein."
+
+msgid "Announce the next quiz"
+msgstr "Nächstes Quiz ankündigen"
+
+msgid "Announcement image"
+msgstr "Ankündigungsbild"
+
+msgid "Tip: add the quizmaster's name to the night in the season plan, then it shows on the image and in the text."
+msgstr "Tipp: Trag im Saisonplan den Namen des Quizmasters beim Abend ein, dann steht er auf dem Bild und im Text."
+
+msgid "No quiz night planned yet."
+msgstr "Noch kein Quizabend geplant."
+
+msgid "Plan dates in the season plan"
+msgstr "Termine im Saisonplan planen"
+
+msgid "Every pub gets a public showcase page for its quiz, plus ready-made posts for Instagram and Facebook."
+msgstr "Jeder Pub bekommt ein öffentliches Schaufenster für sein Quiz, dazu fertige Posts für Instagram und Facebook."
+
+msgid "You are not a publican or quizmaster of a pub yet."
+msgstr "Du bist noch bei keinem Pub Wirt oder Quizmaster."
+
+msgid "Quizmaster (optional, shown publicly)"
+msgstr "Quizmaster (optional, wird öffentlich gezeigt)"
+
+msgid "Showcase saved."
+msgstr "Schaufenster gespeichert."
+
+msgid "Quiz night saved."
+msgstr "Quizabend gespeichert."
+
+msgid "Your form has expired. Please reload the page and try again."
+msgstr "Dein Formular ist abgelaufen. Lad die Seite neu und versuch es noch mal."
+
+msgid "Please enter an Instagram profile, e.g. @irishroverhamburg or its link."
+msgstr "Bitte gib ein Instagram-Profil an, z. B. @irishroverhamburg oder den Link dazu."
+
+msgid "Please enter the link to a Facebook page."
+msgstr "Bitte gib den Link zu einer Facebook-Seite an."
+
+msgid "Please enter a valid link."
+msgstr "Bitte gib einen gültigen Link an."
+
+msgid "That link is too long."
+msgstr "Der Link ist zu lang."
+
+msgid "Please paste links to single Instagram or Facebook posts only, one per line."
+msgstr "Bitte füg nur Links zu einzelnen Instagram- oder Facebook-Beiträgen ein, einen pro Zeile."
+
+msgid "At most %(max)s posts."
+msgstr "Höchstens %(max)s Beiträge."
+
+msgid "Please enter a subdomain like quiz.your-pub.de (no https://, no path)."
+msgstr "Bitte gib eine Subdomain wie quiz.dein-pub.de an (ohne https://, ohne Pfad)."
+
+msgid "This domain already belongs to another pub."
+msgstr "Diese Domain gehört schon zu einem anderen Pub."
+
+msgid "Domain works (DNS and certificate checked): use it in links and posts"
+msgstr "Domain funktioniert (DNS und Zertifikat geprüft): in Links und Posts verwenden"
+
+msgid "being set up"
+msgstr "wird eingerichtet"
+
+msgid "Posts are loaded automatically on this site."
+msgstr "Die Posts werden auf dieser Seite automatisch geladen."
+
+msgid "Stop loading automatically"
+msgstr "Nicht mehr automatisch laden"

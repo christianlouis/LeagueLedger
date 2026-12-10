@@ -26,6 +26,8 @@ FRAMEABLE_PREFIXES = ("/embed/",)
 
 NONCE_STATE_KEY = "csp_nonce"
 
+SOCIAL_FRAME_SOURCES = ("https://www.instagram.com", "https://www.facebook.com")
+
 
 def build_csp(nonce: str, frameable: bool = False) -> str:
     directives = [
@@ -42,6 +44,9 @@ def build_csp(nonce: str, frameable: bool = False) -> str:
         "font-src 'self'",
         "connect-src 'self'",
         "media-src 'self' blob:",
+        # Pub showcase pages embed Instagram/Facebook posts and the Facebook
+        # page plugin, only after the visitor clicks "load" (see main.js).
+        "frame-src 'self' " + " ".join(SOCIAL_FRAME_SOURCES),
         "object-src 'none'",
         "base-uri 'self'",
         # OAuth logins start with a GET link to /auth/oauth-login/<provider>,

@@ -23,6 +23,7 @@
           {% if window.season %}{{ window.season.name }} · {{ window.season.start_date.strftime("%d.%m.%Y") }} – {{ window.season.end_date.strftime("%d.%m.%Y") }}{% else %}{{ _("All Time") }}{% endif %}
         </p>
         {% if league.publisher_name %}<p class="text-sm opacity-80">{{ league.publisher_name }}</p>{% endif %}
+        {% if league.pub and league.pub.is_active %}<p class="text-sm mt-1"><a href="/pubs/{{ league.pub.slug }}" class="underline" style="color: {{ brand_accent }};"><i class="fas fa-store mr-1"></i>{{ _("Pub page: next dates & social media") }}</a></p>{% endif %}
       </div>
     </div>
   </div>
