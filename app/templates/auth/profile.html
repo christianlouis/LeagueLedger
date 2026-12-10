@@ -5,7 +5,7 @@
     <!-- Display messages if present -->
     {% if request.query_params.message %}
     <div class="bg-green-100 border border-green-400 text-green-700 px-4 py-3 rounded mb-4">
-      {{ request.query_params.message }}
+      {{ _(request.query_params.message) }}
     </div>
     {% endif %}
     
@@ -124,6 +124,34 @@
               {{ _("Download my data") }}
             </a>
           </div>
+
+          {% if login_providers %}
+          <div class="border-b border-gray-200 pb-4" id="connected-logins">
+            <h3 class="text-gray-700 font-medium mb-2">{{ _("Connected logins") }}</h3>
+            <p class="text-sm text-gray-600 mb-3">{{ _("Connect Google, Apple or another login to sign in to this account with one click.") }}</p>
+            <ul class="space-y-2">
+              {% for provider in login_providers %}
+              <li class="flex items-center justify-between gap-3">
+                <span class="text-gray-800"><i class="{{ provider.icon }} mr-2" aria-hidden="true"></i>{{ provider.name }}</span>
+                {% if provider.status == "additional" %}
+                <span class="flex items-center gap-3">
+                  <span class="text-sm text-irish-green font-semibold">{{ _("Connected") }}</span>
+                  <form action="/auth/disconnect/{{ provider.id }}" method="post" data-confirm="{{ _("Disconnect this login?") }}">
+                    <button type="submit" class="text-sm border border-red-600 text-red-600 py-1 px-3 rounded-md hover:bg-red-600 hover:text-white transition">{{ _("Disconnect") }}</button>
+                  </form>
+                </span>
+                {% elif provider.status == "primary" %}
+                <span class="text-sm text-irish-green font-semibold">{{ _("Connected") }}</span>
+                {% else %}
+                <form action="/auth/connect/{{ provider.id }}" method="post">
+                  <button type="submit" class="text-sm bg-kdq-gold text-kdq-deep py-1 px-3 rounded-md hover:bg-kdq-gold-hover transition font-semibold">{{ _("Connect") }}</button>
+                </form>
+                {% endif %}
+              </li>
+              {% endfor %}
+            </ul>
+          </div>
+          {% endif %}
 
           <div class="border-b border-gray-200 pb-4">
             <h3 class="text-gray-700 font-medium mb-2">{{ _("Change Password") }}</h3>

@@ -16,7 +16,10 @@ Rules (see ``resolve_oauth_user``):
 3. Admin accounts are never linked to a *new* provider by e-mail. An admin
    can only use the provider identity already bound to the account (or
    re-bind the same provider after the subject id was not stored, which
-   still needs a verified e-mail).
+   still needs a verified e-mail). To add Google/Apple/... to an admin (or
+   any) account, the owner signs in with an existing method and connects the
+   new provider from the profile page (``link_identity``): proof of both the
+   old and the new login, no e-mail matching involved.
 4. Linking a verified login to an account whose e-mail was never verified
    (e.g. somebody pre-registered the address) revokes the credentials that
    were never proven - the password and other provider links - so the
@@ -61,23 +64,88 @@ def email_is_verified(provider_id: str, info: Dict[str, Any]) -> bool:
     return provider_id.lower() in trusted_email_providers()
 
 
-def _identity_matches(user: User, provider_id: str, subject: str) -> bool:
-    if not subject:
-        return False
-    if user.oauth_provider == provider_id and user.oauth_id and str(user.oauth_id) == subject:
-        return True
-    extra = user.additional_oauth_providers or {}
-    return str(extra.get(provider_id) or "") == subject
-
-
 def _find_by_identity(db: Session, provider_id: str, subject: str) -> Optional[User]:
+    """The account bound to this provider identity, as primary or additional login.
+
+    Additional logins live in a JSON column, so they are matched in Python. The
+    user table is small (one row per player) and this runs once per login.
+    """
     if not subject:
         return None
-    return (
+    user = (
         db.query(User)
         .filter(User.oauth_provider == provider_id, User.oauth_id == subject)
         .first()
     )
+    if user is not None:
+        return user
+    for candidate in db.query(User).filter(User.additional_oauth_providers.isnot(None)):
+        extra = candidate.additional_oauth_providers or {}
+        if isinstance(extra, dict) and str(extra.get(provider_id) or "") == subject:
+            return candidate
+    return None
+
+
+def connected_providers(user: User) -> Dict[str, str]:
+    """Provider id -> ``"primary"``/``"additional"`` for the logins bound to ``user``."""
+    result: Dict[str, str] = {}
+    if user.oauth_provider and user.oauth_id:
+        result[user.oauth_provider] = "primary"
+    for provider_id, subject in (user.additional_oauth_providers or {}).items():
+        if subject and provider_id not in result:
+            result[provider_id] = "additional"
+    return result
+
+
+def link_identity(db: Session, user: User, provider_id: str, info: Dict[str, Any]) -> bool:
+    """Connect a provider login to the signed-in ``user`` (profile "Connect").
+
+    The caller has proven both logins: the session belongs to ``user`` and the
+    provider just authenticated ``info``. The e-mail addresses do not have to
+    match (Apple's "Hide my e-mail" relay addresses never do), and the account's
+    e-mail is left unchanged. Returns False when that identity was already
+    connected to this account. Commits on success; raises ``OAuthLinkError``.
+    """
+    subject = str(info.get("id") or "").strip()
+    if not subject:
+        raise OAuthLinkError("The login provider did not return an account id.")
+    owner = _find_by_identity(db, provider_id, subject)
+    if owner is not None:
+        if owner.id == user.id:
+            return False
+        logger.warning(
+            "Refused to connect %s identity to account %s: already bound to account %s",
+            provider_id, user.id, owner.id,
+        )
+        raise OAuthLinkError(
+            "This login is already connected to another LeagueLedger account."
+        )
+    current = connected_providers(user).get(provider_id)
+    if current is not None:
+        raise OAuthLinkError(
+            "A different account of this provider is already connected. Disconnect it first."
+        )
+    _bind(user, provider_id, subject)
+    db.commit()
+    logger.info("Connected %s identity to account %s from the profile", provider_id, user.id)
+    return True
+
+
+def unlink_identity(db: Session, user: User, provider_id: str) -> bool:
+    """Remove a login that was connected as an additional provider.
+
+    The primary login (the one the account was created with, or the operator's
+    ADMIN_OAUTH_PROVIDER) stays, so nobody locks themselves out here.
+    Returns False when there was nothing to remove. Commits on success.
+    """
+    extra = dict(user.additional_oauth_providers or {})
+    if provider_id not in extra:
+        return False
+    extra.pop(provider_id)
+    user.additional_oauth_providers = extra or None
+    db.commit()
+    logger.info("Disconnected %s identity from account %s", provider_id, user.id)
+    return True
 
 
 def _bind(user: User, provider_id: str, subject: str) -> None:
@@ -121,12 +189,8 @@ def resolve_oauth_user(db: Session, provider_id: str, info: Dict[str, Any]) -> O
         raise OAuthLinkError("Email address not provided by the OAuth provider")
     verified = email_is_verified(provider_id, info)
 
-    # 1. Provider identity already bound to an account.
+    # 1. Provider identity already bound to an account (primary or additional).
     user = _find_by_identity(db, provider_id, subject)
-    if user is None:
-        candidate = db.query(User).filter(User.email == email).first()
-        if candidate is not None and _identity_matches(candidate, provider_id, subject):
-            user = candidate  # bound as an additional provider
     if user is not None:
         if not user.is_active:
             raise OAuthLinkError("This account has been deactivated")
@@ -176,9 +240,9 @@ def resolve_oauth_user(db: Session, provider_id: str, info: Dict[str, Any]) -> O
             "Refused to link %s identity to admin account %s by e-mail", provider_id, existing.id
         )
         raise OAuthLinkError(
-            "This email belongs to an administrator account. Administrator accounts "
-            "cannot be linked to a new login provider automatically. Please log in "
-            "with your existing login method."
+            "This email belongs to an administrator account. Log in once with your "
+            "existing login method, then connect this provider under Profile > "
+            "Connected logins."
         )
     if existing.oauth_provider == provider_id and existing.oauth_id and existing.oauth_id != subject:
         # Same provider, different subject: a different person at that provider.
