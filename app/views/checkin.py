@@ -22,6 +22,7 @@ from sqlalchemy.orm import Session
 from ..db import SessionLocal
 from ..models import League, User
 from ..players import record_user_attendance
+from ..pubs import LeagueFrozenError
 from ..quiz_results import can_enter_results, find_or_create_quiz_night, normalize_venue
 from ..security_config import get_secret_key, sign_value
 from ..team_claim import TeamChoiceError, claimable_teams, resolve_team_choice, user_teams
@@ -155,6 +156,9 @@ async def checkin_submit(request: Request, slug: str, db: Session = Depends(get_
         except TeamChoiceError as exc:
             db.rollback()
             error = exc.message
+        except LeagueFrozenError:
+            db.rollback()
+            error = "Check-in is closed: this pub's league is paused."
     mine = user_teams(db, user, league.id)
     return templates.TemplateResponse(
         "checkin/checkin.html",

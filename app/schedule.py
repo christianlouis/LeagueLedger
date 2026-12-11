@@ -18,6 +18,7 @@ from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
 from .models import Event, EventAttendee, EventPlayer, EventResult, League, Team
+from .pubs import league_frozen
 from .quiz_results import (
     MANUAL_SOURCE,
     STATUS_CANCELLED,
@@ -148,6 +149,8 @@ def plan_series(db: Session, league: League, venue: str, days: List[date], start
         raise ScheduleError("missing_venue")
     if not name:
         raise ScheduleError("missing_name")
+    if league_frozen(league):
+        raise ScheduleError("frozen")
     result = SeriesResult()
     for day in days:
         if _night_on(db, league.id, venue, day, include_cancelled=True) is not None:
