@@ -33,7 +33,15 @@ class SessionAuthBackend(AuthenticationBackend):
         try:
             # Fetch user from database
             user = db.query(User).filter(User.id == user_id).first()
-            
+
+            # A deactivated (or deleted) account loses every right at once, also
+            # in sessions that are still open on other devices. Clearing the
+            # session here makes every view that reads ``session["user_id"]``
+            # see an anonymous visitor, not only those using ``request.user``.
+            if user is not None and user.is_active is False:
+                request.session.clear()
+                return None
+
             # If user exists, set credentials and return user
             if user:
                 # Base credentials for all authenticated users
