@@ -45,6 +45,12 @@ beautifulsoup4>=4.12.2  # HTML parsing for emails
 
 # Image processing library for QR code generation
 Pillow>=9.0.0
+# HEIC photos from iPhones for the score sheet scan (#223); optional at runtime
+pillow-heif==1.9.0
+
+# Score sheet photo recognition via the Claude API (#223); only used when
+# ANTHROPIC_API_KEY is set
+anthropic==2.20.0
 
 # PDF generation for QR code sheets
 reportlab>=3.6.12

@@ -4249,3 +4249,66 @@ msgstr "Admin link issued"
 
 msgid "Codes linked to night"
 msgstr "Codes linked to night"
+
+msgid "%(count)s teams read from the photo. Please check every row against the paper sheet."
+msgstr "%(count)s teams read from the photo. Please check every row against the paper sheet."
+
+msgid "Fields with a yellow frame were hard to read or do not add up. Correct them before you save."
+msgstr "Fields with a yellow frame were hard to read or do not add up. Correct them before you save."
+
+msgid "Teams marked “new team” are not in the league yet and will be created when you save."
+msgstr "Teams marked “new team” are not in the league yet and will be created when you save."
+
+msgid "Nothing is saved yet: save as draft or publish once the table is correct."
+msgstr "Nothing is saved yet: save as draft or publish once the table is correct."
+
+msgid "Photograph the score sheet"
+msgstr "Photograph the score sheet"
+
+msgid "Take a photo of the paper score sheet and the table below is filled in for you. Check every row afterwards: nothing is saved or published until you press the buttons at the bottom."
+msgstr "Take a photo of the paper score sheet and the table below is filled in for you. Check every row afterwards: nothing is saved or published until you press the buttons at the bottom."
+
+msgid "Photo of the score sheet"
+msgstr "Photo of the score sheet"
+
+msgid "Reading photo…"
+msgstr "Reading photo…"
+
+msgid "Read photo"
+msgstr "Read photo"
+
+msgid "The photo is only used to read the scores and is not stored. The rows read from it replace the rows below."
+msgstr "The photo is only used to read the scores and is not stored. The rows read from it replace the rows below."
+
+msgid "Please check: hard to read on the photo"
+msgstr "Please check: hard to read on the photo"
+
+msgid "new team"
+msgstr "new team"
+
+msgid "Reading score sheet photos is not available on this server. Please type the results."
+msgstr "Reading score sheet photos is not available on this server. Please type the results."
+
+msgid "Please choose or take a photo of the score sheet first."
+msgstr "Please choose or take a photo of the score sheet first."
+
+msgid "The photo is too large (maximum 10 MB)."
+msgstr "The photo is too large (maximum 10 MB)."
+
+msgid "Please upload a photo (JPEG, PNG, WebP or HEIC)."
+msgstr "Please upload a photo (JPEG, PNG, WebP or HEIC)."
+
+msgid "The photo could not be opened. Please take it again."
+msgstr "The photo could not be opened. Please take it again."
+
+msgid "You have read many photos in the last hour. Please wait a little or type the results."
+msgstr "You have read many photos in the last hour. Please wait a little or type the results."
+
+msgid "Reading the photo took too long. Please try again or type the results."
+msgstr "Reading the photo took too long. Please try again or type the results."
+
+msgid "The photo could not be read right now. Please try again later or type the results."
+msgstr "The photo could not be read right now. Please try again later or type the results."
+
+msgid "No teams could be read from the photo. Take a sharper, brighter photo of the whole sheet or type the results."
+msgstr "No teams could be read from the photo. Take a sharper, brighter photo of the whole sheet or type the results."

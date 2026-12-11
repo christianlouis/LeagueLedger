@@ -26,6 +26,48 @@ points from the sheet; the total fills itself in. If you type a total that
 does not match the rounds, the form refuses to save so typos on the sheet are
 caught. The round points are stored per team for later round statistics.
 
+### Photograph the score sheet instead of typing it
+
+When the server has a Claude API key (see below), the form shows a
+**Photograph the score sheet** box above the table. On a phone the button opens
+the camera directly: take one photo of the whole filled-in sheet and tap
+**Read photo**.
+
+* The photo is read by Claude (vision): team names in the order written, one
+  score per round (R1 … Rn as set for the league), the total column and, if the
+  sheet has one, the estimate deviation.
+* The result only **prefills the form**. Nothing is saved or published: check
+  every row against the paper sheet and press **Save as draft** or
+  **Publish results** as usual. The rows read from the photo replace the rows
+  that were in the form.
+* Fields with a **yellow frame** need a look: the handwriting was hard to read,
+  a value was implausible (negative or too large: left empty, never guessed;
+  not a whole or half point: kept), a round is missing, or the rounds do not
+  add up to the written total. The frame
+  disappears once you change the field. A total that does not match the rounds
+  is kept on purpose, so the usual sum check refuses to save until it is fixed.
+* Names are matched to the league's teams with the same rules as typing
+  (case, umlauts, articles, punctuation and stored aliases from team merges are
+  ignored), so "die quizbären" books the existing team "Quizzly Bears" if that
+  spelling was merged before. Unknown names stay as new teams, are marked
+  **new team** and trigger the usual "Is this a team you already know?" check.
+* If reading fails (no key, API error, timeout, blurry photo) you get a short
+  message and the form stays usable for typing.
+
+Photos: JPEG, PNG, WebP or HEIC, at most 10 MB. The photo is processed in
+memory only: it is rotated upright, scaled down to 2048 px on the long side and
+re-encoded without EXIF data (no location or device information) before it is
+sent to the API, and it is never stored. Each user can read at most 10 photos
+per hour (in-process limit, see `WEB_CONCURRENCY`). Only users who may enter or
+correct results for that league and venue can use it.
+
+Configuration (environment):
+
+| Variable | Purpose |
+|---|---|
+| `ANTHROPIC_API_KEY` | Claude API key. Without it the photo box is hidden and `/quizmaster/results/scan` only answers with a friendly message. |
+| `SCORE_SHEET_MODEL` | Model id, default `claude-sonnet-5-5`. |
+
 You can correct your own quiz nights later via **Edit** on the quizmaster page.
 Results delivered by Quizarium cannot be edited here; they are corrected by a
 new delivery from Quizarium.
