@@ -131,6 +131,9 @@ def merge_teams(db: Session, source: Team, target: Team) -> Team:
         {EventPlayer.team_id: target.id}, synchronize_session=False)
     db.query(QRCode).filter(QRCode.redeemed_at_team == source.id).update(
         {QRCode.redeemed_at_team: target.id}, synchronize_session=False)
+    # Winner cards (#261) registered by the source now belong to the target.
+    db.query(QRCode).filter(QRCode.bound_team_id == source.id).update(
+        {QRCode.bound_team_id: target.id}, synchronize_session=False)
     db.query(TeamAchievement).filter(TeamAchievement.team_id == source.id).update(
         {TeamAchievement.team_id: target.id}, synchronize_session=False)
 

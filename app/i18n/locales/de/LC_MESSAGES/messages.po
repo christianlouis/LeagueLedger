@@ -4343,6 +4343,20 @@ msgstr "Gast"
 
 msgid "Average league points"
 msgstr "Ø Ligapunkte"
+msgid "No results in this season yet."
+msgstr "In dieser Saison gibt's noch keine Ergebnisse."
+
+msgid "Latest quiz night"
+msgstr "Letzter Quizabend"
+
+msgid "Next quiz nights"
+msgstr "Die nächsten Quizabende"
+
+msgid "All tables and dates on your phone"
+msgstr "Alle Tabellen und Termine aufs Handy"
+
+msgid "Open on the pub TV"
+msgstr "Auf dem Pub-Fernseher öffnen"
 msgid "The seat plan picture could not be read. Please upload a JPEG, PNG or WebP image up to 8 MB."
 msgstr "Das Bild vom Sitzplan konnte nicht gelesen werden. Bitte lade ein JPEG-, PNG- oder WebP-Bild bis 8 MB hoch."
 
@@ -4425,3 +4439,99 @@ msgstr "Punkte pro Platz"
 
 msgid "%(count)s published nights affected"
 msgstr "%(count)s veröffentlichte Abende betroffen"
+
+msgid "1st place"
+msgstr "1. Platz"
+
+msgid "2nd place"
+msgstr "2. Platz"
+
+msgid "3rd place"
+msgstr "3. Platz"
+
+msgid "Estimate question"
+msgstr "Schätzfrage"
+
+msgid "Won the estimate question"
+msgstr "Schätzfrage gewonnen"
+
+msgid "Winner cards"
+msgstr "Gewinnerkarten"
+
+msgid "Scan, create your team, everyone in the team scans for themselves."
+msgstr "Scannen, Team anlegen, jeder im Team scannt selbst."
+
+msgid "Print winner cards"
+msgstr "Gewinnerkarten drucken"
+
+msgid "Business cards with one QR code each for 1st, 2nd and 3rd place and the estimate question"
+msgstr "Visitenkarten mit je einem QR-Code für Platz 1, 2, 3 und die Schätzfrage"
+
+msgid "Winner card %(prize)s was registered by %(team)s, but the results have %(expected)s on that place."
+msgstr "Gewinnerkarte %(prize)s wurde von %(team)s eingelöst, laut Ergebnis steht auf diesem Platz aber %(expected)s."
+
+msgid "Register team"
+msgstr "Team eintragen"
+
+msgid "You are the first to scan this card: pick your team or register a new one. Everyone else at your table then scans the same card and joins your team automatically."
+msgstr "Du scannst diese Karte als Erster: Wähl dein Team oder leg ein neues an. Alle anderen an deinem Tisch scannen danach dieselbe Karte und landen automatisch in deinem Team."
+
+msgid "This card belongs to team %(team)s."
+msgstr "Diese Karte gehört zum Team %(team)s."
+
+msgid "Join the team and you are on tonight's player list. The team's points are booked only once, however many of you scan."
+msgstr "Tritt dem Team bei, dann stehst du auf der Spielerliste des Abends. Die Punkte des Teams zählen nur einmal, egal wie viele von euch scannen."
+
+msgid "Join %(team)s"
+msgstr "%(team)s beitreten"
+
+msgid "Card registered for team %(team)s. Now everyone in your team scans the same card for themselves."
+msgstr "Karte für das Team %(team)s eingetragen. Jetzt scannt jeder aus deinem Team dieselbe Karte selbst."
+
+msgid "You are already in team %(team)s and on tonight's player list."
+msgstr "Du bist schon im Team %(team)s und stehst auf der Spielerliste des Abends."
+
+msgid "You are now in team %(team)s and on tonight's player list."
+msgstr "Du bist jetzt im Team %(team)s und stehst auf der Spielerliste des Abends."
+
+msgid "Note: according to the results, %(place)s went to %(expected)s. The card is registered anyway; the quizmaster has been told and can sort it out."
+msgstr "Hinweis: Laut Ergebnis ging %(place)s an %(expected)s. Die Karte ist trotzdem eingetragen; der Quizmaster sieht den Hinweis und kann es klären."
+
+msgid "Already playing for another team"
+msgstr "Du spielst schon für ein anderes Team"
+
+msgid "You are already playing for team “%(team)s” tonight. One player, one team per night: ask the quizmaster if this is wrong."
+msgstr "Du spielst heute Abend schon für das Team „%(team)s“. Pro Abend gilt: ein Team pro Person. Sprich den Quizmaster an, falls das nicht stimmt."
+
+msgid "Joining with this card only works on the quiz night itself (until 6 am the morning after). Ask your team captain for an invite, or send a join request from the team page."
+msgstr "Mit dieser Karte kannst du nur am Quizabend selbst beitreten (bis 6 Uhr am nächsten Morgen). Frag deinen Teamkapitän nach einer Einladung oder schick über die Teamseite eine Beitrittsanfrage."
+
+msgid "Go to the team page"
+msgstr "Zur Teamseite"
+
+msgid "This team already existed before the card was registered, so its captain confirms new members. Tap below: you are on tonight's player list right away, and the captain gets your join request."
+msgstr "Dieses Team gab es schon, bevor die Karte eingetragen wurde, deshalb bestätigt der Kapitän neue Mitglieder. Tipp unten: Du stehst sofort auf der Spielerliste des Abends und der Kapitän bekommt deine Beitrittsanfrage."
+
+msgid "Ask to join %(team)s"
+msgstr "Beitritt bei %(team)s anfragen"
+
+msgid "You are on tonight's player list for team %(team)s. Your join request has gone to the team captain."
+msgstr "Du stehst für das Team %(team)s auf der Spielerliste des Abends. Deine Beitrittsanfrage ist beim Teamkapitän."
+
+msgid "Quiz night cancelled"
+msgstr "Quizabend abgesagt"
+
+msgid "This quiz night was cancelled, so its winner cards no longer work."
+msgstr "Dieser Quizabend wurde abgesagt, seine Gewinnerkarten gelten deshalb nicht mehr."
+
+msgid "Winner card reset. The next scan registers a team again."
+msgstr "Gewinnerkarte zurückgesetzt. Der nächste Scan trägt wieder ein Team ein."
+
+msgid "Reset this winner card? The team loses the card and its achievement, the next scan registers a team again. Players who already joined the team with the card stay members."
+msgstr "Diese Gewinnerkarte zurücksetzen? Das Team verliert die Karte und ihren Erfolg, der nächste Scan trägt wieder ein Team ein. Wer mit der Karte schon ins Team gekommen ist, bleibt Mitglied."
+
+msgid "Winner card %(prize)s: %(team)s"
+msgstr "Gewinnerkarte %(prize)s: %(team)s"
+
+msgid "Reset card"
+msgstr "Karte zurücksetzen"

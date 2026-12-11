@@ -313,8 +313,23 @@ class QRCode(Base):
     expires_at = Column(DateTime, nullable=True)  # null = never expires
     
     # Event tracking
-    event_id = Column(Integer, ForeignKey("events.id"), nullable=True)
+    # Explicit index (0010): MySQL needs one of its own for the foreign key
+    # next to the unique (event_id, prize) below.
+    event_id = Column(Integer, ForeignKey("events.id"), nullable=True, index=True)
     event = relationship("Event")
+
+    # Winner cards (#261): one code per prize of a quiz night ("first",
+    # "second", "third", "estimate"), printed several times. The first scan
+    # binds the code to a team; every later scan joins that team.
+    prize = Column(String(20), nullable=True)
+    bound_team_id = Column(Integer, ForeignKey("teams.id", name="fk_qr_codes_bound_team_id", ondelete="SET NULL"),
+                           nullable=True)
+    bound_team = relationship("Team", foreign_keys=[bound_team_id])
+    # True when the card was bound to a team that already had members: later
+    # scans then send a join request to the captain instead of joining directly.
+    join_by_request = Column(Boolean, nullable=True, default=False)
+
+    __table_args__ = (UniqueConstraint("event_id", "prize", name="uq_qr_codes_event_prize"),)
 
     def __repr__(self):
         if self.title:

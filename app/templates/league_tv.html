@@ -1,0 +1,83 @@
+<!DOCTYPE html>
+<html lang="{{ lang }}">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex">
+  <title>{{ league.name }} · TV · LeagueLedger</title>
+  <link rel="stylesheet" href="{{ static_url('css/tv.css') }}">
+  <style nonce="{{ csp_nonce() }}">:root { --tv-bg: {{ brand_bg }}; --tv-accent: {{ brand_accent }}; }</style>
+</head>
+<body class="tv" data-interval="{{ interval }}" data-version="{{ version }}" data-lang="{{ lang }}"
+      data-poll-url="/leagues/{{ league.slug|urlencode }}/tv.json?lang={{ lang }}">
+  <header class="tv-head">
+    {% if has_logo %}<img class="tv-logo" src="/leagues/{{ league.slug|urlencode }}/logo.png" alt="">{% endif %}
+    <div class="tv-title">
+      <h1>{{ league.name }}</h1>
+      {% if data.season %}<p class="tv-sub">{{ data.season }}</p>{% endif %}
+    </div>
+    <div class="tv-clock" id="tv-clock" aria-hidden="true"></div>
+  </header>
+
+  <main class="tv-stage">
+    <section class="tv-slide is-active" data-slide="table">
+      <h2>{{ _("League table") }}</h2>
+      {% if data.table %}
+      <table class="tv-table">
+        <thead><tr><th class="num">{{ _("Rank") }}</th><th>{{ _("Team") }}</th><th class="num">{{ _("League points") }}</th><th class="num hide-narrow">{{ _("Nights") }}</th></tr></thead>
+        <tbody>
+          {% for row in data.table %}
+          <tr{% if row.rank == 1 %} class="first"{% endif %}><td class="num">{{ row.rank }}</td><td class="name">{{ row.name }}</td><td class="num strong">{{ row.league_points }}</td><td class="num hide-narrow">{{ row.quiz_nights }}</td></tr>
+          {% endfor %}
+        </tbody>
+      </table>
+      {% else %}
+      <p class="tv-empty">{{ _("No results in this season yet.") }}</p>
+      {% endif %}
+    </section>
+
+    {% if data.latest %}
+    <section class="tv-slide" data-slide="latest">
+      <h2>{{ _("Latest quiz night") }}</h2>
+      <p class="tv-meta">{{ data.latest.date }}{% if data.latest.venue %} · {{ data.latest.venue }}{% endif %}</p>
+      <table class="tv-table">
+        <thead><tr><th class="num">{{ _("Place") }}</th><th>{{ _("Team") }}</th><th class="num">{{ _("Quiz points") }}</th><th class="num">{{ _("League points") }}</th></tr></thead>
+        <tbody>
+          {% for row in data.latest.rows %}
+          <tr{% if row.placement == 1 %} class="first"{% endif %}><td class="num">{{ row.placement }}</td><td class="name">{{ row.name }}</td><td class="num">{{ row.quiz_points }}</td><td class="num strong">{{ row.league_points }}</td></tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </section>
+    {% endif %}
+
+    {% if data.upcoming %}
+    <section class="tv-slide" data-slide="upcoming">
+      <h2>{{ _("Next quiz nights") }}</h2>
+      <ul class="tv-dates">
+        {% for night in data.upcoming %}
+        <li{% if loop.first %} class="first"{% endif %}>
+          <span class="tv-date">{{ night.date }}{% if night.time %} · {{ night.time }}{% endif %}</span>
+          <span class="tv-venue">{{ night.venue or night.name }}</span>
+        </li>
+        {% endfor %}
+      </ul>
+    </section>
+    {% endif %}
+
+    <section class="tv-slide" data-slide="qr">
+      <h2>{{ _("All tables and dates on your phone") }}</h2>
+      <div class="tv-qr">
+        <img src="/leagues/{{ league.slug|urlencode }}/tv/qr.png" alt="">
+        <p class="tv-url">{{ page_url|replace("https://", "")|replace("http://", "") }}</p>
+      </div>
+    </section>
+  </main>
+
+  <footer class="tv-foot">
+    <ol class="tv-dots" aria-hidden="true"></ol>
+    <span class="tv-brand">LeagueLedger · KaufDeinQuiz</span>
+  </footer>
+  <script src="{{ static_url('js/tv.js') }}"></script>
+</body>
+</html>
