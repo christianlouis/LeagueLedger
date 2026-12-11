@@ -150,7 +150,9 @@ only if the provider confirms the address (`email_verified`, or the provider is 
 in `OAUTH_TRUSTED_EMAIL_PROVIDERS`). Microsoft and Facebook never count as verified.
 Admin accounts are never linked to a new provider automatically; they keep using the
 login method they already have, unless the operator sets `ADMIN_OAUTH_PROVIDER` for the
-`ADMIN_EMAIL` account. If your Authentik does not send `email_verified: true`,
+`ADMIN_EMAIL` account. To use Google/Apple for an admin, sign in once with the
+existing method and connect the provider under *Profile > Connected logins*.
+If your Authentik does not send `email_verified: true`,
 either fix the scope mapping in Authentik or set `OAUTH_TRUSTED_EMAIL_PROVIDERS=authentik`
 (only if Authentik itself verifies e-mail addresses).
 

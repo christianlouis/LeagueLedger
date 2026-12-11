@@ -20,7 +20,6 @@ For the pub's people (``/quizmaster/pubs``):
 """
 from __future__ import annotations
 
-from datetime import date
 from typing import Optional
 
 from fastapi import APIRouter, Depends, Request
@@ -68,6 +67,7 @@ from ..showcase import (
     house_league,
     instagram_handle,
     instagram_profile_embed,
+    local_today,
     manageable_pubs,
     normalize_domain,
     normalize_facebook,
@@ -186,7 +186,7 @@ def pub_page(request: Request, slug: str, db: Session = Depends(get_db)):
             "posts": feed_posts(pub),
             "facebook_page": facebook_page_embed(pub),
             "instagram_profile": instagram_profile_embed(pub),
-            "news": active_news(pub, date.today()),
+            "news": active_news(pub, local_today()),
             "instagram_handle": instagram_handle(pub.instagram_url),
             "brand_bg": (brand and valid_color(brand.background_color)) or DEFAULT_BACKGROUND,
             "brand_accent": (brand and valid_color(brand.accent_color)) or DEFAULT_ACCENT,
@@ -306,7 +306,7 @@ def _edit_page(request, db, user, pub, *, values=None, error=None, error_params=
          "domains_enabled": custom_domains.enabled(), "public_url": pub_url(request, pub),
          "cname_target": custom_domains.cname_target(),
          "news_items": pub.news, "news_title_max": NEWS_TITLE_MAX, "news_body_max": NEWS_BODY_MAX,
-         "today": date.today()},
+         "today": local_today()},
         status_code=status_code,
     )
 
@@ -419,7 +419,7 @@ async def add_news(request: Request, pub_id: int, db: Session = Depends(get_db))
         return _edit_page(request, db, user, pub, error=ERRORS["csrf"], status_code=403)
     try:
         item = parse_news(form.get("news_title"), form.get("news_body"), form.get("news_starts_on"),
-                          form.get("news_ends_on"), date.today())
+                          form.get("news_ends_on"), local_today())
     except ShowcaseError as exc:
         return _edit_page(request, db, user, pub, error=ERRORS[str(exc)], status_code=400)
     db.add(PubNews(pub_id=pub.id, title=item.title, body=item.body, starts_on=item.starts_on,

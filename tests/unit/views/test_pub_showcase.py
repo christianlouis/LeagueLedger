@@ -545,3 +545,67 @@ def test_domain_middleware_is_off_without_flag(session_factory, monkeypatch):
     asyncio.run(middleware({"type": "http", "path": "/", "method": "GET", "headers": [(b"host", b"x.y.de")]},
                            None, None))
     assert calls == ["/"]
+
+
+def test_local_today_uses_hamburg_time(monkeypatch):
+    from datetime import timezone
+
+    from app import showcase
+
+    class FakeDatetime(datetime):
+        @classmethod
+        def now(cls, tz=None):
+            # 23:30 UTC on 10 Dec is already 11 Dec in Hamburg.
+            return datetime(2026, 12, 10, 23, 30, tzinfo=timezone.utc).astimezone(tz)
+
+    monkeypatch.setattr(showcase, "datetime", FakeDatetime)
+    assert showcase.local_today() == date(2026, 12, 11)
+
+
+# --------------------------------------------------------------------------- #
+# Season plan: venue must be the pub's name
+# --------------------------------------------------------------------------- #
+
+def test_admin_renames_a_venue_with_an_address_so_the_showcase_finds_the_nights(client, db_session, rover):
+    wrong = "The Irish Rover, Großneumarkt 8, Hamburg"
+    nights = [add_night(db_session, rover["league"], NEXT_WEEK + timedelta(days=7 * i), status=STATUS_PLANNED,
+                        location=wrong) for i in range(3)]
+    assert "Die nächsten Termine stehen bald hier" in client.get("/pubs/irish-rover").text
+    login(client, rover["admin"])
+    page = client.get(f"/quizmaster/schedule?league_id={rover['league'].id}").text
+    assert "Ort umbenennen" in page and f'value="{wrong}"' in page
+    # A venue-only quizmaster may not rename.
+    login(client, rover["dirk"])
+    tok = csrf(client.get(f"/quizmaster/schedule?league_id={rover['league'].id}").text)
+    assert client.post("/quizmaster/schedule/rename-venue", data={
+        "csrf_token": tok, "league_id": str(rover["league"].id), "old_venue": wrong,
+        "new_venue": "Irish Rover"}).status_code == 403
+    login(client, rover["admin"])
+    tok = csrf(client.get(f"/quizmaster/schedule?league_id={rover['league'].id}").text)
+    response = client.post("/quizmaster/schedule/rename-venue", data={
+        "csrf_token": tok, "league_id": str(rover["league"].id), "old_venue": wrong,
+        "new_venue": " Irish  Rover "}, follow_redirects=False)
+    assert response.status_code == 303 and "done=renamed" in response.headers["location"]
+    db_session.expire_all()
+    assert {db_session.get(Event, n.id).location for n in nights} == {"Irish Rover"}
+    showcase = client.get("/pubs/irish-rover").text
+    assert "Die nächsten Termine stehen bald hier" not in showcase
+
+
+def test_rename_refuses_to_create_two_nights_on_one_day(client, db_session, rover):
+    add_night(db_session, rover["league"], NEXT_WEEK, status=STATUS_PLANNED, location="Irish Rover")
+    add_night(db_session, rover["league"], NEXT_WEEK, status=STATUS_PLANNED, location="Irish Rover Pub")
+    login(client, rover["admin"])
+    tok = csrf(client.get(f"/quizmaster/schedule?league_id={rover['league'].id}").text)
+    response = client.post("/quizmaster/schedule/rename-venue", data={
+        "csrf_token": tok, "league_id": str(rover["league"].id), "old_venue": "Irish Rover Pub",
+        "new_venue": "Irish Rover"})
+    assert response.status_code == 409
+    db_session.expire_all()
+    assert sorted(e.location for e in db_session.query(Event).all()) == ["Irish Rover", "Irish Rover Pub"]
+
+
+def test_series_form_suggests_the_pub_name(client, db_session, rover):
+    login(client, rover["admin"])
+    page = client.get(f"/quizmaster/schedule?league_id={rover['league'].id}").text
+    assert 'name="venue" value="Irish Rover"' in page

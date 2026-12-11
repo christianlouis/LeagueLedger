@@ -49,3 +49,4 @@ babel>=2.12.1
 
 # JSON handling for additional OAuth providers storage
 simplejson>=3.19.2
+tzdata>=2024.1  # Europe/Berlin for "today" on pub pages, also in slim images

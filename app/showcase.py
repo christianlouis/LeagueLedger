@@ -324,8 +324,20 @@ def manageable_pubs(db: Session, user: Optional[User]) -> List[Pub]:
 # Nights of a pub
 # --------------------------------------------------------------------------- #
 
+PUB_TIMEZONE = "Europe/Berlin"  # quiz nights are stored as naive local times
+
+
+def local_today() -> date:
+    """Today in the pubs' time zone (the server runs in UTC: after midnight in Hamburg it is still yesterday)."""
+    try:
+        from zoneinfo import ZoneInfo
+        return datetime.now(ZoneInfo(PUB_TIMEZONE)).date()
+    except Exception:  # no tz data installed
+        return date.today()
+
+
 def _today_start() -> datetime:
-    return datetime.combine(date.today(), time.min)
+    return datetime.combine(local_today(), time.min)
 
 
 def upcoming_pub_nights(db: Session, pub: Pub, limit: int = 6) -> List[Event]:

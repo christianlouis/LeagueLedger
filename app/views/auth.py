@@ -5,6 +5,7 @@ from typing import Optional, List, Dict, Any
 import logging
 import secrets
 import os
+import time
 import uuid
 import re
 import shutil
@@ -17,7 +18,13 @@ from datetime import datetime, timedelta
 from ..db import get_db
 from ..models import User
 from ..auth.oauth import oauth_manager
-from ..auth.linking import OAuthLinkError, resolve_oauth_user
+from ..auth.linking import (
+    OAuthLinkError,
+    connected_providers,
+    link_identity,
+    resolve_oauth_user,
+    unlink_identity,
+)
 from ..auth.apple import open_callback as open_apple_callback, seal_callback as seal_apple_callback
 from ..templates_config import templates
 from ..security import verify_password, get_password_hash
@@ -39,6 +46,9 @@ logger = logging.getLogger(__name__)
 LOGIN_NEXT_KEY = "login_next"
 # Session key: the invitation being accepted across the login (#214); kept by the reset below.
 PENDING_INVITE_KEY = "pending_invite"
+# Session key: a signed-in user is connecting another login provider (profile page).
+OAUTH_CONNECT_KEY = "oauth_connect"
+OAUTH_CONNECT_TTL_SECONDS = 15 * 60
 
 router = APIRouter(tags=["Auth"])
 
@@ -411,6 +421,8 @@ async def oauth_login(request: Request, provider_id: str):
     
     # Request a login URL from the provider
     try:
+        # A plain login never finishes an abandoned "connect" round trip.
+        request.session.pop(OAUTH_CONNECT_KEY, None)
         # Set a session ID to validate the callback
         if "session_id" not in request.session:
             request.session["session_id"] = str(uuid.uuid4())
@@ -426,6 +438,92 @@ async def oauth_login(request: Request, provider_id: str):
             f"/auth/login?error=OAuth+login+failed:+{str(e)}",
             status_code=HTTP_303_SEE_OTHER
         )
+
+def _profile_redirect(*, message: str = "", error: str = "") -> RedirectResponse:
+    key, text = ("error", error) if error else ("message", message)
+    return RedirectResponse(
+        f"/auth/profile?{key}={quote_plus(text)}#connected-logins",
+        status_code=HTTP_303_SEE_OTHER,
+    )
+
+
+@router.post("/connect/{provider_id}")
+async def oauth_connect(request: Request, provider_id: str, db: Session = Depends(get_db)):
+    """Signed-in user connects another login provider (e.g. Google/Apple for an admin).
+
+    Both logins are proven: the session belongs to the user, and the provider
+    authenticates the identity in the round trip. The callback binds it to the
+    session user instead of logging anyone in, so e-mail matching (and the
+    admin restriction that comes with it) is not involved.
+    """
+    user_id = request.session.get("user_id")
+    user = db.query(User).filter(User.id == user_id).first() if user_id else None
+    if user is None or not user.is_active:
+        return RedirectResponse("/auth/login", status_code=HTTP_303_SEE_OTHER)
+    available = {p["id"] for p in oauth_manager.get_available_providers()}
+    if provider_id not in available:
+        return _profile_redirect(error="This login provider is not available.")
+    request.session["session_id"] = str(uuid.uuid4())  # fresh state for this round trip
+    request.session[OAUTH_CONNECT_KEY] = {
+        "user_id": user.id,
+        "provider": provider_id,
+        "started": int(time.time()),
+    }
+    try:
+        auth_url = await oauth_manager.get_login_url(
+            request, provider_id, oauth_redirect_uri(request, provider_id)
+        )
+    except Exception:
+        logger.exception("Could not start connecting provider %s", provider_id)
+        request.session.pop(OAUTH_CONNECT_KEY, None)
+        return _profile_redirect(error="Connecting the login failed. Please try again.")
+    return RedirectResponse(auth_url, status_code=HTTP_303_SEE_OTHER)
+
+
+async def _finish_connect(request, db, provider_id, connect, redirect_uri, code):
+    """Callback half of ``oauth_connect``: bind the identity to the session user."""
+    started = int(connect.get("started") or 0) if isinstance(connect, dict) else 0
+    age = int(time.time()) - started
+    user_id = request.session.get("user_id")
+    if (
+        not isinstance(connect, dict)
+        or connect.get("provider") != provider_id
+        or not user_id
+        or connect.get("user_id") != user_id
+        or not 0 <= age <= OAUTH_CONNECT_TTL_SECONDS
+    ):
+        return _profile_redirect(error="Connecting the login expired. Please try again.")
+    user = db.query(User).filter(User.id == user_id).first()
+    if user is None or not user.is_active:
+        return RedirectResponse("/auth/login", status_code=HTTP_303_SEE_OTHER)
+    try:
+        user_info = await oauth_manager.get_user_info(request, provider_id, redirect_uri, code)
+        if not user_info:
+            return _profile_redirect(error="Could not retrieve user information")
+        added = link_identity(db, user, provider_id, user_info)
+    except OAuthLinkError as link_error:
+        db.rollback()
+        return _profile_redirect(error=str(link_error))
+    except Exception:
+        db.rollback()
+        logger.exception("Connecting provider %s to account %s failed", provider_id, user_id)
+        return _profile_redirect(error="Connecting the login failed. Please try again.")
+    if added:
+        return _profile_redirect(message="Login connected. You can now sign in with it.")
+    return _profile_redirect(message="This login was already connected.")
+
+
+@router.post("/disconnect/{provider_id}")
+async def oauth_disconnect(request: Request, provider_id: str, db: Session = Depends(get_db)):
+    """Remove a login provider that was connected from the profile."""
+    user_id = request.session.get("user_id")
+    user = db.query(User).filter(User.id == user_id).first() if user_id else None
+    if user is None:
+        return RedirectResponse("/auth/login", status_code=HTTP_303_SEE_OTHER)
+    if unlink_identity(db, user, provider_id):
+        return _profile_redirect(message="Login disconnected.")
+    return _profile_redirect(error="This login cannot be disconnected here.")
+
 
 @router.post("/oauth-callback/apple")
 async def apple_form_post_callback(request: Request):
@@ -490,7 +588,11 @@ async def oauth_callback(
 
     # Generate the redirect URI that matches the one used in the initial request
     redirect_uri = oauth_redirect_uri(request, provider_id)
-    
+
+    connect = request.session.pop(OAUTH_CONNECT_KEY, None)
+    if connect is not None:
+        return await _finish_connect(request, db, provider_id, connect, redirect_uri, code)
+
     try:
         # Get normalized user info from the provider
         user_info = await oauth_manager.get_user_info(request, provider_id, redirect_uri, code)
@@ -592,9 +694,19 @@ async def profile_page(request: Request, db: Session = Depends(get_db)):
         request.session.clear()
         return RedirectResponse("/auth/login", status_code=HTTP_303_SEE_OTHER)
     
+    connected = connected_providers(user)
+    login_providers = [
+        {**provider, "status": connected.get(provider["id"])}
+        for provider in oauth_manager.get_available_providers()
+    ]
     return templates.TemplateResponse(
-        "auth/profile.html", 
-        {"request": request, "user": user}
+        "auth/profile.html",
+        {
+            "request": request,
+            "user": user,
+            "error": request.query_params.get("error"),
+            "login_providers": login_providers,
+        }
     )
 
 @router.post("/update-profile-picture", response_class=HTMLResponse)
