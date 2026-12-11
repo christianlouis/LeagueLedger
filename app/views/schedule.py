@@ -34,6 +34,7 @@ from ..schedule import (
     clean_quizmaster,
     move_night,
     plan_series,
+    rename_venue,
     restore_night,
     series_dates,
     upcoming_nights,
@@ -52,6 +53,7 @@ MESSAGES = {
     "moved": "Quiz night saved.",
     "cancelled": "Quiz night cancelled.",
     "restored": "Quiz night restored.",
+    "renamed": "Venue renamed on %(created)s quiz nights.",
 }
 ERRORS = {
     "csrf": "Your form expired. Please try again.",
@@ -72,6 +74,7 @@ ERRORS = {
     "has_checkins": "Players have already checked in for this night, so it cannot be cancelled.",
     "has_checkins_move": "Players have already checked in for this night, so only its time can be changed, not its day.",
     "past_night": "This night is in the past and can no longer be restored.",
+    "venue_collision": "Some nights fall on a day that already has a night under the new name. Cancel the duplicates first.",
 }
 
 
@@ -116,11 +119,30 @@ def _visible_nights(db: Session, scope) -> List[Event]:
     return [night for night in nights if " ".join((night.location or "").split()).casefold() in allowed]
 
 
+def _pub_venue(scope) -> str:
+    """The pub's name: the venue name its showcase, publicans and posters match."""
+    pub = getattr(scope.league, "pub", None) if scope else None
+    return pub.name if pub is not None else ""
+
+
+def _league_venues(db: Session, scope) -> List[str]:
+    """Distinct venue names used by the league's nights (for the rename form)."""
+    if scope is None or not scope.all_venues:
+        return []
+    rows = (db.query(Event.location)
+            .filter(Event.league_id == scope.league.id, Event.location.isnot(None), Event.location != "")
+            .distinct().all())
+    by_key = {}
+    for (location,) in rows:
+        by_key.setdefault(" ".join(location.split()).casefold(), location)
+    return sorted(by_key.values(), key=str.casefold)
+
+
 def _default_values(db: Session, scope) -> dict:
     season = current_season(db, scope.league.id) if scope else None
     until = season.end_date if season is not None and season.end_date >= date.today() else None
     return {
-        "venue": scope.venues[0] if scope and scope.venues else "",
+        "venue": scope.venues[0] if scope and scope.venues else _pub_venue(scope),
         "name": "Pub Quiz",
         "start_date": date.today().isoformat(),
         "start_time": DEFAULT_START_TIME.strftime("%H:%M"),
@@ -162,6 +184,8 @@ def _page(request: Request, db: Session, user, scopes, league_id: Optional[int],
             "max_nights": MAX_SERIES_NIGHTS,
             "name_max": NAME_MAX,
             "venue_max": VENUE_MAX,
+            "pub_venue": _pub_venue(scope),
+            "league_venues": _league_venues(db, scope),
         },
         status_code=status_code,
     )
@@ -244,6 +268,42 @@ async def create_series(request: Request, db: Session = Depends(get_db)):
     db.commit()
     done = "planned_skipped" if result.skipped else "planned"
     return _redirect(league.id, done, created=len(result.created), skipped=len(result.skipped))
+
+
+@router.post("/rename-venue", response_class=HTMLResponse)
+async def rename_venue_action(request: Request, db: Session = Depends(get_db)):
+    user = current_user(request, db)
+    if not user:
+        return login_redirect(request)
+    scopes = quizmaster_scopes(db, user)
+    if not scopes:
+        return RedirectResponse(url="/quizmaster/", status_code=303)
+    form = await request.form()
+    league_id = _parse_int(form.get("league_id"))
+    old = " ".join((form.get("old_venue") or "").split())[:VENUE_MAX]
+    new = " ".join((form.get("new_venue") or "").split())[:VENUE_MAX]
+
+    def fail(code: str, status_code: int = 400):
+        return _page(request, db, user, scopes, league_id, error=ERRORS[code],
+                     error_params=_error_params(code), status_code=status_code)
+
+    if not csrf_valid(request, form.get("csrf_token")):
+        return fail("csrf", 403)
+    if not old or not new:
+        return fail("missing_venue")
+    scope = _selected_scope(scopes, league_id)
+    # League-wide quizmasters and admins only: a venue's own quizmaster could otherwise
+    # move nights into a venue they do not run.
+    if (scope is None or scope.league.id != league_id or not scope.all_venues
+            or not can_enter_results(db, user, league_id, old) or not can_enter_results(db, user, league_id, new)):
+        return fail("not_allowed", 403)
+    try:
+        count = rename_venue(db, league_id, old, new)
+    except ScheduleError as exc:
+        db.rollback()
+        return fail(str(exc), 409)
+    db.commit()
+    return _redirect(league_id, "renamed", created=count)
 
 
 async def _night_action(request: Request, db: Session, event_id: int, action: str):

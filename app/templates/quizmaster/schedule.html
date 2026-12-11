@@ -39,8 +39,9 @@
           <input type="text" name="venue" value="{{ scope.venues[0] }}" readonly class="mt-1 w-full border border-gray-200 bg-gray-50 rounded-md px-3 py-2">
         {% else %}
           <input type="text" name="venue" value="{{ values.venue }}" required list="schedule-venues" maxlength="{{ venue_max }}" class="mt-1 w-full border border-gray-300 rounded-md px-3 py-2">
-          <datalist id="schedule-venues">{% for venue in scope.venues %}<option value="{{ venue }}">{% endfor %}</datalist>
+          <datalist id="schedule-venues">{% if pub_venue %}<option value="{{ pub_venue }}">{% endif %}{% for venue in scope.venues %}{% if venue != pub_venue %}<option value="{{ venue }}">{% endif %}{% endfor %}</datalist>
         {% endif %}
+        <span class="text-xs text-gray-500">{{ _("Only the pub's name, e.g. Irish Rover. The address goes on the pub's showcase.") }}</span>
       </label>
       <label class="block">
         <span class="text-sm font-semibold text-gray-700">{{ _("Name") }}</span>
@@ -74,6 +75,28 @@
     <p class="text-xs text-gray-600">{{ _("If you fill in both, the series stops at whichever comes first. Days that already have a quiz night at this venue are skipped.") }}</p>
     <button type="submit" class="bg-kdq-gold text-kdq-deep font-bold px-5 py-3 rounded-md hover:bg-kdq-gold-hover transition"><i class="fas fa-calendar-plus mr-2"></i>{{ _("Plan nights") }}</button>
   </form>
+
+  {% if league_venues and (league_venues|length > 1 or (pub_venue and league_venues[0]|lower != pub_venue|lower)) %}
+  <form method="post" action="/quizmaster/schedule/rename-venue" class="bg-kdq-card rounded-lg shadow-sm p-4 border border-kdq-rule space-y-3">
+    <h2 class="font-bold text-lg">{{ _("Rename venue") }}</h2>
+    <p class="text-sm text-gray-600">{{ _("Nights only show on the pub's page, poster and share images when the venue is exactly the pub's name. Fix a typo or an address in the venue here for all nights of this league.") }}</p>
+    <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+    <input type="hidden" name="league_id" value="{{ scope.league.id }}">
+    <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+      <label class="block">
+        <span class="text-sm font-semibold text-gray-700">{{ _("Current venue") }}</span>
+        <select name="old_venue" class="mt-1 w-full border border-gray-300 rounded-md px-3 py-2">
+          {% for venue in league_venues %}<option value="{{ venue }}" {% if pub_venue and venue|lower != pub_venue|lower and loop.first %}selected{% endif %}>{{ venue }}</option>{% endfor %}
+        </select>
+      </label>
+      <label class="block">
+        <span class="text-sm font-semibold text-gray-700">{{ _("New venue") }}</span>
+        <input type="text" name="new_venue" value="{{ pub_venue }}" required maxlength="{{ venue_max }}" list="schedule-venues" class="mt-1 w-full border border-gray-300 rounded-md px-3 py-2">
+      </label>
+    </div>
+    <button type="submit" class="bg-kdq-gold text-kdq-deep font-bold px-5 py-3 rounded-md hover:bg-kdq-gold-hover transition"><i class="fas fa-i-cursor mr-2"></i>{{ _("Rename on all nights") }}</button>
+  </form>
+  {% endif %}
 
   <div class="bg-kdq-card rounded-lg shadow-sm overflow-hidden border border-kdq-rule">
     <h2 class="font-bold text-lg p-4 pb-2">{{ _("Upcoming quiz nights") }}</h2>
