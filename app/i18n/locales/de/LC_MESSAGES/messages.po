@@ -4325,3 +4325,18 @@ msgstr "Optionen: ?hero=0 an die Adresse hängen blendet den Pub-Kopf aus, ?soci
 
 msgid "Preview"
 msgstr "Vorschau"
+
+msgid "No results in this season yet."
+msgstr "In dieser Saison gibt's noch keine Ergebnisse."
+
+msgid "Latest quiz night"
+msgstr "Letzter Quizabend"
+
+msgid "Next quiz nights"
+msgstr "Die nächsten Quizabende"
+
+msgid "All tables and dates on your phone"
+msgstr "Alle Tabellen und Termine aufs Handy"
+
+msgid "Open on the pub TV"
+msgstr "Auf dem Pub-Fernseher öffnen"
