@@ -58,7 +58,7 @@ def _public_headers() -> dict:
 
 
 def _league_by_slug(db: Session, slug: str) -> Optional[League]:
-    return db.query(League).filter(League.slug == slug, League.is_active == True,  # noqa: E712
+    return db.query(League).filter(League.slug == slug.lower(), League.is_active == True,  # noqa: E712
         League.pub_group_id.is_(None)).first()
 
 

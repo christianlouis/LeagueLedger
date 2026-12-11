@@ -12,7 +12,7 @@ predate Alembic (see below).
 | Path | What |
 |---|---|
 | `alembic.ini` | Alembic config. Holds no database URL. |
-| `migrations/env.py` | Reads the database URL from the same environment variables as `app/db.py` (`DB_HOST`, `DB_PORT`, `DB_NAME`, `DB_USER`, `DB_PASS`); `target_metadata = app.models.Base.metadata`. |
+| `migrations/env.py` | Reads the database URL from the same environment variables as `app/db.py` (`DATABASE_URL`, or `DB_DRIVER` with `DB_HOST`, `DB_PORT`, `DB_NAME`, `DB_USER`, `DB_PASS`; MySQL or PostgreSQL, see [PostgreSQL](../deployment/postgresql.md)); `target_metadata = app.models.Base.metadata`. |
 | `migrations/versions/` | The revisions. `0001_baseline` is the schema of main `75ef0c8`. |
 | `app/migrate.py` | `python -m app.migrate`: the migration step that runs before the app. |
 
@@ -20,8 +20,9 @@ predate Alembic (see below).
 
 The Docker image runs `python -m app.migrate` and only then starts uvicorn
 (`Dockerfile` `CMD`, also `docker-compose.yml`). If the migration fails, the
-process exits non-zero and the app does not start. On MySQL a named lock
-(`GET_LOCK`) makes sure only one pod migrates at a time.
+process exits non-zero and the app does not start. A database lock
+(`GET_LOCK` on MySQL, `pg_advisory_lock` on PostgreSQL) makes sure only one pod
+migrates at a time.
 
 `app.migrate` handles three cases:
 
@@ -100,6 +101,18 @@ MySQL 8.0:
 - the same with orphan rows and duplicate teams: the blocked foreign key and
   the unique constraint are skipped with a WARNING, nothing is deleted, the
   migration still succeeds.
+
+The `migrations-postgres` job does the same for PostgreSQL 16 (#183): two
+`python -m app.migrate` processes at once on an empty database (advisory
+lock), `alembic check`, the `postgres`-marked tests (`tests/unit/test_postgres.py`:
+migrations, lock, copy tool from MySQL, case-insensitive lookups), the copy
+tool end to end from a seeded MySQL 8, and the view tests against PostgreSQL
+(`tests/pg_smoke_plugin.py` points their SQLite engines at fresh PostgreSQL
+databases). Locally:
+
+```bash
+LL_TEST_POSTGRES_URL=postgresql://postgres@127.0.0.1:5432/postgres python -m pytest -m postgres tests/unit
+```
 
 ## Legacy drift (0003)
 

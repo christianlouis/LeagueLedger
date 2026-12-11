@@ -116,7 +116,7 @@ def get_db():
 
 
 def pub_by_slug(db: Session, slug: str) -> Optional[Pub]:
-    return db.query(Pub).filter(Pub.slug == slug, Pub.is_active == True).first()  # noqa: E712
+    return db.query(Pub).filter(Pub.slug == slug.lower(), Pub.is_active == True).first()  # noqa: E712
 
 
 def pub_brand(db: Session, pub: Pub):

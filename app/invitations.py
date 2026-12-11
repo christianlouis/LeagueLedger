@@ -255,7 +255,7 @@ def invite(db: Session, inviter: User, email: str, role: str, *, league_id: Opti
     at = now()
     existing = [
         row for row in _same_scope(db.query(Invitation), role, league_id, pub_id)
-        .filter(Invitation.email == email, Invitation.accepted_at.is_(None), Invitation.revoked_at.is_(None))
+        .filter(func.lower(Invitation.email) == email, Invitation.accepted_at.is_(None), Invitation.revoked_at.is_(None))
         .all()
         if normalize_venue(row.venue) == normalize_venue(venue)
     ]
@@ -427,7 +427,7 @@ def redeem(db: Session, invitation: Invitation, user: User) -> Optional[bool]:
         user.is_verified = True  # the invitation link proves the address
     # Other open invitations of this address for the same role and place are done, too.
     for other in (_same_scope(db.query(Invitation), invitation.role, invitation.league_id, invitation.pub_id)
-                  .filter(Invitation.id != invitation.id, Invitation.email == invitation.email,
+                  .filter(Invitation.id != invitation.id, func.lower(Invitation.email) == normalize_email(invitation.email),
                           Invitation.accepted_at.is_(None), Invitation.revoked_at.is_(None)).all()):
         if normalize_venue(other.venue) == normalize_venue(invitation.venue):
             other.revoked_at = at

@@ -35,6 +35,7 @@ from dataclasses import dataclass
 from datetime import datetime, timedelta, timezone
 from typing import Dict, List, Optional, Tuple
 
+from sqlalchemy import func
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
@@ -336,7 +337,7 @@ def create_booking(db: Session, pub: Pub, event: Event, table_id: int, *, team_n
     # One table per e-mail address and night: nobody blocks the whole seat plan.
     if db.query(TableBooking.id).filter(TableBooking.event_id == event.id,
                                         TableBooking.status.in_(HOLDING),
-                                        TableBooking.email == email).first():
+                                        func.lower(TableBooking.email) == email.lower()).first():
         raise BookingError("already_booked")
     token, token_hash = new_token()
     booking = TableBooking(
@@ -437,7 +438,6 @@ def mark_expired(db: Session, booking: TableBooking) -> bool:
 
 def payout_summary(db: Session, table_ids: List[int]) -> Dict[str, int]:
     """Totals over all sold tables of the pub (SQL sums, not limited to the listed rows)."""
-    from sqlalchemy import func
     summary = {"count": 0, "gross": 0, "pub_share": 0, "open": 0, "refunds": 0}
     if not table_ids:
         return summary

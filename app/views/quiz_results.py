@@ -11,6 +11,7 @@ from typing import List, Optional
 from fastapi import APIRouter, Depends, Request
 from fastapi.responses import JSONResponse
 from pydantic import BaseModel, Field, ValidationError, field_validator
+from sqlalchemy import func
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
@@ -159,7 +160,7 @@ async def receive_quiz_results(request: Request, db: Session = Depends(get_db)):
         detail = exc.errors(include_url=False, include_context=False) if isinstance(exc, ValidationError) else None
         return error(422, "invalid_payload", json.loads(json.dumps(detail, default=str)) if detail else None)
 
-    league = db.query(League).filter(League.slug == payload.league, League.is_active == True, League.pub_group_id.is_(None)).first()
+    league = db.query(League).filter(League.slug == payload.league.lower(), League.is_active == True, League.pub_group_id.is_(None)).first()
     if not league:
         return error(422, "unknown_league")
 
@@ -177,7 +178,7 @@ async def receive_quiz_results(request: Request, db: Session = Depends(get_db)):
     quizmaster = payload.quizmaster or QuizmasterPayload()
     quizmaster_user = None
     if quizmaster.email:
-        quizmaster_user = db.query(User).filter(User.email == quizmaster.email.strip().lower()).first()
+        quizmaster_user = db.query(User).filter(func.lower(User.email) == quizmaster.email.strip().lower()).first()
 
     created = event is None
     if created and league_frozen(league):

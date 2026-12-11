@@ -50,6 +50,9 @@ extend-immutable-calls = [
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
+markers = [
+    "postgres: needs a PostgreSQL server (LL_TEST_POSTGRES_URL), skipped otherwise; CI job migrations-postgres",
+]
 
 [tool.coverage.run]
 source = ["app"]

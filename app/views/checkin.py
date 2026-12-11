@@ -72,7 +72,7 @@ def _context(request, user, league, venue, sig, **extra):
 
 
 def _load(db: Session, slug: str, venue: str, sig: Optional[str]):
-    league = db.query(League).filter(League.slug == slug, League.is_active == True, League.pub_group_id.is_(None)).first()
+    league = db.query(League).filter(League.slug == slug.lower(), League.is_active == True, League.pub_group_id.is_(None)).first()
     venue = " ".join((venue or "").split())
     if league is None or not venue or not signature_ok(league.id, venue, sig):
         return None, venue

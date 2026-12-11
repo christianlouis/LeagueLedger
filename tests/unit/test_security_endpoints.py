@@ -320,6 +320,28 @@ def test_login_next_only_allows_relative_paths(client, data, target, expected):
     assert resp.headers["location"] == expected
 
 
+@pytest.mark.parametrize("login_name", ["BOSS", "Boss@Example.COM"])
+def test_login_ignores_case_of_username_and_email(client, data, login_name):
+    """MySQL's collation made this case-insensitive; PostgreSQL needs lower() (#183)."""
+    resp = client.post(
+        "/auth/login",
+        data={"username": login_name, "password": "correct horse battery"},
+        headers={"Origin": ORIGIN},
+    )
+    assert resp.status_code == 303
+    assert resp.headers["location"] == "/dashboard"
+
+
+def test_registration_refuses_a_username_that_differs_only_in_case(client, data):
+    resp = client.post(
+        "/auth/register",
+        data={"username": "BOSS", "email": "new@example.com", "password": "a-Long-pass-123!",
+              "confirm_password": "a-Long-pass-123!"},
+        headers={"Origin": ORIGIN},
+    )
+    assert "Der Benutzername ist schon vergeben" in resp.text  # "Username already taken"
+
+
 # --- 3. No default credentials, first admin from env -------------------------------------
 
 def test_fresh_install_without_admin_email_creates_no_account(db_factory, monkeypatch):

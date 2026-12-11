@@ -151,6 +151,7 @@ def test_startup_migrates_a_database_alembic_does_not_manage_yet(engine):
 
 def test_init_db_uses_the_schema_check(monkeypatch):
     seen = []
+    monkeypatch.setattr(db_init, "engine", create_engine("sqlite://"))  # the data steps' lock
     monkeypatch.setattr(db_init, "ensure_schema", lambda: seen.append("schema"))
     for name in ("backfill_qr_redemptions", "disable_known_demo_passwords", "init_system_settings",
                  "bootstrap_admin", "prepare_admin_oauth"):
