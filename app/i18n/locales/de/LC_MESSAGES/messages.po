@@ -4805,9 +4805,6 @@ msgstr "Gedruckt als „%(name)s“: Der Schrift auf der Urkunde fehlen einige B
 msgid "Admin rights removed"
 msgstr "Admin-Rechte entzogen"
 
-msgid "Booking cancelled"
-msgstr "Buchung storniert"
-
 msgid "Paid out to pub"
 msgstr "An den Pub ausgezahlt"
 
