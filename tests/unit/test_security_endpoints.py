@@ -90,9 +90,12 @@ def data(db_factory):
     return ids
 
 
+ADMIN_CSRF = "admin-csrf-test-token"
+
+
 def login(client, user_id):
-    """Forge a Starlette session cookie for ``user_id``."""
-    payload = base64.b64encode(json.dumps({"user_id": user_id}).encode())
+    """Forge a Starlette session cookie for ``user_id`` (with a known admin CSRF token)."""
+    payload = base64.b64encode(json.dumps({"user_id": user_id, "admin_csrf_token": ADMIN_CSRF}).encode())
     cookie = TimestampSigner(main.SECRET_KEY).sign(payload).decode()
     client.cookies.set("session", cookie)
 
@@ -103,7 +106,7 @@ def login(client, user_id):
     "method,path",
     [
         ("get", "/qr/"),
-        ("get", "/qr/generate/1000"),
+        ("post", "/qr/generate/1000"),
         ("post", "/qr/sets"),
         ("get", "/qr/sets/1"),
         ("post", "/qr/sets/1/codes"),
@@ -125,12 +128,26 @@ def test_qr_management_rejects_anonymous_and_non_admins(client, data, db_factory
 
 def test_admin_can_generate_unguessable_code(client, data, db_factory):
     login(client, data["admin"])
-    resp = client.get(f"/qr/generate/5?league_id={data['league']}")
+    resp = client.post(f"/qr/generate/5?league_id={data['league']}", data={"csrf_token": ADMIN_CSRF},
+                       headers={"Origin": ORIGIN})
     assert resp.status_code == 200
     assert resp.headers["content-type"] == "image/png"
     db = db_factory()
     new = db.query(QRCode).filter(QRCode.code != data["code"]).one()
     assert len(new.code) >= 43  # 256-bit token_urlsafe
+    db.close()
+
+
+def test_qr_generation_needs_post_with_csrf_token(client, data, db_factory):
+    """Minting a code changes data: a GET (image tag, link) or a forged POST without
+    the admin's token must not create one."""
+    login(client, data["admin"])
+    assert client.get(f"/qr/generate/5?league_id={data['league']}").status_code == 405
+    assert client.post(f"/qr/generate/5?league_id={data['league']}", headers={"Origin": ORIGIN}).status_code == 403
+    assert client.post(f"/qr/generate/5?league_id={data['league']}", data={"csrf_token": "wrong"},
+                       headers={"Origin": ORIGIN}).status_code == 403
+    db = db_factory()
+    assert db.query(QRCode).count() == 1  # nothing was minted
     db.close()
 
 

@@ -1,0 +1,25 @@
+{{ _("Your quiz night") }}: {{ night_title }}{% if venue %} · {{ venue }}{% endif %} · {{ night_date }}
+
+{{ _("Hi %(name)s,", name=username) }}
+{% if placement %}
+{{ _("Place %(place)s of %(count)s", place=placement, count=teams_count) }}
+{{ _("%(team)s scored %(points)s quiz points and gets %(league_points)s league points.", team=team_name, points=quiz_points, league_points=league_points) }}
+{% endif %}
+{% if season_name %}{{ _("Table %(season)s", season=season_name) }}{% else %}{{ _("League table") }}{% endif %} ({{ league_name }})
+{% for entry in table %}{{ "%3s" | format(entry.rank) }}. {{ entry.name }} - {{ entry.league_points }}{% if entry.own %} <<{% endif %}
+{% endfor %}{% if own_below %}  ...
+{{ "%3s" | format(own_below.rank) }}. {{ own_below.name }} - {{ own_below.league_points }} <<
+{% endif %}{% if own_guest %}{{ _("Your team is on the guest list for now: it joins the table after a few more nights.") }}
+{% endif %}
+{{ _("Next quiz night") }}: {% if next_night %}{% if next_night.time %}{{ _("%(date)s at %(time)s", date=next_night.date, time=next_night.time) }}{% else %}{{ next_night.date }}{% endif %}{% if next_night.venue %} · {{ next_night.venue }}{% endif %}{% else %}{{ _("The next date is not planned yet.") }}{% endif %}
+
+{{ _("All results of the night") }}: {{ night_url }}
+{{ _("League page") }}: {{ league_url }}
+
+{{ _("See you at the next quiz!") }}
+{{ _("The LeagueLedger Team") }}
+
+--
+{{ _('You get this e-mail because you switched on "Mail after every quiz night" and played this night.') }}
+{{ _("Unsubscribe with one click") }}: {{ unsubscribe_url }}
+{{ _("Settings") }}: {{ profile_url }}

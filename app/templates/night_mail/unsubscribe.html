@@ -1,0 +1,25 @@
+{% extends "base.html" %}
+{% block content %}
+<div class="max-w-md mx-auto my-12">
+  <div class="bg-kdq-card p-8 rounded-lg shadow-sm text-center border border-kdq-rule space-y-4">
+    {% if state == "invalid" %}
+    <div class="text-red-500 text-5xl"><i class="fas fa-exclamation-circle" aria-hidden="true"></i></div>
+    <h1 class="text-2xl font-bold">{{ _("This unsubscribe link is not valid.") }}</h1>
+    <p class="text-gray-600">{{ _("Please use the link from your latest mail, or switch the mail off in your profile.") }}</p>
+    <a href="/auth/profile#night-mail" class="inline-block bg-kdq-gold text-kdq-deep py-2 px-6 rounded-md hover:bg-kdq-gold-hover transition font-semibold">{{ _("Go to my profile") }}</a>
+    {% elif state == "confirm" %}
+    <div class="text-irish-green text-5xl"><i class="fas fa-envelope" aria-hidden="true"></i></div>
+    <h1 class="text-2xl font-bold text-irish-green">{{ _("Stop the mail after every quiz night?") }}</h1>
+    <p class="text-gray-600">{{ _("You will no longer get your team's result and the table the morning after a quiz night.") }}</p>
+    <form action="/mail/unsubscribe" method="post">
+      <input type="hidden" name="token" value="{{ token }}">
+      <button type="submit" class="bg-kdq-gold text-kdq-deep py-2 px-6 rounded-md hover:bg-kdq-gold-hover transition font-semibold">{{ _("Unsubscribe") }}</button>
+    </form>
+    {% else %}
+    <div class="text-irish-green text-5xl"><i class="fas fa-check-circle" aria-hidden="true"></i></div>
+    <h1 class="text-2xl font-bold text-irish-green">{{ _("You are unsubscribed.") }}</h1>
+    <p class="text-gray-600">{{ _("You won't get a mail after the quiz night anymore. You can switch it back on in your profile at any time.") }}</p>
+    {% endif %}
+  </div>
+</div>
+{% endblock %}

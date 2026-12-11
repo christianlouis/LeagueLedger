@@ -8,8 +8,9 @@ not need any external quiz software to run a league.
 ## Permissions
 
 All league pages and actions require an account with **admin** rights
-(`is_admin`). Other signed-in users and visitors get `403 Forbidden`. There is
-no per-league manager role yet; that is planned with the role model (#147/#152).
+(`is_admin`). Other signed-in users and visitors get `403 Forbidden`.
+Quizmasters and publicans work inside their league, venue or pub from the
+quizmaster area; see [Roles and Permissions](roles-and-permissions.md).
 
 ## Actions
 
