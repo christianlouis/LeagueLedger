@@ -31,6 +31,25 @@ class UploadRejected(ValueError):
     """The upload is not acceptable; the message is user-facing."""
 
 
+def declared_body_size(headers, max_body: int) -> Optional[str]:
+    """Check an upload request *before* its body is parsed.
+
+    Starlette spools a multipart file completely (to memory, then a temp file)
+    while parsing the form, so the size has to be enforced from the headers:
+    a request without a valid ``Content-Length`` (e.g. chunked) is refused,
+    as is one whose declared size exceeds ``max_body``. The server (h11 /
+    httptools) never delivers more body than the declared length.
+
+    Returns None when acceptable, else ``"length_required"`` or ``"too_large"``.
+    """
+    raw = (headers.get("content-length") or "").strip()
+    if headers.get("transfer-encoding") or not raw.isdigit():
+        return "length_required"
+    if int(raw) > max_body:
+        return "too_large"
+    return None
+
+
 def read_limited(fileobj, limit: int = MAX_UPLOAD_BYTES) -> bytes:
     buf = io.BytesIO()
     while True:

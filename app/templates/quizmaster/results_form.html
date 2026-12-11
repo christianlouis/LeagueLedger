@@ -39,6 +39,50 @@
     </div>
   {% endif %}
 
+  {% if scan_error %}
+    <div class="bg-red-100 border border-red-300 text-red-800 px-4 py-3 rounded-md" role="alert" id="scan-error">
+      {{ _(scan_error[0], **scan_error[1]) }}
+    </div>
+  {% endif %}
+
+  {% if scan %}
+    <div class="bg-yellow-50 border border-yellow-300 text-yellow-900 px-4 py-3 rounded-md" role="status" id="scan-notice">
+      <p class="font-semibold"><i class="fas fa-camera mr-1"></i>{{ _("%(count)s teams read from the photo. Please check every row against the paper sheet.", count=scan.rows|length) }}</p>
+      <ul class="list-disc list-inside text-sm mt-1">
+        {% if scan.uncertain %}<li>{{ _("Fields with a yellow frame were hard to read or do not add up. Correct them before you save.") }}</li>{% endif %}
+        {% if scan.new_teams %}<li>{{ _("Teams marked “new team” are not in the league yet and will be created when you save.") }}</li>{% endif %}
+        <li>{{ _("Nothing is saved yet: save as draft or publish once the table is correct.") }}</li>
+      </ul>
+    </div>
+  {% endif %}
+
+  {% if scan_enabled %}
+  <form method="post" action="{{ scan_action }}" enctype="multipart/form-data" id="scan-form"
+        class="bg-kdq-card rounded-lg shadow-sm p-4 border border-kdq-rule space-y-3">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+    <input type="hidden" name="league_id" value="{{ values.league_id or '' }}" data-mirror="league_id">
+    <input type="hidden" name="venue" value="{{ values.venue or '' }}" data-mirror="venue">
+    <input type="hidden" name="name" value="{{ values.name or '' }}" data-mirror="name">
+    <input type="hidden" name="event_date" value="{{ values.event_date or '' }}" data-mirror="event_date">
+    <input type="hidden" name="quizmaster_name" value="{{ values.quizmaster_name or '' }}" data-mirror="quizmaster_name">
+    <input type="hidden" name="quiz_set" value="{{ values.quiz_set or '' }}" data-mirror="quiz_set">
+    <div>
+      <h2 class="font-bold"><i class="fas fa-camera mr-1"></i>{{ _("Photograph the score sheet") }}</h2>
+      <p class="text-sm text-gray-600">{{ _("Take a photo of the paper score sheet and the table below is filled in for you. Check every row afterwards: nothing is saved or published until you press the buttons at the bottom.") }}</p>
+    </div>
+    <label class="block">
+      <span class="sr-only">{{ _("Photo of the score sheet") }}</span>
+      <input type="file" name="sheet_photo" accept="image/*" capture="environment" required
+             class="block w-full text-sm border border-gray-300 rounded-md px-3 py-3 bg-white">
+    </label>
+    <button type="submit" id="scan-submit" data-busy-label="{{ _('Reading photo…') }}"
+            class="w-full sm:w-auto border-2 border-kdq-gold text-kdq-deep font-bold px-6 py-3 rounded-md hover:bg-yellow-50 transition">
+      <i class="fas fa-magic mr-2"></i>{{ _("Read photo") }}
+    </button>
+    <p class="text-xs text-gray-500">{{ _("The photo is sent to Anthropic (Claude API) to read the scores and is not stored by LeagueLedger. The rows read from it replace the rows below.") }}</p>
+  </form>
+  {% endif %}
+
   <form method="post" action="{% if event %}/quizmaster/events/{{ event.id }}/edit{% else %}/quizmaster/results/new{% endif %}" class="space-y-4" id="results-form">
     <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
     <div class="bg-kdq-card rounded-lg shadow-sm p-4 grid grid-cols-1 sm:grid-cols-2 gap-4 border border-kdq-rule">
@@ -98,22 +142,30 @@
         </thead>
         <tbody id="result-rows">
           {% for row in rows %}
+          {% set flags = row.flags or [] %}
           <tr class="result-row border-b border-gray-100 align-top">
             <td class="py-1 pr-2">
+              <input type="hidden" name="scan_flags" value="{{ flags|sort|join(',') }}" class="scan-flags">
               <input type="text" name="team_name" value="{{ row.team_name }}" list="team-options" maxlength="100" autocomplete="off"
-                     aria-label="{{ _('Team') }}" class="w-full border border-gray-300 rounded-md px-2 py-2 focus:outline-none focus:ring-2 focus:ring-kdq-focus">
+                     data-scan-flag="name"{% if 'name' in flags %} title="{{ _('Please check: hard to read on the photo') }}"{% endif %}
+                     aria-label="{{ _('Team') }}" class="{% if 'name' in flags %}scan-uncertain {% endif %}w-full border border-gray-300 rounded-md px-2 py-2 focus:outline-none focus:ring-2 focus:ring-kdq-focus">
               <input type="text" name="players" value="{{ row.players or '' }}" maxlength="1000" autocomplete="off"
                      aria-label="{{ _('Players (optional)') }}" placeholder="{{ _('Players (optional)') }}"
                      class="mt-1 w-full border border-gray-200 rounded-md px-2 py-1 text-xs focus:outline-none focus:ring-2 focus:ring-kdq-focus">
+              {% if 'new' in flags %}<span class="scan-new-badge inline-block mt-1 text-xs font-semibold uppercase bg-yellow-100 text-yellow-800 px-2 py-1 rounded">{{ _("new team") }}</span>{% endif %}
             </td>
             {% for value in row.rounds %}
+            {% set flag = 'r' ~ loop.index %}
             <td class="py-1 px-1"><input type="text" name="round_{{ loop.index }}" value="{{ value }}" inputmode="decimal" pattern="[0-9]+([.,][0-9]+)?"
-                   aria-label="{{ _('Round %(number)s', number=loop.index) }}" class="round-input w-full border border-gray-300 rounded-md px-1 py-2 text-center focus:outline-none focus:ring-2 focus:ring-kdq-focus"></td>
+                   data-scan-flag="{{ flag }}"{% if flag in flags %} title="{{ _('Please check: hard to read on the photo') }}"{% endif %}
+                   aria-label="{{ _('Round %(number)s', number=loop.index) }}" class="{% if flag in flags %}scan-uncertain {% endif %}round-input w-full border border-gray-300 rounded-md px-1 py-2 text-center focus:outline-none focus:ring-2 focus:ring-kdq-focus"></td>
             {% endfor %}
             <td class="py-1 px-1"><input type="text" name="points" value="{{ row.points }}" inputmode="decimal" pattern="[0-9]+([.,][0-9]+)?"
-                   aria-label="{{ _('Total') }}" class="total-input w-full border border-gray-300 bg-gray-50 rounded-md px-1 py-2 text-center font-semibold focus:outline-none focus:ring-2 focus:ring-kdq-focus"></td>
+                   data-scan-flag="total"{% if 'total' in flags %} title="{{ _('Please check: hard to read on the photo') }}"{% endif %}
+                   aria-label="{{ _('Total') }}" class="{% if 'total' in flags %}scan-uncertain {% endif %}total-input w-full border border-gray-300 bg-gray-50 rounded-md px-1 py-2 text-center font-semibold focus:outline-none focus:ring-2 focus:ring-kdq-focus"></td>
             <td class="py-1 px-1"><input type="text" name="tiebreak" value="{{ row.tiebreak or '' }}" inputmode="decimal" pattern="[0-9]+([.,][0-9]+)?"
-                   aria-label="{{ _('Estimate deviation') }}" class="w-full border border-gray-300 rounded-md px-1 py-2 text-center focus:outline-none focus:ring-2 focus:ring-kdq-focus"></td>
+                   data-scan-flag="tiebreak"{% if 'tiebreak' in flags %} title="{{ _('Please check: hard to read on the photo') }}"{% endif %}
+                   aria-label="{{ _('Estimate deviation') }}" class="{% if 'tiebreak' in flags %}scan-uncertain {% endif %}w-full border border-gray-300 rounded-md px-1 py-2 text-center focus:outline-none focus:ring-2 focus:ring-kdq-focus"></td>
           </tr>
           {% endfor %}
         </tbody>
@@ -126,16 +178,22 @@
       </div>
       <div id="result-rows" class="space-y-2">
         {% for row in rows %}
+          {% set flags = row.flags or [] %}
           <div class="grid grid-cols-12 gap-2 result-row pb-2 border-b border-gray-100">
+            <input type="hidden" name="scan_flags" value="{{ flags|sort|join(',') }}" class="scan-flags">
             <input type="text" name="team_name" value="{{ row.team_name }}" list="team-options" maxlength="100" autocomplete="off"
-                   aria-label="{{ _('Team') }}" class="col-span-6 border border-gray-300 rounded-md px-3 py-3 focus:outline-none focus:ring-2 focus:ring-kdq-focus">
+                   data-scan-flag="name"{% if 'name' in flags %} title="{{ _('Please check: hard to read on the photo') }}"{% endif %}
+                   aria-label="{{ _('Team') }}" class="{% if 'name' in flags %}scan-uncertain {% endif %}col-span-6 border border-gray-300 rounded-md px-3 py-3 focus:outline-none focus:ring-2 focus:ring-kdq-focus">
             <input type="text" name="points" value="{{ row.points }}" inputmode="decimal" pattern="[0-9]+([.,][0-9]+)?"
-                   aria-label="{{ _('Quiz points') }}" class="col-span-3 border border-gray-300 rounded-md px-2 py-3 text-right focus:outline-none focus:ring-2 focus:ring-kdq-focus">
+                   data-scan-flag="total"{% if 'total' in flags %} title="{{ _('Please check: hard to read on the photo') }}"{% endif %}
+                   aria-label="{{ _('Quiz points') }}" class="{% if 'total' in flags %}scan-uncertain {% endif %}col-span-3 border border-gray-300 rounded-md px-2 py-3 text-right focus:outline-none focus:ring-2 focus:ring-kdq-focus">
             <input type="text" name="tiebreak" value="{{ row.tiebreak or '' }}" inputmode="decimal" pattern="[0-9]+([.,][0-9]+)?"
-                   aria-label="{{ _('Estimate deviation') }}" class="col-span-3 border border-gray-300 rounded-md px-2 py-3 text-right focus:outline-none focus:ring-2 focus:ring-kdq-focus">
+                   data-scan-flag="tiebreak"{% if 'tiebreak' in flags %} title="{{ _('Please check: hard to read on the photo') }}"{% endif %}
+                   aria-label="{{ _('Estimate deviation') }}" class="{% if 'tiebreak' in flags %}scan-uncertain {% endif %}col-span-3 border border-gray-300 rounded-md px-2 py-3 text-right focus:outline-none focus:ring-2 focus:ring-kdq-focus">
             <input type="text" name="players" value="{{ row.players or '' }}" maxlength="1000" autocomplete="off"
                    aria-label="{{ _('Players (optional)') }}" placeholder="{{ _('Players (optional), e.g. Anna, Ben, Chris') }}"
                    class="col-span-12 border border-gray-200 rounded-md px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-kdq-focus">
+            {% if 'new' in flags %}<span class="scan-new-badge col-span-12 justify-self-start text-xs font-semibold uppercase bg-yellow-100 text-yellow-800 px-2 py-1 rounded">{{ _("new team") }}</span>{% endif %}
           </div>
         {% endfor %}
       </div>
@@ -185,7 +243,9 @@
     var clone = template.cloneNode(true);
     clone.querySelectorAll('input').forEach(function (input) { input.value = ''; });
     rows.appendChild(clone);
-    clone.querySelector('input').focus();
+    // The first input is the hidden scan_flags field; focus the team name.
+    var nameInput = clone.querySelector('input[name="team_name"]');
+    if (nameInput) nameInput.focus();
   });
   // Score sheet: fill the total from the rounds while typing.
   document.getElementById('result-rows').addEventListener('input', function (event) {
@@ -199,4 +259,5 @@
     row.querySelector('.total-input').value = any ? String(Math.round(sum * 1e6) / 1e6) : '';
   });
 </script>
+<script src="{{ static_url('js/score-sheet-scan.js') }}" defer></script>
 {% endblock %}

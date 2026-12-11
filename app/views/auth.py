@@ -1,4 +1,4 @@
-from fastapi import APIRouter, Request, Depends, Form, HTTPException, status, BackgroundTasks, UploadFile, File
+from fastapi import APIRouter, Request, Depends, Form, HTTPException, status, BackgroundTasks
 from fastapi.responses import HTMLResponse, RedirectResponse, JSONResponse
 from fastapi.templating import Jinja2Templates
 from typing import Optional, List, Dict, Any
@@ -36,6 +36,7 @@ from ..utils.rate_limit import RateLimiter
 from ..utils.uploads import (
     MAX_UPLOAD_BYTES,
     UploadRejected,
+    declared_body_size,
     delete_profile_picture_file,
     store_profile_picture,
 )
@@ -732,7 +733,6 @@ async def profile_page(request: Request, db: Session = Depends(get_db)):
 @router.post("/update-profile-picture", response_class=HTMLResponse)
 async def update_profile_picture(
     request: Request,
-    file: UploadFile = File(...),
     db: Session = Depends(get_db)
 ):
     """Handle profile picture upload"""
@@ -747,21 +747,25 @@ async def update_profile_picture(
         request.session.clear()
         return RedirectResponse("/auth/login", status_code=HTTP_303_SEE_OTHER)
     
-    def reject(message: str):
+    def reject(message: str, status_code: int = 400):
         return templates.TemplateResponse(
             "auth/profile.html",
             {"request": request, "user": user, "error": message},
-            status_code=400,
+            status_code=status_code,
         )
 
-    # Reject by declared length first (allowance for multipart overhead)
-    try:
-        declared = int(request.headers.get("content-length") or 0)
-    except ValueError:
-        declared = 0
-    if declared > MAX_UPLOAD_BYTES + 64 * 1024:
-        return reject(f"File too large. The maximum size is {MAX_UPLOAD_BYTES // (1024 * 1024)} MB.")
+    # Check the declared length before the multipart body is parsed (Starlette
+    # would spool a chunked upload of any size); allowance for multipart overhead.
+    problem = declared_body_size(request.headers, MAX_UPLOAD_BYTES + 64 * 1024)
+    if problem == "length_required":
+        return reject("The upload could not be read. Please try again or use another browser.", 411)
+    if problem == "too_large":
+        return reject(f"File too large. The maximum size is {MAX_UPLOAD_BYTES // (1024 * 1024)} MB.", 413)
 
+    form = await request.form()
+    file = form.get("file")
+    if file is None or isinstance(file, str):
+        return reject("Please choose an image.")
     try:
         picture_url = store_profile_picture(file.file)
     except UploadRejected as rejected:
