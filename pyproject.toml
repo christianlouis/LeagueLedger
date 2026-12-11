@@ -31,7 +31,6 @@ extend-immutable-calls = [
 # conflicts. Once those PRs are merged, run `ruff check --fix` on each file,
 # review the diff, and delete its entry below.
 "app/auth/oauth.py" = ["B007", "B904", "F401", "F841", "I001"]
-"app/auth/permissions.py" = ["F401", "I001"]
 "app/db_init.py" = ["F401", "F841", "I001"]
 "app/db_migrations.py" = ["F401", "I001"]
 "app/i18n/__init__.py" = ["F401", "I001"]

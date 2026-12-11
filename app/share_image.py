@@ -189,6 +189,37 @@ def normalize_logo(data: bytes) -> bytes:
     return out.getvalue()
 
 
+MAX_PLAN_SIDE = 1600
+MAX_PLAN_UPLOAD = 8 * 1024 * 1024
+
+
+def normalize_seat_plan(data: bytes) -> tuple:
+    """Validate a seat plan picture (photo or drawing of the room) and shrink it to at
+    most 1600 px. Returns (bytes, mime type): JPEG for opaque pictures, PNG if it has
+    transparency. Re-encoding drops EXIF data (e.g. GPS). Raises ``ValueError``.
+    """
+    if not data or len(data) > MAX_PLAN_UPLOAD:
+        raise ValueError("size")
+    try:
+        with Image.open(io.BytesIO(data)) as probe:
+            if probe.width * probe.height > MAX_LOGO_PIXELS:
+                raise ValueError("pixels")
+            probe.verify()
+        image = Image.open(io.BytesIO(data))
+        image = ImageOps.exif_transpose(image)
+        image.load()
+    except Exception as exc:  # Pillow raises many different errors for bad files
+        raise ValueError("format") from exc
+    image.thumbnail((MAX_PLAN_SIDE, MAX_PLAN_SIDE), Image.LANCZOS)
+    out = io.BytesIO()
+    has_alpha = image.mode in ("RGBA", "LA") or (image.mode == "P" and "transparency" in image.info)
+    if has_alpha:
+        image.convert("RGBA").save(out, format="PNG", optimize=True)
+        return out.getvalue(), "image/png"
+    image.convert("RGB").save(out, format="JPEG", quality=85, optimize=True, progressive=True)
+    return out.getvalue(), "image/jpeg"
+
+
 def _logo_image(brand: Brand, side: int, max_width: Optional[int] = None) -> Image.Image:
     """The venue logo fitted into a ``max_width`` x ``side`` box (square if no width).
 

@@ -47,7 +47,7 @@ Key FastAPI components used:
 
 The system uses SQLAlchemy as an ORM (Object-Relational Mapper) to interact with the database. Key database components include:
 
-- **SQLAlchemy Models**: Defined in `app/models/`
+- **SQLAlchemy Models**: Defined in `app/models.py`
 - **Database Configuration**: Found in `app/db.py`
 - **Migrations**: Handled through custom migration scripts in `app/db_migrations.py`
 
@@ -135,7 +135,7 @@ leagueledger/
 ├── app/                    # Application code
 │   ├── auth/               # Authentication components
 │   ├── i18n/               # Internationalization
-│   ├── models/             # Database models
+│   ├── models.py           # Database models (SQLAlchemy)
 │   ├── static/             # Static files
 │   ├── templates/          # HTML templates
 │   ├── utils/              # Utility functions

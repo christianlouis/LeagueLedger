@@ -75,6 +75,70 @@
             </div>
 
             <div class="grid grid-cols-1 md:grid-cols-3 gap-4 items-start">
+                <label for="placement_points" class="block text-sm font-medium text-gray-700">{{ _("League points per place") }}</label>
+                <div class="md:col-span-2">
+                    <input type="text" id="placement_points" name="placement_points" value="{{ values.placement_points }}"
+                           placeholder="{{ default_scheme }}" inputmode="numeric" autocomplete="off"
+                           data-points-scheme data-original="{{ values.placement_points if not is_new else '' }}"
+                           data-max="{{ scheme_max }}" aria-describedby="placement_points-help placement_points-preview"
+                           class="border {% if errors.placement_points %}border-red-500{% else %}border-gray-300{% endif %} rounded-md px-3 py-2 w-full font-mono text-sm focus:outline-none focus:ring-2 focus:ring-kdq-focus">
+                    <p class="text-xs text-gray-500 mt-1" id="placement_points-help">{{ _("League points for place 1, 2, 3 … of a quiz night, separated by commas, e.g. %(example)s. Whole numbers from 0, never more than the place before, at most %(max)s entries. The last value also goes to every lower place. Empty = default (%(example)s).", example=default_scheme, max=scheme_max) }}</p>
+                    {% if errors.placement_points %}
+                    <p class="text-sm text-red-700 mt-1" id="placement_points-error">
+                        {% if errors.placement_points == "too_many" %}{{ _("At most %(max)s entries, please.", max=scheme_max) }}
+                        {% elif errors.placement_points == "negative" %}{{ _("Points must not be negative.") }}
+                        {% elif errors.placement_points == "increasing" %}{{ _("A lower place must not get more points than the place before.") }}
+                        {% else %}{{ _("Please enter whole numbers separated by commas, e.g. %(example)s.", example=default_scheme) }}{% endif %}
+                    </p>
+                    {% endif %}
+                    <div id="placement_points-preview" class="mt-2 text-sm text-gray-700" aria-live="polite"
+                         data-points-preview data-default="{{ default_scheme }}"
+                         data-label-place="{{ _("Place") }}" data-label-points="{{ _("points") }}"
+                         data-label-rest="{{ _("and below") }}"
+                         data-msg-invalid="{{ _("Please enter whole numbers separated by commas, e.g. %(example)s.", example=default_scheme) }}"
+                         data-msg-negative="{{ _("Points must not be negative.") }}"
+                         data-msg-increasing="{{ _("A lower place must not get more points than the place before.") }}"
+                         data-msg-too-many="{{ _("At most %(max)s entries, please.", max=scheme_max) }}"></div>
+                </div>
+            </div>
+
+            <fieldset class="grid grid-cols-1 md:grid-cols-3 gap-4 items-start">
+                <legend class="sr-only">{{ _("Tie rule") }}</legend>
+                <span class="block text-sm font-medium text-gray-700" aria-hidden="true">{{ _("Tie rule") }}</span>
+                <div class="md:col-span-2 text-sm">
+                    <p class="text-xs text-gray-500 mb-2">{{ _("On a quiz night, equal quiz points are decided by the estimate question (smaller deviation wins). Teams that are still equal share the place and both get the points of the higher place (1, 2, 2, 4).") }}</p>
+                    <p class="text-gray-700 mb-1">{{ _("Equal league points in the table are decided by:") }}</p>
+                    <label class="flex items-center mb-1">
+                        <input type="radio" name="qr_points_tiebreaker" value="0" class="mr-2" data-scoring-rule data-original="{{ values.qr_points_tiebreaker if not is_new else '' }}" {% if values.qr_points_tiebreaker != "1" %}checked{% endif %}>
+                        {{ _("quiz points, then wins") }}
+                    </label>
+                    <label class="flex items-center">
+                        <input type="radio" name="qr_points_tiebreaker" value="1" class="mr-2" data-scoring-rule data-original="{{ values.qr_points_tiebreaker if not is_new else '' }}" {% if values.qr_points_tiebreaker == "1" %}checked{% endif %}>
+                        {{ _("quiz points, then QR-code points, then wins") }}
+                    </label>
+                </div>
+            </fieldset>
+
+            {% if not is_new and published_nights %}
+            <div id="scoring-warning" role="alert" data-scoring-warning {% if errors.confirm_scoring_change %}data-force-show{% endif %}
+                 class="px-4 py-3 rounded-md bg-yellow-50 border border-yellow-400 text-yellow-900 text-sm">
+                <p class="font-semibold mb-1"><i class="fas fa-exclamation-triangle mr-1"></i> {{ _("Changing the scoring affects nights already played") }}</p>
+                <p class="mb-2">
+                    {% if current_season %}{{ _("This league has %(count)s published quiz nights in the current season (%(season)s).", count=published_nights, season=current_season.name) }}
+                    {% else %}{{ _("This league has %(count)s published quiz nights.", count=published_nights) }}{% endif %}
+                    {{ _("League points are not stored per night: they are recalculated from the placements every time a table is shown. A new points scheme or tie rule therefore applies at once to all nights already played, including earlier seasons and the all-time ranks. Quiz points and placements stay as they are. The change is logged.") }}
+                </p>
+                <label class="flex items-center font-semibold">
+                    <input type="checkbox" name="confirm_scoring_change" value="1" class="mr-2">
+                    {{ _("Understood: the tables change retroactively. Save anyway.") }}
+                </label>
+                {% if errors.confirm_scoring_change %}
+                <p class="text-red-700 mt-1" id="confirm_scoring_change-error">{{ _("You changed the points scheme or tie rule. Please tick the box to confirm.") }}</p>
+                {% endif %}
+            </div>
+            {% endif %}
+
+            <div class="grid grid-cols-1 md:grid-cols-3 gap-4 items-start">
                 <label for="guest_min_nights" class="block text-sm font-medium text-gray-700">{{ _("Guest list") }}</label>
                 <div class="md:col-span-2">
                     <input type="number" id="guest_min_nights" name="guest_min_nights" value="{{ values.guest_min_nights }}" min="0" max="20"
@@ -112,6 +176,27 @@
                 </button>
             </div>
         </form>
+
+        {% if league_changes %}
+            <div id="scoring-log" class="mt-8 pt-6 border-t">
+                <h2 class="text-lg font-semibold text-irish-green mb-2"><i class="fas fa-history mr-1"></i> {{ _("Scoring changes") }}</h2>
+                <ul class="text-sm text-gray-700">
+                    {% for change in league_changes %}
+                    <li>
+                        <span class="text-gray-500">{{ change.created_at.strftime("%d.%m.%Y %H:%M") }}</span>
+                        · {{ change.user.username if change.user else _("unknown") }}
+                        · {% if change.field == "placement_points" %}{{ _("Points per place") }}{% else %}{{ _("Tie rule") }}{% endif %}:
+                        {% if change.field == "placement_points" %}
+                        <span class="font-mono">{{ change.old_value }}</span> → <span class="font-mono">{{ change.new_value }}</span>
+                        {% else %}
+                        {% for value in (change.old_value, change.new_value) %}{% if value == "true" %}{{ _("quiz points, then QR-code points, then wins") }}{% else %}{{ _("quiz points, then wins") }}{% endif %}{% if loop.first %} → {% endif %}{% endfor %}
+                        {% endif %}
+                        {% if change.affected_nights %}<span class="text-gray-500">({{ _("%(count)s published nights affected", count=change.affected_nights) }})</span>{% endif %}
+                    </li>
+                    {% endfor %}
+                </ul>
+            </div>
+        {% endif %}
 
         {% if not is_new and not is_default %}
             <div class="mt-8 pt-6 border-t flex flex-wrap gap-4 items-center">
@@ -221,4 +306,7 @@
         </a>
     </div>
 </div>
+{% endblock %}
+{% block extra_scripts %}
+<script src="{{ static_url('js/league-scoring.js') }}"></script>
 {% endblock %}

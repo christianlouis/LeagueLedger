@@ -19,6 +19,8 @@ engine = create_engine(
     SQLALCHEMY_DATABASE_URL,
     pool_pre_ping=True,
     pool_recycle=3600,
+    # Keep bound values (e-mails, hashes, tokens) out of error messages/Sentry.
+    hide_parameters=True,
 )
 
 # Create session factory

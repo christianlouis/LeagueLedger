@@ -33,6 +33,7 @@ from .csrf import OriginCheckMiddleware
 from .security_headers import SecurityHeadersMiddleware
 from .language import apply_language_switch
 from .security_config import get_allowed_origins, get_secret_key, session_cookie_secure
+from .monitoring import init_sentry
 
 # Configure logging
 logging.basicConfig(level=logging.INFO)
@@ -40,6 +41,9 @@ logger = logging.getLogger(__name__)
 
 # Load environment variables
 load_dotenv()
+
+# Optional error monitoring; no-op unless SENTRY_DSN is set (app/monitoring.py)
+init_sentry()
 
 # Create the FastAPI application
 app = FastAPI(title="LeagueLedger")
@@ -165,10 +169,16 @@ async def initialize_database():
         return False
 
 async def _booking_housekeeping_loop():
+    """Every 5 minutes: confirm Stripe payments (no webhook needed), free run-out
+    holds, purge old booking contacts."""
     from .bookings import run_housekeeping
+    from .views.bookings import mail_paid_bookings
     while True:
-        await asyncio.to_thread(run_housekeeping)
-        await asyncio.sleep(3600)
+        try:
+            await mail_paid_bookings(await asyncio.to_thread(run_housekeeping))
+        except Exception:
+            logger.exception("Booking housekeeping round failed")
+        await asyncio.sleep(300)
 
 
 # Initialize database on startup

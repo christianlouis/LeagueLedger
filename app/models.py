@@ -558,6 +558,11 @@ class Pub(Base):
     # Revenue share: percent of the ticket price that is paid out to the pub (set by an admin).
     pub_share_percent = Column(Integer, nullable=True)
     booking_note = Column(String(500), nullable=True)
+    # Optional picture of the room with the tables marked, shown above the table choice
+    # (orientation only). JPEG/PNG, at most 1600 px; deferred so pub lists stay light.
+    seat_plan_image = deferred(Column(LargeBinary(length=16 * 1024 * 1024), nullable=True))
+    seat_plan_image_type = Column(String(20), nullable=True)
+    seat_plan_image_updated = Column(DateTime, nullable=True)
 
     leagues = relationship("League", back_populates="pub", foreign_keys="League.pub_id")
     publicans = relationship("PubPublican", back_populates="pub", cascade="all, delete-orphan")
@@ -711,6 +716,27 @@ class EventChange(Base):
     action = Column(String(20), nullable=False)  # created | updated | published | unpublished
     summary = Column(String(255), nullable=True)
     # Local time like event dates and QR redemptions, so the log reads like the quiz night.
+    created_at = Column(DateTime, nullable=False, default=datetime.now)
+
+    user = relationship("User")
+
+
+class LeagueChange(Base):
+    """Who changed a league's scoring rules, and when (#222).
+
+    League points are recalculated from the placements on every request, so a
+    new placement table or tie rule also changes past tables; this log keeps
+    the old and new value of every such change.
+    """
+    __tablename__ = "league_changes"
+    id = Column(Integer, primary_key=True, index=True)
+    league_id = Column(Integer, ForeignKey("leagues.id", ondelete="CASCADE"), nullable=False, index=True)
+    user_id = Column(Integer, ForeignKey("users.id"), nullable=True)
+    field = Column(String(50), nullable=False)  # placement_points | qr_points_tiebreaker
+    old_value = Column(String(500), nullable=True)
+    new_value = Column(String(500), nullable=True)
+    # Published nights in the current season when the change was saved.
+    affected_nights = Column(Integer, nullable=False, default=0)
     created_at = Column(DateTime, nullable=False, default=datetime.now)
 
     user = relationship("User")

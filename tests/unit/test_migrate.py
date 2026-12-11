@@ -402,9 +402,9 @@ def test_0003_restores_dropped_indexes_on_sqlite_and_is_a_noop_on_a_fresh_databa
     # 0007 (ranks, guest list, question sets) only appends nullable columns; checked in its own test.
     for table, added in {"leagues": {"rank_tiers", "guest_min_nights"}, "events": {"quiz_set"}}.items():
         after[table]["columns"] = [column for column in after[table]["columns"] if column[0] not in added]
-    # 0004 (link invitations), 0005 (pub showcase), 0006 (pub news) and 0008 (table booking)
-    # change their tables on top; checked in own tests.
-    later = {"invitations", "pubs", "pub_news", "pub_tables", "table_bookings"}
+    # 0004 (link invitations), 0005 (pub showcase), 0006 (pub news), 0008 (table booking)
+    # and 0009 (league change log) change their tables on top; checked in own tests.
+    later = {"invitations", "pubs", "pub_news", "pub_tables", "table_bookings", "league_changes"}
     assert {k: v for k, v in after.items() if k not in later} == \
         {k: v for k, v in before.items() if k not in later}
     assert migrate.schema_drift(engine) == []
@@ -493,6 +493,14 @@ def test_0007_adds_rank_guest_and_quiz_set_columns_and_downgrades(engine):
 
 # --- 0008_table_booking ---------------------------------------------------------
 
+def without_later_tables(drift, tables):
+    """Drift minus the tables that later revisions add."""
+    def later(d):
+        return (d[0] == "add_table" and d[1].name in tables) or (d[0] == "add_index" and d[1].table.name in tables)
+
+    return [d for d in drift if not later(d)]
+
+
 def test_0008_adds_booking_columns_and_tables_and_downgrades(engine):
     from alembic import command
 
@@ -506,8 +514,44 @@ def test_0008_adds_booking_columns_and_tables_and_downgrades(engine):
     assert {"pub_tables", "table_bookings"} <= set(insp.get_table_names())
     with engine.connect() as conn:
         assert conn.execute(text("SELECT booking_mode FROM pubs")).scalar() == "none"
-    assert migrate.schema_drift(engine) == []
     migrate._run(engine, config, command.downgrade, "0007_ranks_guests_quiz_sets")
     insp = inspect(engine)
     assert "table_bookings" not in insp.get_table_names()
     assert "booking_mode" not in {c["name"] for c in insp.get_columns("pubs")}
+
+
+# --- 0009_pub_seat_plan_image ---------------------------------------------------
+
+def test_0009_adds_seat_plan_picture_and_downgrades(engine):
+    from alembic import command
+
+    config = migrate.alembic_config()
+    migrate._run(engine, config, command.upgrade, "0008_table_booking")
+    assert "seat_plan_image" not in {c["name"] for c in inspect(engine).get_columns("pubs")}
+    migrate._run(engine, config, command.upgrade, "0009_pub_seat_plan_image")
+    columns = {c["name"] for c in inspect(engine).get_columns("pubs")}
+    assert {"seat_plan_image", "seat_plan_image_type", "seat_plan_image_updated"} <= columns
+    assert without_later_tables(migrate.schema_drift(engine), {"league_changes"}) == []
+    migrate._run(engine, config, command.downgrade, "0008_table_booking")
+    assert "seat_plan_image" not in {c["name"] for c in inspect(engine).get_columns("pubs")}
+
+
+# --- 0010_league_changes --------------------------------------------------------
+
+def test_0010_adds_league_changes_and_downgrades(engine):
+    from alembic import command
+
+    config = migrate.alembic_config()
+    migrate._run(engine, config, command.upgrade, "0009_pub_seat_plan_image")
+    assert "league_changes" not in inspect(engine).get_table_names()
+    with engine.begin() as conn:
+        conn.execute(text("INSERT INTO leagues (name, slug, is_active) VALUES ('Rover', 'rover', 1)"))
+    migrate._run(engine, config, command.upgrade, "0010_league_changes")
+    insp = inspect(engine)
+    assert "league_changes" in insp.get_table_names()
+    # Existing leagues keep their scoring: placement_points stays NULL (= default table).
+    with engine.connect() as conn:
+        assert conn.execute(text("SELECT placement_points FROM leagues WHERE slug = 'rover'")).scalar() is None
+    assert migrate.schema_drift(engine) == []
+    migrate._run(engine, config, command.downgrade, "0009_pub_seat_plan_image")
+    assert "league_changes" not in inspect(engine).get_table_names()

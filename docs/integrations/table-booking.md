@@ -14,19 +14,33 @@ unique `table_bookings.slot` ("event:table") makes double bookings impossible.
 Bookings close when the quiz starts. Booking forms run on the main address
 (the pub's own domain links there because the CSRF token lives in the session).
 
+### Seat plan picture
+
+Optionally, the pub uploads a photo or drawing of the room with the tables
+marked (using the names from the list). It is shown above the table choice for
+orientation only; the bookable tables still come from the list. Stored in the
+database (`pubs.seat_plan_image`, JPEG or PNG, shrunk to 1600 px, EXIF removed)
+and served at `/pubs/<slug>/seat-plan`.
+
 ## Tickets (Stripe)
 
 Set in the deployment (secrets in 1Password, not in the repo):
 
-* `STRIPE_SECRET_KEY` - restricted key with write access to Checkout Sessions.
-* `STRIPE_WEBHOOK_SECRET` - signing secret of the webhook endpoint
+* `STRIPE_SECRET_KEY` (required) - key with read/write access to Checkout
+  Sessions. Prod reuses the KaufDeinQuiz Stripe key: the k8s ExternalSecret
+  copies it from the kits Secret, so payments land in the same Stripe account.
+* `STRIPE_WEBHOOK_SECRET` (optional) - signing secret of a webhook endpoint
   `https://app.leagueledger.net/api/stripe/webhook` with the events
   `checkout.session.completed`, `checkout.session.expired`,
   `checkout.session.async_payment_succeeded`, `checkout.session.async_payment_failed`.
 
-Without both, the tickets mode cannot be chosen and pubs set to it show "no
-reservations". Checkout sessions run 30 minutes; the table is held 35 minutes
-(`pending`) and released by the `expired` webhook or on the next page view.
+No webhook is needed: LeagueLedger looks the Checkout session up itself when the
+guest comes back from Stripe (`?paid=1`) and every 5 minutes in the background
+(pending bookings, plus holds that ran out in the last two hours, so a late
+payment is still recorded or flagged for a refund). The webhook only makes it
+instant. Without `STRIPE_SECRET_KEY` the tickets mode cannot be chosen and pubs
+set to it show "no reservations". Checkout sessions run 30 minutes; the table is
+held 35 minutes (`pending`) and released afterwards.
 Invoices/receipts come from Stripe (`invoice_creation` is on); tax settings live
 in the Stripe account.
 
@@ -55,5 +69,5 @@ season plan; cancel the bookings first.
 ## Privacy
 
 Contact name and e-mail are deleted 28 days after the night (`purge_contacts`,
-run hourly by a background task and on page views); amount, team name and table
+run every 5 minutes by a background task and on page views); amount, team name and table
 stay for the payout. One table per e-mail address and night.

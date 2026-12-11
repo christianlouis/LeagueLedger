@@ -11,7 +11,7 @@
   {% if error %}<div class="bg-red-100 border border-red-300 text-red-800 px-4 py-3 rounded-md" role="alert">{{ _(error) }}</div>{% endif %}
 
   {% if can_settings %}
-  <form method="post" action="/quizmaster/pubs/{{ pub.id }}/bookings" class="bg-kdq-card rounded-lg shadow-sm p-4 border border-kdq-rule space-y-4">
+  <form method="post" action="/quizmaster/pubs/{{ pub.id }}/bookings" enctype="multipart/form-data" class="bg-kdq-card rounded-lg shadow-sm p-4 border border-kdq-rule space-y-4">
     <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
     <h2 class="font-bold text-lg">{{ _("Settings") }}</h2>
     <fieldset class="space-y-2">
@@ -45,6 +45,15 @@
         <p class="mt-2">{{ values.pub_share_percent or "0" }} % <span class="text-xs text-gray-500">{{ _("(agreed with KaufDeinQuiz)") }}</span></p>
         {% endif %}
       </label>
+    </div>
+    <div>
+      <span class="text-sm font-semibold text-gray-700">{{ _("Seat plan picture (optional)") }}</span>
+      <p class="text-xs text-gray-500">{{ _("A photo or drawing of the room with the tables marked, using the names from the list. Guests see it above the table choice, for orientation only. JPEG, PNG or WebP, up to 8 MB.") }}</p>
+      {% if pub.seat_plan_image_type %}
+      <img src="/pubs/{{ pub.slug }}/seat-plan?v={{ pub.seat_plan_image_updated.strftime('%Y%m%d%H%M%S') if pub.seat_plan_image_updated else 0 }}" alt="{{ _('Seat plan of %(pub)s', pub=pub.name) }}" class="mt-2 max-h-64 rounded-md border border-kdq-rule bg-white">
+      <label class="mt-2 inline-flex items-center text-sm"><input type="checkbox" name="remove_seat_plan_image" value="1" class="mr-2">{{ _("Remove picture") }}</label>
+      {% endif %}
+      <input type="file" name="seat_plan_image" accept="image/jpeg,image/png,image/webp" class="mt-2 block text-sm">
     </div>
     <label class="block">
       <span class="text-sm font-semibold text-gray-700">{{ _("Note for guests") }}</span>
