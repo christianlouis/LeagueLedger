@@ -53,6 +53,12 @@ STATUS_SENT = "sent"
 STATUS_FAILED = "failed"
 TOKEN_PURPOSE = "night-mail-unsubscribe:v1"
 UNSUBSCRIBE_PATH = "/mail/unsubscribe"
+# Version of the opt-in wording the user agreed to (consent record, GDPR Art. 7).
+# Bump it when the text of the opt-in box changes.
+CONSENT_VERSION = "2026-12-11"
+CONSENT_SOURCES = ("profile", "offer")
+# Delivery rows only exist to keep the job idempotent; nothing older is needed.
+RETENTION_DAYS = 90
 
 
 def _int_env(name: str, default: int) -> int:
@@ -88,12 +94,32 @@ def base_url() -> str:
 # Opt-in and the unsubscribe token
 # --------------------------------------------------------------------------- #
 
-def set_opt_in(user: User, enabled: bool, now: Optional[datetime] = None) -> None:
+def set_opt_in(user: User, enabled: bool, now: Optional[datetime] = None,
+               source: Optional[str] = None) -> None:
+    """Switch the night mail on or off. Opting in records when, where and which wording."""
     if enabled and not user.night_mail_opt_in:
         user.night_mail_opt_in_at = now or datetime.now(timezone.utc).replace(tzinfo=None)
+        user.night_mail_opt_in_source = source if source in CONSENT_SOURCES else "profile"
+        user.night_mail_opt_in_version = CONSENT_VERSION
     elif not enabled:
         user.night_mail_opt_in_at = None
+        user.night_mail_opt_in_source = None
+        user.night_mail_opt_in_version = None
     user.night_mail_opt_in = bool(enabled)
+
+
+def delete_user_deliveries(db: Session, user_id: int) -> None:
+    """Remove a user's delivery log (account deletion)."""
+    db.query(NightMailDelivery).filter(NightMailDelivery.user_id == user_id).delete(synchronize_session=False)
+
+
+def prune_deliveries(db: Session, now: Optional[datetime] = None, days: int = RETENTION_DAYS) -> int:
+    """Delete delivery rows older than ``days`` (storage limitation). Returns how many."""
+    cutoff = (now or _utcnow()) - timedelta(days=days)
+    removed = (db.query(NightMailDelivery).filter(NightMailDelivery.created_at < cutoff)
+               .delete(synchronize_session=False))
+    db.commit()
+    return removed
 
 
 def _signature(user_id: int) -> str:
@@ -329,6 +355,7 @@ class RunStats:
     sent: int = 0
     failed: int = 0
     skipped: int = 0
+    pruned: int = 0
     planned: List[tuple] = field(default_factory=list)
 
 
@@ -353,6 +380,9 @@ def run(db: Session, now: Optional[datetime] = None, send: Optional[Callable[...
                 stats.planned.append((user_id, event.id))
                 continue
             user = db.get(User, user_id)
+            if user is not None:
+                # Reload: the user may have unsubscribed since the recipients were read.
+                db.refresh(user)
             if user is None or not user.night_mail_opt_in or not claim(db, user_id, event.id):
                 stats.skipped += 1
                 continue
@@ -367,6 +397,8 @@ def run(db: Session, now: Optional[datetime] = None, send: Optional[Callable[...
                 stats.sent += 1
             else:
                 stats.failed += 1
+    if not dry_run:
+        stats.pruned = prune_deliveries(db)
     return stats
 
 
@@ -385,8 +417,8 @@ def main(argv: Optional[List[str]] = None) -> int:
     if args.dry_run:
         logger.info("Night mail dry run: %d mails due", len(stats.planned))
     else:
-        logger.info("Night mail: %d nights, %d sent, %d failed, %d skipped",
-                    stats.nights, stats.sent, stats.failed, stats.skipped)
+        logger.info("Night mail: %d nights, %d sent, %d failed, %d skipped, %d old deliveries pruned",
+                    stats.nights, stats.sent, stats.failed, stats.skipped, stats.pruned)
     return 1 if stats.failed and not stats.sent else 0
 
 

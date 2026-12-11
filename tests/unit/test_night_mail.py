@@ -398,3 +398,129 @@ def test_player_list_entry_without_result_team_gets_no_mail(db, world, outbox):
     night_mail.run(db, now=MORNING_AFTER, send=outbox)
     assert "dora@example.com" not in [mail["to"] for mail in outbox.sent]
 
+
+
+# --- review follow-ups: CSRF, consent record, deletion, retention ---------------------
+
+def test_signed_in_user_can_confirm_unsubscribe_with_origin_null(client, factory, world):
+    """The confirm page sends Referrer-Policy: no-referrer, so the browser posts Origin: null."""
+    login(client, world["anna"])
+    token = night_mail.unsubscribe_token(world["anna"])
+    page = client.get(f"/mail/unsubscribe?token={token}")
+    assert page.headers["Referrer-Policy"] == "no-referrer"
+    done = client.post("/mail/unsubscribe", data={"token": token}, headers={"Origin": "null"})
+    assert done.status_code == 200
+    db = factory()
+    assert db.get(User, world["anna"]).night_mail_opt_in is False
+    db.close()
+
+
+def test_only_the_unsubscribe_endpoint_is_exempt_from_the_origin_check(client, world):
+    login(client, world["carl"])
+    assert client.post("/auth/night-mail", data={"enabled": "1"}, headers={"Origin": "null"}).status_code == 403
+
+
+def test_opt_in_records_source_and_wording_version(client, factory, world):
+    login(client, world["carl"])
+    client.post("/auth/night-mail", data={"enabled": "1", "source": "offer"}, headers={"Origin": ORIGIN})
+    db = factory()
+    carl = db.get(User, world["carl"])
+    assert carl.night_mail_opt_in_source == "offer"
+    assert carl.night_mail_opt_in_version == night_mail.CONSENT_VERSION
+    # Opting out clears the consent record, opting in from the profile records "profile".
+    client.post("/auth/night-mail", data={"source": "profile"}, headers={"Origin": ORIGIN})
+    db.expire_all()
+    assert db.get(User, world["carl"]).night_mail_opt_in_source is None
+    client.post("/auth/night-mail", data={"enabled": "1", "source": "nonsense"}, headers={"Origin": ORIGIN})
+    db.expire_all()
+    assert db.get(User, world["carl"]).night_mail_opt_in_source == "profile"
+    db.close()
+
+
+def test_opt_in_forms_name_their_source():
+    assert 'name="source" value="offer"' in (TEMPLATES / "partials" / "night_mail_optin.html").read_text()
+    assert 'name="source" value="profile"' in (TEMPLATES / "auth" / "profile.html").read_text()
+
+
+def test_export_contains_consent_source_and_version(db, world):
+    from app.player_privacy import export_user_data
+
+    night_mail.set_opt_in(db.get(User, world["carl"]), True, source="offer")
+    db.commit()
+    data = export_user_data(db, db.get(User, world["carl"]))["night_mail"]
+    assert data["opted_in_source"] == "offer"
+    assert data["consent_wording_version"] == night_mail.CONSENT_VERSION
+
+
+def test_deleting_the_account_removes_the_delivery_log(client, factory, world, outbox):
+    db = factory()
+    night_mail.run(db, now=MORNING_AFTER, send=outbox)
+    assert db.query(NightMailDelivery).filter_by(user_id=world["bert"]).count() == 1
+    db.close()
+    login(client, world["bert"])
+    assert client.post("/auth/delete-account", headers={"Origin": ORIGIN}).status_code == 200
+    db = factory()
+    assert db.query(NightMailDelivery).filter_by(user_id=world["bert"]).count() == 0
+    assert db.query(NightMailDelivery).filter_by(user_id=world["anna"]).count() == 1
+    bert = db.get(User, world["bert"])
+    assert bert.night_mail_opt_in is False and bert.night_mail_opt_in_source is None
+    db.close()
+
+
+def test_admin_user_delete_removes_the_delivery_log(client, factory, world, outbox):
+    from app.views import admin as admin_view
+
+    def override():
+        session = factory()
+        try:
+            yield session
+        finally:
+            session.close()
+
+    main.app.dependency_overrides[admin_view.get_db] = override
+    db = factory()
+    night_mail.run(db, now=MORNING_AFTER, send=outbox)
+    boss = User(username="boss", email="boss@example.com", is_active=True, is_admin=True)
+    db.add(boss)
+    db.commit()
+    boss_id = boss.id
+    db.close()
+    login(client, boss_id)
+    assert client.get(f"/admin/user/{world['bert']}/delete").status_code == 303
+    db = factory()
+    assert db.get(User, world["bert"]) is None
+    assert db.query(NightMailDelivery).filter_by(user_id=world["bert"]).count() == 0
+    assert db.query(NightMailDelivery).filter_by(user_id=world["anna"]).count() == 1
+    db.close()
+
+
+def test_each_run_prunes_deliveries_older_than_90_days(db, world, outbox):
+    old = night_mail._utcnow() - timedelta(days=night_mail.RETENTION_DAYS + 1)
+    recent = night_mail._utcnow() - timedelta(days=night_mail.RETENTION_DAYS - 1)
+    db.add_all([
+        NightMailDelivery(user_id=world["carl"], event_id=world["event"], status="sent", created_at=old),
+        NightMailDelivery(user_id=world["dora"], event_id=world["event"], status="sent", created_at=recent),
+    ])
+    db.commit()
+    stats = night_mail.run(db, now=MORNING_AFTER, send=outbox)
+    assert stats.pruned == 1
+    remaining = {row.user_id for row in db.query(NightMailDelivery)}
+    assert world["carl"] not in remaining and world["dora"] in remaining
+    assert {world["anna"], world["bert"]} <= remaining
+
+
+def test_opt_out_between_reading_recipients_and_sending_is_respected(db, factory, world, outbox, monkeypatch):
+    original = night_mail.recipients
+
+    def recipients_then_unsubscribe(session, event):
+        found = original(session, event)
+        other = factory()
+        other.get(User, world["anna"]).night_mail_opt_in = False
+        other.commit()
+        other.close()
+        return found
+
+    monkeypatch.setattr(night_mail, "recipients", recipients_then_unsubscribe)
+    stats = night_mail.run(db, now=MORNING_AFTER, send=outbox)
+    assert [mail["to"] for mail in outbox.sent] == ["bert@example.com"]
+    assert stats.skipped == 1

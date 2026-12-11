@@ -121,6 +121,7 @@
             <h3 class="text-gray-700 font-medium mb-2">{{ _("Mail after every quiz night") }}</h3>
             <p class="text-sm text-gray-600 mb-3">{{ _("The morning after a quiz night you played we send you your team's place, the league table and the next date. You can unsubscribe with one click in every mail.") }}</p>
             <form action="/auth/night-mail" method="post" class="space-y-3">
+              <input type="hidden" name="source" value="profile">
               <label class="flex items-start gap-2 text-sm">
                 <input type="checkbox" name="enabled" value="1" class="mt-1"{% if user.night_mail_opt_in %} checked{% endif %}>
                 <span>{{ _("Mail after every quiz night") }}</span>

@@ -20,6 +20,7 @@ from reportlab.lib.enums import TA_CENTER
 from pydantic import BaseModel
 
 from ..db import SessionLocal
+from ..pubs import league_frozen
 from ..models import QRCode, QRSet, Event, User
 from ..league_context import get_active_leagues, parse_league_id, resolve_selected_league
 from ..quiz_results import STATUS_CANCELLED
@@ -313,6 +314,8 @@ async def process_admin_link(
     
     # If no event ID provided, create a new event with the given name
     if not event_id and event_name:
+        if league_frozen(qr_set.league):
+            raise HTTPException(status_code=403, detail="This pub's league is paused; no new nights can be created.")
         # Create new event
         event_date = datetime.now()  # Default to current date, can be improved
         new_event = Event(

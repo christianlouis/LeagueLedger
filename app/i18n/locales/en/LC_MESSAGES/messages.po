@@ -4046,3 +4046,44 @@ msgstr "Saved: you get a mail the morning after every quiz night you played."
 
 msgid "Saved: you no longer get a mail after the quiz night."
 msgstr "Saved: you no longer get a mail after the quiz night."
+msgid "Check-in is closed: this pub's league is paused."
+msgstr "Check-in is closed: this pub's league is paused."
+
+msgid "This pub's league is paused because its subscription ended. Existing nights stay visible, but no new nights can be entered."
+msgstr "This pub's league is paused because its subscription ended. Existing nights stay visible, but no new nights can be entered."
+
+msgid "This pub's league is paused because its subscription ended. Existing nights stay visible, but no new nights can be planned."
+msgstr "This pub's league is paused because its subscription ended. Existing nights stay visible, but no new nights can be planned."
+
+msgid "Subscription link removed. The pub is no longer paused by a subscription."
+msgstr "Subscription link removed. The pub is no longer paused by a subscription."
+
+msgid "The subscription reference looks wrong (8 to 64 letters, digits, - _ . :)."
+msgstr "The subscription reference looks wrong (8 to 64 letters, digits, - _ . :)."
+
+msgid "This subscription reference already belongs to another pub."
+msgstr "This subscription reference already belongs to another pub."
+
+msgid "Subscription saved."
+msgstr "Subscription saved."
+
+msgid "KaufDeinQuiz subscription"
+msgstr "KaufDeinQuiz subscription"
+
+msgid "A Pub-Abo from the shop creates or updates this pub automatically. If the shop reported the name as taken, enter its subscription reference here to link this pub. When the subscription ends the pub is paused: everything stays visible, but no new quiz nights can be created."
+msgstr "A Pub-Abo from the shop creates or updates this pub automatically. If the shop reported the name as taken, enter its subscription reference here to link this pub. When the subscription ends the pub is paused: everything stays visible, but no new quiz nights can be created."
+
+msgid "Paused"
+msgstr "Paused"
+
+msgid "Last update from the shop"
+msgstr "Last update from the shop"
+
+msgid "Subscription reference"
+msgstr "Subscription reference"
+
+msgid "Save subscription"
+msgstr "Save subscription"
+
+msgid "%(league)s is paused because the pub's KaufDeinQuiz subscription ended. All nights and tables stay visible, but no new nights can be planned or entered. Renew the subscription to continue."
+msgstr "%(league)s is paused because the pub's KaufDeinQuiz subscription ended. All nights and tables stay visible, but no new nights can be planned or entered. Renew the subscription to continue."

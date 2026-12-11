@@ -149,3 +149,23 @@ def group_members(db: Session, group: PubGroup) -> List[Pub]:
         .order_by(Pub.name)
         .all()
     )
+
+
+# --- Subscription entitlements (issue #221) ----------------------------------
+
+PLAN_ACTIVE = "active"
+PLAN_FROZEN = "frozen"
+
+
+def pub_frozen(pub: Optional[Pub]) -> bool:
+    """A pub whose KaufDeinQuiz subscription ended: readable, but no new nights."""
+    return bool(pub is not None and pub.plan and pub.plan_status == PLAN_FROZEN)
+
+
+def league_frozen(league: Optional[League]) -> bool:
+    """True when ``league`` is the house league of a frozen pub."""
+    return bool(league is not None and league.pub_id and pub_frozen(league.pub))
+
+
+class LeagueFrozenError(ValueError):
+    """Raised when a new quiz night would be created in a frozen pub's league."""

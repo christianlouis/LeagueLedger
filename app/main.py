@@ -25,6 +25,7 @@ from .views import invitations
 from .views import pub_pages
 from .views import bookings
 from .views import night_mail as night_mail_views
+from .views import entitlements
 from .custom_domains import CustomDomainMiddleware
 from .templates_config import templates
 from .views import qr, redeem, teams, admin, leaderboard, leagues, dashboard, static, pages, auth, convenience, setup, quiz_results, quizmaster, public, checkin, schedule, calendar, health
@@ -89,7 +90,10 @@ app.add_middleware(
 app.add_middleware(
     OriginCheckMiddleware,
     trusted_origins=ALLOWED_ORIGINS,
-    exempt_paths=("/auth/oauth-callback/apple",),
+    # /mail/unsubscribe (#229): authorised by the signed token alone and touches no
+    # session state; its confirm page sends Referrer-Policy: no-referrer, so the
+    # browser posts Origin: null, which the check would reject for signed-in users.
+    exempt_paths=("/auth/oauth-callback/apple", "/mail/unsubscribe"),
 )
 
 # CORS: only explicitly configured origins, never "*" together with credentials.
@@ -254,6 +258,7 @@ app.include_router(public.api_router, prefix="/api/public", tags=["Public API"])
 app.include_router(public.embed_router, tags=["Embed"])  # iframe widget for pub websites
 app.include_router(checkin.router, prefix="/checkin", tags=["Check-in"])  # player check-in per quiz night
 app.include_router(quiz_results.router, prefix="/api", tags=["Quiz results"])  # Signed result webhook (#187)
+app.include_router(entitlements.router, prefix="/api", tags=["Entitlements"])  # Pub-Abo from KaufDeinQuiz (#221)
 app.include_router(schedule.router, prefix="/quizmaster/schedule", tags=["Quizmaster"])  # Season plan (#213)
 app.include_router(quizmaster.router, prefix="/quizmaster", tags=["Quizmaster"])  # Manual result entry (#187)
 app.include_router(calendar.router, prefix="/leagues", tags=["Calendar"])  # ICS feed per league (#213)

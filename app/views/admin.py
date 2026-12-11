@@ -19,7 +19,8 @@ from ..db import SessionLocal, Base
 from ..models import (
     User, League, Team, TeamMembership, QRCode, QRSet, TeamAchievement, Event,
     OAuthAccount, TeamJoinRequest, EventAttendee, UserPoints, QRRedemption,
-    EventResult, LeagueQuizmaster, EventPlayer, VenuePublican, EventChange, LeagueChange, PubPublican
+    EventResult, LeagueQuizmaster, EventPlayer, VenuePublican, EventChange, LeagueChange, PubPublican,
+    NightMailDelivery,
 )
 from ..templates_config import templates
 from ..quiz_results import STATUS_CANCELLED
@@ -662,6 +663,11 @@ async def delete_record(
         db.query(UserPoints).filter(UserPoints.user_id == record_id).delete(
             synchronize_session=False
         )
+
+        # Night mail delivery log (#229)
+        db.query(NightMailDelivery).filter(NightMailDelivery.user_id == record_id).delete(
+            synchronize_session=False
+        )
     
     elif model_name == 'qr_code':
         # Deleting a code revokes its points; the audit rows stay (code string kept)
@@ -688,6 +694,9 @@ async def delete_record(
             synchronize_session=False
         )
         db.query(EventPlayer).filter(EventPlayer.event_id == record_id).delete(
+            synchronize_session=False
+        )
+        db.query(NightMailDelivery).filter(NightMailDelivery.event_id == record_id).delete(
             synchronize_session=False
         )
     

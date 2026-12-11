@@ -38,6 +38,13 @@ skips the mail. If the job dies between claim and send, that one mail is not
 repeated (at most once). SMTP errors mark the row `failed`; later runs retry
 it up to 3 times.
 
+Data protection: at the end of every run, delivery rows older than 90 days
+are deleted (they only exist to keep the job idempotent). Deleting an account
+(self-service or in the admin) removes that user's delivery rows. The opt-in
+stores when, where (`profile` or `offer` page) and which wording version
+(`night_mail.CONSENT_VERSION`, bump it when the opt-in text changes) the user
+agreed to; all of it is in the data export.
+
 ## Unsubscribe
 
 Every mail has a link `/mail/unsubscribe?token=...` (HMAC-signed with
@@ -46,6 +53,17 @@ Opening the link shows a confirmation button, so link scanners in mail
 filters cannot unsubscribe anybody. Mail clients that support RFC 8058 use the
 `List-Unsubscribe` / `List-Unsubscribe-Post: List-Unsubscribe=One-Click`
 headers and unsubscribe with a single click (server-side POST).
+
+**DKIM must cover the `List-Unsubscribe` and `List-Unsubscribe-Post` headers**
+(RFC 8058 §4): Gmail and Yahoo only offer one-click unsubscribe when those
+headers are part of a valid DKIM signature. Postmark signs them by default;
+with another SMTP relay, check that it includes both headers in the DKIM
+`h=` list.
+
+The confirmation page sends `Referrer-Policy: no-referrer`, so browsers post
+the confirmation with `Origin: null`. `/mail/unsubscribe` is therefore exempt
+from the Origin check (`app/main.py`): it is authorised by the signed token
+alone and touches no session state.
 
 ## Environment
 
@@ -112,5 +130,5 @@ spec:
 
 The job exits non-zero only when every mail of a run failed (e.g. SMTP down),
 so the failed job shows up in monitoring while single bounces do not.
-The web pod must have run the migrations (`0012_night_mail`) before the job
+The web pod must have run the migrations (`0013_night_mail`) before the job
 starts; the image's normal start does that.

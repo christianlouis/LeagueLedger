@@ -211,6 +211,8 @@ def export_user_data(db: Session, user: User) -> dict:
         "night_mail": {
             "opted_in": bool(user.night_mail_opt_in),
             "opted_in_at": _iso(user.night_mail_opt_in_at),
+            "opted_in_source": user.night_mail_opt_in_source,
+            "consent_wording_version": user.night_mail_opt_in_version,
             "mails_sent_for_event_ids": sorted(
                 row.event_id for row in db.query(NightMailDelivery).filter(NightMailDelivery.user_id == user.id)
                 if row.status == "sent"

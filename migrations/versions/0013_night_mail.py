@@ -1,7 +1,7 @@
 """Mail after the quiz night (#229): opt-in on users, delivery log.
 
-Revision ID: 0012_night_mail
-Revises: 0011_winner_cards
+Revision ID: 0013_night_mail
+Revises: 0012_pub_entitlements
 Create Date: 2026-12-11
 
 Additive:
@@ -9,6 +9,8 @@ Additive:
 * ``users.night_mail_opt_in`` (NOT NULL, default 0): existing users stay
   opted out, nobody gets a mail without ticking the box (GDPR).
 * ``users.night_mail_opt_in_at``: when the user opted in (consent record).
+* ``users.night_mail_opt_in_source`` / ``night_mail_opt_in_version``: where
+  the user opted in (profile or offer page) and which wording they agreed to.
 * ``night_mail_deliveries``: one row per (user, quiz night), unique, so a
   restarted or parallel job never sends the same night mail twice.
 
@@ -20,13 +22,14 @@ from collections.abc import Sequence
 import sqlalchemy as sa
 from alembic import op
 
-revision: str = '0012_night_mail'
-down_revision: str | Sequence[str] | None = '0011_winner_cards'
+revision: str = '0013_night_mail'
+down_revision: str | Sequence[str] | None = '0012_pub_entitlements'
 branch_labels: str | Sequence[str] | None = None
 depends_on: str | Sequence[str] | None = None
 
 TABLE = "night_mail_deliveries"
 UNIQUE = "uq_night_mail_user_event"
+USER_COLUMNS = ("night_mail_opt_in", "night_mail_opt_in_at", "night_mail_opt_in_source", "night_mail_opt_in_version")
 
 
 def _inspector():
@@ -39,13 +42,17 @@ def _user_columns() -> set:
 
 def upgrade() -> None:
     columns = _user_columns()
-    if "night_mail_opt_in" not in columns or "night_mail_opt_in_at" not in columns:
+    if not set(USER_COLUMNS) <= columns:
         with op.batch_alter_table("users") as batch_op:
             if "night_mail_opt_in" not in columns:
                 batch_op.add_column(sa.Column("night_mail_opt_in", sa.Boolean(), nullable=False,
                                               server_default="0"))
             if "night_mail_opt_in_at" not in columns:
                 batch_op.add_column(sa.Column("night_mail_opt_in_at", sa.DateTime(), nullable=True))
+            if "night_mail_opt_in_source" not in columns:
+                batch_op.add_column(sa.Column("night_mail_opt_in_source", sa.String(length=20), nullable=True))
+            if "night_mail_opt_in_version" not in columns:
+                batch_op.add_column(sa.Column("night_mail_opt_in_version", sa.String(length=20), nullable=True))
 
     if not _inspector().has_table(TABLE):
         op.create_table(
@@ -69,7 +76,6 @@ def downgrade() -> None:
         op.drop_table(TABLE)
     columns = _user_columns()
     with op.batch_alter_table("users") as batch_op:
-        if "night_mail_opt_in_at" in columns:
-            batch_op.drop_column("night_mail_opt_in_at")
-        if "night_mail_opt_in" in columns:
-            batch_op.drop_column("night_mail_opt_in")
+        for name in reversed(USER_COLUMNS):
+            if name in columns:
+                batch_op.drop_column(name)

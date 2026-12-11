@@ -55,6 +55,8 @@ class User(Base, BaseUser):
     # the user ticks it (GDPR: no mail without consent); ``_at`` records when.
     night_mail_opt_in = Column(Boolean, nullable=False, default=False, server_default="0")
     night_mail_opt_in_at = Column(DateTime, nullable=True)
+    night_mail_opt_in_source = Column(String(20), nullable=True)  # "profile" | "offer"
+    night_mail_opt_in_version = Column(String(20), nullable=True)  # consent wording version
 
     # Relationships
     memberships = relationship("TeamMembership", back_populates="user")
@@ -582,6 +584,17 @@ class Pub(Base):
     seat_plan_image = deferred(Column(LargeBinary(length=16 * 1024 * 1024), nullable=True))
     seat_plan_image_type = Column(String(20), nullable=True)
     seat_plan_image_updated = Column(DateTime, nullable=True)
+
+    # Plan (LeagueLedger#221): "house" (the Irish Rover), "subscription"
+    # (KaufDeinQuiz Pub-Abo, set by the signed entitlement from the shop),
+    # "trial", or NULL for pubs an admin created by hand. plan_status "frozen"
+    # keeps league, showcase and history readable but blocks new quiz nights.
+    plan = Column(String(20), nullable=True)
+    plan_status = Column(String(20), nullable=False, default="active", server_default="active")
+    # Opaque reference of the shop subscription ("kdq-<24 hex>"); unique per pub.
+    subscription_ref = Column(String(64), unique=True, index=True, nullable=True)
+    entitlement_issued_at = Column(DateTime, nullable=True)
+    entitlement_event_id = Column(String(120), nullable=True)
 
     leagues = relationship("League", back_populates="pub", foreign_keys="League.pub_id")
     publicans = relationship("PubPublican", back_populates="pub", cascade="all, delete-orphan")
