@@ -11,6 +11,7 @@ import logging
 # Set up logging
 logger = logging.getLogger(__name__)
 
+from .. import admin_audit
 from ..db import get_db
 from ..models import User, SystemSettings
 from ..templates_config import templates
@@ -115,6 +116,7 @@ async def elevate_to_admin(request: Request, db: Session = Depends(get_db)):
             )
 
         # Elevate user to admin
+        admin_audit.audit(db, user, admin_audit.ELEVATE, user, {"is_admin": [bool(user.is_admin), True]})
         user.is_admin = True
         user.last_login = datetime.utcnow()
         

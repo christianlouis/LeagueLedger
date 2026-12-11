@@ -486,7 +486,10 @@ def test_admin_user_delete_removes_the_delivery_log(client, factory, world, outb
     boss_id = boss.id
     db.close()
     login(client, boss_id)
-    assert client.get(f"/admin/user/{world['bert']}/delete").status_code == 303
+    page = client.get("/admin/user", headers={"Origin": ORIGIN})
+    token = re.search(r'name="csrf_token" value="([^"]+)"', page.text).group(1)
+    assert client.post(f"/admin/user/{world['bert']}/delete", data={"csrf_token": token},
+                       headers={"Origin": ORIGIN}, follow_redirects=False).status_code == 303
     db = factory()
     assert db.get(User, world["bert"]) is None
     assert db.query(NightMailDelivery).filter_by(user_id=world["bert"]).count() == 0

@@ -13,6 +13,7 @@ from sqlalchemy import func, or_
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
+from .. import admin_audit
 from ..auth.permissions import require_admin
 from ..db import get_db
 from ..entitlements import PLAN_SUBSCRIPTION
@@ -152,6 +153,8 @@ async def create_pub(request: Request, name: str = Form(""), slug: str = Form(""
               website=values["website"] or None, is_active=values["is_active"])
     db.add(pub)
     try:
+        db.flush()
+        admin_audit.audit(db, request.user, admin_audit.CREATE, pub, admin_audit.created(pub))
         db.commit()
     except IntegrityError:
         db.rollback()
@@ -193,9 +196,13 @@ async def update_pub(request: Request, pub_id: int, name: str = Form(""), slug: 
         errors["website"] = _t(request, "The website must start with https://")
     if errors:
         return _pub_page(request, db, pub, values, errors, status_code=400)
+    before = admin_audit.values(pub)
     pub.name, pub.slug = values["name"], values["slug"]
     pub.city, pub.website = values["city"] or None, values["website"] or None
     pub.is_active = values["is_active"]
+    changes = admin_audit.diff(before, admin_audit.values(pub))
+    if changes:
+        admin_audit.audit(db, request.user, admin_audit.UPDATE, pub, changes)
     db.commit()
     _flash(request, "Pub saved.")
     return _redirect(f"{PUBS_URL}/{pub.id}")
@@ -258,7 +265,11 @@ async def add_publican(request: Request, pub_id: int, identifier: str = Form("")
     elif any(link.user_id == user.id for link in pub.publicans):
         _flash(request, "%(user)s is already a publican of %(pub)s.", "error", user=user.username, pub=pub.name)
     else:
-        db.add(PubPublican(pub_id=pub.id, user_id=user.id, created_by=request.session.get("user_id")))
+        link = PubPublican(pub_id=pub.id, user_id=user.id, created_by=request.session.get("user_id"))
+        db.add(link)
+        admin_audit.audit(db, request.user, admin_audit.ROLE_GRANT, link,
+                          {"role": "pub_publican", "pub_id": pub.id, "user_id": user.id},
+                          label=f"{user.username} @ {pub.name}")
         db.commit()
         _flash(request, "%(user)s is now a publican of %(pub)s.", user=user.username, pub=pub.name)
     return _redirect(f"{PUBS_URL}/{pub.id}")
@@ -272,6 +283,9 @@ async def remove_publican(request: Request, pub_id: int, link_id: int, csrf_toke
     pub = _get_pub(db, pub_id)
     link = db.query(PubPublican).filter(PubPublican.id == link_id, PubPublican.pub_id == pub.id).first()
     if link is not None:
+        admin_audit.audit(db, request.user, admin_audit.ROLE_REVOKE, link,
+                          {"role": "pub_publican", "pub_id": pub.id, "user_id": link.user_id},
+                          label=f"{link.user.username if link.user else link.user_id} @ {pub.name}")
         db.delete(link)
         db.commit()
         _flash(request, "Publican removed.")
@@ -292,6 +306,7 @@ async def link_league(request: Request, pub_id: int, league_id: str = Form(""), 
         _flash(request, "This league cannot be linked (it already belongs to a pub or group).", "error")
     else:
         league.pub_id = pub.id
+        admin_audit.audit(db, request.user, admin_audit.UPDATE, league, {"pub_id": [None, pub.id]})
         db.commit()
         _flash(request, "League \"%(league)s\" now belongs to %(pub)s.", league=league.name, pub=pub.name)
     return _redirect(f"{PUBS_URL}/{pub.id}")
@@ -306,6 +321,7 @@ async def unlink_league(request: Request, pub_id: int, league_id: int, csrf_toke
     league = db.get(League, league_id)
     if league is not None and league.pub_id == pub.id:
         league.pub_id = None
+        admin_audit.audit(db, request.user, admin_audit.UPDATE, league, {"pub_id": [pub.id, None]})
         db.commit()
         _flash(request, "League \"%(league)s\" no longer belongs to %(pub)s.", league=league.name, pub=pub.name)
     return _redirect(f"{PUBS_URL}/{pub.id}")
@@ -323,6 +339,8 @@ async def create_house_league(request: Request, pub_id: int, csrf_token: str = F
         return _redirect(f"{PUBS_URL}/{pub.id}")
     league = League(name=name, slug=slug, publisher_name=pub.name[:100], is_active=True, pub_id=pub.id)
     db.add(league)
+    db.flush()
+    admin_audit.audit(db, request.user, admin_audit.CREATE, league, admin_audit.created(league))
     db.commit()
     _flash(request, "League \"%(league)s\" created for %(pub)s. Add a season on the league page.", league=league.name,
            pub=pub.name)
@@ -392,6 +410,8 @@ async def create_group(request: Request, name: str = Form(""), slug: str = Form(
     group = PubGroup(**values)
     group.description = group.description or None
     db.add(group)
+    db.flush()
+    admin_audit.audit(db, request.user, admin_audit.CREATE, group, admin_audit.created(group))
     db.commit()
     _flash(request, "Group \"%(group)s\" created.", group=group.name)
     return _redirect(f"{GROUPS_URL}/{group.id}")
@@ -420,9 +440,13 @@ async def update_group(request: Request, group_id: int, name: str = Form(""), sl
     errors = _validate(request, db, PubGroup, values["name"], values["slug"], record_id=group.id)
     if errors:
         return _group_page(request, db, group, values, errors, status_code=400)
+    before = admin_audit.values(group)
     for key, value in values.items():
         setattr(group, key, value)
     group.description = group.description or None
+    changes = admin_audit.diff(before, admin_audit.values(group))
+    if changes:
+        admin_audit.audit(db, request.user, admin_audit.UPDATE, group, changes)
     db.commit()
     _flash(request, "Group saved.")
     return _redirect(f"{GROUPS_URL}/{group.id}")
@@ -441,6 +465,8 @@ async def add_member(request: Request, group_id: int, pub_id: str = Form(""), cs
         pub = None
     if pub is not None and not any(member.pub_id == pub.id for member in group.members):
         db.add(PubGroupMember(group_id=group.id, pub_id=pub.id))
+        admin_audit.audit(db, request.user, admin_audit.UPDATE, group, {"member_added": {"pub_id": pub.id,
+                                                                                          "pub": pub.name}})
         db.commit()
         _flash(request, "%(pub)s joined %(group)s.", pub=pub.name, group=group.name)
     return _redirect(f"{GROUPS_URL}/{group.id}")
@@ -455,6 +481,7 @@ async def remove_member(request: Request, group_id: int, pub_id: int, csrf_token
     group = _get_group(db, group_id)
     member = db.query(PubGroupMember).filter_by(group_id=group.id, pub_id=pub_id).first()
     if member is not None:
+        admin_audit.audit(db, request.user, admin_audit.UPDATE, group, {"member_removed": {"pub_id": pub_id}})
         db.delete(member)
         db.commit()
         _flash(request, "Pub removed from the group.")
@@ -476,7 +503,10 @@ async def create_group_league(request: Request, group_id: int, csrf_token: str =
     if db.query(League.id).filter(or_(func.lower(League.name) == name.casefold(), League.slug == slug)).first():
         _flash(request, "A league with this group's name or slug already exists.", "error")
         return _redirect(f"{GROUPS_URL}/{group.id}")
-    db.add(League(name=name, slug=slug, publisher_name=name, is_active=True, pub_group_id=group.id))
+    league = League(name=name, slug=slug, publisher_name=name, is_active=True, pub_group_id=group.id)
+    db.add(league)
+    db.flush()
+    admin_audit.audit(db, request.user, admin_audit.CREATE, league, admin_audit.created(league))
     db.commit()
     _flash(request, "Group league created. Add its season on the league page.")
     return _redirect(f"{GROUPS_URL}/{group.id}")

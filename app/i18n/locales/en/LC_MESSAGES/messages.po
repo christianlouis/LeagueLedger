@@ -4020,6 +4020,82 @@ msgstr "The season has not started yet."
 msgid "No results in this period yet."
 msgstr "No results in this period yet."
 
+# Admin audit log (#64)
+
+msgid "Created"
+msgstr "Created"
+
+msgid "Changed"
+msgstr "Changed"
+
+msgid "Deleted"
+msgstr "Deleted"
+
+msgid "Became admin"
+msgstr "Became admin"
+
+msgid "Role granted"
+msgstr "Role granted"
+
+msgid "Role revoked"
+msgstr "Role revoked"
+
+msgid "Teams merged"
+msgstr "Teams merged"
+
+msgid "Invited"
+msgstr "Invited"
+
+msgid "Invitation revoked"
+msgstr "Invitation revoked"
+
+msgid "Restored"
+msgstr "Restored"
+
+msgid "Audit log"
+msgstr "Audit log"
+
+msgid "Who changed what in the admin area, and when. Entries are kept for %(days)s days."
+msgstr "Who changed what in the admin area, and when. Entries are kept for %(days)s days."
+
+msgid "Action"
+msgstr "Action"
+
+msgid "All"
+msgstr "All"
+
+msgid "Record type"
+msgstr "Record type"
+
+msgid "Username or ID"
+msgstr "Username or ID"
+
+msgid "From"
+msgstr "From"
+
+msgid "To"
+msgstr "To"
+
+msgid "Filter"
+msgstr "Filter"
+
+msgid "Reset"
+msgstr "Reset"
+
+msgid "When (UTC)"
+msgstr "When (UTC)"
+
+msgid "Record"
+msgstr "Record"
+
+msgid "account deleted"
+msgstr "account deleted"
+
+msgid "No entries found"
+msgstr "No entries found"
+
+msgid "%(total)s entries · page %(page)s of %(pages)s"
+msgstr "%(total)s entries · page %(page)s of %(pages)s"
 msgid "Your quiz night"
 msgstr "Your quiz night"
 
@@ -4153,3 +4229,23 @@ msgstr "%(league)s is paused because the pub's KaufDeinQuiz subscription ended. 
 
 msgid "Printed as “%(name)s”: the certificate font lacks some letters of this name."
 msgstr "Printed as “%(name)s”: the certificate font lacks some letters of this name."
+msgid "Admin rights removed"
+msgstr "Admin rights removed"
+
+msgid "Booking cancelled"
+msgstr "Booking cancelled"
+
+msgid "Paid out to pub"
+msgstr "Paid out to pub"
+
+msgid "Refunded"
+msgstr "Refunded"
+
+msgid "Renamed"
+msgstr "Renamed"
+
+msgid "Admin link issued"
+msgstr "Admin link issued"
+
+msgid "Codes linked to night"
+msgstr "Codes linked to night"

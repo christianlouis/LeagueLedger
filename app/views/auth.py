@@ -1285,6 +1285,10 @@ async def delete_account(
         from ..player_privacy import anonymise_player_rows
         anonymise_player_rows(db, user, anonymous_username)
 
+        # Admin audit log: entries by or about this account lose the name (#64)
+        from .. import admin_audit
+        admin_audit.forget_user(db, user_id, anonymous_username, old_username=user.username)
+
         user.chosen_display_name = None
         from ..night_mail import delete_user_deliveries, set_opt_in
         set_opt_in(user, False)
