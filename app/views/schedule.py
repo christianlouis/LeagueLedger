@@ -79,6 +79,7 @@ ERRORS = {
     "has_checkins_move": "Players have already checked in for this night, so only its time can be changed, not its day.",
     "past_night": "This night is in the past and can no longer be restored.",
     "venue_collision": "Some nights fall on a day that already has a night under the new name. Cancel the duplicates first.",
+    "frozen": "This pub's league is paused because its subscription ended. Existing nights stay visible, but no new nights can be planned.",
 }
 
 

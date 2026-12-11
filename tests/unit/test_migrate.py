@@ -522,6 +522,21 @@ def test_0007_adds_rank_guest_and_quiz_set_columns_and_downgrades(engine):
 
 # --- 0008_table_booking ---------------------------------------------------------
 
+PUB_PLAN_COLUMNS = {"plan", "plan_status", "subscription_ref", "entitlement_issued_at", "entitlement_event_id"}
+
+
+def without_pub_plan(drift):
+    """Drift minus the pubs columns and index of 0012."""
+    def later(d):
+        if d[0] == "add_column":
+            return d[2] == "pubs" and d[3].name in PUB_PLAN_COLUMNS
+        if d[0] == "add_index":
+            return d[1].name == "ix_pubs_subscription_ref"
+        return False
+
+    return [d for d in drift if not later(d)]
+
+
 def without_later_tables(drift, tables):
     """Drift minus the tables that later revisions add."""
     def later(d):
@@ -560,7 +575,7 @@ def test_0009_adds_seat_plan_picture_and_downgrades(engine):
     migrate._run(engine, config, command.upgrade, "0009_pub_seat_plan_image")
     columns = {c["name"] for c in inspect(engine).get_columns("pubs")}
     assert {"seat_plan_image", "seat_plan_image_type", "seat_plan_image_updated"} <= columns
-    assert without_winner_cards(without_later_tables(migrate.schema_drift(engine), {"league_changes"})) == []
+    assert without_pub_plan(without_winner_cards(without_later_tables(migrate.schema_drift(engine), {"league_changes"}))) == []
     migrate._run(engine, config, command.downgrade, "0008_table_booking")
     assert "seat_plan_image" not in {c["name"] for c in inspect(engine).get_columns("pubs")}
 
@@ -581,7 +596,7 @@ def test_0010_adds_league_changes_and_downgrades(engine):
     # Existing leagues keep their scoring: placement_points stays NULL (= default table).
     with engine.connect() as conn:
         assert conn.execute(text("SELECT placement_points FROM leagues WHERE slug = 'rover'")).scalar() is None
-    assert without_winner_cards(migrate.schema_drift(engine)) == []
+    assert without_pub_plan(without_winner_cards(migrate.schema_drift(engine))) == []
     migrate._run(engine, config, command.downgrade, "0009_pub_seat_plan_image")
     assert "league_changes" not in inspect(engine).get_table_names()
 
@@ -605,7 +620,7 @@ def test_0011_adds_winner_card_columns_and_downgrades(engine):
     assert fk["options"].get("ondelete") == "SET NULL"
     with engine.connect() as conn:
         assert conn.execute(text("SELECT code, prize, bound_team_id FROM qr_codes")).one() == ("OLD-1", None, None)
-    assert migrate.schema_drift(engine) == []
+    assert without_pub_plan(migrate.schema_drift(engine)) == []
     migrate._run(engine, config, command.downgrade, "0010_league_changes")
     insp = inspect(engine)
     assert "prize" not in {c["name"] for c in insp.get_columns("qr_codes")}
@@ -616,7 +631,7 @@ def test_0011_adds_winner_card_columns_and_downgrades(engine):
         assert conn.execute(text("SELECT code FROM qr_codes")).scalar() == "OLD-1"
     # Up again over the kept index: only the missing pieces are added.
     migrate._run(engine, config, command.upgrade, "0011_winner_cards")
-    assert migrate.schema_drift(engine) == []
+    assert without_pub_plan(migrate.schema_drift(engine)) == []
 
 
 def test_0011_on_a_create_all_database_is_a_noop(engine):
@@ -626,5 +641,41 @@ def test_0011_on_a_create_all_database_is_a_noop(engine):
     migrate._run(engine, migrate.alembic_config(), command.stamp, "0010_league_changes")
     before = schema_snapshot(engine)
     migrate._run(engine, migrate.alembic_config(), command.upgrade, "0011_winner_cards")
+    assert schema_snapshot(engine) == before
+    assert without_pub_plan(migrate.schema_drift(engine)) == []
+
+
+# --- 0012_pub_entitlements -------------------------------------------------------
+
+def test_0012_adds_pub_plan_columns_and_downgrades(engine):
+    from alembic import command
+
+    config = migrate.alembic_config()
+    migrate._run(engine, config, command.upgrade, "0011_winner_cards")
+    with engine.begin() as conn:
+        conn.execute(text("INSERT INTO pubs (name, slug, is_active) VALUES ('Irish Rover', 'irish-rover', 1)"))
+    migrate._run(engine, config, command.upgrade, "0012_pub_entitlements")
+    insp = inspect(engine)
+    assert {"plan", "plan_status", "subscription_ref", "entitlement_issued_at", "entitlement_event_id"} <= {
+        c["name"] for c in insp.get_columns("pubs")}
+    index = next(i for i in insp.get_indexes("pubs") if i["name"] == "ix_pubs_subscription_ref")
+    assert index["unique"]
+    with engine.connect() as conn:
+        # Existing pubs keep working: active, no plan.
+        assert conn.execute(text("SELECT plan, plan_status, subscription_ref FROM pubs")).one() == (None, "active", None)
+    assert migrate.schema_drift(engine) == []
+    migrate._run(engine, config, command.downgrade, "0011_winner_cards")
+    assert "plan_status" not in {c["name"] for c in inspect(engine).get_columns("pubs")}
+    with engine.connect() as conn:
+        assert conn.execute(text("SELECT name FROM pubs")).scalar() == "Irish Rover"
+
+
+def test_0012_on_a_create_all_database_is_a_noop(engine):
+    from alembic import command
+
+    Base.metadata.create_all(bind=engine)
+    migrate._run(engine, migrate.alembic_config(), command.stamp, "0011_winner_cards")
+    before = schema_snapshot(engine)
+    migrate._run(engine, migrate.alembic_config(), command.upgrade, "0012_pub_entitlements")
     assert schema_snapshot(engine) == before
     assert migrate.schema_drift(engine) == []
