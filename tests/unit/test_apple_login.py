@@ -132,7 +132,8 @@ def test_sealed_callback_is_encrypted_tamper_proof_and_expires(monkeypatch):
     sealed = apple.seal_callback("k" * 40, {
         "code": "secret-code", "state": "st", "user": json.dumps({"name": {"firstName": "Ada"}, "email": "x"}),
     })
-    assert "secret-code" not in sealed and "Ada" not in sealed
+    # Fernet output is random base64: check long markers only ("Ada" can occur by chance).
+    assert "secret-code" not in sealed and "firstName" not in sealed
     opened = apple.open_callback("k" * 40, sealed)
     assert opened["code"] == "secret-code" and opened["user"] == {"name": {"firstName": "Ada"}}
     assert apple.open_callback("other-key" * 5, sealed) is None

@@ -12,7 +12,17 @@ from sqlalchemy.orm import Session, joinedload, selectinload
 
 from .. import admin_audit
 from ..calendar_feed import public_base_url
-from ..csv_export import can_export_night
+from ..certificates import KINDS as CERT_KINDS
+from ..certificates import PLACE_TITLES as CERT_PLACE_TITLES
+from ..certificates import (
+    CertificateContext,
+    can_download_certificates,
+    certificate_set,
+    certificate_sets,
+    render_certificates_pdf,
+)
+from ..certificates import file_name as certificate_file_name
+from ..csv_export import can_export_league, can_export_night
 from ..db import SessionLocal
 from ..i18n import request_language, translate
 from ..models import (
@@ -22,6 +32,7 @@ from ..models import (
     League,
     LeagueQuizmaster,
     QRCode,
+    Season,
     Team,
     User,
     VenueBrand,
@@ -51,11 +62,13 @@ from ..quiz_results import (
     visible_events_query,
 )
 from ..schedule import clean_quiz_set
+from ..seasons import league_seasons, resolve_season
 from ..share_image import (
     DEFAULT_ACCENT,
     DEFAULT_BACKGROUND,
     Brand,
     NightCard,
+    format_points,
     normalize_logo,
     render_night,
     valid_color,
@@ -323,6 +336,7 @@ async def quizmaster_home(request: Request, db: Session = Depends(get_db)):
          "card_reset": request.query_params.get("card_reset"),
          "csrf_token": csrf_token(request),
          "can_merge": {scope.league.id: can_merge_teams(db, user, scope.league.id) for scope in scopes},
+         "can_certify": {scope.league.id: can_export_league(db, user, scope.league) for scope in scopes},
          "social_pubs": {scope.league.id: bool(scope.league.pub and can_post_for_pub(db, user, scope.league.pub))
                          for scope in scopes},
          "checkin_venues": {scope.league.id: (scope.venues or league_venues(db, scope.league.id))
@@ -587,6 +601,68 @@ async def winner_card_reset(request: Request, event_id: int, card_id: int, db: S
     reset_card(db, card)
     db.commit()
     return RedirectResponse(url=f"/quizmaster/?card_reset={event.id}", status_code=303)
+
+
+# --------------------------------------------------------------------------- #
+# Certificates (Urkunden, #230)
+# --------------------------------------------------------------------------- #
+
+def _certificate_context(db: Session, league: League):
+    from .leagues import league_brand
+
+    brand_row = league_brand(db, league)
+    venue = (brand_row.venue if brand_row is not None else None) or (league.pub.name if league.pub else None)
+    return Brand.from_venue(brand_row), CertificateContext(league=league.name, season="", venue=venue)
+
+
+@router.get("/certificates", response_class=HTMLResponse)
+async def certificates_page(request: Request, league_id: Optional[int] = None, season: Optional[str] = None,
+                            db: Session = Depends(get_db)):
+    """Available certificates of a league's season, for quizmasters, publicans and admins."""
+    user = current_user(request, db)
+    if not user:
+        return login_redirect(request)
+    league = db.get(League, league_id) if league_id else None
+    if league is None or not can_download_certificates(db, user, league):
+        return Response("Not allowed", status_code=403, media_type="text/plain")
+    seasons = league_seasons(db, league.id)
+    selected = resolve_season(db, league.id, season) if seasons else None
+    sets = certificate_sets(db, league, selected) if selected is not None else []
+    return templates.TemplateResponse(
+        "quizmaster/certificates.html",
+        {"request": request, "user": user, "league": league, "seasons": seasons, "season": selected,
+         "sets": sets, "place_titles": CERT_PLACE_TITLES,
+         "fmt_points": lambda value: format_points(value, request_language(request))},
+    )
+
+
+@router.get("/certificates/{season_id}/{kind}.pdf")
+async def certificates_pdf(request: Request, season_id: int, kind: str, team: Optional[int] = None,
+                           db: Session = Depends(get_db)):
+    """All certificates of one kind as one PDF, or one team's with ``?team=``."""
+    user = current_user(request, db)
+    season_row = db.get(Season, season_id)
+    league = season_row.league if season_row is not None else None
+    if not can_download_certificates(db, user, league):
+        return Response("Not allowed", status_code=403, media_type="text/plain")
+    if kind not in CERT_KINDS:
+        return Response("Not found", status_code=404, media_type="text/plain")
+    cert_set = certificate_set(db, league, season_row, kind)
+    certificates = cert_set.certificates
+    if team is not None:
+        certificates = [cert for cert in certificates if cert.team_id == team]
+    if not cert_set.available or not certificates:
+        return Response("Not found", status_code=404, media_type="text/plain")
+    brand, context = _certificate_context(db, league)
+    context.season = season_row.name
+    lang = request_language(request)
+    pdf = await run_in_threadpool(render_certificates_pdf, certificates, context, brand, lang,
+                                  lambda message: translate(message, lang), cert_set.provisional,
+                                  cert_set.reference_date)
+    filename = certificate_file_name(league, season_row, kind, certificates[0].team if team is not None else None)
+    return Response(pdf, media_type="application/pdf",
+                    headers={"Content-Disposition": f'attachment; filename="{filename}"',
+                             "Cache-Control": "private, no-store", "X-Content-Type-Options": "nosniff"})
 
 
 # --------------------------------------------------------------------------- #

@@ -3957,6 +3957,69 @@ msgstr "Winner card %(prize)s: %(team)s"
 msgid "Reset card"
 msgstr "Reset card"
 
+msgid "Certificates"
+msgstr "Certificates"
+
+msgid "Certificate"
+msgstr "Certificate"
+
+msgid "Certificates for the halfway champion and the top three of the season, as a PDF to print (A4 landscape) in the look of your pub. Teams that share a place each get a certificate for that place."
+msgstr "Certificates for the halfway champion and the top three of the season, as a PDF to print (A4 landscape) in the look of your pub. Teams that share a place each get a certificate for that place."
+
+msgid "This league has no seasons yet. Certificates need a season with start and end date."
+msgstr "This league has no seasons yet. Certificates need a season with start and end date."
+
+msgid "Halfway champion"
+msgstr "Halfway champion"
+
+msgid "Season: places 1 to 3"
+msgstr "Season: places 1 to 3"
+
+msgid "Provisional"
+msgstr "Provisional"
+
+msgid "All as one PDF"
+msgstr "All as one PDF"
+
+msgid "The season is still running: these are previews with a \"provisional\" watermark, as of today. The final certificates are here after %(date)s."
+msgstr "The season is still running: these are previews with a \"provisional\" watermark, as of today. The final certificates are here after %(date)s."
+
+msgid "Table up to and including %(date)s."
+msgstr "Table up to and including %(date)s."
+
+msgid "PDF"
+msgstr "PDF"
+
+msgid "Season champion"
+msgstr "Season champion"
+
+msgid "is awarded to"
+msgstr "is awarded to"
+
+msgid "Top of the table at the halfway point (until %(date)s) with %(points)s league points"
+msgstr "Top of the table at the halfway point (until %(date)s) with %(points)s league points"
+
+msgid "%(place)s in the season table with %(points)s league points"
+msgstr "%(place)s in the season table with %(points)s league points"
+
+msgid "Preview: the season is still running, the table as of %(date)s"
+msgstr "Preview: the season is still running, the table as of %(date)s"
+
+msgid "Place, date"
+msgstr "Place, date"
+
+msgid "This season has no separate halfway table."
+msgstr "This season has no separate halfway table."
+
+msgid "Available after the halfway date (%(date)s)."
+msgstr "Available after the halfway date (%(date)s)."
+
+msgid "The season has not started yet."
+msgstr "The season has not started yet."
+
+msgid "No results in this period yet."
+msgstr "No results in this period yet."
+
 # Admin audit log (#64)
 
 msgid "Created"
@@ -4164,6 +4227,8 @@ msgstr "Save subscription"
 msgid "%(league)s is paused because the pub's KaufDeinQuiz subscription ended. All nights and tables stay visible, but no new nights can be planned or entered. Renew the subscription to continue."
 msgstr "%(league)s is paused because the pub's KaufDeinQuiz subscription ended. All nights and tables stay visible, but no new nights can be planned or entered. Renew the subscription to continue."
 
+msgid "Printed as “%(name)s”: the certificate font lacks some letters of this name."
+msgstr "Printed as “%(name)s”: the certificate font lacks some letters of this name."
 msgid "Admin rights removed"
 msgstr "Admin rights removed"
 

@@ -4536,6 +4536,69 @@ msgstr "Gewinnerkarte %(prize)s: %(team)s"
 msgid "Reset card"
 msgstr "Karte zurücksetzen"
 
+msgid "Certificates"
+msgstr "Urkunden"
+
+msgid "Certificate"
+msgstr "Urkunde"
+
+msgid "Certificates for the halfway champion and the top three of the season, as a PDF to print (A4 landscape) in the look of your pub. Teams that share a place each get a certificate for that place."
+msgstr "Urkunden für den Halbzeitmeister und die ersten drei der Saison, als PDF zum Ausdrucken (A4 quer) im Look deines Pubs. Teams, die sich einen Platz teilen, bekommen jeweils eine Urkunde für diesen Platz."
+
+msgid "This league has no seasons yet. Certificates need a season with start and end date."
+msgstr "Diese Liga hat noch keine Saison. Für Urkunden brauchst du eine Saison mit Start- und Enddatum."
+
+msgid "Halfway champion"
+msgstr "Halbzeitmeister"
+
+msgid "Season: places 1 to 3"
+msgstr "Saison: Plätze 1 bis 3"
+
+msgid "Provisional"
+msgstr "Vorläufig"
+
+msgid "All as one PDF"
+msgstr "Alle als ein PDF"
+
+msgid "The season is still running: these are previews with a \"provisional\" watermark, as of today. The final certificates are here after %(date)s."
+msgstr "Die Saison läuft noch: Das sind Vorschauen mit dem Wasserzeichen „vorläufig“, Stand heute. Die endgültigen Urkunden gibt es hier nach dem %(date)s."
+
+msgid "Table up to and including %(date)s."
+msgstr "Tabelle bis einschließlich %(date)s."
+
+msgid "PDF"
+msgstr "PDF"
+
+msgid "Season champion"
+msgstr "Saisonsieger"
+
+msgid "is awarded to"
+msgstr "verliehen an"
+
+msgid "Top of the table at the halfway point (until %(date)s) with %(points)s league points"
+msgstr "Tabellenführer zur Halbzeit (bis %(date)s) mit %(points)s Ligapunkten"
+
+msgid "%(place)s in the season table with %(points)s league points"
+msgstr "%(place)s in der Saisontabelle mit %(points)s Ligapunkten"
+
+msgid "Preview: the season is still running, the table as of %(date)s"
+msgstr "Vorschau: Die Saison läuft noch, Tabelle mit Stand %(date)s"
+
+msgid "Place, date"
+msgstr "Ort, Datum"
+
+msgid "This season has no separate halfway table."
+msgstr "Diese Saison hat keine eigene Halbzeittabelle."
+
+msgid "Available after the halfway date (%(date)s)."
+msgstr "Verfügbar nach dem Halbzeitdatum (%(date)s)."
+
+msgid "The season has not started yet."
+msgstr "Die Saison hat noch nicht begonnen."
+
+msgid "No results in this period yet."
+msgstr "In diesem Zeitraum gibt es noch keine Ergebnisse."
+
 # Admin audit log (#64)
 
 msgid "Created"
@@ -4737,11 +4800,10 @@ msgstr "Abo speichern"
 msgid "%(league)s is paused because the pub's KaufDeinQuiz subscription ended. All nights and tables stay visible, but no new nights can be planned or entered. Renew the subscription to continue."
 msgstr "%(league)s ist pausiert, weil das KaufDeinQuiz-Abo des Pubs beendet ist. Alle Abende und Tabellen bleiben sichtbar, neue Abende kannst Du aber weder planen noch eintragen. Verlängere das Abo, um weiterzumachen."
 
+msgid "Printed as “%(name)s”: the certificate font lacks some letters of this name."
+msgstr "Gedruckt als „%(name)s“: Der Schrift auf der Urkunde fehlen einige Buchstaben dieses Namens."
 msgid "Admin rights removed"
 msgstr "Admin-Rechte entzogen"
-
-msgid "Booking cancelled"
-msgstr "Buchung storniert"
 
 msgid "Paid out to pub"
 msgstr "An den Pub ausgezahlt"

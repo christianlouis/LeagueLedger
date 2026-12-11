@@ -16,6 +16,7 @@ import json
 import os
 import re
 import threading
+import unicodedata
 from collections import OrderedDict
 from dataclasses import asdict, dataclass
 from functools import lru_cache
@@ -105,10 +106,35 @@ def _font(kind: str, size: int) -> ImageFont.FreeTypeFont:
     return ImageFont.truetype(os.path.join(FONT_DIR, FONT_FILES[kind]), size)
 
 
+# Letters that Unicode does not decompose into a base letter + accent (NFKD leaves
+# them alone), with the Latin spelling a reader expects when the font lacks them.
+TRANSLITERATIONS = {
+    "Ł": "L", "ł": "l", "Ø": "O", "ø": "o", "Đ": "D", "đ": "d", "Ð": "D", "ð": "d", "Ħ": "H", "ħ": "h",
+    "ı": "i", "ß": "ss", "ẞ": "SS", "Æ": "AE", "æ": "ae", "Œ": "OE", "œ": "oe", "Þ": "Th", "þ": "th",
+    "Ŧ": "T", "ŧ": "t", "Ŀ": "L", "ŀ": "l", "ĸ": "k", "Ŋ": "N", "ŋ": "n",
+    "\u2018": "'", "\u2019": "'", "\u201c": '"', "\u201d": '"', "\u2013": "-", "\u2014": "-",
+}
+
+
+def _fallback(ch: str, glyphs) -> str:
+    """What to draw for a character the font lacks: a hand-mapped Latin spelling,
+    else the base letter(s) of its NFKD decomposition (Ğ -> G, ź -> z), else nothing."""
+    mapped = TRANSLITERATIONS.get(ch)
+    if mapped is not None and all(ord(c) in glyphs for c in mapped):
+        return mapped
+    base = "".join(c for c in unicodedata.normalize("NFKD", ch) if not unicodedata.combining(c))
+    if base and base != ch and all(ord(c) in glyphs or c == " " for c in base):
+        return base
+    return ""
+
+
 def printable(text: str, kind: str = "bold") -> str:
-    """Drop characters the font cannot draw (emoji in team names), tidy spaces."""
+    """The text as the bundled font can draw it: NFC-normalised, letters the font
+    lacks spelled with their base letter (Łódź -> Lodz), anything else (emoji)
+    dropped, spaces tidied."""
     glyphs = _glyphs()[kind]
-    kept = "".join(ch for ch in (text or "") if ord(ch) in glyphs or ch == " ")
+    text = unicodedata.normalize("NFC", text or "")
+    kept = "".join(ch if ord(ch) in glyphs or ch == " " else _fallback(ch, glyphs) for ch in text)
     return " ".join(kept.split()) or "?"
 
 
