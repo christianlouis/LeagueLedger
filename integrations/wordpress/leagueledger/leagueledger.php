@@ -1,17 +1,24 @@
 <?php
 /**
- * Plugin Name:       LeagueLedger League Table
+ * Plugin Name:       LeagueLedger Pub Quiz
  * Plugin URI:        https://www.leagueledger.net/
- * Description:       Shows a LeagueLedger quiz league table (teams and individual players) with the shortcode [leagueledger league="your-league"].
- * Version:           1.0.0
+ * Description:       Shows a LeagueLedger quiz league table with [leagueledger league="your-league"] or the pub's whole quiz showcase (next dates, news, winners, table) with [leagueledger pub="your-pub"].
+ * Version:           1.1.0
  * Requires at least: 5.8
  * Requires PHP:      7.4
  * Author:            LeagueLedger
  * License:           Proprietary
  * Text Domain:       leagueledger
  *
- * Shortcode attributes:
- *   league   (required) league slug, e.g. "irish-rover"
+ * Pub showcase:  [leagueledger pub="irish-rover"]
+ *   pub      pub slug (from the pub's LeagueLedger page /pubs/<slug>)
+ *   hero     yes | no: show the pub's header with logo   (default: yes)
+ *   social   yes | no: show the Instagram/Facebook block (default: no)
+ *   lang     en | de: language of the showcase           (default: visitor's browser)
+ *   The showcase is an iframe that grows to its content height automatically.
+ *
+ * League table attributes:
+ *   league   league slug, e.g. "irish-rover"
  *   view     teams | players | both            (default: both)
  *   season   season id, "current" or "all"     (default: current)
  *   stage    full | halfway                    (default: full)
@@ -120,9 +127,54 @@ function leagueledger_render_table(array $rows, string $kind, int $limit): strin
     return $html . '</tbody></table>';
 }
 
+function leagueledger_yes($value): string
+{
+    return in_array(strtolower(trim((string) $value)), array('yes', '1', 'true', 'on'), true) ? '1' : '0';
+}
+
+/**
+ * Sizes showcase iframes to the height the embedded page reports via postMessage.
+ * Only messages from the iframe's own LeagueLedger origin are accepted.
+ */
+function leagueledger_resize_script(): void
+{
+    static $done = false;
+    if ($done) {
+        return;
+    }
+    $done = true;
+    $js = '(function(){window.addEventListener("message",function(e){'
+        . 'var d=e.data;if(!d||d.type!=="leagueledger:height")return;'
+        . 'var h=parseInt(d.height,10);if(!(h>0))return;'
+        . 'document.querySelectorAll("iframe.leagueledger-showcase").forEach(function(f){'
+        . 'if(f.contentWindow===e.source&&f.dataset.origin===e.origin){f.style.height=Math.min(h,20000)+"px";}});});})();';
+    wp_register_script('leagueledger-resize', false, array(), '1.1.0', true);
+    wp_enqueue_script('leagueledger-resize');
+    wp_add_inline_script('leagueledger-resize', $js);
+}
+
+function leagueledger_pub_showcase(array $atts): string
+{
+    $pub = sanitize_title($atts['pub']);
+    $server = leagueledger_allowed_server($atts['server']);
+    $args = array('hero' => leagueledger_yes($atts['hero']), 'social' => leagueledger_yes($atts['social']));
+    if (in_array($atts['lang'], array('en', 'de'), true)) {
+        $args['lang'] = $atts['lang'];
+    }
+    $src = add_query_arg($args, $server . '/embed/pubs/' . rawurlencode($pub));
+    leagueledger_resize_script();
+    return '<iframe class="leagueledger-showcase" src="' . esc_url($src) . '" data-origin="' . esc_attr($server)
+        . '" style="width:100%;border:0;height:1200px" loading="lazy" title="' . esc_attr__('Pub quiz', 'leagueledger')
+        . '"></iframe>';
+}
+
 function leagueledger_shortcode($atts): string
 {
     $atts = shortcode_atts(array(
+        'pub'    => '',
+        'hero'   => 'yes',
+        'social' => 'no',
+        'lang'   => '',
         'league' => '',
         'view'   => 'both',
         'season' => 'current',
@@ -133,9 +185,12 @@ function leagueledger_shortcode($atts): string
         'server' => LEAGUELEDGER_DEFAULT_SERVER,
     ), $atts, 'leagueledger');
 
+    if (sanitize_title($atts['pub']) !== '') {
+        return leagueledger_pub_showcase($atts);
+    }
     $league = sanitize_title($atts['league']);
     if ($league === '') {
-        return '<p class="leagueledger-error">' . esc_html__('LeagueLedger: please set league="your-league-slug".', 'leagueledger') . '</p>';
+        return '<p class="leagueledger-error">' . esc_html__('LeagueLedger: please set pub="your-pub-slug" or league="your-league-slug".', 'leagueledger') . '</p>';
     }
     $server = leagueledger_allowed_server($atts['server']);
     $view  = in_array($atts['view'], array('teams', 'players', 'both'), true) ? $atts['view'] : 'both';
@@ -189,7 +244,7 @@ function leagueledger_styles(): void
         . '.leagueledger-table th{background:#123c30;color:#fff;text-align:left;padding:6px 8px}'
         . '.leagueledger-table td{padding:6px 8px;border-top:1px solid #c7c8b4}'
         . '.leagueledger-table tbody tr:first-child td{background:rgba(245,192,103,.25);font-weight:600}';
-    wp_register_style('leagueledger', false, array(), '1.0.0');
+    wp_register_style('leagueledger', false, array(), '1.1.0');
     wp_enqueue_style('leagueledger');
     wp_add_inline_style('leagueledger', $css);
 }

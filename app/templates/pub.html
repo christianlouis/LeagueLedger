@@ -22,8 +22,11 @@
   <link rel="preload" href="{{ url_for('static', path='fonts/dm-serif-text-latin.woff2') }}" as="font" type="font/woff2" crossorigin>
   <link rel="stylesheet" href="{{ static_url('css/tailwind.min.css') }}">
   <link rel="stylesheet" href="{{ static_url('css/styles.css') }}">
+  {% if embed %}<meta name="robots" content="noindex">
+  <base target="_blank">{% endif %}
 </head>
-<body class="bg-kdq-paper text-kdq-ink font-sans min-h-screen flex flex-col">
+<body class="bg-kdq-paper text-kdq-ink font-sans {% if embed %}flex flex-col{% else %}min-h-screen flex flex-col{% endif %}"{% if embed %} data-embed-resize{% endif %}>
+  {% if show_hero %}
   <!-- Hero in the pub's colours -->
   <header style="background: {{ brand_bg }}; color: #fff;">
     <div class="max-w-5xl mx-auto px-4 py-8 md:py-12 flex flex-col md:flex-row md:items-center gap-6">
@@ -43,11 +46,12 @@
           {% if league %}<a href="/leagues/{{ league.slug }}/calendar.ics" class="inline-flex items-center px-3 py-2 rounded-md border" style="border-color: {{ brand_accent }};"><i class="fas fa-calendar-plus mr-2"></i>{{ _("Dates in your calendar") }}</a>{% endif %}
         </div>
       </div>
-      <div class="text-sm self-start md:self-center">{{ language.switch() }}</div>
+      {% if not embed %}<div class="text-sm self-start md:self-center">{{ language.switch() }}</div>{% endif %}
     </div>
   </header>
+  {% endif %}
 
-  <main class="max-w-5xl mx-auto px-4 py-8 space-y-6 w-full flex-1">
+  <main class="max-w-5xl mx-auto px-4 {% if embed %}py-4{% else %}py-8{% endif %} space-y-6 w-full flex-1">
     {% if can_edit %}
     <div class="bg-kdq-card border border-kdq-rule rounded-lg px-4 py-3 text-sm flex flex-wrap gap-4">
       <a href="/quizmaster/pubs/{{ pub.id }}/edit" class="text-irish-green font-semibold hover:underline"><i class="fas fa-pen mr-1"></i>{{ _("Edit showcase") }}</a>
@@ -157,7 +161,7 @@
     </section>
     {% endif %}
 
-    {% if posts or facebook_page or instagram_profile %}
+    {% if show_social and (posts or facebook_page or instagram_profile) %}
     <!-- Social media: third-party content, loaded only after a click -->
     <section class="bg-kdq-card rounded-lg shadow-sm border border-kdq-rule p-6">
       <h2 class="text-xl font-semibold text-irish-green mb-3"><i class="fas fa-hashtag mr-2"></i>{{ _("From the pub's social media") }}</h2>
@@ -198,7 +202,7 @@
       <span class="flex gap-4">
         <a href="{{ main_url }}/impressum" class="underline">{{ _("Imprint") }}</a>
         <a href="{{ main_url }}/privacy" class="underline">{{ _("Privacy Policy") }}</a>
-        {% if not on_own_domain %}<a href="/quizmaster/pubs" class="underline">{{ _("For the pub") }}</a>{% endif %}
+        {% if not on_own_domain and not embed %}<a href="/quizmaster/pubs" class="underline">{{ _("For the pub") }}</a>{% endif %}
       </span>
     </div>
   </footer>

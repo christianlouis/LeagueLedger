@@ -336,3 +336,19 @@ function initializeDropdowns() {
     });
   });
 }
+// Showcase inside an <iframe> on the pub's own website (/embed/pubs/<slug>): report the
+// page height to the parent so the WordPress plugin / embed snippet can size the frame.
+// Only a number is sent, nothing about the visitor.
+document.addEventListener('DOMContentLoaded', () => {
+  if (!document.body.hasAttribute('data-embed-resize') || window.parent === window) return;
+  let last = 0;
+  const report = () => {
+    const height = Math.ceil(document.body.getBoundingClientRect().height);
+    if (height === last) return;
+    last = height;
+    window.parent.postMessage({ type: 'leagueledger:height', height }, '*');
+  };
+  report();
+  if ('ResizeObserver' in window) new ResizeObserver(report).observe(document.body);
+  window.addEventListener('load', report);
+});

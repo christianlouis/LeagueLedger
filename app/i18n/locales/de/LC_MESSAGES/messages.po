@@ -3787,3 +3787,30 @@ msgstr "Neuer Ort"
 
 msgid "Rename on all nights"
 msgstr "Bei allen Abenden umbenennen"
+
+msgid "This league belongs to the pub %(pub)s, so its nights take place there."
+msgstr "Diese Liga gehört zum Pub %(pub)s, deshalb finden ihre Abende dort statt."
+
+msgid "Show it on the pub's own website"
+msgstr "Auf der Website des Pubs zeigen"
+
+msgid "Next dates, news, latest winners and the league table appear on the pub's website and stay up to date by themselves."
+msgstr "Nächste Termine, News, die letzten Gewinner und die Ligatabelle erscheinen auf der Website des Pubs und bleiben von selbst aktuell."
+
+msgid "install the plugin and put this shortcode on a page:"
+msgstr "Plugin installieren und diesen Shortcode auf eine Seite setzen:"
+
+msgid "Download plugin"
+msgstr "Plugin herunterladen"
+
+msgid "Any other website (Wix, Jimdo, Squarespace, HTML):"
+msgstr "Jede andere Website (Wix, Jimdo, Squarespace, HTML):"
+
+msgid "paste this into an HTML/embed block:"
+msgstr "das hier in einen HTML-/Einbetten-Block kopieren:"
+
+msgid "Options: add ?hero=0 to the address to hide the pub header, ?social=1 to show the Instagram/Facebook block, ?lang=en or ?lang=de to fix the language."
+msgstr "Optionen: ?hero=0 an die Adresse hängen blendet den Pub-Kopf aus, ?social=1 zeigt den Instagram/Facebook-Block, ?lang=en oder ?lang=de legt die Sprache fest."
+
+msgid "Preview"
+msgstr "Vorschau"

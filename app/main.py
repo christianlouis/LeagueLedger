@@ -223,6 +223,7 @@ app.include_router(leaderboard.router, prefix="/leaderboard", tags=["leaderboard
 app.include_router(leagues.router, prefix="/leagues", tags=["leagues"])  # public league page (#212)
 app.include_router(pub_pages.router, prefix="/pubs", tags=["pubs"])  # pub showcase (public)
 app.include_router(pub_pages.manage_router, prefix="/quizmaster/pubs", tags=["Quizmaster"])  # showcase + social kit
+app.include_router(pub_pages.embed_router, tags=["Embed"])  # showcase as iframe for the pub's own website
 app.include_router(dashboard.router, prefix="/dashboard", tags=["Dashboard"])
 app.include_router(public.api_router, prefix="/api/public", tags=["Public API"])  # read-only league tables (JSON)
 app.include_router(public.embed_router, tags=["Embed"])  # iframe widget for pub websites

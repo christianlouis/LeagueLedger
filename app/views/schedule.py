@@ -108,7 +108,17 @@ def _parse_int(value: Optional[str]) -> Optional[int]:
 
 
 def _selected_scope(scopes, league_id: Optional[int]):
-    return next((s for s in scopes if s.league.id == league_id), scopes[0] if scopes else None)
+    """The requested league, else the first league that belongs to a pub.
+
+    Admins see every league (including "Default League"); opening the plan on a
+    pub's league avoids planning nights in a league nobody plays.
+    """
+    if not scopes:
+        return None
+    chosen = next((s for s in scopes if s.league.id == league_id), None)
+    if chosen is not None:
+        return chosen
+    return next((s for s in scopes if getattr(s.league, "pub", None) is not None), scopes[0])
 
 
 def _visible_nights(db: Session, scope) -> List[Event]:
@@ -142,7 +152,7 @@ def _default_values(db: Session, scope) -> dict:
     season = current_season(db, scope.league.id) if scope else None
     until = season.end_date if season is not None and season.end_date >= date.today() else None
     return {
-        "venue": scope.venues[0] if scope and scope.venues else _pub_venue(scope),
+        "venue": _pub_venue(scope) or (scope.venues[0] if scope and scope.venues else ""),
         "name": "Pub Quiz",
         "start_date": date.today().isoformat(),
         "start_time": DEFAULT_START_TIME.strftime("%H:%M"),
@@ -238,9 +248,13 @@ async def create_series(request: Request, db: Session = Depends(get_db)):
 
     if not csrf_valid(request, form.get("csrf_token")):
         return fail("csrf", 403)
+    league = db.get(League, league_id) if league_id else None
+    if league is not None and league.pub is not None:
+        # A pub's league plays at the pub: its nights carry the pub's name, which
+        # the showcase, publicans and posters match. No free text, not even for admins.
+        values["venue"] = league.pub.name
     if not values["venue"]:
         return fail("missing_venue")
-    league = db.get(League, league_id) if league_id else None
     if league is None or not can_enter_results(db, user, league.id, values["venue"]):
         return fail("not_allowed", 403)
     start = _parse_date(values["start_date"])

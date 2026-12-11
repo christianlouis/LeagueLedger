@@ -120,6 +120,7 @@ def app_factory(session_factory, monkeypatch):
         app.mount("/static", StaticFiles(directory=str(APP_DIR / "static")), name="static")
         app.include_router(pub_pages.router, prefix="/pubs")
         app.include_router(pub_pages.manage_router, prefix="/quizmaster/pubs")
+        app.include_router(pub_pages.embed_router)
         app.include_router(schedule.router, prefix="/quizmaster/schedule")
         app.include_router(quizmaster.router, prefix="/quizmaster")
         app.include_router(leaderboard.router, prefix="/leaderboard")
@@ -609,3 +610,48 @@ def test_series_form_suggests_the_pub_name(client, db_session, rover):
     login(client, rover["admin"])
     page = client.get(f"/quizmaster/schedule?league_id={rover['league'].id}").text
     assert 'name="venue" value="Irish Rover"' in page
+
+
+def test_admin_cannot_plan_a_pub_league_somewhere_else(client, db_session, rover):
+    default = League(name="Default League", slug="default", is_active=True)
+    db_session.add(default)
+    db_session.commit()
+    login(client, rover["admin"])
+    # Without a league in the address the plan opens on the pub's league, not "Default League".
+    page = client.get("/quizmaster/schedule").text
+    assert f'name="league_id" value="{rover["league"].id}"' in page
+    assert 'name="venue" value="Irish Rover" readonly' in page
+    tok = csrf(page)
+    response = client.post("/quizmaster/schedule/series", data={
+        "csrf_token": tok, "league_id": str(rover["league"].id), "venue": "The Irish Rover, Großneumarkt 8",
+        "name": "Pub Quiz", "start_date": NEXT_WEEK.date().isoformat(), "start_time": "19:00",
+        "interval_days": "7", "count": "2"}, follow_redirects=False)
+    assert response.status_code == 303, response.text
+    assert {e.location for e in db_session.query(Event).all()} == {"Irish Rover"}
+
+
+def test_showcase_embed_is_anonymous_and_frameable(client, db_session, rover):
+    rover["pub"].instagram_url = "https://www.instagram.com/irishroverhh/"
+    rover["pub"].show_instagram_profile = True
+    db_session.commit()
+    add_night(db_session, rover["league"], NEXT_WEEK, status=STATUS_PLANNED, qm="Padraig")
+    login(client, rover["ralf"])  # a logged-in publican still gets no edit links in the widget
+    page = client.get("/embed/pubs/irish-rover")
+    assert page.status_code == 200
+    assert "frame-ancestors *" in page.headers["content-security-policy"]
+    text = page.text
+    assert "Quizmaster: Padraig" in text and "data-embed-resize" in text and '<base target="_blank">' in text
+    assert "/quizmaster/pubs/" not in text and 'name="robots" content="noindex"' in text
+    assert "data-embed-consent" not in text  # social block only with ?social=1
+    assert "data-embed-consent" in client.get("/embed/pubs/irish-rover?social=1").text
+    assert "<header" not in client.get("/embed/pubs/irish-rover?hero=0").text
+    # The normal showcase still refuses framing.
+    assert "frame-ancestors 'none'" in client.get("/pubs/irish-rover").headers["content-security-policy"]
+    assert client.get("/embed/pubs/nope").status_code == 404
+
+
+def test_edit_page_offers_embed_snippets(client, db_session, rover):
+    login(client, rover["ralf"])
+    page = client.get(f"/quizmaster/pubs/{rover['pub'].id}/edit").text
+    assert '[leagueledger pub="irish-rover"]' in page
+    assert "/embed/pubs/irish-rover" in page

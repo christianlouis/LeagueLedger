@@ -85,6 +85,7 @@ from .quizmaster import csrf_token, csrf_valid, current_user, login_redirect
 
 router = APIRouter()
 manage_router = APIRouter()
+embed_router = APIRouter()
 
 TABLE_ROWS = 10
 
@@ -146,14 +147,7 @@ def _lang(request: Request) -> str:
 # Public showcase
 # --------------------------------------------------------------------------- #
 
-@router.get("/{slug}", response_class=HTMLResponse)
-def pub_page(request: Request, slug: str, db: Session = Depends(get_db)):
-    pub = pub_by_slug(db, slug)
-    if pub is None:
-        return Response(status_code=404)
-    on_own_domain = getattr(request.state, "pub_domain_slug", None) == pub.slug
-    # On the pub's own domain nobody is logged in (sessions live on the main address).
-    user = None if on_own_domain or "session" not in request.scope else current_user(request, db)
+def _showcase_context(request: Request, db: Session, pub: Pub, *, user, on_own_domain: bool) -> dict:
     league = house_league(pub)
     brand = pub_brand(db, pub)
     teams, season = [], None
@@ -170,35 +164,68 @@ def pub_page(request: Request, slug: str, db: Session = Depends(get_db)):
         og_image = f"{base}/pubs/{pub.slug}/next-square.png?event={upcoming[0].id}&lang={lang}"
     elif recent:
         og_image = f"{base}/leaderboard/nights/{recent[0].id}/share-square.png?lang={lang}"
-    return templates.TemplateResponse(
-        "pub.html",
-        {
-            "request": request,
-            "user": user,
-            "pub": pub,
-            "league": league,
-            "season": season,
-            "teams": teams,
-            "upcoming": upcoming,
-            "recent": recent,
-            "winners": {event.id: ", ".join(winners_of(event)) for event in recent},
-            "posts": feed_posts(pub),
-            "facebook_page": facebook_page_embed(pub),
-            "instagram_profile": instagram_profile_embed(pub),
-            "news": active_news(pub, local_today()),
-            "instagram_handle": instagram_handle(pub.instagram_url),
-            "brand_bg": (brand and valid_color(brand.background_color)) or DEFAULT_BACKGROUND,
-            "brand_accent": (brand and valid_color(brand.accent_color)) or DEFAULT_ACCENT,
-            "has_logo": brand is not None and brand.logo_png is not None,
-            "page_url": pub_url(request, pub),
-            "og_image": og_image,
-            "date_label": lambda event: date_label(event, lang),
-            "time_label": lambda event: time_label(event, lang),
-            "on_own_domain": on_own_domain,
-            "can_edit": can_edit_showcase(db, user, pub),
-            "main_url": custom_domains.canonical_base(),
-        },
-    )
+    return {
+        "request": request,
+        "user": user,
+        "pub": pub,
+        "league": league,
+        "season": season,
+        "teams": teams,
+        "upcoming": upcoming,
+        "recent": recent,
+        "winners": {event.id: ", ".join(winners_of(event)) for event in recent},
+        "posts": feed_posts(pub),
+        "facebook_page": facebook_page_embed(pub),
+        "instagram_profile": instagram_profile_embed(pub),
+        "news": active_news(pub, local_today()),
+        "instagram_handle": instagram_handle(pub.instagram_url),
+        "brand_bg": (brand and valid_color(brand.background_color)) or DEFAULT_BACKGROUND,
+        "brand_accent": (brand and valid_color(brand.accent_color)) or DEFAULT_ACCENT,
+        "has_logo": brand is not None and brand.logo_png is not None,
+        "page_url": pub_url(request, pub),
+        "og_image": og_image,
+        "date_label": lambda event: date_label(event, lang),
+        "time_label": lambda event: time_label(event, lang),
+        "on_own_domain": on_own_domain,
+        "can_edit": can_edit_showcase(db, user, pub),
+        "main_url": custom_domains.canonical_base(),
+        "embed": False,
+        "show_hero": True,
+        "show_social": True,
+    }
+
+
+@router.get("/{slug}", response_class=HTMLResponse)
+def pub_page(request: Request, slug: str, db: Session = Depends(get_db)):
+    pub = pub_by_slug(db, slug)
+    if pub is None:
+        return Response(status_code=404)
+    on_own_domain = getattr(request.state, "pub_domain_slug", None) == pub.slug
+    # On the pub's own domain nobody is logged in (sessions live on the main address).
+    user = None if on_own_domain or "session" not in request.scope else current_user(request, db)
+    return templates.TemplateResponse("pub.html", _showcase_context(request, db, pub, user=user,
+                                                                    on_own_domain=on_own_domain))
+
+
+@embed_router.get("/embed/pubs/{slug}", response_class=HTMLResponse)
+def pub_embed(request: Request, slug: str, hero: bool = True, social: bool = False,
+              db: Session = Depends(get_db)):
+    """The showcase for an <iframe> on the pub's own website (WordPress plugin, any CMS).
+
+    Anonymous (no session is read, so no edit links), framable by any site via the
+    /embed/ prefix (app/security_headers.py), links open in a new tab. ``hero=0`` drops
+    the pub's header (the pub's site has its own), ``social=1`` adds the Instagram/
+    Facebook block (off by default: the pub's site usually shows its feed already).
+    """
+    pub = pub_by_slug(db, slug)
+    headers = {"Cache-Control": "public, max-age=60"}
+    if pub is None:
+        return HTMLResponse("<p>Unknown pub.</p>", status_code=404, headers=headers)
+    context = _showcase_context(request, db, pub, user=None, on_own_domain=False)
+    context.update({"embed": True, "show_hero": hero, "show_social": social})
+    response = templates.TemplateResponse("pub.html", context)
+    response.headers.update(headers)
+    return response
 
 
 @router.get("/{slug}/logo.png")
@@ -302,7 +329,8 @@ def _edit_page(request, db, user, pub, *, values=None, error=None, error_params=
          "domains_enabled": custom_domains.enabled(), "public_url": pub_url(request, pub),
          "cname_target": custom_domains.cname_target(),
          "news_items": pub.news, "news_title_max": NEWS_TITLE_MAX, "news_body_max": NEWS_BODY_MAX,
-         "today": local_today()},
+         "today": local_today(),
+         "main_url": custom_domains.canonical_base()},
         status_code=status_code,
     )
 

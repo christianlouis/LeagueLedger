@@ -135,5 +135,18 @@
       <button type="submit" class="bg-kdq-gold text-kdq-deep font-bold px-5 py-3 rounded-md hover:bg-kdq-gold-hover transition"><i class="fas fa-bullhorn mr-2"></i>{{ _("Publish news") }}</button>
     </form>
   </section>
+
+  <section id="embed" class="bg-kdq-card rounded-lg shadow-sm p-4 border border-kdq-rule space-y-3">
+    <h2 class="font-bold text-lg">{{ _("Show it on the pub's own website") }}</h2>
+    <p class="text-sm text-gray-600">{{ _("Next dates, news, latest winners and the league table appear on the pub's website and stay up to date by themselves.") }}</p>
+    <p class="text-sm"><strong>WordPress:</strong> {{ _("install the plugin and put this shortcode on a page:") }}
+      <a href="/integrations/wordpress/leagueledger.zip" class="text-irish-green hover:underline"><i class="fas fa-download mr-1"></i>{{ _("Download plugin") }}</a></p>
+    <pre class="bg-white border border-kdq-rule rounded-md p-3 text-sm overflow-x-auto">[leagueledger pub="{{ pub.slug }}"]</pre>
+    <p class="text-sm"><strong>{{ _("Any other website (Wix, Jimdo, Squarespace, HTML):") }}</strong> {{ _("paste this into an HTML/embed block:") }}</p>
+    <pre class="bg-white border border-kdq-rule rounded-md p-3 text-xs overflow-x-auto">&lt;iframe id="leagueledger-{{ pub.slug }}" src="{{ main_url }}/embed/pubs/{{ pub.slug }}" style="width:100%;border:0;height:1200px" loading="lazy" title="Pub quiz"&gt;&lt;/iframe&gt;
+&lt;script&gt;window.addEventListener("message",function(e){var f=document.getElementById("leagueledger-{{ pub.slug }}");if(f&amp;&amp;e.source===f.contentWindow&amp;&amp;e.origin==="{{ main_url }}"&amp;&amp;e.data&amp;&amp;e.data.type==="leagueledger:height"){f.style.height=Math.min(parseInt(e.data.height,10)||1200,20000)+"px";}});&lt;/script&gt;</pre>
+    <p class="text-xs text-gray-500">{{ _("Options: add ?hero=0 to the address to hide the pub header, ?social=1 to show the Instagram/Facebook block, ?lang=en or ?lang=de to fix the language.") }}
+      <a href="/embed/pubs/{{ pub.slug }}" target="_blank" rel="noopener" class="text-irish-green hover:underline">{{ _("Preview") }}</a></p>
+  </section>
 </div>
 {% endblock %}
