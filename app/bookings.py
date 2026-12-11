@@ -11,14 +11,16 @@ Three levels per pub (``Pub.booking_mode``):
 A booking always covers a whole table (``PubTable``) for one night. The unique
 ``TableBooking.slot`` ("<event_id>:<table_id>") holds the table, so two people
 clicking at the same moment cannot both get it. A Stripe payment holds the table
-as ``pending`` until Stripe reports the result (webhook) or the hold runs out.
+as ``pending`` until Stripe reports the result or the hold runs out. LeagueLedger
+asks Stripe itself (the guest's return page and a background job every few
+minutes look up the Checkout session); a webhook is optional and only faster.
 
 Contact details (name, e-mail) are removed ``PURGE_DAYS`` after the night;
 amounts and the team name stay for the payout to the pub.
 
-Stripe is called over its REST API with httpx (no SDK). Configure
-``STRIPE_SECRET_KEY`` and ``STRIPE_WEBHOOK_SECRET``; without both, the tickets
-mode is not offered.
+Stripe is called over its REST API with httpx (no SDK). ``STRIPE_SECRET_KEY`` is
+required for the tickets mode; ``STRIPE_WEBHOOK_SECRET`` is optional (enables the
+webhook endpoint for instant updates).
 """
 from __future__ import annotations
 
@@ -98,7 +100,7 @@ def localnow() -> datetime:
 # --------------------------------------------------------------------------- #
 
 def stripe_enabled() -> bool:
-    return bool(os.getenv("STRIPE_SECRET_KEY") and os.getenv("STRIPE_WEBHOOK_SECRET"))
+    return bool(os.getenv("STRIPE_SECRET_KEY"))
 
 
 def tickets_ready(pub: Pub) -> bool:
@@ -261,20 +263,25 @@ def purge_contacts(db: Session) -> int:
     return len(rows)
 
 
-def housekeeping(db: Session) -> None:
+def housekeeping(db: Session) -> List[int]:
+    """Ask Stripe about open payments, free run-out holds, purge old contacts.
+    Returns the ids of bookings that became paid (for the confirmation mail)."""
+    paid = sync_open_payments(db) if stripe_enabled() else []
     release_expired(db)
     purge_contacts(db)
+    return paid
 
 
-def run_housekeeping() -> None:
-    """For the hourly background job: own session, never raises."""
+def run_housekeeping() -> List[int]:
+    """For the background job: own session, never raises."""
     from .db import SessionLocal
     db = SessionLocal()
     try:
-        housekeeping(db)
-    except Exception:  # database down etc.: try again next hour
+        return housekeeping(db)
+    except Exception:  # database down etc.: try again next round
         logger.exception("Booking housekeeping failed")
         db.rollback()
+        return []
     finally:
         db.close()
 
@@ -515,6 +522,70 @@ def expire_checkout(session_id: str) -> bool:
         return False
     # 400 = already completed or expired: nothing left to close.
     return response.status_code < 300
+
+
+def fetch_checkout(session_id: str) -> Optional[dict]:
+    """Look up a Checkout session. None if Stripe can't be asked right now."""
+    import httpx
+
+    if not session_id or not os.getenv("STRIPE_SECRET_KEY"):
+        return None
+    try:
+        response = httpx.get(f"{STRIPE_API}/checkout/sessions/{session_id}", timeout=10,
+                             auth=(os.environ["STRIPE_SECRET_KEY"], ""))
+    except httpx.HTTPError:
+        logger.warning("Could not look up Stripe session (network)")
+        return None
+    if response.status_code >= 400:
+        logger.warning("Stripe session lookup failed with %s", response.status_code)
+        return None
+    try:
+        body = response.json()
+    except ValueError:
+        return None
+    return body if isinstance(body, dict) and body.get("id") == session_id else None
+
+
+def sync_booking(db: Session, booking: TableBooking) -> Optional[TableBooking]:
+    """Ask Stripe about this booking's payment (no webhook needed). Returns the
+    booking if this call made it paid (then the caller sends the mail)."""
+    if booking.status not in (PENDING, EXPIRED) or not booking.stripe_session_id or booking.paid_at:
+        return None
+    session = fetch_checkout(booking.stripe_session_id)
+    if session is None:
+        return None
+    kind = {"complete": "checkout.session.completed",
+            "expired": "checkout.session.expired"}.get(session.get("status"))
+    if kind is None:  # still open: the guest may still be paying
+        return None
+    session.setdefault("object", "checkout.session")
+    return handle_stripe_event(db, {"type": kind, "data": {"object": session}})
+
+
+SYNC_LIMIT = 50
+SYNC_RECENT = timedelta(hours=2)
+
+
+def sync_open_payments(db: Session) -> List[int]:
+    """Background check of open payments: every pending booking, plus bookings whose
+    hold ran out in the last two hours (a late payment still counts, or flags a refund)."""
+    recent = utcnow() - SYNC_RECENT
+    rows = (db.query(TableBooking)
+            .filter(TableBooking.stripe_session_id != None, TableBooking.paid_at == None,  # noqa: E711
+                    (TableBooking.status == PENDING)
+                    | ((TableBooking.status == EXPIRED) & (TableBooking.created_at >= recent)))
+            .order_by(TableBooking.id.desc()).limit(SYNC_LIMIT).all())
+    paid = []
+    for booking in rows:
+        try:
+            result = sync_booking(db, booking)
+        except Exception:
+            logger.exception("Stripe sync failed for booking %s", booking.id)
+            db.rollback()
+            continue
+        if result is not None:
+            paid.append(result.id)
+    return paid
 
 
 def verify_signature(payload: bytes, header: Optional[str], secret: str,
