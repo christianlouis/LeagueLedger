@@ -393,3 +393,18 @@ def test_backfill_creates_audit_rows_for_legacy_redemptions(data, db_factory):
     assert (row.team_id, row.points, row.source) == (data["team"], 7, "backfill")
     assert redemptions.team_points(db, data["team"]) == 7
     db.close()
+
+
+def test_chunked_profile_picture_upload_is_refused_before_parsing(client, data, upload_dir):
+    login(client, data["player"])
+    boundary = "picboundary"
+    body = (f'--{boundary}\r\nContent-Disposition: form-data; name="file"; filename="me.jpg"\r\n'
+            "Content-Type: image/jpeg\r\n\r\n").encode() + make_image("JPEG") + f"\r\n--{boundary}--\r\n".encode()
+
+    def chunks():  # generator body -> Transfer-Encoding: chunked, no Content-Length
+        yield body
+
+    resp = client.post("/auth/update-profile-picture", content=chunks(),
+                       headers={"Origin": ORIGIN, "content-type": f"multipart/form-data; boundary={boundary}"})
+    assert resp.status_code == 411
+    assert not upload_dir.exists() or not any(upload_dir.iterdir())

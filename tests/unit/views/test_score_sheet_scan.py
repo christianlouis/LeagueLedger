@@ -11,7 +11,7 @@ import pytest
 from PIL import Image
 
 from app import score_sheet_scan
-from app.models import Event, EventResult, League, LeagueQuizmaster, Team, TeamAlias, User
+from app.models import Event, EventResult, League, LeagueQuizmaster, Pub, Team, TeamAlias, User
 from app.team_merge import name_key
 from app.utils.rate_limit import RateLimiter
 
@@ -47,6 +47,8 @@ def fake_api(monkeypatch):
     monkeypatch.setenv("ANTHROPIC_API_KEY", "test-key")
     monkeypatch.delenv("SCORE_SHEET_MODEL", raising=False)
     monkeypatch.setattr(score_sheet_scan, "scan_limiter", RateLimiter(max_requests=10, window_seconds=3600))
+    monkeypatch.setattr(score_sheet_scan, "decode_limiter", RateLimiter(max_requests=30, window_seconds=3600))
+    monkeypatch.delenv("SCORE_SHEET_EFFORT", raising=False)
     return messages
 
 
@@ -161,6 +163,7 @@ def test_scan_prefills_form_without_saving(client, db_session, setup, fake_api, 
     call = fake_api.calls[0]
     assert call["model"] == "claude-test-model"
     assert call["output_config"]["format"]["type"] == "json_schema"
+    assert call["output_config"]["effort"] == "low"
     image_block = call["messages"][0]["content"][0]
     assert image_block["source"]["media_type"] == "image/jpeg"
     sent = Image.open(io.BytesIO(base64.b64decode(image_block["source"]["data"])))
@@ -389,3 +392,204 @@ def test_scan_on_own_draft_night(client, db_session, setup, fake_api):
     assert f'action="/quizmaster/events/{event.id}/edit"' in response.text
     db_session.refresh(event)
     assert event.status == "draft" and not event.results
+
+
+# --------------------------------------------------------------------------- #
+# Hardening (review of #273)                                                   #
+# --------------------------------------------------------------------------- #
+
+def _multipart(token, league, photo):
+    boundary = "scanboundary"
+    parts = []
+    for key, value in {"csrf_token": token, "league_id": str(league.id), "venue": "Irish Rover",
+                       "name": "Pub Quiz", "event_date": date.today().isoformat()}.items():
+        parts.append(f'--{boundary}\r\nContent-Disposition: form-data; name="{key}"\r\n\r\n{value}\r\n'.encode())
+    parts.append(f'--{boundary}\r\nContent-Disposition: form-data; name="sheet_photo"; filename="s.jpg"\r\n'
+                 "Content-Type: image/jpeg\r\n\r\n".encode() + photo + b"\r\n")
+    parts.append(f"--{boundary}--\r\n".encode())
+    return b"".join(parts), f"multipart/form-data; boundary={boundary}"
+
+
+def test_chunked_upload_without_content_length_is_refused(client, setup, fake_api, monkeypatch):
+    parsed = []
+    monkeypatch.setattr(score_sheet_scan, "prepare_image", lambda *a: parsed.append(a) or b"")
+    login(client, setup["qm"])
+    token, _ = token_for(client)
+    body, content_type = _multipart(token, setup["rover"], photo_bytes())
+
+    def chunks():  # a generator body makes httpx send Transfer-Encoding: chunked
+        yield body
+
+    response = client.post("/quizmaster/results/scan", content=chunks(),
+                           headers={"content-type": content_type})
+
+    assert response.status_code == 411
+    assert 'id="scan-error"' in response.text
+    assert 'id="results-form"' in response.text
+    assert parsed == [] and fake_api.calls == []
+
+
+def test_declared_size_over_the_cap_is_refused_before_parsing(client, setup, fake_api, monkeypatch):
+    from app.views import quizmaster as qm_views
+
+    monkeypatch.setattr(score_sheet_scan, "MAX_UPLOAD_BYTES", 1000)
+    monkeypatch.setattr(qm_views, "SCAN_BODY_ALLOWANCE", 0)
+    login(client, setup["qm"])
+    token, _ = token_for(client)
+
+    response = scan_post(client, token, setup["rover"])
+
+    assert response.status_code == 413
+    assert fake_api.calls == []
+
+
+def test_declared_body_size_helper():
+    from app.utils.uploads import declared_body_size
+
+    assert declared_body_size({"content-length": "100"}, 100) is None
+    assert declared_body_size({"content-length": "101"}, 100) == "too_large"
+    assert declared_body_size({}, 100) == "length_required"
+    assert declared_body_size({"content-length": "-1"}, 100) == "length_required"
+    assert declared_body_size({"content-length": "abc"}, 100) == "length_required"
+    assert declared_body_size({"content-length": "10", "transfer-encoding": "chunked"}, 100) == "length_required"
+
+
+def test_decode_limit_is_checked_before_decoding(client, setup, fake_api, monkeypatch):
+    decoded = []
+    real = score_sheet_scan.prepare_image
+    monkeypatch.setattr(score_sheet_scan, "prepare_image", lambda *a: decoded.append(1) or real(*a))
+    monkeypatch.setattr(score_sheet_scan, "decode_limiter", RateLimiter(max_requests=1, window_seconds=3600))
+    login(client, setup["qm"])
+    token, _ = token_for(client)
+
+    first = scan_post(client, token, setup["rover"], photo=b"not an image")
+    second = scan_post(client, token, setup["rover"])
+
+    assert first.status_code == 400
+    assert second.status_code == 429
+    assert len(decoded) == 1
+    assert fake_api.calls == []
+
+
+def test_full_decode_formats_have_a_lower_pixel_cap(monkeypatch):
+    monkeypatch.setattr(score_sheet_scan, "MAX_FULL_DECODE_PIXELS", 5000)
+    assert score_sheet_scan.prepare_image(photo_bytes(size=(100, 100)), "image/jpeg")
+    for fmt, mime in (("PNG", "image/png"), ("WEBP", "image/webp")):
+        with pytest.raises(score_sheet_scan.ScanError) as exc:
+            score_sheet_scan.prepare_image(photo_bytes(fmt, size=(100, 100)), mime)
+        assert exc.value.code == "unreadable"
+    assert score_sheet_scan.MAX_FULL_DECODE_PIXELS < score_sheet_scan.MAX_SOURCE_PIXELS
+
+
+def test_decoding_is_bounded_by_a_semaphore(monkeypatch):
+    import threading
+
+    slots = threading.BoundedSemaphore(1)
+    monkeypatch.setattr(score_sheet_scan, "DECODE_SLOTS", slots)
+    monkeypatch.setattr(score_sheet_scan, "DECODE_WAIT_SECONDS", 0.01)
+    slots.acquire()
+    try:
+        with pytest.raises(score_sheet_scan.ScanError) as exc:
+            score_sheet_scan.prepare_image(photo_bytes(), "image/jpeg")
+        assert exc.value.code == "timeout"
+    finally:
+        slots.release()
+    assert score_sheet_scan.prepare_image(photo_bytes(), "image/jpeg")  # slot released again
+
+
+def test_client_fits_proxy_timeouts(monkeypatch):
+    monkeypatch.setenv("ANTHROPIC_API_KEY", "test-key")
+    api = score_sheet_scan._client()
+    assert api.max_retries == 0
+    assert float(api.timeout) <= 55
+
+
+@pytest.mark.parametrize("value,expected", [(None, "low"), ("medium", "medium"), ("HIGH", "high"),
+                                            ("bogus", "low")])
+def test_effort_is_configurable(monkeypatch, value, expected):
+    if value is None:
+        monkeypatch.delenv("SCORE_SHEET_EFFORT", raising=False)
+    else:
+        monkeypatch.setenv("SCORE_SHEET_EFFORT", value)
+    assert score_sheet_scan.scan_effort() == expected
+
+
+def test_effort_accepted_by_installed_sdk():
+    from typing import get_args, get_type_hints
+
+    from anthropic.types.output_config_param import OutputConfigParam
+
+    hints = get_type_hints(OutputConfigParam)
+    literal = next(arg for arg in get_args(hints["effort"]) if get_args(arg))
+    assert set(get_args(literal)) == score_sheet_scan.EFFORTS
+
+
+def test_schema_uses_any_of_instead_of_type_arrays():
+    def walk(node):
+        if isinstance(node, dict):
+            assert not isinstance(node.get("type"), list), node
+            for value in node.values():
+                walk(value)
+        elif isinstance(node, list):
+            for value in node:
+                walk(value)
+
+    walk(score_sheet_scan.RESPONSE_SCHEMA)
+    total = score_sheet_scan.RESPONSE_SCHEMA["properties"]["rows"]["items"]["properties"]["total"]
+    assert total == {"anyOf": [{"type": "number"}, {"type": "null"}]}
+
+
+def test_scan_of_night_in_frozen_league_is_blocked(client, db_session, setup, fake_api):
+    pub = Pub(name="Irish Rover", slug="irish-rover-pub", plan="subscription", plan_status="frozen")
+    db_session.add(pub)
+    db_session.flush()
+    rover = db_session.get(League, setup["rover"].id)
+    event = Event(name="Quiz", league_id=rover.id, location="Irish Rover", source="manual",
+                  event_date=datetime(2026, 12, 1, 20, 0), quizmaster_id=setup["qm"].id, status="draft")
+    db_session.add(event)
+    db_session.commit()
+    login(client, setup["qm"])
+    token, _ = token_for(client, f"/quizmaster/events/{event.id}/edit")
+    rover.pub_id = pub.id
+    db_session.commit()
+
+    response = scan_post(client, token, setup["rover"], url=f"/quizmaster/events/{event.id}/scan")
+
+    assert response.status_code == 403
+    assert 'id="scan-error"' in response.text
+    assert fake_api.calls == []
+
+
+def test_build_rows_queries_the_league_once(db_session, setup):
+    from sqlalchemy import event as sa_event
+
+    statements = []
+    engine = db_session.get_bind()
+    listener = lambda *args: statements.append(args[2])  # noqa: E731
+    data = {"rows": [row(f"Team {n}", [1, 1, 1, 1, 1, 1]) for n in range(30)]
+            + [row("die quizbären", [1, 1, 1, 1, 1, 1]), row("brainstormers", [1, 1, 1, 1, 1, 1])]}
+    league_id = setup["rover"].id
+    sa_event.listen(engine, "before_cursor_execute", listener)
+    try:
+        result = score_sheet_scan.build_rows(db_session, league_id, data, 6)
+    finally:
+        sa_event.remove(engine, "before_cursor_execute", listener)
+
+    assert len(statements) <= 2, statements
+    assert [r["team_name"] for r in result.rows[-2:]] == ["Quizzly Bears", "Brainstormers"]
+    assert result.matched == 2
+
+
+def test_add_row_script_focuses_the_team_name(client, setup, fake_api):
+    login(client, setup["qm"])
+    _, page = token_for(client)
+    assert "clone.querySelector('input[name=\"team_name\"]')" in page.text
+    assert "clone.querySelector('input').focus()" not in page.text
+    assert re.search(r'<script nonce="[^"]+">\s*document.getElementById\(\'add-row\'\)', page.text)
+
+
+def test_privacy_note_names_anthropic(client, setup, fake_api):
+    login(client, setup["qm"])
+    _, page = token_for(client)
+    assert "Anthropic (Claude-API)" in page.text
+    assert "nicht gespeichert" in page.text

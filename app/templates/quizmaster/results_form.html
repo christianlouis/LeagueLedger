@@ -76,7 +76,7 @@
             class="w-full sm:w-auto border-2 border-kdq-gold text-kdq-deep font-bold px-6 py-3 rounded-md hover:bg-yellow-50 transition">
       <i class="fas fa-magic mr-2"></i>{{ _("Read photo") }}
     </button>
-    <p class="text-xs text-gray-500">{{ _("The photo is only used to read the scores and is not stored. The rows read from it replace the rows below.") }}</p>
+    <p class="text-xs text-gray-500">{{ _("The photo is sent to Anthropic (Claude API) to read the scores and is not stored by LeagueLedger. The rows read from it replace the rows below.") }}</p>
   </form>
   {% endif %}
 
@@ -240,7 +240,9 @@
     var clone = template.cloneNode(true);
     clone.querySelectorAll('input').forEach(function (input) { input.value = ''; });
     rows.appendChild(clone);
-    clone.querySelector('input').focus();
+    // The first input is the hidden scan_flags field; focus the team name.
+    var nameInput = clone.querySelector('input[name="team_name"]');
+    if (nameInput) nameInput.focus();
   });
   // Score sheet: fill the total from the rounds while typing.
   document.getElementById('result-rows').addEventListener('input', function (event) {

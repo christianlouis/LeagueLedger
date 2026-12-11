@@ -4847,8 +4847,8 @@ msgstr "Foto wird gelesen …"
 msgid "Read photo"
 msgstr "Foto auslesen"
 
-msgid "The photo is only used to read the scores and is not stored. The rows read from it replace the rows below."
-msgstr "Das Foto wird nur zum Auslesen der Punkte verwendet und nicht gespeichert. Die gelesenen Zeilen ersetzen die Zeilen unten."
+msgid "The photo is sent to Anthropic (Claude API) to read the scores and is not stored by LeagueLedger. The rows read from it replace the rows below."
+msgstr "Das Foto wird zum Auslesen der Punkte an Anthropic (Claude-API) geschickt und von LeagueLedger nicht gespeichert. Die gelesenen Zeilen ersetzen die Zeilen unten."
 
 msgid "Please check: hard to read on the photo"
 msgstr "Bitte prüfen: auf dem Foto schwer lesbar"
@@ -4882,3 +4882,9 @@ msgstr "Das Foto konnte gerade nicht ausgelesen werden. Versuch es später noch 
 
 msgid "No teams could be read from the photo. Take a sharper, brighter photo of the whole sheet or type the results."
 msgstr "Auf dem Foto waren keine Teams lesbar. Mach ein schärferes, helleres Foto vom ganzen Bogen oder tippe die Ergebnisse ein."
+
+msgid "The photo could not be uploaded. Please try again or use another browser."
+msgstr "Das Foto konnte nicht hochgeladen werden. Versuch es noch einmal oder nimm einen anderen Browser."
+
+msgid "The upload could not be read. Please try again or use another browser."
+msgstr "Der Upload konnte nicht gelesen werden. Versuch es noch einmal oder nimm einen anderen Browser."

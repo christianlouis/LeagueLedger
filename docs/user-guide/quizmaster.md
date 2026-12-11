@@ -54,12 +54,20 @@ the camera directly: take one photo of the whole filled-in sheet and tap
 * If reading fails (no key, API error, timeout, blurry photo) you get a short
   message and the form stays usable for typing.
 
-Photos: JPEG, PNG, WebP or HEIC, at most 10 MB. The photo is processed in
-memory only: it is rotated upright, scaled down to 2048 px on the long side and
-re-encoded without EXIF data (no location or device information) before it is
-sent to the API, and it is never stored. Each user can read at most 10 photos
-per hour (in-process limit, see `WEB_CONCURRENCY`). Only users who may enter or
-correct results for that league and venue can use it.
+Photos: JPEG, PNG, WebP or HEIC, at most 10 MB (PNG, WebP and HEIC at most
+25 megapixels). **The photo is sent to Anthropic (Claude API) to read it and is
+not stored by LeagueLedger.** Before sending, it is processed in memory only:
+rotated upright, scaled down to 2048 px on the long side and re-encoded without
+EXIF data (no location or device information). The privacy policy mentions this
+processing. Each user can read at most 10 photos per hour (and upload at most 30
+per hour; in-process limits, see `WEB_CONCURRENCY`). Only users who may enter or
+correct results for that league and venue can use it, and not in a league whose
+pub subscription has ended.
+
+The upload needs a `Content-Length` header (every browser sends one for a form
+upload); chunked uploads are refused before they are read. The API call has a
+55-second timeout and no retries so it fits behind a reverse proxy with the
+usual 60-second read timeout.
 
 Configuration (environment):
 
@@ -67,6 +75,7 @@ Configuration (environment):
 |---|---|
 | `ANTHROPIC_API_KEY` | Claude API key. Without it the photo box is hidden and `/quizmaster/results/scan` only answers with a friendly message. |
 | `SCORE_SHEET_MODEL` | Model id, default `claude-sonnet-5-5`. |
+| `SCORE_SHEET_EFFORT` | Effort level (`low`, `medium`, `high`, `xhigh`, `max`), default `low`. Transcribing a table needs no long thinking; higher levels are slower and may hit the timeout. |
 
 You can correct your own quiz nights later via **Edit** on the quizmaster page.
 Results delivered by Quizarium cannot be edited here; they are corrected by a

@@ -76,6 +76,7 @@ from ..share_image import (
 from ..showcase import can_post_for_pub
 from ..team_merge import SIMILARITY_THRESHOLD, TeamMergeError, find_by_alias, merge_teams, similar_teams, similarity
 from ..templates_config import templates
+from ..utils.uploads import declared_body_size
 from ..winner_cards import (
     PRIZE_TITLES,
     bound_cards,
@@ -570,7 +571,9 @@ async def update_results(request: Request, event_id: int, db: Session = Depends(
 # --------------------------------------------------------------------------- #
 
 SCAN_STATUS = {"no_photo": 400, "bad_type": 400, "unreadable": 400, "too_large": 413, "csrf": 403,
-               "not_allowed": 403, "frozen": 403, "rate_limited": 429}
+               "not_allowed": 403, "frozen": 403, "rate_limited": 429, "length_required": 411}
+# Multipart overhead on top of the photo (boundaries, the header fields of the form).
+SCAN_BODY_ALLOWANCE = 256 * 1024
 
 
 async def _scan(request: Request, db: Session, event: Optional[Event] = None):
@@ -600,12 +603,10 @@ async def _scan(request: Request, db: Session, event: Optional[Event] = None):
     fallback = _event_values(event) if event is not None else _default_values(user, scopes, None)
     if not score_sheet_scan.scan_enabled():
         return page(fallback, code="disabled")
-    try:
-        declared = int(request.headers.get("content-length") or 0)
-    except ValueError:
-        declared = 0
-    if declared > score_sheet_scan.MAX_UPLOAD_BYTES + 256 * 1024:
-        return page(fallback, code="too_large")
+    # Before the form is parsed: Starlette would spool a chunked upload of any size.
+    problem = declared_body_size(request.headers, score_sheet_scan.MAX_UPLOAD_BYTES + SCAN_BODY_ALLOWANCE)
+    if problem:
+        return page(fallback, code=problem)
 
     values, _ = await _read_submission(request, db, event)
     form = await request.form()  # cached by Starlette
@@ -615,28 +616,39 @@ async def _scan(request: Request, db: Session, event: Optional[Event] = None):
     if event is None:
         if league_id is None or not can_enter_results(db, user, league_id, values["venue"]):
             return page(fallback, code="not_allowed")
-        if league_frozen(db.get(League, league_id)):
-            return page(values, code="frozen")
     league = event.league if event is not None else db.get(League, league_id)
+    if league_frozen(league):
+        return page(values, code="frozen")
     rounds = event_rounds(event, league)
 
     upload = form.get("sheet_photo")
     if upload is None or isinstance(upload, str) or not getattr(upload, "filename", None):
         return page(values, code="no_photo")
+    limiter_key = f"user:{user.id}"
+    # Memory/CPU cap, checked before the photo is decoded.
+    if not score_sheet_scan.decode_limiter.allow(limiter_key):
+        await upload.close()
+        return page(values, code="rate_limited")
     data = await upload.read(score_sheet_scan.MAX_UPLOAD_BYTES + 1)
+    content_type = getattr(upload, "content_type", "") or ""
     await upload.close()
     try:
-        jpeg = await run_in_threadpool(score_sheet_scan.prepare_image, data,
-                                       getattr(upload, "content_type", "") or "")
+        jpeg = await run_in_threadpool(score_sheet_scan.prepare_image, data, content_type)
         del data
         # Count only photos that really go to the API (cost cap per user).
-        if not score_sheet_scan.scan_limiter.allow(f"user:{user.id}"):
+        if not score_sheet_scan.scan_limiter.allow(limiter_key):
             raise score_sheet_scan.ScanError("rate_limited")
+        # Give the DB connection back to the pool while waiting for the API (up to
+        # a minute). Nothing was written; loaded objects are expired and reload
+        # lazily on the next access, which checks out a fresh connection.
+        db.rollback()
         answer = await run_in_threadpool(score_sheet_scan.read_sheet, jpeg, rounds)
         result = score_sheet_scan.build_rows(db, league_id, answer, rounds)
     except score_sheet_scan.ScanError as exc:
         return page(values, code=exc.code)
-    return page(values, result.rows, scan=result, warnings=lookalike_warnings(db, league_id, result.rows))
+    # Look-alike check only for names that are not a known team yet.
+    new_rows = [row for row in result.rows if "new" in row["flags"]]
+    return page(values, result.rows, scan=result, warnings=lookalike_warnings(db, league_id, new_rows))
 
 
 @router.post("/results/scan", response_class=HTMLResponse)

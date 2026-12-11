@@ -8,15 +8,19 @@ Nothing is saved here: the rows only prefill the form, every uncertain field
 is flagged, and the quizmaster still reviews and presses "Save as draft" or
 "Publish results" like after typing the sheet by hand.
 
-Privacy: the photo is processed in memory only. It is decoded, rotated
+Privacy: the photo is sent to Anthropic (Claude API) to read it and is not
+stored by LeagueLedger. It is processed in memory only: decoded, rotated
 upright, downscaled and re-encoded as JPEG without EXIF (no GPS, no device
 data) before it is sent; neither the upload nor the re-encoded image is
-stored anywhere.
+written anywhere.
 
 Configuration (environment):
 
 * ``ANTHROPIC_API_KEY``  - enables the feature; without it the upload is hidden.
 * ``SCORE_SHEET_MODEL``  - model id, default ``claude-sonnet-5-5``.
+* ``SCORE_SHEET_EFFORT`` - ``output_config.effort`` (low/medium/high/xhigh/max),
+  default ``low``: transcribing a table needs no long thinking, and a low
+  effort keeps the answer well inside typical proxy timeouts.
 """
 from __future__ import annotations
 
@@ -25,6 +29,7 @@ import json
 import logging
 import math
 import os
+import threading
 import unicodedata
 from dataclasses import dataclass, field
 from typing import Any, Dict, List, Optional
@@ -32,14 +37,15 @@ from typing import Any, Dict, List, Optional
 from PIL import Image, ImageOps, UnidentifiedImageError
 from sqlalchemy.orm import Session
 
-from .models import Team
-from .team_merge import find_by_alias, name_key
+from .models import Team, TeamAlias
+from .team_merge import name_key
 from .utils.rate_limit import RateLimiter
 
 logger = logging.getLogger(__name__)
 
 try:  # HEIC/HEIF straight from an iPhone; optional, browsers mostly send JPEG anyway.
-    from pillow_heif import register_heif_opener
+    # pi-heif: decoder-only build of pillow-heif (BSD-licensed wheels, no x265 encoder).
+    from pi_heif import register_heif_opener
 
     register_heif_opener()
     HEIF_SUPPORTED = True
@@ -48,10 +54,22 @@ except Exception:  # pragma: no cover - depends on the installed wheel
 
 DEFAULT_MODEL = "claude-sonnet-5-5"
 MAX_UPLOAD_BYTES = 10 * 1024 * 1024
-MAX_SOURCE_PIXELS = 60_000_000  # 60 MP: larger than any phone photo, small enough to be no pixel bomb
+# Pixel caps before decoding. JPEG (and MPO) can be decoded at reduced size via
+# draft(), so a large phone photo costs little memory; PNG/WebP/HEIC are always
+# decoded at full size (4 bytes per pixel), so their cap is lower.
+MAX_SOURCE_PIXELS = 60_000_000  # 60 MP: JPEG/MPO
+MAX_FULL_DECODE_PIXELS = 25_000_000  # 25 MP: formats without draft()
+DRAFT_FORMATS = {"JPEG", "MPO"}
+# At most two photos are decoded at the same time, whatever the threadpool size.
+DECODE_SLOTS = threading.BoundedSemaphore(2)
+DECODE_WAIT_SECONDS = 20.0
 MAX_EDGE = 2048  # long edge sent to the model; enough for handwriting, keeps the request small
 JPEG_QUALITY = 85
-API_TIMEOUT_SECONDS = 90.0
+# Below the usual 60 s proxy/ingress read timeout; no retries for the same reason.
+API_TIMEOUT_SECONDS = 55.0
+API_MAX_RETRIES = 0
+DEFAULT_EFFORT = "low"
+EFFORTS = {"low", "medium", "high", "xhigh", "max"}
 MAX_TOKENS = 16000
 MAX_ROWS = 60
 MAX_ROUNDS_READ = 20
@@ -67,12 +85,16 @@ ALLOWED_CONTENT_TYPES = {"image/jpeg", "image/jpg", "image/pjpeg", "image/png", 
 # Cost cap: scans per user and hour (in-process, see app.utils.rate_limit).
 SCANS_PER_HOUR = 10
 scan_limiter = RateLimiter(max_requests=SCANS_PER_HOUR, window_seconds=3600)
+# Memory/CPU cap: photo decodes per user and hour, checked before decoding.
+DECODES_PER_HOUR = 30
+decode_limiter = RateLimiter(max_requests=DECODES_PER_HOUR, window_seconds=3600)
 
 # Error codes -> English source text (German in the catalogs).
 SCAN_ERRORS = {
     "disabled": "Reading score sheet photos is not available on this server. Please type the results.",
     "no_photo": "Please choose or take a photo of the score sheet first.",
     "too_large": "The photo is too large (maximum 10 MB).",
+    "length_required": "The photo could not be uploaded. Please try again or use another browser.",
     "bad_type": "Please upload a photo (JPEG, PNG, WebP or HEIC).",
     "unreadable": "The photo could not be opened. Please take it again.",
     "rate_limited": "You have read many photos in the last hour. Please wait a little or type the results.",
@@ -101,6 +123,11 @@ def scan_model() -> str:
     return (os.getenv("SCORE_SHEET_MODEL") or "").strip() or DEFAULT_MODEL
 
 
+def scan_effort() -> str:
+    value = (os.getenv("SCORE_SHEET_EFFORT") or "").strip().lower()
+    return value if value in EFFORTS else DEFAULT_EFFORT
+
+
 # --------------------------------------------------------------------------- #
 # Image                                                                        #
 # --------------------------------------------------------------------------- #
@@ -113,15 +140,26 @@ def prepare_image(data: bytes, content_type: str = "") -> bytes:
         raise ScanError("too_large")
     if (content_type or "").split(";")[0].strip().lower() not in ALLOWED_CONTENT_TYPES:
         raise ScanError("bad_type")
+    if not DECODE_SLOTS.acquire(timeout=DECODE_WAIT_SECONDS):
+        raise ScanError("timeout")
+    try:
+        return _decode(data)
+    finally:
+        DECODE_SLOTS.release()
+
+
+def _decode(data: bytes) -> bytes:
     try:
         with Image.open(io.BytesIO(data)) as probe:
             fmt = (probe.format or "").upper()
             width, height = probe.size
             if fmt not in ALLOWED_FORMATS:
                 raise ScanError("bad_type")
-            if width < 1 or height < 1 or width * height > MAX_SOURCE_PIXELS:
+            limit = MAX_SOURCE_PIXELS if fmt in DRAFT_FORMATS else min(MAX_SOURCE_PIXELS, MAX_FULL_DECODE_PIXELS)
+            if width < 1 or height < 1 or width * height > limit:
                 raise ScanError("unreadable")
-            probe.draft("RGB", (MAX_EDGE, MAX_EDGE))  # JPEG: decode at reduced size, cheap
+            if fmt in DRAFT_FORMATS:
+                probe.draft("RGB", (MAX_EDGE, MAX_EDGE))  # decode at reduced size, cheap
             image = ImageOps.exif_transpose(probe)
             image = image.convert("RGB")
     except ScanError:
@@ -140,7 +178,7 @@ def prepare_image(data: bytes, content_type: str = "") -> bytes:
 # --------------------------------------------------------------------------- #
 
 _CONFIDENCE = {"type": "string", "enum": ["high", "medium", "low"]}
-_NUMBER_OR_NULL = {"type": ["number", "null"]}
+_NUMBER_OR_NULL = {"anyOf": [{"type": "number"}, {"type": "null"}]}
 
 RESPONSE_SCHEMA: Dict[str, Any] = {
     "type": "object",
@@ -186,7 +224,7 @@ Rules:
 def _client():  # pragma: no cover - replaced in tests
     import anthropic
 
-    return anthropic.Anthropic(timeout=API_TIMEOUT_SECONDS, max_retries=1)
+    return anthropic.Anthropic(timeout=API_TIMEOUT_SECONDS, max_retries=API_MAX_RETRIES)
 
 
 def _user_prompt(rounds: int) -> str:
@@ -216,7 +254,10 @@ def read_sheet(jpeg: bytes, rounds: int) -> dict:
                     {"type": "text", "text": _user_prompt(rounds)},
                 ],
             }],
-            output_config={"format": {"type": "json_schema", "schema": RESPONSE_SCHEMA}},
+            output_config={
+                "effort": scan_effort(),
+                "format": {"type": "json_schema", "schema": RESPONSE_SCHEMA},
+            },
         )
     except anthropic.APITimeoutError as exc:
         logger.warning("Score sheet scan timed out")
@@ -298,11 +339,46 @@ def _half_steps(value: Optional[float]) -> bool:
     return value is None or abs(value * 2 - round(value * 2)) < 1e-9
 
 
-def _match_team(db: Session, league_id: Optional[int], name: str) -> Optional[Team]:
-    if not league_id or not name:
+class TeamIndex:
+    """All teams and aliases of a league, loaded with two queries and matched in
+    memory with the same order of rules as ``team_merge.find_by_alias``: exact
+    name, alias by stored key, alias by its spelling, team by normalised name."""
+
+    def __init__(self, db: Session, league_id: Optional[int]):
+        self.exact: Dict[str, str] = {}
+        self.alias_keys: Dict[str, str] = {}
+        self.alias_spellings: Dict[str, str] = {}
+        self.team_keys: Dict[str, str] = {}
+        if not league_id:
+            return
+        teams = db.query(Team.id, Team.name).filter(Team.league_id == league_id).order_by(Team.id).all()
+        names = {team_id: name for team_id, name in teams}
+        for _, name in teams:
+            self.exact.setdefault(name, name)
+            self.team_keys.setdefault(name_key(name), name)
+        aliases = (db.query(TeamAlias.team_id, TeamAlias.name, TeamAlias.name_key)
+                   .filter(TeamAlias.league_id == league_id).order_by(TeamAlias.id).all())
+        for team_id, alias_name, alias_key in aliases:
+            target = names.get(team_id)
+            if target is None:
+                continue
+            if alias_key:
+                self.alias_keys.setdefault(alias_key, target)
+            self.alias_spellings.setdefault(name_key(alias_name), target)
+
+    def match(self, name: str) -> Optional[str]:
+        """The existing team name for ``name``, or None."""
+        if not name:
+            return None
+        if name in self.exact:
+            return self.exact[name]
+        key = name_key(name)
+        if not key:
+            return None
+        for table in (self.alias_keys, self.alias_spellings, self.team_keys):
+            if key in table:
+                return table[key]
         return None
-    exact = db.query(Team).filter(Team.league_id == league_id, Team.name == name).first()
-    return exact if exact is not None else find_by_alias(db, league_id, name)
 
 
 def build_rows(db: Session, league_id: Optional[int], data: dict, rounds: int) -> ScanResult:
@@ -315,6 +391,7 @@ def build_rows(db: Session, league_id: Optional[int], data: dict, rounds: int) -
     if not isinstance(raw_rows, list):
         raise ScanError("no_rows")
     result = ScanResult(rows=[])
+    known_teams = TeamIndex(db, league_id)
     seen_keys = set()
     for raw in raw_rows[:MAX_ROWS]:
         if not isinstance(raw, dict):
@@ -383,9 +460,9 @@ def build_rows(db: Session, league_id: Optional[int], data: dict, rounds: int) -
         if not name:
             flags.add("name")
         else:
-            team = _match_team(db, league_id, name)
-            if team is not None:
-                name = team.name
+            known = known_teams.match(name)
+            if known is not None:
+                name = known
                 result.matched += 1
             else:
                 flags.update({"name", "new"})
