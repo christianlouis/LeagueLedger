@@ -14,6 +14,8 @@
             <span><i class="fas fa-trophy mr-1"></i> {{ _("Place %(rank)s of %(total)s", rank=standing.rank, total=overview.table_size) }}</span>
             <span class="hidden md:inline">•</span>
             <span><i class="fas fa-star mr-1"></i> {{ _("%(points)s league points", points=standing.league_points) }}</span>
+            {% elif overview.is_guest %}
+            <span><i class="fas fa-trophy mr-1"></i> {{ _("Guest in this season (no place yet)") }}</span>
             {% else %}
             <span><i class="fas fa-trophy mr-1"></i> {{ _("No result in this season yet") }}</span>
             {% endif %}
@@ -53,6 +55,26 @@
       </div>
     </div>
     
+    {% if overview.rank %}
+    {% set rank = overview.rank %}
+    <!-- Rank: all-time league points, open thresholds -->
+    <div class="px-6 pt-5">
+      <div class="flex flex-wrap items-baseline justify-between gap-2">
+        <p class="text-lg"><i class="fas fa-ranking-star text-kdq-gold mr-1"></i> <span class="font-bold">{{ _(rank.name) if rank.default else rank.name }}</span>
+          <span class="text-sm text-gray-500">{{ _("Rank %(level)s of %(levels)s · %(points)s league points in total", level=rank.level, levels=rank.levels, points=rank.points) }}</span></p>
+        {% if rank.next %}
+        <p class="text-sm text-gray-600">{{ _("%(missing)s points to %(name)s", missing=rank.missing, name=(_(rank.next.name) if rank.next.default else rank.next.name)) }}</p>
+        {% else %}
+        <p class="text-sm text-gray-600">{{ _("Highest rank reached.") }}</p>
+        {% endif %}
+      </div>
+      <div class="mt-2 h-2 rounded-full bg-gray-200 overflow-hidden" role="progressbar" aria-valuenow="{{ rank.progress }}" aria-valuemin="0" aria-valuemax="100">
+        <div class="h-2 bg-kdq-gold" style="width: {{ rank.progress }}%"></div>
+      </div>
+      {% if team.league %}<p class="text-xs text-gray-500 mt-1"><a href="/leagues/{{ team.league.slug }}" class="hover:underline">{{ _("All ranks and their points") }}</a></p>{% endif %}
+    </div>
+    {% endif %}
+
     <!-- Team Stats (#211: booked quiz results only) -->
     <div class="p-6">
       <div class="grid grid-cols-2 md:grid-cols-4 gap-4">
@@ -101,6 +123,25 @@
       <p class="text-xs text-gray-500 mt-3">{{ _("QR code points: %(points)s", points=qr_points) }}</p>
       {% endif %}
     </div>
+  </div>
+
+  <!-- Badges: computed from booked results, open ones greyed out -->
+  <div class="bg-kdq-card rounded-lg shadow-sm p-6 border border-kdq-rule">
+    {% set earned = overview.badges|selectattr("earned")|list %}
+    <h2 class="text-xl font-semibold text-irish-green mb-1">{{ _("Badges") }} <span class="text-sm font-normal text-gray-500">{{ earned|length }} / {{ overview.badges|length }}</span></h2>
+    <p class="text-sm text-gray-500 mb-4">{{ _("Earned on quiz nights. The grey ones are still open.") }}</p>
+    <ul class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-3">
+      {% for badge in overview.badges %}
+      <li class="flex items-start gap-2 p-2 rounded-md border {% if badge.earned %}border-kdq-gold bg-kdq-gold bg-opacity-10{% else %}border-gray-200 opacity-50{% endif %}" title="{{ _(badge.description) }}">
+        <i class="fas {{ badge.icon }} mt-1 {% if badge.earned %}text-kdq-rust{% else %}text-gray-400{% endif %}" aria-hidden="true"></i>
+        <span>
+          <span class="block text-sm font-semibold">{{ _(badge.name) }}{% if badge.count > 1 %} <span class="text-xs font-normal text-gray-600">×{{ badge.count }}</span>{% endif %}</span>
+          <span class="block text-xs text-gray-600">{{ _(badge.description) }}</span>
+          {% if badge.first %}<span class="block text-xs text-gray-500">{{ _("since %(date)s", date=badge.first.strftime("%d.%m.%Y")) }}</span>{% endif %}
+        </span>
+      </li>
+      {% endfor %}
+    </ul>
   </div>
 
   <!-- Team Members -->
@@ -152,6 +193,7 @@
         <tr class="text-xs font-semibold text-gray-600 uppercase border-b border-gray-200">
           <th class="text-left p-3">{{ _("Date") }}</th>
           <th class="text-left p-3">{{ _("Place") }}</th>
+          {% if overview.quiz_sets %}<th class="text-left p-3">{{ _("Set") }}</th>{% endif %}
           {% for number in range(1, overview.rounds + 1) %}<th class="p-2 text-center">{{ _("R%(number)s", number=number) }}</th>{% endfor %}
           <th class="p-3 text-right">{{ _("Quiz points") }}</th>
           <th class="p-3 text-right">{{ _("League points") }}</th>
@@ -163,6 +205,7 @@
         <tr class="border-b border-gray-100 {% if night.placement == 1 %}bg-golden-ale bg-opacity-10 font-semibold{% endif %}">
           <td class="p-3 whitespace-nowrap"><a href="/leaderboard/nights/{{ night.event.id }}" class="text-irish-green hover:underline">{{ night.date.strftime("%d.%m.%Y") }}</a>{% if night.venue %}<div class="text-xs text-gray-500 font-normal">{{ night.venue }}</div>{% endif %}</td>
           <td class="p-3 whitespace-nowrap">{{ night.placement }}. <span class="text-xs text-gray-500 font-normal">/ {{ night.teams }}</span></td>
+          {% if overview.quiz_sets %}<td class="p-3 whitespace-nowrap font-normal">{% if night.quiz_set %}#{{ night.quiz_set }}{% endif %}</td>{% endif %}
           {% for number in range(overview.rounds) %}<td class="p-2 text-center">{{ night.rounds[number] if number < night.rounds|length and night.rounds[number] is not none else "" }}</td>{% endfor %}
           <td class="p-3 text-right">{{ night.quiz_points }}</td>
           <td class="p-3 text-right">{{ night.league_points }}</td>
@@ -171,6 +214,9 @@
         {% endfor %}
       </tbody>
     </table>
+    {% if overview.quiz_sets %}
+    <p class="px-6 py-3 text-xs text-gray-500">{{ _("Question sets this team already knows:") }} {% for value in overview.quiz_sets %}#{{ value }}{% if not loop.last %}, {% endif %}{% endfor %}</p>
+    {% endif %}
     {% else %}
     <p class="p-6 pt-2 text-gray-500">{{ _("This team has no booked quiz night yet. As soon as a quizmaster enters a result, it shows up here.") }}</p>
     {% endif %}

@@ -29,6 +29,7 @@ from ..quiz_results import (
     replace_results,
     verify_signature,
 )
+from ..schedule import clean_quiz_set
 
 logger = logging.getLogger(__name__)
 
@@ -93,6 +94,8 @@ class QuizResultsPayload(BaseModel):
     name: str = Field(min_length=1, max_length=100)
     date: datetime
     description: Optional[str] = Field(default=None, max_length=2000)
+    # Question set played, e.g. "117" (same set on several nights).
+    quiz_set: Optional[str] = Field(default=None, max_length=40)
     quizmaster: Optional[QuizmasterPayload] = None
     results: List[TeamResultPayload] = Field(min_length=1, max_length=MAX_RESULTS)
 
@@ -187,6 +190,7 @@ async def receive_quiz_results(request: Request, db: Session = Depends(get_db)):
             db.add(event)
     event.name = payload.name
     event.description = payload.description
+    event.quiz_set = clean_quiz_set(payload.quiz_set) or event.quiz_set
     event.location = payload.venue.strip()
     event.event_date = naive_local(payload.date)
     event.quizmaster_name = quizmaster.name or (quizmaster_user.username if quizmaster_user else None)

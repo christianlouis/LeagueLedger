@@ -49,6 +49,7 @@ PENDING_INVITE_KEY = "pending_invite"
 # Session key: a signed-in user is connecting another login provider (profile page).
 OAUTH_CONNECT_KEY = "oauth_connect"
 OAUTH_CONNECT_TTL_SECONDS = 15 * 60
+OAUTH_CONNECT_TOKEN_KEY = "oauth_connect_token"
 
 router = APIRouter(tags=["Auth"])
 
@@ -447,19 +448,37 @@ def _profile_redirect(*, message: str = "", error: str = "") -> RedirectResponse
     )
 
 
-@router.post("/connect/{provider_id}")
-async def oauth_connect(request: Request, provider_id: str, db: Session = Depends(get_db)):
+def connect_token(request: Request) -> str:
+    """Per-session token for the profile's "Connect" links."""
+    token = request.session.get(OAUTH_CONNECT_TOKEN_KEY)
+    if not token:
+        token = secrets.token_urlsafe(24)
+        request.session[OAUTH_CONNECT_TOKEN_KEY] = token
+    return token
+
+
+@router.get("/connect/{provider_id}")
+async def oauth_connect(
+    request: Request, provider_id: str, token: str = "", db: Session = Depends(get_db)
+):
     """Signed-in user connects another login provider (e.g. Google/Apple for an admin).
 
     Both logins are proven: the session belongs to the user, and the provider
     authenticates the identity in the round trip. The callback binds it to the
     session user instead of logging anyone in, so e-mail matching (and the
     admin restriction that comes with it) is not involved.
+
+    A GET link, not a form: the CSP's ``form-action 'self'`` also applies to the
+    redirect to the provider, so a form post would be blocked by the browser.
+    The per-session ``token`` keeps other sites from starting the round trip.
     """
     user_id = request.session.get("user_id")
     user = db.query(User).filter(User.id == user_id).first() if user_id else None
     if user is None or not user.is_active:
         return RedirectResponse("/auth/login", status_code=HTTP_303_SEE_OTHER)
+    expected = request.session.get(OAUTH_CONNECT_TOKEN_KEY) or ""
+    if not expected or not token or not secrets.compare_digest(str(token), str(expected)):
+        return _profile_redirect(error="Connecting the login expired. Please try again.")
     available = {p["id"] for p in oauth_manager.get_available_providers()}
     if provider_id not in available:
         return _profile_redirect(error="This login provider is not available.")
@@ -706,6 +725,7 @@ async def profile_page(request: Request, db: Session = Depends(get_db)):
             "user": user,
             "error": request.query_params.get("error"),
             "login_providers": login_providers,
+            "connect_token": connect_token(request) if login_providers else "",
         }
     )
 

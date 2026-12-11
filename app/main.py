@@ -23,6 +23,7 @@ from .views import admin_leagues
 from .views import admin_pubs
 from .views import invitations
 from .views import pub_pages
+from .views import bookings
 from .custom_domains import CustomDomainMiddleware
 from .templates_config import templates
 from .views import qr, redeem, teams, admin, leaderboard, leagues, dashboard, static, pages, auth, convenience, setup, quiz_results, quizmaster, public, checkin, schedule, calendar, health
@@ -163,6 +164,13 @@ async def initialize_database():
         logger.error(f"Database initialization error: {str(e)}")
         return False
 
+async def _booking_housekeeping_loop():
+    from .bookings import run_housekeeping
+    while True:
+        await asyncio.to_thread(run_housekeeping)
+        await asyncio.sleep(3600)
+
+
 # Initialize database on startup
 @app.on_event("startup")
 async def startup_db_client():
@@ -178,6 +186,8 @@ async def startup_db_client():
         # Ready once startup is through, even after logged init warnings:
         # /healthz then still checks the database on every probe.
         health.mark_ready()
+        # Release expired payment holds and delete booking contacts 28 days after the night.
+        app.state.booking_housekeeping = asyncio.create_task(_booking_housekeeping_loop())
         if success:
             logger.info("Database setup completed successfully")
         else:
@@ -224,6 +234,10 @@ app.include_router(leagues.router, prefix="/leagues", tags=["leagues"])  # publi
 app.include_router(pub_pages.router, prefix="/pubs", tags=["pubs"])  # pub showcase (public)
 app.include_router(pub_pages.manage_router, prefix="/quizmaster/pubs", tags=["Quizmaster"])  # showcase + social kit
 app.include_router(pub_pages.embed_router, tags=["Embed"])  # showcase as iframe for the pub's own website
+app.include_router(bookings.router, prefix="/pubs", tags=["pubs"])  # table booking (public)
+app.include_router(bookings.guest_router, prefix="/bookings", tags=["pubs"])  # guest's own booking
+app.include_router(bookings.webhook_router, prefix="/api/stripe", tags=["Payments"])  # Stripe webhook (signed)
+app.include_router(bookings.manage_router, prefix="/quizmaster/pubs", tags=["Quizmaster"])  # seat plan, bookings, payout
 app.include_router(dashboard.router, prefix="/dashboard", tags=["Dashboard"])
 app.include_router(public.api_router, prefix="/api/public", tags=["Public API"])  # read-only league tables (JSON)
 app.include_router(public.embed_router, tags=["Embed"])  # iframe widget for pub websites

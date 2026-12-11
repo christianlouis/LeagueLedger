@@ -143,9 +143,7 @@
                 {% elif provider.status == "primary" %}
                 <span class="text-sm text-irish-green font-semibold">{{ _("Connected") }}</span>
                 {% else %}
-                <form action="/auth/connect/{{ provider.id }}" method="post">
-                  <button type="submit" class="text-sm bg-kdq-gold text-kdq-deep py-1 px-3 rounded-md hover:bg-kdq-gold-hover transition font-semibold">{{ _("Connect") }}</button>
-                </form>
+                <a href="/auth/connect/{{ provider.id }}?token={{ connect_token|urlencode }}" class="text-sm bg-kdq-gold text-kdq-deep py-1 px-3 rounded-md hover:bg-kdq-gold-hover transition font-semibold">{{ _("Connect") }}</a>
                 {% endif %}
               </li>
               {% endfor %}

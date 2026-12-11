@@ -17,11 +17,12 @@ from sqlalchemy import func
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
-from .models import Event, EventAttendee, EventPlayer, League
+from .models import Event, EventAttendee, EventPlayer, EventResult, League, Team
 from .quiz_results import (
     MANUAL_SOURCE,
     STATUS_CANCELLED,
     STATUS_PLANNED,
+    STATUS_PUBLISHED,
     night_key,
     normalize_venue,
 )
@@ -104,6 +105,31 @@ def _night_on(db: Session, league_id: int, venue: str, day: date, exclude_id: Op
     return None
 
 
+QUIZ_SET_MAX = 40
+
+
+def clean_quiz_set(value: Optional[str]) -> Optional[str]:
+    """Question set of a night, e.g. "117" (a leading "#" is dropped)."""
+    text = " ".join((value or "").split()).lstrip("#").strip()
+    return text[:QUIZ_SET_MAX] or None
+
+
+def teams_who_played(db: Session, league_id: int, quiz_set: Optional[str]) -> List[str]:
+    """Teams of the league with a published result on a night with ``quiz_set``."""
+    if not quiz_set:
+        return []
+    rows = (
+        db.query(Team.name)
+        .join(EventResult, EventResult.team_id == Team.id)
+        .join(Event, Event.id == EventResult.event_id)
+        .filter(Event.league_id == league_id, Event.status == STATUS_PUBLISHED,
+                func.lower(Event.quiz_set) == quiz_set.lower())
+        .distinct()
+        .all()
+    )
+    return sorted({name for (name,) in rows}, key=str.casefold)
+
+
 def clean_quizmaster(value: Optional[str]) -> Optional[str]:
     """Public quizmaster name for announcements (optional, free text)."""
     return " ".join((value or "").split())[:QUIZMASTER_MAX] or None
@@ -170,6 +196,11 @@ def _has_checkins(db: Session, event: Event) -> bool:
         EventAttendee.event_id == event.id).first() is not None
 
 
+def _has_bookings(db: Session, event: Event) -> bool:
+    from .bookings import has_bookings
+    return has_bookings(db, event)
+
+
 def _require_not_past(day: date) -> None:
     if day < date.today():
         raise ScheduleError("in_past")
@@ -187,6 +218,8 @@ def move_night(db: Session, event: Event, day: date, start_time: time) -> None:
     _require_changeable(event, STATUS_PLANNED)
     if day != event.event_date.date() and _has_checkins(db, event):
         raise ScheduleError("has_checkins_move")
+    if day != event.event_date.date() and _has_bookings(db, event):
+        raise ScheduleError("has_bookings")
     if _night_on(db, event.league_id, event.location or "", day, exclude_id=event.id) is not None:
         raise ScheduleError("date_taken")
     event.event_date = datetime.combine(day, start_time)
@@ -199,6 +232,8 @@ def cancel_night(db: Session, event: Event) -> None:
     _require_changeable(event, STATUS_PLANNED)
     if _has_checkins(db, event):
         raise ScheduleError("has_checkins")
+    if _has_bookings(db, event):
+        raise ScheduleError("has_bookings")
     event.status = STATUS_CANCELLED
     event.external_id = None
 

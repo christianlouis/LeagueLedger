@@ -1,0 +1,44 @@
+<!DOCTYPE html>
+<html lang="{{ lang }}">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{{ pub.name }}</title>
+    <style>
+        body { font-family: Arial, sans-serif; line-height: 1.6; color: #333; max-width: 600px; margin: 0 auto; padding: 20px; background-color: #f9f9f9; }
+        .container { background-color: #ffffff; border-radius: 8px; box-shadow: 0 2px 4px rgba(0,0,0,0.1); overflow: hidden; }
+        .header { background-color: #2D7738; padding: 20px; text-align: center; color: white; }
+        .content { padding: 30px; background-color: #ffffff; }
+        .button-container { margin: 25px 0; text-align: center; }
+        .button { display: inline-block; background-color: #2D7738; color: white; text-decoration: none; padding: 12px 25px; border-radius: 5px; font-weight: 500; }
+        .note { padding: 15px; margin: 20px 0; background-color: #fff8e1; border-left: 3px solid #ffd54f; border-radius: 5px; }
+        .link-help { margin-top: 20px; padding: 15px; background-color: #f5f5f5; border-radius: 5px; font-size: 14px; word-break: break-all; }
+        .footer { padding: 20px; text-align: center; font-size: 12px; color: #777; border-top: 1px solid #eaeaea; }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>{% if paid %}{{ _("Your table is booked and paid") }}{% else %}{{ _("Table reserved!") }}{% endif %}</h1>
+        </div>
+        <div class="content">
+            <p>{{ _("Hi %(name)s,", name=booking.contact_name) }}</p>
+            <p>{% if paid %}{{ _("thanks for your payment. Your team %(team)s has its own table at the quiz:", team=booking.team_name) }}{% else %}{{ _("your team %(team)s has a table at the quiz:", team=booking.team_name) }}{% endif %}</p>
+            <p><strong>{{ pub.name }}</strong><br>{{ date_label }}{% if time_label %} · {{ time_label }}{% endif %}<br>{{ _("Table") }}: {{ table.label }} ({{ _("%(count)s people", count=booking.persons) }}){% if paid %}<br>{{ _("Price") }}: {{ amount }}{% endif %}{% if pub.address %}<br>{{ pub.address }}{% endif %}</p>
+            {% if paid %}
+            <p>{{ _("Stripe sends the receipt for the payment in a separate e-mail.") }}</p>
+            {% else %}
+            <div class="note"><p>{{ _("Please be there on time. Can't make it? Cancel the reservation so another team gets the table.") }}</p></div>
+            {% endif %}
+            <div class="button-container">
+                {% if status_url %}<a href="{{ status_url }}" class="button">{% if paid %}{{ _("Show booking") }}{% else %}{{ _("Show or cancel booking") }}{% endif %}</a>
+                {% else %}<a href="{{ page_url }}" class="button">{{ _("To the quiz page of %(pub)s", pub=pub.name) }}</a>{% endif %}
+            </div>
+            <p>{{ _("Good luck!") }}</p>
+        </div>
+        <div class="footer">
+            <p>{{ _("You got this e-mail because this address was used to book a table. We delete your details %(days)s days after the quiz.", days=28) }}</p>
+        </div>
+    </div>
+</body>
+</html>

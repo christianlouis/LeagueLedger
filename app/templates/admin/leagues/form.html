@@ -75,6 +75,27 @@
             </div>
 
             <div class="grid grid-cols-1 md:grid-cols-3 gap-4 items-start">
+                <label for="guest_min_nights" class="block text-sm font-medium text-gray-700">{{ _("Guest list") }}</label>
+                <div class="md:col-span-2">
+                    <input type="number" id="guest_min_nights" name="guest_min_nights" value="{{ values.guest_min_nights }}" min="0" max="20"
+                           class="border {% if errors.guest_min_nights %}border-red-500{% else %}border-gray-300{% endif %} rounded-md px-3 py-2 w-32 focus:outline-none focus:ring-2 focus:ring-kdq-focus">
+                    <p class="text-xs text-gray-500 mt-1">{{ _("Optional. With e.g. 2, teams with fewer than 2 nights and no win are listed below the table as guests, without a place, so one-off teams do not crowd the table. Empty = everyone gets a place.") }}</p>
+                    {{ field_error('guest_min_nights') }}
+                </div>
+            </div>
+
+            <div class="grid grid-cols-1 md:grid-cols-3 gap-4 items-start">
+                <label for="rank_tiers" class="block text-sm font-medium text-gray-700">{{ _("Ranks") }}</label>
+                <div class="md:col-span-2">
+                    <textarea id="rank_tiers" name="rank_tiers" rows="6"
+                              placeholder="{% for tier in default_tiers %}{{ tier.min }}: {{ _(tier.name) }}&#10;{% endfor %}"
+                              class="border {% if errors.rank_tiers %}border-red-500{% else %}border-gray-300{% endif %} rounded-md px-3 py-2 w-full font-mono text-sm focus:outline-none focus:ring-2 focus:ring-kdq-focus">{{ values.rank_tiers }}</textarea>
+                    <p class="text-xs text-gray-500 mt-1">{{ _("Optional. One rank per line as “points: name”, lowest first, starting at 0. Teams climb with all the league points they ever won. Empty = the default ranks shown in grey.") }}</p>
+                    {{ field_error('rank_tiers') }}
+                </div>
+            </div>
+
+            <div class="grid grid-cols-1 md:grid-cols-3 gap-4 items-start">
                 <label for="description" class="block text-sm font-medium text-gray-700">{{ _("Description") }}</label>
                 <div class="md:col-span-2">
                     <textarea id="description" name="description" rows="4" maxlength="{{ limits.description_max }}"

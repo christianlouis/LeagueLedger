@@ -75,6 +75,23 @@
       {% for points in placement_table %}{{ loop.index }}. {{ points }}{% if not loop.last %}, {% endif %}{% endfor %}.
       {{ _("Quiz points break ties.") }}
     </p>
+    {% if guests %}
+    <p class="px-4 pb-3 text-xs text-gray-500">
+      {{ _("Guests without a place (fewer than %(nights)s nights, no win):", nights=league.guest_min_nights) }}
+      {% for team in guests %}<a href="/teams/{{ team.id }}" class="hover:underline">{{ team.name }}</a>{% if not loop.last %}, {% endif %}{% endfor %}
+    </p>
+    {% endif %}
+  </section>
+
+  <!-- Ranks: open thresholds, all-time league points -->
+  <section class="bg-kdq-card rounded-lg shadow-sm border border-kdq-rule p-4">
+    <h2 class="text-xl font-semibold text-irish-green mb-1">{{ _("Ranks") }}</h2>
+    <p class="text-sm text-gray-600 mb-3">{{ _("Every night counts for good: teams climb the ranks with all the league points they ever won here. Always play under the same team name.") }}</p>
+    <ol class="flex flex-wrap gap-2 text-sm">
+      {% for tier in tiers %}
+      <li class="px-3 py-1 rounded-full border border-kdq-rule bg-kdq-gold bg-opacity-10"><span class="font-semibold">{{ _(tier.name) if tier.default else tier.name }}</span> <span class="text-gray-500">{{ _("from %(points)s pts", points=tier.min) }}</span></li>
+      {% endfor %}
+    </ol>
   </section>
 
   {% if halfway %}

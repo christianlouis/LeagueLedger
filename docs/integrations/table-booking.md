@@ -1,0 +1,59 @@
+# Table booking and tickets
+
+Each pub chooses one of three levels on `/quizmaster/pubs/<id>/bookings`
+(publicans and admins; quizmasters see the bookings only):
+
+| Mode | Guests see | Money |
+|------|-----------|-------|
+| `none` (default) | "No reservations: first come, first served" plus the pub's note | - |
+| `reserve` | seat plan, pick a free table, confirmation mail with cancel link | free |
+| `tickets` | seat plan, pick a table, pay it in Stripe Checkout | KaufDeinQuiz collects, pays the pub's share out |
+
+A booking is always for a **whole table** (`pub_tables`: label + seats). The
+unique `table_bookings.slot` ("event:table") makes double bookings impossible.
+Bookings close when the quiz starts. Booking forms run on the main address
+(the pub's own domain links there because the CSRF token lives in the session).
+
+## Tickets (Stripe)
+
+Set in the deployment (secrets in 1Password, not in the repo):
+
+* `STRIPE_SECRET_KEY` - restricted key with write access to Checkout Sessions.
+* `STRIPE_WEBHOOK_SECRET` - signing secret of the webhook endpoint
+  `https://app.leagueledger.net/api/stripe/webhook` with the events
+  `checkout.session.completed`, `checkout.session.expired`,
+  `checkout.session.async_payment_succeeded`, `checkout.session.async_payment_failed`.
+
+Without both, the tickets mode cannot be chosen and pubs set to it show "no
+reservations". Checkout sessions run 30 minutes; the table is held 35 minutes
+(`pending`) and released by the `expired` webhook or on the next page view.
+Invoices/receipts come from Stripe (`invoice_creation` is on); tax settings live
+in the Stripe account.
+
+## Revenue share and payout
+
+`pubs.pub_share_percent` (admins only) is applied when the booking is made and
+stored per booking (`pub_share_cents`), so later changes don't touch old
+bookings. The bookings page lists sold tables with the pub's share (totals are
+SQL sums over all bookings); admins mark each one "paid out" after the transfer.
+
+Paid tables can only be cancelled by an admin, and not after the share was paid
+out; they become `refund_due`. A payment that arrives after its table was given
+away is `conflict`; a payment for a booking that was cancelled meanwhile becomes
+`refund_due`. Both show as "refund needed" until an admin refunds in the Stripe
+dashboard and clicks "Mark as refunded".
+
+Webhook deliveries are idempotent: the status changes with a conditional UPDATE
+(only `pending`/`expired` can become `paid`), so replays send no second mail. If
+the session id was not saved, the webhook matches `client_reference_id` when
+amount and currency fit. Leaving Stripe via "back" expires the Checkout session
+before the table is freed.
+
+Nights with booked tables cannot be cancelled or moved to another day in the
+season plan; cancel the bookings first.
+
+## Privacy
+
+Contact name and e-mail are deleted 28 days after the night (`purge_contacts`,
+run hourly by a background task and on page views); amount, team name and table
+stay for the payout. One table per e-mail address and night.

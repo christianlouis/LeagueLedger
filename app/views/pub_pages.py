@@ -29,6 +29,7 @@ from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
 from .. import custom_domains
+from ..bookings import effective_mode
 from ..db import SessionLocal
 from ..i18n import request_language
 from ..league_tables import build_tables, standings_window
@@ -189,6 +190,9 @@ def _showcase_context(request: Request, db: Session, pub: Pub, *, user, on_own_d
         "on_own_domain": on_own_domain,
         "can_edit": can_edit_showcase(db, user, pub),
         "main_url": custom_domains.canonical_base(),
+        "booking_mode": effective_mode(pub),
+        # Booking forms need the session, which lives on the main address.
+        "book_base": custom_domains.canonical_base().rstrip("/") if on_own_domain else "",
         "embed": False,
         "show_hero": True,
         "show_social": True,

@@ -21,6 +21,7 @@ from ..league_tables import build_tables, standings_window
 from ..models import Event, League, User, VenueBrand
 from ..night_report import venue_brand
 from ..quiz_results import event_placements, league_venues, placement_table, recent_result_events
+from ..ranks import league_tiers
 from ..seasons import STAGE_FULL, STAGE_HALFWAY, halfway_date
 from ..templates_config import templates
 
@@ -126,6 +127,8 @@ def league_page(
             "league": league,
             "window": window,
             "teams": tables["teams"],
+            "guests": tables["guests"],
+            "tiers": league_tiers(league),
             "players": tables["players"],
             "seasons": tables["seasons"],
             "halfway": halfway,

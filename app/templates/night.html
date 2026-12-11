@@ -9,7 +9,7 @@
     <h1 class="text-2xl md:text-3xl font-garamond font-bold text-irish-green">{{ event.name }}{% if event.location %} · {{ event.location }}{% endif %}</h1>
     <p class="text-gray-600">
       {{ event.event_date.strftime("%d.%m.%Y") }}
-      {% if event.quizmaster_name %}· {{ _("Quizmaster") }}: {{ event.quizmaster_name }}{% endif %}
+      {% if event.quizmaster_name %}· {{ _("Quizmaster") }}: {{ event.quizmaster_name }}{% endif %}{% if event.quiz_set %} · {{ _("Set #%(set)s", set=event.quiz_set) }}{% endif %}
       {% if event.league %}· {{ event.league.name }}{% endif %}
     </p>
     {% if is_draft %}

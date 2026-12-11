@@ -3712,7 +3712,518 @@ msgstr "Der Text ist zu lang."
 
 msgid "Please check the dates: the end cannot be before the start."
 msgstr "Prüf bitte die Daten: Das Ende kann nicht vor dem Start liegen."
+msgid "Guest list"
+msgstr "Gästeliste"
 
+msgid "Optional. One rank per line as “points: name”, lowest first, starting at 0. Teams climb with all the league points they ever won. Empty = the default ranks shown in grey."
+msgstr "Optional. Ein Rang pro Zeile als „Punkte: Name“, der niedrigste zuerst, beginnend bei 0. Teams steigen mit allen Ligapunkten auf, die sie je geholt haben. Leer = die grau angezeigten Standard-Ränge."
+
+msgid "Optional. With e.g. 2, teams with fewer than 2 nights and no win are listed below the table as guests, without a place, so one-off teams do not crowd the table. Empty = everyone gets a place."
+msgstr "Optional. Mit z. B. 2 stehen Teams mit weniger als 2 Abenden und ohne Sieg als Gäste unter der Tabelle, ohne Platz. So verstopfen Eintagsfliegen die Tabelle nicht. Leer = alle bekommen einen Platz."
+
+msgid "Ranks"
+msgstr "Ränge"
+
+msgid "Guests (%(count)s): teams with fewer than %(nights)s nights and no win"
+msgstr "Gäste (%(count)s): Teams mit weniger als %(nights)s Abenden und ohne Sieg"
+
+msgid "Rank %(level)s of %(levels)s"
+msgstr "Rang %(level)s von %(levels)s"
+
+msgid "Every night counts for good: teams climb the ranks with all the league points they ever won here. Always play under the same team name."
+msgstr "Jeder Abend zählt für immer: Teams steigen mit allen Ligapunkten auf, die sie hier je geholt haben. Spielt immer unter demselben Teamnamen."
+
+msgid "Guests without a place (fewer than %(nights)s nights, no win):"
+msgstr "Gäste ohne Platz (weniger als %(nights)s Abende, kein Sieg):"
+
+msgid "from %(points)s pts"
+msgstr "ab %(points)s Pkt."
+
+msgid "Set #%(set)s"
+msgstr "Satz #%(set)s"
+
+msgid "(your team page shows the sets you already know)"
+msgstr "(auf eurer Teamseite seht ihr, welche Sätze ihr schon kennt)"
+
+msgid "Question set #%(set)s"
+msgstr "Fragensatz #%(set)s"
+
+msgid "Question set (optional)"
+msgstr "Fragensatz (optional)"
+
+msgid "Teams see on their page which sets they already know."
+msgstr "Teams sehen auf ihrer Seite, welche Sätze sie schon kennen."
+
+msgid "e.g. 117"
+msgstr "z. B. 117"
+
+msgid "Set #%(set)s was already played by: %(teams)s"
+msgstr "Satz #%(set)s haben schon gespielt: %(teams)s"
+
+msgid "Set"
+msgstr "Satz"
+
+msgid "%(missing)s points to %(name)s"
+msgstr "Noch %(missing)s Punkte bis %(name)s"
+
+msgid "All ranks and their points"
+msgstr "Alle Ränge und ihre Punkte"
+
+msgid "Badges"
+msgstr "Abzeichen"
+
+msgid "Earned on quiz nights. The grey ones are still open."
+msgstr "Auf Quizabenden verdient. Die grauen sind noch offen."
+
+msgid "Guest in this season (no place yet)"
+msgstr "Gast in dieser Saison (noch kein Platz)"
+
+msgid "Highest rank reached."
+msgstr "Höchster Rang erreicht."
+
+msgid "Question sets this team already knows:"
+msgstr "Fragensätze, die dieses Team schon kennt:"
+
+msgid "Rank %(level)s of %(levels)s · %(points)s league points in total"
+msgstr "Rang %(level)s von %(levels)s · %(points)s Ligapunkte insgesamt"
+
+msgid "since %(date)s"
+msgstr "seit %(date)s"
+
+msgid "Rookies"
+msgstr "Frischlinge"
+
+msgid "Contenders"
+msgstr "Herausforderer"
+
+msgid "Regulars"
+msgstr "Stammgäste"
+
+msgid "Brainboxes"
+msgstr "Schlaumeier"
+
+msgid "Quiz sharks"
+msgstr "Quizhaie"
+
+msgid "Masterminds"
+msgstr "Superhirne"
+
+msgid "Legends"
+msgstr "Legenden"
+
+msgid "Hall of Fame"
+msgstr "Ruhmeshalle"
+
+msgid "Champions"
+msgstr "Sieger"
+
+msgid "Won a quiz night."
+msgstr "Einen Quizabend gewonnen."
+
+msgid "So close"
+msgstr "Knapp daneben"
+
+msgid "Finished second."
+msgstr "Zweiter Platz."
+
+msgid "On the podium"
+msgstr "Aufs Treppchen"
+
+msgid "Finished third."
+msgstr "Dritter Platz."
+
+msgid "Clear winner"
+msgstr "Klarer Sieg"
+
+msgid "Won by two or more points."
+msgstr "Mit zwei oder mehr Punkten Vorsprung gewonnen."
+
+msgid "Back to back"
+msgstr "Doppelschlag"
+
+msgid "Won two nights in a row."
+msgstr "Zwei Abende in Folge gewonnen."
+
+msgid "Nerves of steel"
+msgstr "Nervenstark"
+
+msgid "Won a night that was tied on points."
+msgstr "Einen punktgleichen Abend gewonnen."
+
+msgid "Teacher's pet"
+msgstr "Streber"
+
+msgid "Best team in every round of a night."
+msgstr "An einem Abend in jeder Runde vorn."
+
+msgid "Estimate ace"
+msgstr "Schätzkönig"
+
+msgid "Closest to the estimate question."
+msgstr "Am nächsten an der Schätzfrage."
+
+msgid "Comeback"
+msgstr "Comeback"
+
+msgid "On the podium right after finishing in the bottom third."
+msgstr "Aufs Treppchen direkt nach einem Abend im letzten Drittel."
+
+msgid "Played 5 quiz nights."
+msgstr "5 Quizabende gespielt."
+
+msgid "Part of the furniture"
+msgstr "Gehört zum Inventar"
+
+msgid "Played 10 quiz nights."
+msgstr "10 Quizabende gespielt."
+
+msgid "Old hands"
+msgstr "Urgesteine"
+
+msgid "Played 25 quiz nights."
+msgstr "25 Quizabende gespielt."
+
+msgid "Living legends"
+msgstr "Lebende Legenden"
+
+msgid "Played 50 quiz nights."
+msgstr "50 Quizabende gespielt."
+
+msgid "Red lantern"
+msgstr "Rote Laterne"
+
+msgid "Finished last. Someone has to."
+msgstr "Letzter Platz. Einer muss es ja machen."
+
+msgid "Familiar faces"
+msgstr "Bekannte Gesichter"
+
+msgid "%(seats)s seats"
+msgstr "%(seats)s Plätze"
+
+msgid "Book a table"
+msgstr "Tisch reservieren"
+
+msgid "Bookings for this night are closed."
+msgstr "Für diesen Abend sind keine Buchungen mehr möglich."
+
+msgid "Buy a table"
+msgstr "Tisch kaufen"
+
+msgid "Continue to payment (%(price)s)"
+msgstr "Weiter zur Bezahlung (%(price)s)"
+
+msgid "E-mail"
+msgstr "E-Mail"
+
+msgid "How many of you?"
+msgstr "Wie viele seid ihr?"
+
+msgid "I agree that my name and e-mail address are used for this booking and passed to Stripe for the payment. They are deleted %(days)s days after the quiz."
+msgstr "Ich bin einverstanden, dass mein Name und meine E-Mail-Adresse für diese Buchung verwendet und für die Bezahlung an Stripe übermittelt werden. Die Angaben werden %(days)s Tage nach dem Quiz gelöscht."
+
+msgid "I agree that my name and e-mail address are used for this booking. They are deleted %(days)s days after the quiz."
+msgstr "Ich bin einverstanden, dass mein Name und meine E-Mail-Adresse für diese Buchung verwendet werden. Die Angaben werden %(days)s Tage nach dem Quiz gelöscht."
+
+msgid "No reservations: first come, first served."
+msgstr "Keine Reservierung: Wer zuerst kommt, sitzt zuerst."
+
+msgid "Pick your table"
+msgstr "Such dir euren Tisch aus"
+
+msgid "Privacy policy"
+msgstr "Datenschutzerklärung"
+
+msgid "Reserve table"
+msgstr "Tisch reservieren"
+
+msgid "You buy a whole table for your team: %(price)s per table. You pay online in the next step; the table is yours once the payment is through."
+msgstr "Du kaufst einen ganzen Tisch für euer Team: %(price)s pro Tisch. Bezahlt wird im nächsten Schritt online; sobald die Zahlung durch ist, gehört der Tisch euch."
+
+msgid "You reserve a whole table for your team, free of charge. Please be there on time."
+msgstr "Du reservierst einen ganzen Tisch für euer Team, kostenlos. Seid bitte pünktlich da."
+
+msgid "Your name"
+msgstr "Dein Name"
+
+msgid "booked"
+msgstr "gebucht"
+
+msgid "Can't make it? Please cancel so another team gets the table."
+msgstr "Klappt es doch nicht? Dann sag bitte ab, damit ein anderes Team den Tisch bekommt."
+
+msgid "%(count)s people"
+msgstr "%(count)s Personen"
+
+msgid "Booking cancelled"
+msgstr "Buchung storniert"
+
+msgid "Booking expired"
+msgstr "Buchung abgelaufen"
+
+msgid "Bought tables cannot be cancelled online. If something comes up, talk to the pub."
+msgstr "Gekaufte Tische lassen sich nicht online stornieren. Wenn etwas dazwischenkommt, sprich mit der Kneipe."
+
+msgid "Cancel reservation"
+msgstr "Reservierung stornieren"
+
+msgid "Payment not finished"
+msgstr "Bezahlung nicht abgeschlossen"
+
+msgid "Price"
+msgstr "Preis"
+
+msgid "Quiz"
+msgstr "Quiz"
+
+msgid "Table reserved!"
+msgstr "Tisch reserviert!"
+
+msgid "This takes a moment. Reload the page in a minute; you also get an e-mail once the payment is through."
+msgstr "Das dauert einen Moment. Lade die Seite in einer Minute neu; sobald die Zahlung durch ist, bekommst du auch eine E-Mail."
+
+msgid "To the quiz page of %(pub)s"
+msgstr "Zur Quizseite von %(pub)s"
+
+msgid "We are waiting for the payment"
+msgstr "Wir warten auf die Zahlung"
+
+msgid "We refund the money. Sorry about that!"
+msgstr "Du bekommst das Geld zurück. Sorry dafür!"
+
+msgid "We sent you an e-mail with this link. You can cancel there too."
+msgstr "Wir haben dir eine E-Mail mit diesem Link geschickt. Dort kannst du auch stornieren."
+
+msgid "Your payment came in after the table was given away"
+msgstr "Deine Zahlung kam an, nachdem der Tisch schon vergeben war"
+
+msgid "Your table is booked and paid"
+msgstr "Euer Tisch ist gebucht und bezahlt"
+
+msgid "Your table is reserved"
+msgstr "Euer Tisch ist reserviert"
+
+msgid "Please be there on time. Can't make it? Cancel the reservation so another team gets the table."
+msgstr "Seid bitte pünktlich da. Klappt es doch nicht? Dann storniere die Reservierung, damit ein anderes Team den Tisch bekommt."
+
+msgid "Good luck!"
+msgstr "Viel Glück!"
+
+msgid "Hi %(name)s,"
+msgstr "Hallo %(name)s,"
+
+msgid "Show booking"
+msgstr "Buchung anzeigen"
+
+msgid "Show or cancel booking"
+msgstr "Buchung ansehen oder stornieren"
+
+msgid "Stripe sends the receipt for the payment in a separate e-mail."
+msgstr "Den Beleg für die Zahlung schickt dir Stripe in einer eigenen E-Mail."
+
+msgid "You got this e-mail because this address was used to book a table. We delete your details %(days)s days after the quiz."
+msgstr "Du bekommst diese E-Mail, weil mit dieser Adresse ein Tisch gebucht wurde. Wir löschen deine Daten %(days)s Tage nach dem Quiz."
+
+msgid "thanks for your payment. Your team %(team)s has its own table at the quiz:"
+msgstr "danke für deine Zahlung. Dein Team %(team)s hat einen eigenen Tisch beim Quiz:"
+
+msgid "your team %(team)s has a table at the quiz:"
+msgstr "dein Team %(team)s hat einen Tisch beim Quiz:"
+
+msgid "Pub's share in %"
+msgstr "Anteil der Kneipe in %"
+
+msgid "%(count)s tables sold for %(gross)s; share of the pub %(share)s, of which %(open)s still to be paid out."
+msgstr "%(count)s Tische verkauft für %(gross)s; Anteil der Kneipe %(share)s, davon %(open)s noch auszuzahlen."
+
+msgid "%(tables)s tables, %(people)s people"
+msgstr "%(tables)s Tische, %(people)s Personen"
+
+msgid "(Online payment is not set up on this server yet.)"
+msgstr "(Online-Bezahlung ist auf diesem Server noch nicht eingerichtet.)"
+
+msgid "(agreed with KaufDeinQuiz)"
+msgstr "(mit KaufDeinQuiz vereinbart)"
+
+msgid "Bookings"
+msgstr "Buchungen"
+
+msgid "Guests book on the showcase:"
+msgstr "Gäste buchen auf dem Schaufenster:"
+
+msgid "Guests currently see: no reservations. Check the seat plan and the price."
+msgstr "Gäste sehen gerade: keine Reservierung. Prüf den Sitzplan und den Preis."
+
+msgid "Mark as paid out"
+msgstr "Als ausgezahlt markieren"
+
+msgid "No planned nights. Dates come from the season plan."
+msgstr "Keine geplanten Abende. Die Termine kommen aus dem Saisonplan."
+
+msgid "No seat plan yet."
+msgstr "Noch kein Sitzplan."
+
+msgid "Note for guests"
+msgstr "Hinweis für Gäste"
+
+msgid "Only list the tables you want to give out; keep the rest for walk-ins. A table you remove keeps its old bookings."
+msgstr "Trag nur die Tische ein, die Du vergeben willst; der Rest bleibt für Laufkundschaft. Ein entfernter Tisch behält seine alten Buchungen."
+
+msgid "Price per table in € (tickets)"
+msgstr "Preis pro Tisch in € (Tickets)"
+
+msgid "Seat plan: one table per line (name: seats)"
+msgstr "Sitzplan: ein Tisch pro Zeile (Name: Plätze)"
+
+msgid "Settings"
+msgstr "Einstellungen"
+
+msgid "Table booking at %(pub)s"
+msgstr "Tischbuchung im %(pub)s"
+
+msgid "Tables are held until 6:45 pm."
+msgstr "Tische werden bis 18:45 Uhr freigehalten."
+
+msgid "Teams come early to get a good table, and order before the quiz."
+msgstr "Teams kommen früh, um einen guten Tisch zu bekommen, und bestellen schon vor dem Quiz."
+
+msgid "Teams pay the table online in advance. KaufDeinQuiz collects the money and pays your share out."
+msgstr "Teams bezahlen den Tisch vorab online. KaufDeinQuiz kassiert und zahlt Dir Deinen Anteil aus."
+
+msgid "Teams pick a table from your seat plan and get a confirmation e-mail."
+msgstr "Teams suchen sich einen Tisch aus Deinem Sitzplan aus und bekommen eine Bestätigung per E-Mail."
+
+msgid "Tickets and payout"
+msgstr "Tickets und Auszahlung"
+
+msgid "free"
+msgstr "frei"
+
+msgid "open"
+msgstr "offen"
+
+msgid "paid out %(date)s"
+msgstr "ausgezahlt am %(date)s"
+
+msgid "paid"
+msgstr "bezahlt"
+
+msgid "payment pending"
+msgstr "Zahlung läuft"
+
+msgid "refund needed"
+msgstr "Erstattung nötig"
+
+msgid "reserved"
+msgstr "reserviert"
+
+msgid "Table booking and seat plan"
+msgstr "Tischbuchung und Sitzplan"
+
+msgid "Table booking"
+msgstr "Tischbuchung"
+
+msgid "Your table at %(pub)s on %(date)s"
+msgstr "Euer Tisch im %(pub)s am %(date)s"
+
+msgid "Too many bookings from your connection. Please try again in a few minutes."
+msgstr "Zu viele Buchungen von Deiner Verbindung. Bitte versuch es in ein paar Minuten noch einmal."
+
+msgid "This pub does not take bookings: first come, first served."
+msgstr "Diese Kneipe nimmt keine Reservierungen an: Wer zuerst kommt, sitzt zuerst."
+
+msgid "Please pick a table."
+msgstr "Bitte such einen Tisch aus."
+
+msgid "Somebody was faster: this table is gone. Please pick another one."
+msgstr "Jemand war schneller: Dieser Tisch ist weg. Bitte such einen anderen aus."
+
+msgid "Please enter your team name."
+msgstr "Bitte gib euren Teamnamen ein."
+
+msgid "Please enter your name."
+msgstr "Bitte gib Deinen Namen ein."
+
+msgid "Too many people for this table. Please pick a bigger one."
+msgstr "Zu viele Personen für diesen Tisch. Bitte such einen größeren aus."
+
+msgid "Please agree to the processing of your details for the booking."
+msgstr "Bitte stimm der Verarbeitung Deiner Angaben für die Buchung zu."
+
+msgid "The payment could not be started. Please try again later."
+msgstr "Die Bezahlung konnte nicht gestartet werden. Bitte versuch es später noch einmal."
+
+msgid "Please enter a price per table like 49 or 49,90."
+msgstr "Bitte gib einen Preis pro Tisch ein, z. B. 49 oder 49,90."
+
+msgid "Please enter the pub's share as a percentage between 0 and 100."
+msgstr "Bitte gib den Anteil der Kneipe als Prozentzahl zwischen 0 und 100 ein."
+
+msgid "One table per line, like “Table 1: 6” (name, colon, seats; at most 30 seats)."
+msgstr "Ein Tisch pro Zeile, z. B. „Tisch 1: 6“ (Name, Doppelpunkt, Plätze; höchstens 30 Plätze)."
+
+msgid "Every table needs its own name."
+msgstr "Jeder Tisch braucht einen eigenen Namen."
+
+msgid "At most 60 tables."
+msgstr "Höchstens 60 Tische."
+
+msgid "Tickets need a price per table."
+msgstr "Für Tickets braucht es einen Preis pro Tisch."
+
+msgid "Online payment is not set up on this server yet, so tickets cannot be sold."
+msgstr "Online-Bezahlung ist auf diesem Server noch nicht eingerichtet, deshalb können keine Tickets verkauft werden."
+
+msgid "Please enter the tables of the seat plan."
+msgstr "Bitte trag die Tische des Sitzplans ein."
+
+msgid "No reservations (first come, first served)"
+msgstr "Keine Reservierung (wer zuerst kommt, sitzt zuerst)"
+
+msgid "Reservation with table choice (free)"
+msgstr "Reservierung mit Platzauswahl (kostenlos)"
+
+msgid "Tickets: a whole table is bought in advance"
+msgstr "Tickets: ein ganzer Tisch wird vorab gekauft"
+
+msgid "Booking settings saved."
+msgstr "Buchungseinstellungen gespeichert."
+
+msgid "Booking cancelled."
+msgstr "Buchung storniert."
+
+msgid "Marked as paid out."
+msgstr "Als ausgezahlt markiert."
+
+msgid "Nothing was charged and the table is free again. Start the booking again if you want it."
+msgstr "Es wurde nichts abgebucht und der Tisch ist wieder frei. Starte die Buchung neu, wenn Du ihn willst."
+
+msgid "Please enter how many of you are coming."
+msgstr "Bitte gib an, wie viele ihr seid."
+
+msgid "This e-mail address already has a table for this night."
+msgstr "Mit dieser E-Mail-Adresse ist für diesen Abend schon ein Tisch gebucht."
+
+msgid "Marked as refunded."
+msgstr "Als erstattet markiert."
+
+msgid "Mark as refunded"
+msgstr "Als erstattet markieren"
+
+msgid "refunded"
+msgstr "erstattet"
+
+msgid "no longer in the plan"
+msgstr "nicht mehr im Sitzplan"
+
+msgid "%(count)s paid tables need a refund in Stripe."
+msgstr "%(count)s bezahlte Tische müssen in Stripe erstattet werden."
+
+msgid "The money has been refunded."
+msgstr "Das Geld wurde erstattet."
+
+msgid "Tables are booked for this night. Cancel the bookings on the table booking page first."
+msgstr "Für diesen Abend sind Tische gebucht. Storniere die Buchungen zuerst auf der Seite Tischbuchung."
 msgid "Connected logins"
 msgstr "Verbundene Logins"
 

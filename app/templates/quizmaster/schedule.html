@@ -110,13 +110,16 @@
         <div class="flex flex-wrap items-center justify-between gap-2">
           <p class="font-semibold">
             {{ night.event_date.strftime("%d.%m.%Y") }}{% if night.event_date.strftime("%H:%M") != "00:00" %} · {{ night.event_date.strftime("%H:%M") }}{% endif %}
-            · {{ night.name }} · {{ night.location or "" }}{% if night.quizmaster_name %} · <i class="fas fa-microphone text-kdq-rust"></i> {{ night.quizmaster_name }}{% endif %}
+            · {{ night.name }} · {{ night.location or "" }}{% if night.quizmaster_name %} · <i class="fas fa-microphone text-kdq-rust"></i> {{ night.quizmaster_name }}{% endif %}{% if night.quiz_set %} · {{ _("Set #%(set)s", set=night.quiz_set) }}{% endif %}
             {% if night.status != status_planned %}<span class="ml-1 text-xs font-semibold uppercase bg-red-100 text-red-800 rounded px-1">{{ _("Cancelled") }}</span>{% endif %}
           </p>
           {% if night.status == status_planned %}
-          <a class="text-irish-green hover:underline text-sm" href="/quizmaster/results/new?league_id={{ night.league_id }}&amp;venue={{ (night.location or '')|urlencode }}&amp;event_date={{ night.event_date.strftime('%Y-%m-%d') }}"><i class="fas fa-pen mr-1"></i>{{ _("Enter results") }}</a>
+          <a class="text-irish-green hover:underline text-sm" href="/quizmaster/results/new?league_id={{ night.league_id }}&amp;venue={{ (night.location or '')|urlencode }}&amp;event_date={{ night.event_date.strftime('%Y-%m-%d') }}{% if night.quiz_set %}&amp;quiz_set={{ night.quiz_set|urlencode }}{% endif %}"><i class="fas fa-pen mr-1"></i>{{ _("Enter results") }}</a>
           {% endif %}
         </div>
+        {% if night.status == status_planned and played_by.get(night.id) %}
+        <p class="text-xs text-kdq-rust"><i class="fas fa-triangle-exclamation mr-1"></i>{{ _("Set #%(set)s was already played by: %(teams)s", set=night.quiz_set, teams=played_by[night.id]|join(", ")) }}</p>
+        {% endif %}
         {% if night.status == status_planned %}
         <div class="flex flex-wrap items-end gap-3 text-sm">
           <form method="post" action="/quizmaster/schedule/{{ night.id }}/move" class="flex flex-wrap items-end gap-2">
@@ -124,6 +127,7 @@
             <input type="date" name="date" value="{{ night.event_date.strftime('%Y-%m-%d') }}" required aria-label="{{ _('New date') }}" class="border border-gray-300 rounded px-2 py-1">
             <input type="time" name="time" value="{{ night.event_date.strftime('%H:%M') }}" required aria-label="{{ _('New time') }}" class="border border-gray-300 rounded px-2 py-1">
             <input type="text" name="quizmaster" value="{{ night.quizmaster_name or '' }}" maxlength="100" placeholder="{{ _('Quizmaster') }}" aria-label="{{ _('Quizmaster') }}" class="border border-gray-300 rounded px-2 py-1 w-32">
+            <input type="text" name="quiz_set" value="{{ night.quiz_set or '' }}" maxlength="40" placeholder="{{ _('Set') }}" aria-label="{{ _('Question set (optional)') }}" class="border border-gray-300 rounded px-2 py-1 w-20">
             <button type="submit" class="text-irish-green font-semibold hover:underline">{{ _("Save") }}</button>
           </form>
           <form method="post" action="/quizmaster/schedule/{{ night.id }}/cancel">
