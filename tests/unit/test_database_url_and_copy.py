@@ -37,9 +37,9 @@ def test_password_with_special_characters_needs_no_escaping():
 
 
 @pytest.mark.parametrize("raw, driver", [
-    ("postgresql://app:secret@pg-rw:5432/app", "postgresql+psycopg"),
-    ("postgres://app:secret@pg-rw/app", "postgresql+psycopg"),
-    ("postgresql+psycopg://app:secret@pg-rw/app", "postgresql+psycopg"),
+    ("postgresql://app@pg-rw:5432/app", "postgresql+psycopg"),
+    ("postgres://app@pg-rw/app", "postgresql+psycopg"),
+    ("postgresql+psycopg://app@pg-rw/app", "postgresql+psycopg"),
     ("mysql://u:p@mysql/ll", "mysql+pymysql"),
     ("sqlite:///x.db", "sqlite"),
 ])

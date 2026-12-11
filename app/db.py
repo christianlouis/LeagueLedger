@@ -60,7 +60,7 @@ def database_url(env=None) -> URL:
     return URL.create(
         drivername,
         username=env.get("DB_USER", "pubquiz_user"),
-        password=env.get("DB_PASS", "pubquiz_pass"),
+        password=env.get("DB_PASS", "pubquiz_pass") or None,
         host=env.get("DB_HOST", "localhost"),
         port=int(env.get("DB_PORT") or default_port),
         database=env.get("DB_NAME", "pubquiz_db"),

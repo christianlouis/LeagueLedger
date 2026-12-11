@@ -1,24 +1,27 @@
 """pytest plugin: run SQLite-based unit tests against PostgreSQL (#183, CI job migrations-postgres).
 
-    LL_TEST_POSTGRES_URL=postgresql://postgres:postgres@127.0.0.1:5432/postgres \\
+    LL_TEST_POSTGRES_URL=postgresql://postgres@127.0.0.1:5432/postgres \\
         PYTHONPATH=tests python -m pytest -p pg_smoke_plugin tests/unit/views
 
 Every ``create_engine("sqlite...")`` made by a test gets a fresh, empty
 PostgreSQL database instead (SQLite-only connect arguments and pools are
 dropped, ``PRAGMA`` statements become no-ops, also on the raw DBAPI connection). The tests then create their
 tables with ``create_all`` as usual, so the app's queries run on PostgreSQL.
-Databases are left behind; the CI service container is thrown away.
+After each test its engines are disposed and their databases dropped, so
+the server's connection limit is never reached.
 """
 import itertools
 import os
 
 import psycopg
+import pytest
 import sqlalchemy
 from sqlalchemy import event
 
 _create_engine = sqlalchemy.create_engine
 _counter = itertools.count()
 _admin = None
+_open = []  # (engine, database name) created during the running test
 
 
 def _server_url():
@@ -51,6 +54,7 @@ def _postgres_engine(*args, **kwargs):
     url = server.set(database=name)
     conninfo = url.set(drivername="postgresql").render_as_string(hide_password=False)
     engine = _create_engine(url, *args, creator=lambda: _Connection.connect(conninfo), **kwargs)
+    _open.append((engine, name))
 
     @event.listens_for(engine, "before_cursor_execute", retval=True)
     def _skip_pragma(conn, cursor, statement, parameters, context, executemany):
@@ -71,3 +75,14 @@ def create_engine(url, *args, **kwargs):
 
 if os.environ.get("LL_TEST_POSTGRES_URL"):
     sqlalchemy.create_engine = create_engine
+
+
+@pytest.hookimpl(hookwrapper=True)
+def pytest_runtest_teardown(item, nextitem):
+    """After the test's fixtures are finalised: release its databases."""
+    yield
+    while _open:
+        engine, name = _open.pop()
+        engine.dispose()
+        with _admin.connect() as conn:
+            conn.exec_driver_sql(f'DROP DATABASE IF EXISTS "{name}" WITH (FORCE)')

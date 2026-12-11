@@ -3,7 +3,7 @@
 Skipped unless ``LL_TEST_POSTGRES_URL`` points to a PostgreSQL server whose
 user may create databases (CI job ``migrations-postgres``), e.g.::
 
-    LL_TEST_POSTGRES_URL=postgresql://postgres:postgres@127.0.0.1:5432/postgres \\
+    LL_TEST_POSTGRES_URL=postgresql://postgres@127.0.0.1:5432/postgres \\
         python -m pytest -m postgres tests/unit
 
 With ``LL_TEST_MYSQL_URL`` (a MySQL server, same rules) the copy test reads

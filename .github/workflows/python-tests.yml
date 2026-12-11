@@ -228,7 +228,8 @@ jobs:
       postgres:
         image: postgres:16
         env:
-          POSTGRES_PASSWORD: postgres
+          # Throwaway CI server: no password at all.
+          POSTGRES_HOST_AUTH_METHOD: trust
           POSTGRES_DB: ll_fresh
         ports:
           - 5432:5432
@@ -240,12 +241,12 @@ jobs:
       mysql:
         image: mysql:8.0
         env:
-          MYSQL_ROOT_PASSWORD: root
+          MYSQL_ALLOW_EMPTY_PASSWORD: 'yes'
           MYSQL_DATABASE: ll_source
         ports:
           - 3306:3306
         options: >-
-          --health-cmd="mysqladmin ping -h 127.0.0.1 -uroot -proot"
+          --health-cmd="mysqladmin ping -h 127.0.0.1 -uroot"
           --health-interval=5s
           --health-timeout=5s
           --health-retries=30
@@ -254,11 +255,11 @@ jobs:
       DB_HOST: 127.0.0.1
       DB_PORT: '5432'
       DB_USER: postgres
-      DB_PASS: postgres
+      DB_PASS: ''
       DB_NAME: ll_fresh
       LEAGUELEDGER_ENV: test
-      LL_TEST_POSTGRES_URL: postgresql://postgres:postgres@127.0.0.1:5432/postgres
-      LL_TEST_MYSQL_URL: mysql+pymysql://root:root@127.0.0.1:3306/mysql
+      LL_TEST_POSTGRES_URL: postgresql://postgres@127.0.0.1:5432/postgres
+      LL_TEST_MYSQL_URL: mysql+pymysql://root@127.0.0.1:3306/mysql
     steps:
       - uses: actions/checkout@v4
 
@@ -300,13 +301,13 @@ jobs:
       - name: (d) Copy tool end to end, MySQL 8 -> PostgreSQL
         run: |
           # Source: MySQL with the Alembic schema and sample rows
-          DB_DRIVER=mysql DB_PORT=3306 DB_USER=root DB_PASS=root DB_NAME=ll_source python -m app.migrate
-          DB_DRIVER=mysql DB_PORT=3306 DB_USER=root DB_PASS=root DB_NAME=ll_source python scripts/migration_ci.py seed-sample
+          DB_DRIVER=mysql DB_PORT=3306 DB_USER=root DB_PASS= DB_NAME=ll_source python -m app.migrate
+          DB_DRIVER=mysql DB_PORT=3306 DB_USER=root DB_PASS= DB_NAME=ll_source python scripts/migration_ci.py seed-sample
           # Target: a freshly migrated PostgreSQL database
           python scripts/migration_ci.py create-db ll_target
-          DATABASE_URL=postgresql://postgres:postgres@127.0.0.1:5432/ll_target python -m app.migrate
-          export SOURCE_DATABASE_URL=mysql://root:root@127.0.0.1:3306/ll_source
-          export TARGET_DATABASE_URL=postgresql://postgres:postgres@127.0.0.1:5432/ll_target
+          DATABASE_URL=postgresql://postgres@127.0.0.1:5432/ll_target python -m app.migrate
+          export SOURCE_DATABASE_URL=mysql://root@127.0.0.1:3306/ll_source
+          export TARGET_DATABASE_URL=postgresql://postgres@127.0.0.1:5432/ll_target
           python -m app.tools.mysql_to_postgres | tee copy.log
           grep -E "^TOTAL +15 +15 +15 +ok$" copy.log
           # A second copy into the now non-empty target is refused (exit 1) ...
