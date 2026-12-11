@@ -19,10 +19,11 @@ from app import invitations as inv
 from app.auth import middleware as auth_middleware
 from app.auth.middleware import SessionAuthBackend
 from app.db import get_db
-from app.models import AdminAudit, Base, Invitation, League, LeagueQuizmaster, Pub, Team, User
+from app.models import AdminAudit, Base, Event, Invitation, League, LeagueQuizmaster, Pub, QRCode, Team, User
 from app.templates_config import templates
-from app.views import admin, admin_leagues, admin_pubs, quizmaster, setup
+from app.views import admin, admin_leagues, admin_pubs, qr, quizmaster, schedule, setup
 from app.views import admin_audit as admin_audit_view
+from app.views import auth as auth_view
 
 APP_DIR = Path(__file__).resolve().parents[3] / "app"
 
@@ -68,6 +69,9 @@ def client(session_factory, people, monkeypatch):
     app.include_router(admin_pubs.router, prefix="/admin/pubs")
     app.include_router(admin_audit_view.router, prefix="/admin/audit")
     app.include_router(admin.router, prefix="/admin")
+    app.include_router(qr.router, prefix="/qr")
+    app.include_router(schedule.router, prefix="/quizmaster/schedule")
+    app.include_router(auth_view.router, prefix="/auth")
 
     @app.get("/_test/login/{user_id}")
     async def _login(request: Request, user_id: int):
@@ -81,7 +85,7 @@ def client(session_factory, people, monkeypatch):
         finally:
             session.close()
 
-    for dependency in (get_db, admin.get_db, quizmaster.get_db):
+    for dependency in (get_db, admin.get_db, quizmaster.get_db, qr.get_db, schedule.get_db):
         app.dependency_overrides[dependency] = _get_db
     return TestClient(app)
 
@@ -92,6 +96,11 @@ def login(client, user_id):
 
 def token_of(page):
     return re.search(r'name="csrf_token" value="([^"]+)"', page.text).group(1)
+
+
+def admin_delete(client, model, record_id):
+    token = token_of(client.get(f"/admin/{model}"))
+    return client.post(f"/admin/{model}/{record_id}/delete", data={"csrf_token": token}, follow_redirects=False)
 
 
 def entries(db, **filters):
@@ -113,6 +122,28 @@ def test_secret_fields_are_redacted(name):
 @pytest.mark.parametrize("name", ["username", "email", "qr_code_id", "hashtags", "is_admin", "name", "user_id"])
 def test_ordinary_fields_stay_readable(name):
     assert not admin_audit.is_secret_field(name)
+
+
+def test_email_addresses_are_masked():
+    assert admin_audit.mask_email("alice@example.de") == "a***@example.de"
+    assert admin_audit.redact({"email": ["alice@example.de", None], "contact_email": "bob@example.de"}) == {
+        "email": ["a***@example.de", None], "contact_email": "b***@example.de"}
+    assert admin_audit.redact({"nested": {"email": "carl@example.de"}}) == {"nested": {"email": "c***@example.de"}}
+
+
+def test_labels_never_carry_email_or_user_names(db, people):
+    invitation = Invitation(id=7, email="alice@example.de", role="quizmaster", token_hash="h" * 64,
+                            expires_at=datetime(2027, 1, 1), label="Alice Example")
+    assert admin_audit.label_of(invitation) == "Einladung #7 (a***@example.de)"
+    link = Invitation(id=8, role="quizmaster", token_hash="i" * 64, expires_at=datetime(2027, 1, 1), label="Neil")
+    assert admin_audit.label_of(link) == "Einladung #8"
+    player = db.get(User, people["player"])
+    assert admin_audit.label_of(player) == f"User #{player.id}"
+    entry = admin_audit.audit(db, people["boss"], admin_audit.UPDATE, player,
+                              {"email": ["a@x.de", "b@x.de"], "first_name": [None, "Pat"], "is_active": [True, False],
+                               "language": ["de", "en"]})
+    assert entry.target_label == f"User #{player.id}"
+    assert entry.changes == {"is_active": [True, False], "language": ["de", "en"]}
 
 
 def test_values_are_json_safe_and_short():
@@ -145,25 +176,27 @@ def test_generic_crud_create_update_delete_are_logged_without_secrets(client, db
     assert len(created) == 1
     entry = created[0]
     assert entry.user_id == people["boss"] and entry.username == "boss"
-    assert entry.target_label == "newbie"
-    assert entry.changes["username"] == [None, "newbie"]
-    assert entry.changes["hashed_password"] == [None, "***"]
     newbie_id = entry.target_id
+    # User accounts: no names, no addresses, no hashes; only the allow-listed fields
+    assert entry.target_label == f"User #{newbie_id}"
+    assert set(entry.changes) <= set(admin_audit.USER_FIELDS)
+    assert "newbie" not in str(entry.changes) and "hashed_password" not in entry.changes
 
     response = client.post(f"/admin/user/{newbie_id}", data={"email": "changed@example.com",
                                                               "hashed_password": "$2b$12$othersecret"},
                            follow_redirects=False)
     assert response.status_code == 303
     (update,) = entries(db, action="update", target_model="users")
-    assert update.changes["email"] == ["newbie@example.com", "changed@example.com"]
-    assert update.changes["hashed_password"] == ["***", "***"]
+    assert update.target_label == f"User #{newbie_id}"
+    assert not update.changes  # only e-mail and password changed: nothing non-personal to keep
 
-    response = client.get(f"/admin/user/{newbie_id}/delete", follow_redirects=False)
+    response = admin_delete(client, "user", newbie_id)
     assert response.status_code == 303
     (delete,) = entries(db, action="delete", target_model="users")
-    assert delete.target_id == newbie_id and delete.changes["username"] == ["newbie", None]
-    every = " ".join(str(row.changes) for row in entries(db))
+    assert delete.target_id == newbie_id and delete.target_label == f"User #{newbie_id}"
+    every = " ".join(f"{row.target_label} {row.changes}" for row in entries(db))
     assert "supersecret" not in every and "othersecret" not in every
+    assert "newbie" not in every and "example.com" not in every
 
 
 def test_deleting_a_user_keeps_their_entries_with_null_user(client, db, people):
@@ -176,12 +209,77 @@ def test_deleting_a_user_keeps_their_entries_with_null_user(client, db, people):
     assert entries(db, user_id=other_id)
 
     login(client, people["boss"])
-    assert client.get(f"/admin/user/{other_id}/delete", follow_redirects=False).status_code == 303
+    assert admin_delete(client, "user", other_id).status_code == 303
     assert db.get(User, other_id) is None
-    kept = entries(db, username="second-admin")
+    assert entries(db, username="second-admin") == []
+    kept = entries(db, username=f"deleted_user_{other_id}")
     assert kept and all(row.user_id is None for row in kept)
-    page = client.get("/admin/audit?lang=en&user=second-admin")
-    assert "second-admin" in page.text and "account deleted" in page.text
+    page = client.get(f"/admin/audit?lang=en&user=deleted_user_{other_id}")
+    assert f"deleted_user_{other_id}" in page.text and "account deleted" in page.text
+    assert "second-admin" not in page.text
+
+
+def test_toggling_is_admin_in_generic_admin_is_elevate_and_demote(client, db, people):
+    login(client, people["boss"])
+    player = people["player"]
+    client.post(f"/admin/user/{player}", data={"is_admin": "true", "language": "en"}, follow_redirects=False)
+    (elevate,) = entries(db, action="elevate")
+    assert elevate.target_id == player and elevate.changes == {"is_admin": [False, True]}
+    (update,) = entries(db, action="update", target_model="users")
+    assert update.changes == {"language": [None, "en"]}
+    client.post(f"/admin/user/{player}", data={"is_admin": "false"}, follow_redirects=False)
+    (demote,) = entries(db, action="demote")
+    assert demote.changes == {"is_admin": [True, False]} and demote.target_label == f"User #{player}"
+    assert len(entries(db, action="update", target_model="users")) == 1
+
+
+def test_admin_user_delete_scrubs_entries_about_and_by_the_account(client, db, people):
+    player = db.get(User, people["player"])
+    # Older entries written before minimisation (or by hand) still carry personal data
+    db.add(AdminAudit(created_at=datetime(2026, 12, 1), user_id=player.id, username="player", action="merge",
+                      target_model="teams", target_id=1, target_label="Team"))
+    db.add(AdminAudit(created_at=datetime(2026, 12, 1), user_id=people["boss"], username="boss", action="update",
+                      target_model="users", target_id=player.id, target_label="player",
+                      changes={"email": ["player@example.com", "p2@example.com"], "is_verified": [False, True]}))
+    db.add(AdminAudit(created_at=datetime(2026, 12, 1), user_id=people["boss"], username="boss",
+                      action="role_grant", target_model="league_quizmasters", target_id=3,
+                      target_label="player @ Irish Rover / Irish Rover", changes={"user_id": player.id}))
+    db.commit()
+    player_id = player.id
+    login(client, people["boss"])
+    assert admin_delete(client, "user", player_id).status_code == 303
+    rows = entries(db)
+    by_player = [row for row in rows if row.action == "merge"]
+    assert by_player[0].user_id is None and by_player[0].username == f"deleted_user_{player_id}"
+    about = [row for row in rows if row.target_model == "users" and row.target_id == player_id]
+    assert {row.action for row in about} == {"update", "delete"}
+    assert all(row.target_label == f"User #{player_id}" for row in about)
+    assert [row.changes for row in about if row.action == "update"] == [{"is_verified": [False, True]}]
+    (grant,) = [row for row in rows if row.action == "role_grant"]
+    assert grant.target_label == f"User #{player_id} @ Irish Rover / Irish Rover"
+    every = " ".join(f"{row.username} {row.target_label} {row.changes}" for row in rows)
+    assert "player@" not in every and "p2@" not in every and "player @" not in every
+    assert "boss" in every  # other accounts are untouched
+
+
+def test_self_delete_anonymises_the_users_entries(client, db, people):
+    player = db.get(User, people["player"])
+    admin_audit.audit(db, player, admin_audit.MERGE, None, {"merged_team_id": 1}, model="teams", target_id=1)
+    admin_audit.audit(db, people["boss"], admin_audit.UPDATE, player, {"is_verified": [False, True]})
+    db.add(AdminAudit(created_at=datetime(2026, 12, 1), user_id=people["boss"], username="boss", action="update",
+                      target_model="users", target_id=player.id, target_label="player",
+                      changes={"username": ["player", "player2"]}))
+    db.commit()
+    player_id = player.id
+    login(client, player_id)
+    assert client.post("/auth/delete-account").status_code == 200
+    rows = entries(db)
+    (merge,) = [row for row in rows if row.action == "merge"]
+    assert merge.username == f"deleted_user_{player_id}" and merge.user_id == player_id
+    about = [row for row in rows if row.target_model == "users"]
+    assert all(row.target_label == f"User #{player_id}" for row in about)
+    assert [row.changes for row in about] == [{"is_verified": [False, True]}, None]
+    assert "player" not in " ".join(f"{row.username} {row.target_label} {row.changes}" for row in rows)
 
 
 def test_role_rows_in_generic_admin_are_grants_and_revokes(client, db, people):
@@ -190,7 +288,7 @@ def test_role_rows_in_generic_admin_are_grants_and_revokes(client, db, people):
                 data={"league_id": str(people["league"]), "user_id": str(people["player"]), "venue": "Irish Rover"},
                 follow_redirects=False)
     (grant,) = entries(db, action="role_grant")
-    client.get(f"/admin/league_quizmaster/{grant.target_id}/delete", follow_redirects=False)
+    admin_delete(client, "league_quizmaster", grant.target_id)
     assert len(entries(db, action="role_revoke")) == 1
 
 
@@ -268,7 +366,7 @@ def test_invitation_send_revoke_and_accept_are_logged_without_token(db, people):
     sent = inv.create_link(db, boss, "Neil", inv.ROLE_QUIZMASTER, league_id=people["league"], venue="Irish Rover")
     db.commit()
     (invite,) = entries(db, action="invite")
-    assert invite.target_model == "invitations" and invite.target_label == "Neil"
+    assert invite.target_model == "invitations" and invite.target_label == f"Einladung #{sent.invitation.id}"
     assert invite.changes["role"] == "quizmaster" and invite.changes["link"] is True
     assert sent.token not in str(invite.changes) and "token_hash" not in invite.changes
 
@@ -285,6 +383,54 @@ def test_invitation_send_revoke_and_accept_are_logged_without_token(db, people):
     db.commit()
     (revoke,) = entries(db, action="invite_revoke")
     assert revoke.target_id == other.invitation.id
+
+
+def test_qr_sets_codes_generate_and_admin_links_are_logged(client, db, people):
+    league_id = people["league"]
+    night = Event(league_id=league_id, name="Quiz", event_date=datetime(2026, 12, 15, 20))
+    db.add(night)
+    db.commit()
+    night_id = night.id
+    login(client, people["boss"])
+    created = client.post("/qr/sets", data={"name": "Dezember", "league_id": str(league_id)}).json()
+    set_id = created["id"]
+    code = client.post(f"/qr/sets/{set_id}/codes", data={"title": "Bonus", "points": "5"}).json()
+    token = token_of(client.get("/admin/leagues/new"))
+    assert client.post(f"/qr/generate/50?league_id={league_id}", data={"csrf_token": token}).status_code == 200
+    assert client.get(f"/qr/sets/{set_id}/generate-admin").status_code == 200
+    admin_code = qr.make_admin_code(set_id)
+    client.post(f"/qr/admin-link/{admin_code}", data={"event_id": str(night_id)})
+
+    (qr_set,) = entries(db, action="create", target_model="qr_sets")
+    assert qr_set.target_id == set_id and qr_set.target_label == "Dezember"
+    codes = entries(db, action="create", target_model="qr_codes")
+    assert len(codes) == 2 and codes[0].target_label == "Bonus"
+    assert all(row.changes["code"] == [None, "***"] for row in codes)
+    every = " ".join(str(row.changes) for row in entries(db))
+    assert code["code"] not in every
+    for row in db.query(QRCode).all():
+        assert row.code not in every
+    (issued,) = entries(db, action="admin_link")
+    assert issued.target_id == set_id and admin_code not in str(issued.changes)
+    (linked,) = entries(db, action="link")
+    assert linked.changes == {"event_id": [None, night_id], "codes": 1}
+    assert all(row.user_id == people["boss"] for row in entries(db))
+
+
+def test_venue_rename_is_logged(client, db, people):
+    league_id = people["league"]
+    db.add_all([Event(league_id=league_id, name="Quiz", location="Irish Rover, Großneumarkt 8",
+                      event_date=datetime(2026, 12, 15 + day, 20)) for day in range(2)])
+    db.commit()
+    login(client, people["boss"])
+    token = token_of(client.get(f"/quizmaster/schedule?league_id={league_id}"))
+    response = client.post("/quizmaster/schedule/rename-venue", data={
+        "csrf_token": token, "league_id": str(league_id), "old_venue": "Irish Rover, Großneumarkt 8",
+        "new_venue": "Irish Rover"}, follow_redirects=False)
+    assert response.status_code == 303
+    (entry,) = entries(db, action="rename")
+    assert entry.target_model == "leagues" and entry.target_id == league_id
+    assert entry.changes == {"venue": ["Irish Rover, Großneumarkt 8", "Irish Rover"], "nights": 2}
 
 
 # --- /admin/audit ------------------------------------------------------------------

@@ -29,6 +29,7 @@ from ..models import (
 )
 from ..night_report import night_card, night_rows, venue_brand
 from ..players import event_team_players, parse_player_names
+from ..pubs import league_frozen
 from ..quiz_results import (
     MANUAL_SOURCE,
     STATUS_DRAFT,
@@ -214,6 +215,7 @@ ERROR_MESSAGES = {
     "missing_name": "Please give the quiz night a name.",
     "invalid_date": "Please enter a valid date.",
     "csrf": "Your form expired. Please check the entries and save again.",
+    "frozen": "This pub's league is paused because its subscription ended. Existing nights stay visible, but no new nights can be entered.",
 }
 
 
@@ -325,6 +327,7 @@ async def quizmaster_home(request: Request, db: Session = Depends(get_db)):
                          for scope in scopes},
          "checkin_venues": {scope.league.id: (scope.venues or league_venues(db, scope.league.id))
                             for scope in scopes},
+         "frozen_leagues": [scope.league for scope in scopes if league_frozen(scope.league)],
          "saved": request.query_params.get("saved")},
         status_code=200 if scopes else 403,
     )
@@ -443,6 +446,10 @@ async def create_results(request: Request, db: Session = Depends(get_db)):
         # Reuse the night that player check-ins already opened, if any.
         event = find_quiz_night(db, values["league_id"], values["venue"], values["_date"].date(),
                                 only_without_results=True)
+        if league_frozen(db.get(League, values["league_id"])):
+            errors.append("frozen")
+            event = None
+    if not errors:
         if event is None:
             event = Event()
             db.add(event)
@@ -457,7 +464,7 @@ async def create_results(request: Request, db: Session = Depends(get_db)):
         "quizmaster/results_form.html",
         _form_context(request, db, user, scopes, values=values, rows=rows,
                       errors=[error_message(code) for code in errors]),
-        status_code=403 if errors in (["csrf"], ["not_allowed"]) else 400,
+        status_code=403 if errors in (["csrf"], ["not_allowed"], ["frozen"]) else 400,
     )
 
 

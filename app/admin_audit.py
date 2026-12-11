@@ -10,10 +10,13 @@ transaction as the action (and rolled back with it).
 non-empty fields as ``[None, value]`` / ``[value, None]``. Every value passes
 ``redact``: fields named like a password, token, secret, key, hash or code
 (QR codes and invite links are bearer tokens) are replaced by ``"***"``,
-binary columns by ``"<binary>"``, long strings are cut.
+binary columns by ``"<binary>"``, long strings are cut. E-mail fields are
+masked (``a***@example.de``). For user accounts only ``USER_FIELDS`` (no names,
+no addresses) are kept and the label is ``User #<id>``; ``forget_user`` scrubs
+the remaining traces when an account is deleted or anonymised.
 
-Retention: entries older than ``RETENTION_DAYS`` are deleted by ``prune``,
-run from a cron job or by hand::
+Retention: entries older than ``RETENTION_DAYS`` are deleted by ``prune``.
+Production runs it as a daily Kubernetes CronJob; by hand::
 
     python -m app.admin_audit prune            # older than 365 days
     python -m app.admin_audit prune --days 180
@@ -44,9 +47,22 @@ INVITE = "invite"
 INVITE_REVOKE = "invite_revoke"
 ARCHIVE = "archive"
 RESTORE = "restore"
+DEMOTE = "demote"
+CANCEL = "cancel"
+PAID_OUT = "paid_out"
+REFUND = "refund"
+RENAME = "rename"
+ADMIN_LINK = "admin_link"
+LINK = "link"
 
-ACTIONS = (CREATE, UPDATE, DELETE, ELEVATE, ROLE_GRANT, ROLE_REVOKE, MERGE, INVITE, INVITE_REVOKE, ARCHIVE,
-           RESTORE)
+ACTIONS = (CREATE, UPDATE, DELETE, ELEVATE, DEMOTE, ROLE_GRANT, ROLE_REVOKE, MERGE, INVITE, INVITE_REVOKE, ARCHIVE,
+           RESTORE, CANCEL, PAID_OUT, REFUND, RENAME, ADMIN_LINK, LINK)
+
+# Personal data minimisation (GDPR): for user accounts only these fields are
+# stored, the label is "User #<id>"; e-mail addresses anywhere are masked.
+USERS_MODEL = "users"
+USER_FIELDS = ("id", "is_admin", "is_active", "is_verified", "language")
+INVITATIONS_MODEL = "invitations"
 
 REDACTED = "***"
 BINARY = "<binary>"
@@ -73,6 +89,22 @@ def is_secret_field(name: str) -> bool:
     return any(part in SECRET_PARTS for part in re.split(r"[^a-z0-9]+", lowered))
 
 
+def is_email_field(name: str) -> bool:
+    lowered = (name or "").lower()
+    return lowered == "email" or lowered.endswith("_email") or lowered.startswith("email_")
+
+
+def mask_email(value: Any) -> Any:
+    """``alice@example.de`` -> ``a***@example.de`` (None and non-addresses stay recognisable but masked)."""
+    if value is None:
+        return None
+    text = str(value)
+    local, at, domain = text.partition("@")
+    if not at:
+        return REDACTED
+    return f"{local[:1]}***@{domain}"
+
+
 def _plain(value: Any) -> Any:
     """``value`` as something JSON can store, cut to a sensible size."""
     if value is None or isinstance(value, (bool, int, float)):
@@ -86,8 +118,7 @@ def _plain(value: Any) -> Any:
     if isinstance(value, (list, tuple)):
         return [_plain(item) for item in list(value)[:50]]
     if isinstance(value, dict):
-        return {str(key): (REDACTED if is_secret_field(str(key)) else _plain(item))
-                for key, item in list(value.items())[:50]}
+        return {str(key): _clean_value(str(key), item) for key, item in list(value.items())[:50]}
     text = str(value)
     return text if len(text) <= MAX_VALUE_LENGTH else text[:MAX_VALUE_LENGTH - 1] + "…"
 
@@ -96,18 +127,33 @@ def redact(changes: Optional[Dict[str, Any]]) -> Optional[Dict[str, Any]]:
     """``changes`` with secrets masked and every value JSON-safe; None when empty."""
     if not changes:
         return None
-    clean = {}
-    for key, value in changes.items():
-        key = str(key)
-        if is_secret_field(key):
-            if isinstance(value, list) and len(value) == 2:
-                # Keep the shape of a diff ("was set" / "was cleared") without the values.
-                clean[key] = [None if value[0] is None else REDACTED, None if value[1] is None else REDACTED]
-            else:
-                clean[key] = REDACTED
-        else:
-            clean[key] = _plain(value)
-    return clean
+    return {str(key): _clean_value(str(key), value) for key, value in changes.items()}
+
+
+def _clean_value(key: str, value: Any) -> Any:
+    """One ``changes`` value: secrets masked, e-mail addresses masked, the rest JSON-safe."""
+    is_pair = isinstance(value, list) and len(value) == 2
+    if is_secret_field(key):
+        if is_pair:
+            # Keep the shape of a diff ("was set" / "was cleared") without the values.
+            return [None if value[0] is None else REDACTED, None if value[1] is None else REDACTED]
+        return REDACTED
+    if is_email_field(key):
+        if is_pair:
+            return [mask_email(value[0]), mask_email(value[1])]
+        return mask_email(value)
+    return _plain(value)
+
+
+def user_changes(changes: Optional[Dict[str, Any]]) -> Optional[Dict[str, Any]]:
+    """``changes`` of a user account reduced to the non-personal ``USER_FIELDS``."""
+    if not changes:
+        return None
+    return {key: value for key, value in changes.items() if key in USER_FIELDS} or None
+
+
+def user_label(user_id: Optional[int]) -> str:
+    return f"User #{user_id}" if user_id is not None else "User"
 
 
 def values(record: Any, exclude: Iterable[str] = ()) -> Dict[str, Any]:
@@ -152,12 +198,22 @@ def deleted(record: Any) -> Dict[str, list]:
 
 
 def label_of(record: Any) -> str:
-    """Short human label of a row: its name, title, username or e-mail, else ``#id``."""
-    for attr in ("name", "title", "username", "label", "email", "venue"):
+    """Short human label of a row: its name, title or label, else ``#id``.
+
+    Never personal data: user accounts are ``User #<id>``, invitations
+    ``Einladung #<id>`` plus the masked address (never the plain e-mail).
+    """
+    record_id = getattr(record, "id", None)
+    table = getattr(record, "__tablename__", None)
+    if table == USERS_MODEL:
+        return user_label(record_id)
+    if table == INVITATIONS_MODEL:
+        email = getattr(record, "email", None)
+        return f"Einladung #{record_id}" + (f" ({mask_email(email)})" if email else "")
+    for attr in ("name", "title", "label", "venue"):
         value = getattr(record, attr, None) if attr in _columns(record) else None
         if value:
             return str(value)[:LABEL_LENGTH]
-    record_id = getattr(record, "id", None)
     return f"#{record_id}" if record_id is not None else ""
 
 
@@ -193,6 +249,8 @@ def audit(db: Session, user: Any, action: str, target: Any = None, changes: Opti
         model = model or getattr(target, "__tablename__", type(target).__name__)
         target_id = target_id if target_id is not None else getattr(target, "id", None)
         label = label if label is not None else label_of(target)
+    if model == USERS_MODEL:
+        label, changes = user_label(target_id), user_changes(changes)
     user_id, username = _actor(db, user)
     entry = AdminAudit(
         user_id=user_id,
@@ -205,6 +263,32 @@ def audit(db: Session, user: Any, action: str, target: Any = None, changes: Opti
     )
     db.add(entry)
     return entry
+
+
+def forget_user(db: Session, user_id: int, anonymous_name: str, *, old_username: Optional[str] = None,
+                unlink: bool = False) -> None:
+    """Scrub the personal traces of account ``user_id`` from the log (no commit).
+
+    Entries the user made keep their action but show ``anonymous_name``
+    (``unlink`` also drops the link to the account, for a hard delete).
+    Entries about the account keep only ``USER_FIELDS``; role labels
+    starting with the old username get ``User #<id>`` instead.
+    """
+    db.flush()
+    values_ = {"username": anonymous_name[:100]}
+    if unlink:
+        values_["user_id"] = None
+    db.query(AdminAudit).filter(AdminAudit.user_id == user_id).update(values_, synchronize_session="fetch")
+    for entry in db.query(AdminAudit).filter(AdminAudit.target_model == USERS_MODEL,
+                                             AdminAudit.target_id == user_id).all():
+        entry.target_label = user_label(user_id)
+        entry.changes = user_changes(entry.changes)
+    if old_username:
+        prefix = f"{old_username} @ "
+        like = prefix.replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_") + "%"
+        for entry in db.query(AdminAudit).filter(AdminAudit.target_label.like(like, escape="\\")).all():
+            if entry.target_label.startswith(prefix):
+                entry.target_label = (user_label(user_id) + " @ " + entry.target_label[len(prefix):])[:LABEL_LENGTH]
 
 
 def prune(db: Session, days: int = RETENTION_DAYS, now: Optional[dt.datetime] = None) -> int:

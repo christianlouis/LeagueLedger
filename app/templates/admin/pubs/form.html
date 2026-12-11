@@ -63,6 +63,21 @@
       {% endif %}
     </div>
   </div>
+
+  <div class="bg-kdq-card rounded-lg shadow-sm p-6 border border-kdq-rule" id="subscription">
+    <h2 class="text-xl font-bold text-irish-green mb-2">{{ _("KaufDeinQuiz subscription") }}</h2>
+    <p class="text-sm text-gray-600 mb-3">{{ _("A Pub-Abo from the shop creates or updates this pub automatically. If the shop reported the name as taken, enter its subscription reference here to link this pub. When the subscription ends the pub is paused: everything stays visible, but no new quiz nights can be created.") }}</p>
+    {% if pub.plan %}<p class="text-sm mb-3">{{ _("Status") }}: <strong>{% if pub.plan_status == "frozen" %}{{ _("Paused") }}{% else %}{{ _("Active") }}{% endif %}</strong>{% if pub.entitlement_issued_at %} · {{ _("Last update from the shop") }}: {{ pub.entitlement_issued_at.strftime("%d.%m.%Y %H:%M") }} UTC{% endif %}</p>{% endif %}
+    <form method="post" action="/admin/pubs/{{ pub.id }}/subscription" class="flex flex-col md:flex-row gap-2">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+      <input name="subscription_ref" value="{{ pub.subscription_ref or '' }}" maxlength="64" placeholder="kdq-…" class="border border-gray-300 rounded-md px-3 py-2 flex-1" aria-label="{{ _("Subscription reference") }}">
+      <select name="plan_status" class="border border-gray-300 rounded-md px-3 py-2" aria-label="{{ _("Status") }}">
+        <option value="active" {% if pub.plan_status != "frozen" %}selected{% endif %}>{{ _("Active") }}</option>
+        <option value="frozen" {% if pub.plan_status == "frozen" %}selected{% endif %}>{{ _("Paused") }}</option>
+      </select>
+      <button class="bg-kdq-gold hover:bg-kdq-gold-hover text-kdq-deep font-medium py-2 px-4 rounded-md">{{ _("Save subscription") }}</button>
+    </form>
+  </div>
   {% endif %}
 </div>
 {% endblock %}

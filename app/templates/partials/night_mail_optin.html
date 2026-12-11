@@ -1,0 +1,15 @@
+{# Offer the mail after the quiz night (#229) to a logged-in player who has not switched it on. #}
+{% if user and user.night_mail_opt_in is defined and not user.night_mail_opt_in %}
+<div class="bg-kdq-card rounded-lg shadow-sm p-6 border border-kdq-rule mt-6 text-left" id="night-mail-offer">
+  <h3 class="text-lg font-semibold text-irish-green mb-2">{{ _("Mail after every quiz night") }}</h3>
+  <p class="text-sm text-gray-600 mb-3">{{ _("The morning after a quiz night you played we send you your team's place, the league table and the next date. You can unsubscribe with one click in every mail.") }}</p>
+  <form action="/auth/night-mail" method="post" class="space-y-3">
+    <input type="hidden" name="source" value="offer">
+    <label class="flex items-start gap-2 text-sm">
+      <input type="checkbox" name="enabled" value="1" class="mt-1" required>
+      <span>{{ _("Yes, send me a mail after every quiz night.") }}</span>
+    </label>
+    <button type="submit" class="bg-kdq-gold text-kdq-deep py-2 px-4 rounded-md hover:bg-kdq-gold-hover transition font-semibold">{{ _("Save") }}</button>
+  </form>
+</div>
+{% endif %}

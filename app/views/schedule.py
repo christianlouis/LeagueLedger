@@ -17,6 +17,7 @@ from fastapi import APIRouter, Depends, Request
 from fastapi.responses import HTMLResponse, RedirectResponse
 from sqlalchemy.orm import Session
 
+from .. import admin_audit
 from ..calendar_feed import public_base_url
 from ..db import SessionLocal
 from ..models import Event, League
@@ -79,6 +80,7 @@ ERRORS = {
     "has_checkins_move": "Players have already checked in for this night, so only its time can be changed, not its day.",
     "past_night": "This night is in the past and can no longer be restored.",
     "venue_collision": "Some nights fall on a day that already has a night under the new name. Cancel the duplicates first.",
+    "frozen": "This pub's league is paused because its subscription ended. Existing nights stay visible, but no new nights can be planned.",
 }
 
 
@@ -326,6 +328,8 @@ async def rename_venue_action(request: Request, db: Session = Depends(get_db)):
     except ScheduleError as exc:
         db.rollback()
         return fail(str(exc), 409)
+    admin_audit.audit(db, user, admin_audit.RENAME, scope.league, {"venue": [old, new], "nights": count},
+                      label=f"{scope.league.name} / {old}")
     db.commit()
     return _redirect(league_id, "renamed", created=count)
 

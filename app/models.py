@@ -51,6 +51,12 @@ class User(Base, BaseUser):
     # UI and mail language the user picked ("de"/"en"); NULL = follow the browser.
     # Last column on purpose: revision 0002 appends it to existing tables.
     language = Column(String(5), nullable=True)
+    # Mail the morning after every quiz night the user played (#229). Off until
+    # the user ticks it (GDPR: no mail without consent); ``_at`` records when.
+    night_mail_opt_in = Column(Boolean, nullable=False, default=False, server_default="0")
+    night_mail_opt_in_at = Column(DateTime, nullable=True)
+    night_mail_opt_in_source = Column(String(20), nullable=True)  # "profile" | "offer"
+    night_mail_opt_in_version = Column(String(20), nullable=True)  # consent wording version
 
     # Relationships
     memberships = relationship("TeamMembership", back_populates="user")
@@ -579,6 +585,17 @@ class Pub(Base):
     seat_plan_image_type = Column(String(20), nullable=True)
     seat_plan_image_updated = Column(DateTime, nullable=True)
 
+    # Plan (LeagueLedger#221): "house" (the Irish Rover), "subscription"
+    # (KaufDeinQuiz Pub-Abo, set by the signed entitlement from the shop),
+    # "trial", or NULL for pubs an admin created by hand. plan_status "frozen"
+    # keeps league, showcase and history readable but blocks new quiz nights.
+    plan = Column(String(20), nullable=True)
+    plan_status = Column(String(20), nullable=False, default="active", server_default="active")
+    # Opaque reference of the shop subscription ("kdq-<24 hex>"); unique per pub.
+    subscription_ref = Column(String(64), unique=True, index=True, nullable=True)
+    entitlement_issued_at = Column(DateTime, nullable=True)
+    entitlement_event_id = Column(String(120), nullable=True)
+
     leagues = relationship("League", back_populates="pub", foreign_keys="League.pub_id")
     publicans = relationship("PubPublican", back_populates="pub", cascade="all, delete-orphan")
     tables = relationship("PubTable", back_populates="pub", cascade="all, delete-orphan",
@@ -755,6 +772,21 @@ class LeagueChange(Base):
     created_at = Column(DateTime, nullable=False, default=datetime.now)
 
     user = relationship("User")
+
+
+class NightMailDelivery(Base):
+    """One night mail per (user, quiz night) (#229): the row is claimed before sending,
+    so a restarted or parallel job never mails the same night twice."""
+    __tablename__ = "night_mail_deliveries"
+    id = Column(Integer, primary_key=True, index=True)
+    user_id = Column(Integer, ForeignKey("users.id", ondelete="CASCADE"), nullable=False, index=True)
+    event_id = Column(Integer, ForeignKey("events.id", ondelete="CASCADE"), nullable=False, index=True)
+    status = Column(String(20), nullable=False, default="sending")  # sending | sent | failed
+    attempts = Column(Integer, nullable=False, default=1, server_default="1")
+    created_at = Column(DateTime, nullable=False, default=lambda: datetime.now(timezone.utc).replace(tzinfo=None))
+    sent_at = Column(DateTime, nullable=True)
+
+    __table_args__ = (UniqueConstraint("user_id", "event_id", name="uq_night_mail_user_event"),)
 
 
 class EventAttendee(Base):

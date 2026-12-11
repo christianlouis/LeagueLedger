@@ -4503,8 +4503,8 @@ msgstr "Du spielst schon für ein anderes Team"
 msgid "You are already playing for team “%(team)s” tonight. One player, one team per night: ask the quizmaster if this is wrong."
 msgstr "Du spielst heute Abend schon für das Team „%(team)s“. Pro Abend gilt: ein Team pro Person. Sprich den Quizmaster an, falls das nicht stimmt."
 
-msgid "Joining with this card only works on the quiz night itself (until 6 am the morning after). Ask your team captain for an invite, or send a join request from the team page."
-msgstr "Mit dieser Karte kannst du nur am Quizabend selbst beitreten (bis 6 Uhr am nächsten Morgen). Frag deinen Teamkapitän nach einer Einladung oder schick über die Teamseite eine Beitrittsanfrage."
+msgid "Joining with this card only works for one week after the quiz night. Ask your team captain for an invite, or send a join request from the team page."
+msgstr "Mit dieser Karte kannst du nur bis eine Woche nach dem Quizabend beitreten. Frag deinen Teamkapitän nach einer Einladung oder schick über die Teamseite eine Beitrittsanfrage."
 
 msgid "Go to the team page"
 msgstr "Zur Teamseite"
@@ -4612,3 +4612,148 @@ msgstr "Keine Einträge gefunden"
 
 msgid "%(total)s entries · page %(page)s of %(pages)s"
 msgstr "%(total)s Einträge · Seite %(page)s von %(pages)s"
+msgid "Your quiz night"
+msgstr "Dein Quizabend"
+
+msgid "Place %(place)s of %(count)s"
+msgstr "Platz %(place)s von %(count)s"
+
+msgid "%(team)s scored %(points)s quiz points and gets %(league_points)s league points."
+msgstr "%(team)s hat %(points)s Quizpunkte geholt und bekommt %(league_points)s Ligapunkte."
+
+msgid "Table %(season)s"
+msgstr "Tabelle %(season)s"
+
+msgid "Your team is on the guest list for now: it joins the table after a few more nights."
+msgstr "Dein Team steht vorerst auf der Gästeliste: Nach ein paar weiteren Abenden kommt es in die Tabelle."
+
+msgid "Next quiz night"
+msgstr "Nächster Quizabend"
+
+msgid "%(date)s at %(time)s"
+msgstr "%(date)s um %(time)s Uhr"
+
+msgid "The next date is not planned yet."
+msgstr "Der nächste Termin steht noch nicht fest."
+
+msgid "All results of the night"
+msgstr "Alle Ergebnisse des Abends"
+
+msgid "League page"
+msgstr "Ligaseite"
+
+msgid "See you at the next quiz!"
+msgstr "Bis zum nächsten Quiz!"
+
+msgid "You get this e-mail because you switched on \"Mail after every quiz night\" and played this night."
+msgstr "Du bekommst diese Mail, weil du „Mail nach jedem Quizabend“ eingeschaltet und an diesem Abend mitgespielt hast."
+
+msgid "Unsubscribe with one click"
+msgstr "Mit einem Klick abmelden"
+
+msgid "This unsubscribe link is not valid."
+msgstr "Dieser Abmeldelink ist nicht gültig."
+
+msgid "Please use the link from your latest mail, or switch the mail off in your profile."
+msgstr "Nimm den Link aus deiner letzten Mail oder schalte die Mail in deinem Profil aus."
+
+msgid "Go to my profile"
+msgstr "Zu meinem Profil"
+
+msgid "Stop the mail after every quiz night?"
+msgstr "Mail nach jedem Quizabend abbestellen?"
+
+msgid "You will no longer get your team's result and the table the morning after a quiz night."
+msgstr "Du bekommst dann am Morgen nach dem Quizabend nicht mehr das Ergebnis deines Teams und die Tabelle."
+
+msgid "Unsubscribe"
+msgstr "Abmelden"
+
+msgid "You are unsubscribed."
+msgstr "Du bist abgemeldet."
+
+msgid "You won't get a mail after the quiz night anymore. You can switch it back on in your profile at any time."
+msgstr "Du bekommst keine Mail nach dem Quizabend mehr. In deinem Profil kannst du sie jederzeit wieder einschalten."
+
+msgid "Mail after every quiz night"
+msgstr "Mail nach jedem Quizabend"
+
+msgid "The morning after a quiz night you played we send you your team's place, the league table and the next date. You can unsubscribe with one click in every mail."
+msgstr "Am Morgen nach einem Quizabend, bei dem du mitgespielt hast, schicken wir dir den Platz deines Teams, die Ligatabelle und den nächsten Termin. In jeder Mail kannst du dich mit einem Klick abmelden."
+
+msgid "Yes, send me a mail after every quiz night."
+msgstr "Ja, schickt mir nach jedem Quizabend eine Mail."
+
+msgid "%(team)s: place %(place)s – %(night)s"
+msgstr "%(team)s: Platz %(place)s – %(night)s"
+
+msgid "Your quiz night at %(night)s"
+msgstr "Dein Quizabend: %(night)s"
+
+msgid "Saved: you get a mail the morning after every quiz night you played."
+msgstr "Gespeichert: Du bekommst am Morgen nach jedem Quizabend, bei dem du mitgespielt hast, eine Mail."
+
+msgid "Saved: you no longer get a mail after the quiz night."
+msgstr "Gespeichert: Du bekommst keine Mail nach dem Quizabend mehr."
+msgid "Check-in is closed: this pub's league is paused."
+msgstr "Der Check-in ist geschlossen: Die Liga dieses Pubs ist pausiert."
+
+msgid "This pub's league is paused because its subscription ended. Existing nights stay visible, but no new nights can be entered."
+msgstr "Die Liga dieses Pubs ist pausiert, weil sein Abo beendet ist. Bisherige Abende bleiben sichtbar, neue Abende kannst Du aber nicht eintragen."
+
+msgid "This pub's league is paused because its subscription ended. Existing nights stay visible, but no new nights can be planned."
+msgstr "Die Liga dieses Pubs ist pausiert, weil sein Abo beendet ist. Bisherige Abende bleiben sichtbar, neue Abende kannst Du aber nicht planen."
+
+msgid "Subscription link removed. The pub is no longer paused by a subscription."
+msgstr "Abo-Verknüpfung entfernt. Das Pub ist nicht mehr durch ein Abo pausiert."
+
+msgid "The subscription reference looks wrong (8 to 64 letters, digits, - _ . :)."
+msgstr "Die Abo-Referenz sieht falsch aus (8 bis 64 Buchstaben, Ziffern, - _ . :)."
+
+msgid "This subscription reference already belongs to another pub."
+msgstr "Diese Abo-Referenz gehört schon zu einem anderen Pub."
+
+msgid "Subscription saved."
+msgstr "Abo gespeichert."
+
+msgid "KaufDeinQuiz subscription"
+msgstr "KaufDeinQuiz-Abo"
+
+msgid "A Pub-Abo from the shop creates or updates this pub automatically. If the shop reported the name as taken, enter its subscription reference here to link this pub. When the subscription ends the pub is paused: everything stays visible, but no new quiz nights can be created."
+msgstr "Ein Pub-Abo aus dem Shop legt dieses Pub automatisch an oder aktualisiert es. Meldet der Shop den Namen als vergeben, trag hier seine Abo-Referenz ein, um dieses Pub zu verknüpfen. Endet das Abo, wird das Pub pausiert: Alles bleibt sichtbar, aber es können keine neuen Quizabende angelegt werden."
+
+msgid "Paused"
+msgstr "Pausiert"
+
+msgid "Last update from the shop"
+msgstr "Letzte Meldung aus dem Shop"
+
+msgid "Subscription reference"
+msgstr "Abo-Referenz"
+
+msgid "Save subscription"
+msgstr "Abo speichern"
+
+msgid "%(league)s is paused because the pub's KaufDeinQuiz subscription ended. All nights and tables stay visible, but no new nights can be planned or entered. Renew the subscription to continue."
+msgstr "%(league)s ist pausiert, weil das KaufDeinQuiz-Abo des Pubs beendet ist. Alle Abende und Tabellen bleiben sichtbar, neue Abende kannst Du aber weder planen noch eintragen. Verlängere das Abo, um weiterzumachen."
+
+msgid "Admin rights removed"
+msgstr "Admin-Rechte entzogen"
+
+msgid "Booking cancelled"
+msgstr "Buchung storniert"
+
+msgid "Paid out to pub"
+msgstr "An den Pub ausgezahlt"
+
+msgid "Refunded"
+msgstr "Erstattet"
+
+msgid "Renamed"
+msgstr "Umbenannt"
+
+msgid "Admin link issued"
+msgstr "Admin-Link erstellt"
+
+msgid "Codes linked to night"
+msgstr "Codes einem Abend zugeordnet"

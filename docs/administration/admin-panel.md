@@ -116,15 +116,27 @@ deleted), when (UTC), the action, the record (type, id, short label) and a
 compact diff of the changed fields.
 
 Logged actions: create/update/delete in the generic admin and in the league,
-pub and pub-group admin, archive/restore of leagues, the one-time setup
-elevation to admin, quizmaster and publican grants and revokes (admin, publican
-venue page and accepted invitations), invitations sent/resent/revoked, and team
-merges. The entry is written in the same database transaction as the action.
+pub and pub-group admin, archive/restore of leagues, admin rights (the one-time
+setup elevation and toggling `is_admin` on a user: "elevate"/"demote"),
+quizmaster and publican grants and revokes (admin, publican venue page and
+accepted invitations; the inviter is kept in `invited_by`), invitations
+sent/resent/revoked, team merges, table bookings (admin cancel of a paid table,
+paid out, refunded), a pub's own domain, QR sets and codes (also `/qr/generate`),
+issued QR admin links and codes linked to a night, and venue renames. The entry
+is written in the same database transaction as the action.
 
 Secrets are never stored: fields named like a password, token, secret, key,
 hash or code (QR codes and invitation links are bearer tokens) appear as `***`,
 images as `<binary>`. The page filters by action, record type, user (name or
 id) and date range.
+
+**Personal data:** e-mail addresses are masked (`a***@example.de`), an
+invitation is labelled `Einladung #<id>` plus the masked address. For user
+accounts only `id`, `is_admin`, `is_active`, `is_verified` and `language` are
+stored and the label is `User #<id>`. When an account is deleted (by the user
+or by an admin), its entries show the anonymised name (`deleted_user_<id>`),
+entries about the account are reduced to those fields, and role labels with
+the old username show `User #<id>`.
 
 **Retention:** entries older than 365 days are deleted by
 
@@ -133,8 +145,9 @@ python -m app.admin_audit prune            # default: older than 365 days
 python -m app.admin_audit prune --days 180 # shorter retention
 ```
 
-Run it daily, e.g. as a Kubernetes CronJob with the app image and the same
-database environment as the app.
+Production runs it as a daily Kubernetes CronJob (app image, same database
+environment as the app, command `python -m app.admin_audit prune`); the
+manifest lives in the cluster state repository.
 
 ## Best Practices
 

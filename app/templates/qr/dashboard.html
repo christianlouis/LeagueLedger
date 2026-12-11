@@ -115,7 +115,8 @@
             </button>
           </div>
           
-          <form id="quickQrForm" class="space-y-4">
+          <form id="quickQrForm" method="post" action="/qr/generate/10?league_id={{ selected_league.id }}" class="space-y-4">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
             <div>
               <label for="qr-points" class="block text-sm font-medium text-gray-700">{{ _("Points") }}</label>
               <input type="number" id="qr-points" name="points" min="0" value="10"
@@ -220,12 +221,25 @@
 
     quickQrForm.addEventListener('submit', function(e) {
       e.preventDefault();
-      const points = document.getElementById('qr-points').value;
+      const points = parseInt(document.getElementById('qr-points').value, 10) || 0;
       const leagueId = '{{ selected_league.id }}';
-      
-      // Generate QR code
-      qrImage.innerHTML = '<img src="/qr/generate/' + points + '?league_id=' + leagueId + '" alt="QR Code" class="mx-auto" />';
-      qrResult.classList.remove('hidden');
+
+      // Generating creates a code, so it is a POST with the CSRF token.
+      fetch('/qr/generate/' + points + '?league_id=' + leagueId, {
+        method: 'POST',
+        body: new FormData(quickQrForm),
+        credentials: 'same-origin'
+      }).then(function(response) {
+        if (!response.ok) { throw new Error(response.status); }
+        return response.blob();
+      }).then(function(blob) {
+        const img = document.createElement('img');
+        img.src = URL.createObjectURL(blob);
+        img.alt = 'QR Code';
+        img.className = 'mx-auto';
+        qrImage.replaceChildren(img);
+        qrResult.classList.remove('hidden');
+      });
     });
   });
 </script>

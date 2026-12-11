@@ -78,8 +78,11 @@ def client(factory):
     return TestClient(main.app, follow_redirects=False)
 
 
+ADMIN_CSRF = "admin-csrf-test-token"
+
+
 def login(client, user_id):
-    payload = base64.b64encode(json.dumps({"user_id": user_id}).encode())
+    payload = base64.b64encode(json.dumps({"user_id": user_id, "admin_csrf_token": ADMIN_CSRF}).encode())
     client.cookies.set("session", TimestampSigner(main.SECRET_KEY).sign(payload).decode())
 
 
@@ -351,7 +354,7 @@ def test_admin_team_delete_unbinds_the_card(client, factory, rover, monkeypatch)
     team = db.query(Team).filter_by(name="Short Lived").one().id
     db.close()
     login(client, boss)
-    assert client.get(f"/admin/team/{team}/delete").status_code == 303
+    assert client.post(f"/admin/team/{team}/delete", data={"csrf_token": ADMIN_CSRF}, headers={"Origin": "http://testserver"}).status_code == 303
     db = factory()
     assert db.get(Team, team) is None
     assert db.query(QRCode).filter_by(code=code).one().bound_team_id is None
@@ -390,20 +393,20 @@ def test_race_on_new_team_name_redirects_back_to_the_card(client, factory, rover
     db.close()
 
 
-def after_the_night(monkeypatch, rover, factory, hours=7):
+def after_the_night(monkeypatch, rover, factory, hours=7, days=1):
     db = factory()
     night = db.get(Event, rover["event"]).event_date.date()
     db.close()
-    monkeypatch.setattr(winner_cards, "local_now", lambda: datetime.combine(night + timedelta(days=1), time(hours)))
+    monkeypatch.setattr(winner_cards, "local_now", lambda: datetime.combine(night + timedelta(days=days), time(hours)))
 
 
-def test_later_scans_only_join_until_six_the_morning_after(client, factory, rover, monkeypatch):
+def test_later_scans_join_for_one_week(client, factory, rover, monkeypatch):
     code = bind(client, factory, rover)
-    after_the_night(monkeypatch, rover, factory, hours=5)
+    after_the_night(monkeypatch, rover, factory, hours=23, days=winner_cards.CARD_VALID_DAYS)
     login(client, rover["zoe"])
-    assert scan(client, code).status_code == 200  # 05:00: still the night
+    assert scan(client, code).status_code == 200  # last day of the week: still joins
 
-    after_the_night(monkeypatch, rover, factory, hours=6)
+    after_the_night(monkeypatch, rover, factory, hours=0, days=winner_cards.CARD_VALID_DAYS + 1)
     login(client, rover["amy"])
     page = client.get(f"/redeem/{code}")
     assert page.status_code == 200

@@ -19,12 +19,15 @@ from reportlab.lib.units import inch, cm
 from reportlab.lib.enums import TA_CENTER
 from pydantic import BaseModel
 
+from .. import admin_audit
 from ..db import SessionLocal
+from ..pubs import league_frozen
 from ..models import QRCode, QRSet, Event, User
 from ..league_context import get_active_leagues, parse_league_id, resolve_selected_league
 from ..quiz_results import STATUS_CANCELLED
 from ..templates_config import templates
 from ..auth.permissions import get_admin_user
+from .admin_leagues import get_csrf_token, verify_csrf_token
 from ..security_config import get_secret_key, sign_value, verify_signature
 
 # Every route in this module mints, lists or re-links point-bearing codes and
@@ -109,6 +112,7 @@ async def qr_dashboard(request: Request, db: Session = Depends(get_db)):
     
     return templates.TemplateResponse("qr/dashboard.html", {
         "request": request,
+        "csrf_token": get_csrf_token(request),
         "qr_sets": qr_sets,
         "events": events,
         "leagues": leagues,
@@ -136,6 +140,7 @@ async def create_qr_set(
     # Create QR set
     qr_set = QRSet(name=name, description=description, league_id=selected_league.id)
     db.add(qr_set)
+    admin_audit.audit(db, request.user, admin_audit.CREATE, qr_set, admin_audit.created(qr_set))
     db.commit()
     db.refresh(qr_set)
     
@@ -203,23 +208,29 @@ async def add_qr_code_to_set(
     )
     
     db.add(qr_code)
+    admin_audit.audit(db, request.user, admin_audit.CREATE, qr_code, admin_audit.created(qr_code))
     db.commit()
     db.refresh(qr_code)
     
     return {"id": qr_code.id, "code": code_str, "message": "QR Code added to set"}
 
 
-@router.get("/generate/{points}")
-def generate_qr(points: int, league_id: Optional[int] = Query(None), db: Session = Depends(get_db)):
+@router.post("/generate/{points}")
+def generate_qr(request: Request, points: int, league_id: Optional[int] = Query(None),
+                csrf_token: str = Form(""), db: Session = Depends(get_db)):
     """
-    Generate a single QR code for awarding `points` points. 
+    Generate a single QR code for awarding `points` points.
     Saves a record in the DB, returns the PNG as streaming response.
+    POST with the admin CSRF token only: it creates a redeemable code, so an
+    image tag or link on another page must not be able to trigger it (GET is 405).
     """
+    verify_csrf_token(request, csrf_token)
     code_str = new_redeem_code()
 
     selected_league = resolve_selected_league(db, league_id)
     qr_code = QRCode(code=code_str, points=points, league_id=selected_league.id)
     db.add(qr_code)
+    admin_audit.audit(db, request.user, admin_audit.CREATE, qr_code, admin_audit.created(qr_code))
     db.commit()
     db.refresh(qr_code)
 
@@ -246,11 +257,14 @@ def get_qr_image(code: str):
 
 
 @router.get("/sets/{set_id}/generate-admin")
-def generate_admin_qr(set_id: int, db: Session = Depends(get_db)):
+def generate_admin_qr(request: Request, set_id: int, db: Session = Depends(get_db)):
     """Generate admin QR code for linking to events."""
     qr_set = db.query(QRSet).filter(QRSet.id == set_id).first()
     if not qr_set:
         raise HTTPException(status_code=404, detail="QR Set not found")
+    # The admin link lets whoever scans it re-link the set's codes: log who issued it
+    admin_audit.audit(db, request.user, admin_audit.ADMIN_LINK, qr_set, {"league_id": qr_set.league_id})
+    db.commit()
     
     # Admin code is signed, so it can be verified when scanned
     admin_code = make_admin_code(set_id)
@@ -313,6 +327,8 @@ async def process_admin_link(
     
     # If no event ID provided, create a new event with the given name
     if not event_id and event_name:
+        if league_frozen(qr_set.league):
+            raise HTTPException(status_code=403, detail="This pub's league is paused; no new nights can be created.")
         # Create new event
         event_date = datetime.now()  # Default to current date, can be improved
         new_event = Event(
@@ -322,6 +338,7 @@ async def process_admin_link(
             event_date=event_date
         )
         db.add(new_event)
+        admin_audit.audit(db, request.user, admin_audit.CREATE, new_event, admin_audit.created(new_event))
         db.commit()
         db.refresh(new_event)
         event_id = new_event.id
@@ -342,9 +359,11 @@ async def process_admin_link(
     
     # Update all QR codes in the set
     qr_codes = db.query(QRCode).filter(QRCode.qr_set_id == set_id).all()
+    previous_events = sorted({qr_code.event_id for qr_code in qr_codes if qr_code.event_id is not None})
     for qr_code in qr_codes:
         qr_code.event_id = event_id
-    
+    admin_audit.audit(db, request.user, admin_audit.LINK, qr_set,
+                      {"event_id": [previous_events or None, event_id], "codes": len(qr_codes)})
     db.commit()
     
     return {"message": f"Successfully linked {len(qr_codes)} QR codes to event ID {event_id}"}

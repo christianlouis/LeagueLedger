@@ -29,6 +29,7 @@ from .models import (
     User,
     VenuePublican,
 )
+from .pubs import LeagueFrozenError, league_frozen
 
 SIGNATURE_HEADER = "X-LeagueLedger-Signature"
 TIMESTAMP_HEADER = "X-LeagueLedger-Timestamp"
@@ -777,6 +778,8 @@ def find_or_create_quiz_night(db: Session, league: League, venue: str, day, name
     event = find_quiz_night(db, league.id, venue, day, manual_only=False)
     if event is not None:
         return event
+    if league_frozen(league):
+        raise LeagueFrozenError("league_frozen")
     key = night_key(league.id, venue, day)
     event = Event(
         league_id=league.id,

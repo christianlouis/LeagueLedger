@@ -1,7 +1,7 @@
 """admin_audit: log of administrative actions (#64).
 
-Revision ID: 0013_admin_audit
-Revises: 0011_winner_cards
+Revision ID: 0014_admin_audit
+Revises: 0013_night_mail
 Create Date: 2026-12-11
 
 Additive: one new table, nothing else changes. ``user_id`` goes NULL when the
@@ -14,8 +14,8 @@ from collections.abc import Sequence
 import sqlalchemy as sa
 from alembic import op
 
-revision: str = '0013_admin_audit'
-down_revision: str | Sequence[str] | None = '0011_winner_cards'
+revision: str = '0014_admin_audit'
+down_revision: str | Sequence[str] | None = '0013_night_mail'
 branch_labels: str | Sequence[str] | None = None
 depends_on: str | Sequence[str] | None = None
 

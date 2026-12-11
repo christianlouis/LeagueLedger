@@ -12,7 +12,7 @@ from starlette.middleware.sessions import SessionMiddleware
 
 from app import custom_domains
 from app.custom_domains import CustomDomainMiddleware, DomainDirectory
-from app.models import Event, League, LeagueQuizmaster, Pub, PubPublican, User
+from app.models import AdminAudit, Event, League, LeagueQuizmaster, Pub, PubPublican, User
 from app.quiz_results import STATUS_PLANNED, ResultRow, replace_results
 from app.security_headers import SecurityHeadersMiddleware, build_csp
 from app.showcase import (
@@ -425,6 +425,14 @@ def test_links_use_the_domain_only_once_verified(client, db_session, rover, monk
     client.post(url, data={**data, "custom_domain": "quiz2.irish-rover.de"}, follow_redirects=False)
     db_session.expire_all()
     assert not db_session.get(Pub, rover["pub"].id).custom_domain_verified
+    # Admin audit log (#64): every domain change, nothing for unchanged saves
+    changes = [row.changes for row in db_session.query(AdminAudit).filter_by(
+        action="update", target_model="pubs", target_id=rover["pub"].id).order_by(AdminAudit.id)]
+    assert changes == [
+        {"custom_domain": [None, "quiz.irish-rover.de"]},
+        {"custom_domain_verified": [False, True]},
+        {"custom_domain": ["quiz.irish-rover.de", "quiz2.irish-rover.de"], "custom_domain_verified": [True, False]},
+    ]
 
 
 # --------------------------------------------------------------------------- #

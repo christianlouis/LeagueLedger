@@ -57,10 +57,13 @@
                                     <a href="/admin/{{ model_name }}/{{ record.id }}" class="text-irish-green hover:text-opacity-70" title="{{ _("Edit") }}">
                                         <i class="fas fa-edit"></i>
                                     </a>
-                                    <a href="/admin/{{ model_name }}/{{ record.id }}/delete" class="text-guinness-red hover:text-opacity-70" title="{{ _("Delete") }}" 
-                                       data-confirm="{{ _("Are you sure you want to delete this record?") }}">
-                                        <i class="fas fa-trash"></i>
-                                    </a>
+                                    <form method="post" action="/admin/{{ model_name }}/{{ record.id }}/delete" class="inline"
+                                          data-confirm="{{ _("Are you sure you want to delete this record?") }}">
+                                        <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+                                        <button type="submit" class="text-guinness-red hover:text-opacity-70" title="{{ _("Delete") }}" aria-label="{{ _("Delete") }}">
+                                            <i class="fas fa-trash"></i>
+                                        </button>
+                                    </form>
                                 </div>
                             </td>
                         </tr>

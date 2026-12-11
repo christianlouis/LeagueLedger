@@ -11,7 +11,7 @@ from fastapi.testclient import TestClient
 from test_pub_showcase import NEXT_WEEK, add_night, app_factory, csrf, login, rover  # noqa: F401
 
 from app import bookings as bk
-from app.models import PubTable, TableBooking
+from app.models import AdminAudit, PubTable, TableBooking
 from app.quiz_results import STATUS_PLANNED
 from app.views import bookings as booking_views
 
@@ -267,6 +267,11 @@ def test_ticket_flow_hold_webhook_and_payout(client, db_session, rover, mails, s
                 data={"csrf_token": csrf(page.text)})
     db_session.expire_all()
     assert db_session.query(TableBooking).one().paid_out_at is not None
+    # Admin audit log (#64): the payout, without the guest's contact data
+    (entry,) = db_session.query(AdminAudit).filter_by(action="paid_out").all()
+    assert entry.user_id == rover["admin"].id and entry.target_model == "table_bookings"
+    assert entry.target_id == booking.id and entry.changes["paid_out_at"][0] is None
+    assert entry.changes["amount_cents"] == 4990 and "@" not in str(entry.changes)
 
 
 def test_expired_checkout_releases_the_table(client, db_session, rover, mails, stripe_env, monkeypatch):
@@ -566,3 +571,27 @@ def test_seat_plan_picture_upload_shows_above_table_choice(client, db_session, r
     db_session.expire_all()
     assert pub.seat_plan_image_type is None and pub.seat_plan_image is None
     assert client.get("/pubs/irish-rover/seat-plan").status_code == 404
+
+
+def test_admin_cancel_of_paid_table_and_refund_are_audited(client, db_session, rover):
+    tables = seat_plan(db_session, rover["pub"], mode="tickets", price=4990)
+    night = add_night(db_session, rover["league"], NEXT_WEEK, status=STATUS_PLANNED)
+    booking = TableBooking(event_id=night.id, pub_table_id=tables[0].id, slot=f"{night.id}:{tables[0].id}",
+                           status="paid", team_name="T", persons=2, amount_cents=4990, token_hash="d" * 64,
+                           contact_name="Anna", email="anna@example.com")
+    db_session.add(booking)
+    db_session.commit()
+    login(client, rover["admin"])
+    url = f"/quizmaster/pubs/{rover['pub'].id}/bookings"
+    token = csrf(client.get(url).text)
+    client.post(f"{url}/{booking.id}/cancel", data={"csrf_token": token})
+    client.post(f"{url}/{booking.id}/refunded", data={"csrf_token": token})
+    db_session.expire_all()
+    assert db_session.get(TableBooking, booking.id).status == "refunded"
+    cancel = db_session.query(AdminAudit).filter_by(action="cancel").one()
+    refund = db_session.query(AdminAudit).filter_by(action="refund").one()
+    assert cancel.changes["status"] == ["paid", "refund_due"]
+    assert refund.changes["status"] == ["refund_due", "refunded"]
+    assert refund.user_id == rover["admin"].id and refund.target_id == booking.id
+    logged = f"{cancel.changes} {refund.changes} {cancel.target_label} {refund.target_label}"
+    assert "Anna" not in logged and "anna@" not in logged

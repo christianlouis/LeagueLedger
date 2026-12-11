@@ -19,12 +19,14 @@ from ..db import SessionLocal, Base
 from ..models import (
     User, League, Team, TeamMembership, QRCode, QRSet, TeamAchievement, Event,
     OAuthAccount, TeamJoinRequest, EventAttendee, UserPoints, QRRedemption,
-    EventResult, LeagueQuizmaster, EventPlayer, VenuePublican, EventChange, LeagueChange, PubPublican, AdminAudit
+    EventResult, LeagueQuizmaster, EventPlayer, VenuePublican, EventChange, LeagueChange, PubPublican,
+    NightMailDelivery,
 )
 from .. import admin_audit
 from ..templates_config import templates
 from ..quiz_results import STATUS_CANCELLED
 from ..auth.permissions import require_admin
+from .admin_leagues import get_csrf_token, verify_csrf_token
 
 router = APIRouter()
 
@@ -290,7 +292,7 @@ async def admin_models(request: Request, db: Session = Depends(get_db)):
     model_list = [(key, name) for key, (_, name) in MODELS.items()]
     return templates.TemplateResponse(
         "admin/index.html", 
-        {"request": request, "models": model_list, "user": request.user}
+        {"request": request, "models": model_list, "user": request.user, "csrf_token": get_csrf_token(request)}
     )
 
 @router.get("/{model_name}", response_class=HTMLResponse)
@@ -342,6 +344,7 @@ async def list_records(
             "per_page": per_page,
             "total_pages": total_pages,
             "total_records": total_records,
+            "csrf_token": get_csrf_token(request),
             "user": request.user  # Add user to the context
         }
     )
@@ -539,6 +542,11 @@ async def update_record(
                 setattr(record, field_name, value)
     
     changes = admin_audit.diff(before, admin_audit.values(record))
+    if model_name == 'user' and 'is_admin' in changes:
+        # Admin rights are logged as their own action (easy to filter for)
+        is_admin_change = changes.pop('is_admin')
+        action = admin_audit.ELEVATE if is_admin_change[1] else admin_audit.DEMOTE
+        admin_audit.audit(db, request.user, action, record, {'is_admin': is_admin_change})
     if changes:
         admin_audit.audit(db, request.user, admin_audit.UPDATE, record, changes)
     # Save changes
@@ -546,15 +554,18 @@ async def update_record(
     
     return RedirectResponse(f"/admin/{model_name}", status_code=303)
 
-@router.get("/{model_name}/{record_id}/delete")
+@router.post("/{model_name}/{record_id}/delete")
 @require_admin(redirect_url="/auth/login")
 async def delete_record(
     request: Request,
     model_name: str,
     record_id: int,
+    csrf_token: str = Form(""),
     db: Session = Depends(get_db)
 ):
-    """Delete a record."""
+    """Delete a record (POST with the admin CSRF token only: a GET link or an
+    image tag on another site must not delete anything)."""
+    verify_csrf_token(request, csrf_token)
     if model_name not in MODELS:
         raise HTTPException(status_code=404, detail=f"Model {model_name} not found")
     
@@ -567,7 +578,7 @@ async def delete_record(
     
     # Audit entry first, while the record's values can still be read
     action = admin_audit.ROLE_REVOKE if model_name in ROLE_MODELS else admin_audit.DELETE
-    entry = admin_audit.audit(db, request.user, action, record, admin_audit.deleted(record))
+    admin_audit.audit(db, request.user, action, record, admin_audit.deleted(record))
 
     # Special handling for different models due to foreign key constraints
     if model_name == 'team':
@@ -625,12 +636,10 @@ async def delete_record(
         db.query(LeagueChange).filter(LeagueChange.user_id == record_id).update(
             {"user_id": None}, synchronize_session=False
         )
-        # Audit entries stay; only the link to the account goes (username snapshot is kept)
-        db.query(AdminAudit).filter(AdminAudit.user_id == record_id).update(
-            {"user_id": None}, synchronize_session=False
-        )
-        if entry.user_id == record_id:  # an admin deleting their own account
-            entry.user_id = None
+        # Audit entries stay, but without the link to the account and without its
+        # name: they show the anonymised name, entries about the account only "User #<id>"
+        admin_audit.forget_user(db, record_id, f"deleted_user_{record_id}", old_username=record.username,
+                                unlink=True)
         db.query(Event).filter(Event.quizmaster_id == record_id).update(
             {"quizmaster_id": None}, synchronize_session=False
         )
@@ -684,6 +693,11 @@ async def delete_record(
         db.query(UserPoints).filter(UserPoints.user_id == record_id).delete(
             synchronize_session=False
         )
+
+        # Night mail delivery log (#229)
+        db.query(NightMailDelivery).filter(NightMailDelivery.user_id == record_id).delete(
+            synchronize_session=False
+        )
     
     elif model_name == 'qr_code':
         # Deleting a code revokes its points; the audit rows stay (code string kept)
@@ -710,6 +724,9 @@ async def delete_record(
             synchronize_session=False
         )
         db.query(EventPlayer).filter(EventPlayer.event_id == record_id).delete(
+            synchronize_session=False
+        )
+        db.query(NightMailDelivery).filter(NightMailDelivery.event_id == record_id).delete(
             synchronize_session=False
         )
     

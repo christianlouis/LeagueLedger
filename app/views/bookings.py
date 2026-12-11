@@ -24,8 +24,8 @@ from fastapi.concurrency import run_in_threadpool
 from fastapi.responses import HTMLResponse, JSONResponse, RedirectResponse, Response
 from sqlalchemy.orm import Session
 
+from .. import admin_audit, custom_domains
 from .. import bookings as bk
-from .. import custom_domains
 from ..i18n import request_language, translate
 from ..models import Event, Pub, TableBooking
 from ..share_image import MAX_PLAN_UPLOAD, normalize_seat_plan
@@ -418,6 +418,14 @@ def _pub_booking(db: Session, pub: Pub, booking_id: int) -> Optional[TableBookin
     return booking
 
 
+def _audit_booking(db: Session, user, action: str, pub: Pub, booking: TableBooking, changes: dict) -> None:
+    """Admin audit entry for a money action on a table booking (no guest contact data)."""
+    admin_audit.audit(db, user, action, booking,
+                      {**changes, "pub_id": pub.id, "event_id": booking.event_id,
+                       "amount_cents": booking.amount_cents, "pub_share_cents": booking.pub_share_cents},
+                      label=f"{pub.name} #{booking.id}")
+
+
 @manage_router.post("/{pub_id}/bookings/{booking_id}/cancel")
 async def manage_cancel(request: Request, pub_id: int, booking_id: int, db: Session = Depends(get_db)):
     user, pub, redirect = _manage_access(request, db, pub_id)
@@ -431,6 +439,8 @@ async def manage_cancel(request: Request, pub_id: int, booking_id: int, db: Sess
         booking.status != bk.PAID or (user.is_admin and booking.paid_out_at is None)) and can_edit_showcase(
         db, user, pub)
     if csrf_valid(request, form.get("csrf_token")) and allowed:
+        if booking.status == bk.PAID:  # admin only: the money is due back
+            _audit_booking(db, user, admin_audit.CANCEL, pub, booking, {"status": [bk.PAID, bk.REFUND_DUE]})
         await run_in_threadpool(bk.cancel_booking, db, booking)
         return RedirectResponse(url=f"/quizmaster/pubs/{pub.id}/bookings?msg=cancelled", status_code=303)
     return RedirectResponse(url=f"/quizmaster/pubs/{pub.id}/bookings", status_code=303)
@@ -446,6 +456,7 @@ async def manage_paid_out(request: Request, pub_id: int, booking_id: int, db: Se
     if (csrf_valid(request, form.get("csrf_token")) and user.is_admin and booking is not None
             and booking.status == bk.PAID and booking.paid_out_at is None):
         booking.paid_out_at = bk.utcnow()
+        _audit_booking(db, user, admin_audit.PAID_OUT, pub, booking, {"paid_out_at": [None, booking.paid_out_at]})
         db.commit()
         return RedirectResponse(url=f"/quizmaster/pubs/{pub.id}/bookings?msg=paid_out", status_code=303)
     return RedirectResponse(url=f"/quizmaster/pubs/{pub.id}/bookings", status_code=303)
@@ -461,7 +472,9 @@ async def manage_refunded(request: Request, pub_id: int, booking_id: int, db: Se
     booking = _pub_booking(db, pub, booking_id)
     if (csrf_valid(request, form.get("csrf_token")) and user.is_admin and booking is not None
             and booking.status in (bk.REFUND_DUE, bk.CONFLICT)):
+        status_before = booking.status
         booking.status = bk.REFUNDED
+        _audit_booking(db, user, admin_audit.REFUND, pub, booking, {"status": [status_before, bk.REFUNDED]})
         db.commit()
         return RedirectResponse(url=f"/quizmaster/pubs/{pub.id}/bookings?msg=refunded", status_code=303)
     return RedirectResponse(url=f"/quizmaster/pubs/{pub.id}/bookings", status_code=303)

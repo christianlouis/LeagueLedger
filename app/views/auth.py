@@ -972,6 +972,27 @@ async def update_player_table_visibility(
     return _profile_message(request, "You are hidden from the player table.")
 
 
+@router.post("/night-mail", response_class=HTMLResponse)
+async def update_night_mail(
+    request: Request,
+    enabled: str = Form("", max_length=5),
+    source: str = Form("profile", max_length=20),
+    db: Session = Depends(get_db),
+):
+    """Opt in to (or out of) the mail after every quiz night (#229). Off by default."""
+    from ..night_mail import set_opt_in
+
+    user = _session_user(request, db)
+    if user is None:
+        return RedirectResponse("/auth/login", status_code=HTTP_303_SEE_OTHER)
+    on = enabled == "1"
+    set_opt_in(user, on, source=source)
+    db.commit()
+    if on:
+        return _profile_message(request, "Saved: you get a mail the morning after every quiz night you played.")
+    return _profile_message(request, "Saved: you no longer get a mail after the quiz night.")
+
+
 @router.get("/export-data")
 async def export_data(request: Request, db: Session = Depends(get_db)):
     """Download everything stored about the logged-in user as JSON."""
@@ -1264,7 +1285,14 @@ async def delete_account(
         from ..player_privacy import anonymise_player_rows
         anonymise_player_rows(db, user, anonymous_username)
 
+        # Admin audit log: entries by or about this account lose the name (#64)
+        from .. import admin_audit
+        admin_audit.forget_user(db, user_id, anonymous_username, old_username=user.username)
+
         user.chosen_display_name = None
+        from ..night_mail import delete_user_deliveries, set_opt_in
+        set_opt_in(user, False)
+        delete_user_deliveries(db, user_id)
         user.username = anonymous_username
         user.email = anonymous_email
 
