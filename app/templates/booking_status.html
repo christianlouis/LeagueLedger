@@ -1,0 +1,45 @@
+{% extends "base.html" %}
+{% block content %}
+<div class="max-w-xl mx-auto px-4 my-8">
+  <div class="bg-kdq-card p-6 md:p-8 rounded-lg shadow-sm border border-kdq-rule space-y-3">
+    {% if booking.status == "reserved" %}
+    <h1 class="text-2xl font-bold text-irish-green"><i class="fas fa-check-circle mr-2"></i>{% if new %}{{ _("Table reserved!") }}{% else %}{{ _("Your table is reserved") }}{% endif %}</h1>
+    {% if new %}<p class="text-sm text-gray-600">{{ _("We sent you an e-mail with this link. You can cancel there too.") }}</p>{% endif %}
+    {% elif booking.status == "paid" %}
+    <h1 class="text-2xl font-bold text-irish-green"><i class="fas fa-check-circle mr-2"></i>{{ _("Your table is booked and paid") }}</h1>
+    {% elif booking.status == "pending" %}
+    <h1 class="text-2xl font-bold text-irish-green">{{ _("We are waiting for the payment") }}</h1>
+    <p class="text-sm text-gray-600">{{ _("This takes a moment. Reload the page in a minute; you also get an e-mail once the payment is through.") }}</p>
+    {% elif booking.status in ("refund_due", "refunded") %}
+    <h1 class="text-2xl font-bold text-gray-700">{{ _("Booking cancelled") }}</h1>
+    <p class="text-sm">{% if booking.status == "refunded" %}{{ _("The money has been refunded.") }}{% else %}{{ _("We refund the money. Sorry about that!") }}{% endif %}</p>
+    {% elif booking.status == "conflict" %}
+    <h1 class="text-2xl font-bold text-red-700">{{ _("Your payment came in after the table was given away") }}</h1>
+    <p class="text-sm">{{ _("We refund the money. Sorry about that!") }}</p>
+    {% elif aborted %}
+    <h1 class="text-2xl font-bold text-gray-700">{{ _("Payment not finished") }}</h1>
+    <p class="text-sm text-gray-600">{{ _("Nothing was charged and the table is free again. Start the booking again if you want it.") }}</p>
+    {% else %}
+    <h1 class="text-2xl font-bold text-gray-700">{% if booking.status == "cancelled" %}{{ _("Booking cancelled") }}{% else %}{{ _("Booking expired") }}{% endif %}</h1>
+    {% endif %}
+
+    <dl class="grid grid-cols-3 gap-2 text-sm pt-2">
+      <dt class="font-semibold">{{ _("Quiz") }}</dt><dd class="col-span-2">{{ pub.name }}, {{ date_label }}{% if time_label %} · {{ time_label }}{% endif %}</dd>
+      <dt class="font-semibold">{{ _("Table") }}</dt><dd class="col-span-2">{{ table.label }} ({{ _("%(seats)s seats", seats=table.seats) }})</dd>
+      <dt class="font-semibold">{{ _("Team") }}</dt><dd class="col-span-2">{{ booking.team_name }} · {{ _("%(count)s people", count=booking.persons) }}</dd>
+      {% if booking.amount_cents %}<dt class="font-semibold">{{ _("Price") }}</dt><dd class="col-span-2">{{ amount }}</dd>{% endif %}
+    </dl>
+
+    {% if can_cancel %}
+    <form method="post" action="/bookings/{{ token }}/cancel" class="pt-2">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+      <button type="submit" class="bg-cream-white text-red-700 border border-red-700 py-2 px-4 rounded-md hover:bg-red-700 hover:text-white transition">{{ _("Cancel reservation") }}</button>
+      <p class="text-xs text-gray-500 mt-1">{{ _("Can't make it? Please cancel so another team gets the table.") }}</p>
+    </form>
+    {% elif booking.status == "paid" %}
+    <p class="text-xs text-gray-500">{{ _("Bought tables cannot be cancelled online. If something comes up, talk to the pub.") }}</p>
+    {% endif %}
+    <p class="pt-2"><a href="{{ page_url }}" class="text-irish-green hover:underline">{{ _("To the quiz page of %(pub)s", pub=pub.name) }}</a></p>
+  </div>
+</div>
+{% endblock %}

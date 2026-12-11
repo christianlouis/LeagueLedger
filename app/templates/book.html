@@ -1,0 +1,72 @@
+{% extends "base.html" %}
+{% block content %}
+<div class="max-w-3xl mx-auto px-4 space-y-5">
+  <div>
+    <a href="{{ page_url }}" class="text-irish-green hover:underline text-sm"><i class="fas fa-arrow-left mr-1"></i>{{ pub.name }}</a>
+    <h1 class="text-2xl md:text-3xl font-garamond font-bold text-irish-green">{% if mode == "tickets" %}{{ _("Buy a table") }}{% else %}{{ _("Book a table") }}{% endif %}</h1>
+    <p class="text-lg font-semibold">{{ date_label }}{% if time_label %} · {{ time_label }}{% endif %}</p>
+    <p class="text-gray-600 text-sm">{{ event.location or pub.name }}{% if pub.address %}, {{ pub.address }}{% endif %}{% if event.quizmaster_name %} · {{ _("Quizmaster: %(name)s", name=event.quizmaster_name) }}{% endif %}</p>
+  </div>
+
+  {% if error %}<div class="bg-red-100 border border-red-300 text-red-800 px-4 py-3 rounded-md" role="alert">{{ _(error) }}</div>{% endif %}
+
+  {% if mode == "none" %}
+  <div class="bg-kdq-card rounded-lg border border-kdq-rule p-5">
+    <p class="font-semibold">{{ _("No reservations: first come, first served.") }}</p>
+    {% if pub.booking_note %}<p class="text-sm text-gray-600 mt-1">{{ pub.booking_note }}</p>{% endif %}
+  </div>
+  {% elif not open %}
+  <div class="bg-kdq-card rounded-lg border border-kdq-rule p-5"><p>{{ _("Bookings for this night are closed.") }}</p></div>
+  {% else %}
+  <form method="post" action="/pubs/{{ pub.slug }}/book/{{ event.id }}" class="bg-kdq-card rounded-lg shadow-sm p-4 border border-kdq-rule space-y-4">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+    <p class="text-sm text-gray-700">
+      {% if mode == "tickets" %}{{ _("You buy a whole table for your team: %(price)s per table. You pay online in the next step; the table is yours once the payment is through.", price=price) }}
+      {% else %}{{ _("You reserve a whole table for your team, free of charge. Please be there on time.") }}{% endif %}
+    </p>
+    {% if pub.booking_note %}<p class="text-sm bg-kdq-sage rounded-md p-3">{{ pub.booking_note }}</p>{% endif %}
+
+    <fieldset>
+      <legend class="text-sm font-semibold text-gray-700 mb-2">{{ _("Pick your table") }}</legend>
+      <div class="grid grid-cols-2 sm:grid-cols-3 gap-3">
+        {% for table in tables %}
+        {% set gone = table.id in taken %}
+        <label class="block rounded-md border p-3 text-center {% if gone %}border-gray-200 bg-gray-100 text-gray-400{% else %}border-irish-green bg-white cursor-pointer hover:bg-kdq-sage{% endif %}">
+          <input type="radio" name="table_id" value="{{ table.id }}" class="mr-1" {% if gone %}disabled{% endif %} {% if values.table_id == table.id|string %}checked{% endif %} required>
+          <span class="font-bold">{{ table.label }}</span>
+          <span class="block text-xs">{{ _("%(seats)s seats", seats=table.seats) }}</span>
+          {% if gone %}<span class="block text-xs font-semibold">{{ _("booked") }}</span>{% endif %}
+        </label>
+        {% endfor %}
+      </div>
+    </fieldset>
+
+    <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+      <label class="block">
+        <span class="text-sm font-semibold text-gray-700">{{ _("Team name") }}</span>
+        <input type="text" name="team_name" value="{{ values.team_name }}" maxlength="100" required class="mt-1 w-full border border-gray-300 rounded-md px-3 py-2">
+      </label>
+      <label class="block">
+        <span class="text-sm font-semibold text-gray-700">{{ _("How many of you?") }}</span>
+        <input type="number" name="persons" value="{{ values.persons }}" min="1" max="30" required class="mt-1 w-full border border-gray-300 rounded-md px-3 py-2">
+      </label>
+      <label class="block">
+        <span class="text-sm font-semibold text-gray-700">{{ _("Your name") }}</span>
+        <input type="text" name="contact_name" value="{{ values.contact_name }}" maxlength="100" required autocomplete="name" class="mt-1 w-full border border-gray-300 rounded-md px-3 py-2">
+      </label>
+      <label class="block">
+        <span class="text-sm font-semibold text-gray-700">{{ _("E-mail") }}</span>
+        <input type="email" name="email" value="{{ values.email }}" maxlength="100" required autocomplete="email" class="mt-1 w-full border border-gray-300 rounded-md px-3 py-2">
+      </label>
+    </div>
+    <label class="flex items-start gap-2 text-sm">
+      <input type="checkbox" name="privacy" value="1" class="mt-1" {% if values.privacy %}checked{% endif %} required>
+      <span>{% if mode == "tickets" %}{{ _("I agree that my name and e-mail address are used for this booking and passed to Stripe for the payment. They are deleted %(days)s days after the quiz.", days=purge_days) }}{% else %}{{ _("I agree that my name and e-mail address are used for this booking. They are deleted %(days)s days after the quiz.", days=purge_days) }}{% endif %} <a href="/privacy" class="text-irish-green hover:underline" target="_blank">{{ _("Privacy policy") }}</a></span>
+    </label>
+    <button type="submit" class="bg-kdq-gold text-kdq-deep font-bold px-5 py-3 rounded-md hover:bg-kdq-gold-hover transition">
+      {% if mode == "tickets" %}<i class="fas fa-credit-card mr-2"></i>{{ _("Continue to payment (%(price)s)", price=price) }}{% else %}<i class="fas fa-check mr-2"></i>{{ _("Reserve table") }}{% endif %}
+    </button>
+  </form>
+  {% endif %}
+</div>
+{% endblock %}

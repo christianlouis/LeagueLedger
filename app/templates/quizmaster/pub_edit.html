@@ -5,6 +5,7 @@
     <a href="/quizmaster/pubs" class="text-irish-green hover:underline text-sm"><i class="fas fa-arrow-left mr-1"></i>{{ _("Pub showcase & social media") }}</a>
     <h1 class="text-2xl md:text-3xl font-garamond font-bold text-irish-green">{{ _("Showcase of %(pub)s", pub=pub.name) }}</h1>
     <p class="text-gray-600 text-sm">{{ _("The public page of your quiz:") }} <a href="{{ public_url }}" class="text-irish-green hover:underline break-all" target="_blank" rel="noopener">{{ public_url }}</a></p>
+    <p class="text-sm"><a href="/quizmaster/pubs/{{ pub.id }}/bookings" class="text-irish-green hover:underline font-semibold"><i class="fas fa-chair mr-1"></i>{{ _("Table booking and seat plan") }}</a></p>
     <p class="text-gray-600 text-sm">{{ _("Colours and logo come from the look of your share images (venue page). Dates come from the season plan.") }}</p>
   </div>
 

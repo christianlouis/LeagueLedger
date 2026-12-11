@@ -196,6 +196,11 @@ def _has_checkins(db: Session, event: Event) -> bool:
         EventAttendee.event_id == event.id).first() is not None
 
 
+def _has_bookings(db: Session, event: Event) -> bool:
+    from .bookings import has_bookings
+    return has_bookings(db, event)
+
+
 def _require_not_past(day: date) -> None:
     if day < date.today():
         raise ScheduleError("in_past")
@@ -213,6 +218,8 @@ def move_night(db: Session, event: Event, day: date, start_time: time) -> None:
     _require_changeable(event, STATUS_PLANNED)
     if day != event.event_date.date() and _has_checkins(db, event):
         raise ScheduleError("has_checkins_move")
+    if day != event.event_date.date() and _has_bookings(db, event):
+        raise ScheduleError("has_bookings")
     if _night_on(db, event.league_id, event.location or "", day, exclude_id=event.id) is not None:
         raise ScheduleError("date_taken")
     event.event_date = datetime.combine(day, start_time)
@@ -225,6 +232,8 @@ def cancel_night(db: Session, event: Event) -> None:
     _require_changeable(event, STATUS_PLANNED)
     if _has_checkins(db, event):
         raise ScheduleError("has_checkins")
+    if _has_bookings(db, event):
+        raise ScheduleError("has_bookings")
     event.status = STATUS_CANCELLED
     event.external_id = None
 
