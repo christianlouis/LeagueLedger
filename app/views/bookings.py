@@ -196,11 +196,21 @@ async def send_booking_mail(booking: TableBooking, pub: Pub, event: Event, statu
 # --------------------------------------------------------------------------- #
 
 @guest_router.get("/{token}", response_class=HTMLResponse)
-async def booking_status(request: Request, token: str, db: Session = Depends(get_db)):
-    bk.release_expired(db)
+async def booking_status(request: Request, token: str, background_tasks: BackgroundTasks,
+                         db: Session = Depends(get_db)):
     booking = bk.by_token(db, token)
     if booking is None:
         return Response(status_code=404)
+    if (booking.status == bk.PENDING and request.query_params.get("aborted") != "1"
+            and bk.stripe_enabled()):
+        # Ask Stripe directly (works without a webhook): back from a successful payment
+        # the table is confirmed right away.
+        paid = await run_in_threadpool(bk.sync_booking, db, booking)
+        if paid is not None and paid.status == bk.PAID:
+            await send_booking_mail(paid, paid.table.pub, paid.event, f"{_base()}/bookings/{token}",
+                                    paid.language or "de", background_tasks)
+    bk.release_expired(db)
+    booking = bk.by_token(db, token)
     if request.query_params.get("aborted") == "1" and booking.status == bk.PENDING:
         # Back from Stripe without paying: close the Stripe session, then free the table so
         # the team can start again. If Stripe can't close it (e.g. just paid), keep the hold.
@@ -252,6 +262,24 @@ async def stripe_webhook(request: Request, background_tasks: BackgroundTasks, db
         # Only the hash of the guest's link is stored, so the paid mail links the pub page.
         await send_booking_mail(paid, paid.table.pub, paid.event, None, paid.language or "de", background_tasks)
     return JSONResponse({"received": True})
+
+
+async def mail_paid_bookings(booking_ids) -> None:
+    """Confirmation mails for payments the background job found (no request around)."""
+    if not booking_ids:
+        return
+    from ..db import SessionLocal
+    tasks = BackgroundTasks()
+    db = SessionLocal()
+    try:
+        for booking_id in booking_ids:
+            booking = db.get(TableBooking, booking_id)
+            if booking is not None and booking.status == bk.PAID:
+                await send_booking_mail(booking, booking.table.pub, booking.event, None,
+                                        booking.language or "de", tasks)
+    finally:
+        db.close()
+    await tasks()
 
 
 # --------------------------------------------------------------------------- #

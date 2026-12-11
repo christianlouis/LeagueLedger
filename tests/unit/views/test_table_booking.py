@@ -40,6 +40,13 @@ def mails(monkeypatch):
     return sent
 
 
+@pytest.fixture(autouse=True)
+def no_real_stripe(monkeypatch):
+    """Never call api.stripe.com from tests; single tests fake the answers."""
+    monkeypatch.setattr(bk, "fetch_checkout", lambda session_id: None)
+    monkeypatch.setattr(bk, "expire_checkout", lambda session_id: False)
+
+
 @pytest.fixture()
 def stripe_env(monkeypatch):
     monkeypatch.setenv("STRIPE_SECRET_KEY", "sk_test_dummy")
@@ -433,3 +440,71 @@ def test_booked_nights_cannot_be_cancelled_or_moved(db_session, rover):
     with pytest.raises(ScheduleError, match="has_bookings"):
         move_night(db_session, night, (NEXT_WEEK + timedelta(days=1)).date(), dtime(19))
     move_night(db_session, night, NEXT_WEEK.date(), dtime(20))  # same day, other time: fine
+
+
+# --------------------------------------------------------------------------- #
+# Without webhook: LeagueLedger asks Stripe itself
+# --------------------------------------------------------------------------- #
+
+def test_tickets_work_without_webhook_secret(client, db_session, rover, mails, monkeypatch):
+    monkeypatch.setenv("STRIPE_SECRET_KEY", "sk_test_dummy")
+    monkeypatch.delenv("STRIPE_WEBHOOK_SECRET", raising=False)
+    tables = seat_plan(db_session, rover["pub"], mode="tickets", price=4990, share=70)
+    night = add_night(db_session, rover["league"], NEXT_WEEK, status=STATUS_PLANNED)
+    assert bk.effective_mode(rover["pub"]) == "tickets"
+    seen = {}
+
+    def fake_checkout(booking, pub, event, table, *, success_url, cancel_url, lang):
+        seen["success"] = success_url
+        return "cs_poll", "https://checkout.stripe.com/x"
+
+    monkeypatch.setattr(bk, "create_checkout", fake_checkout)
+    stripe = {"id": "cs_poll", "object": "checkout.session", "status": "open", "payment_status": "unpaid"}
+    monkeypatch.setattr(bk, "fetch_checkout", lambda session_id: dict(stripe) if session_id == "cs_poll" else None)
+    form(client, f"/pubs/irish-rover/book/{night.id}", table_id=str(tables[0].id), team_name="Pollers",
+         persons="4", contact_name="P", email="p@example.com", privacy="1")
+    status_path = seen["success"].split("://", 1)[-1].split("/", 1)[1]
+
+    # Still open at Stripe: stays pending, no mail
+    client.get("/" + status_path)
+    db_session.expire_all()
+    assert db_session.query(TableBooking).one().status == "pending" and not mails
+
+    # Paid: the return page confirms it and sends exactly one mail
+    stripe.update(status="complete", payment_status="paid")
+    page = client.get("/" + status_path)
+    assert page.status_code == 200
+    db_session.expire_all()
+    assert db_session.query(TableBooking).one().status == "paid"
+    assert len(mails) == 1
+    client.get("/" + status_path)
+    assert len(mails) == 1
+    # The webhook endpoint stays closed without its secret
+    assert client.post("/api/stripe/webhook", content=b"{}", headers={"stripe-signature": "t=1,v1=x"}).status_code == 400
+
+
+def test_background_sync_confirms_late_payments_and_expiry(db_session, rover, monkeypatch):
+    monkeypatch.setenv("STRIPE_SECRET_KEY", "sk_test_dummy")
+    monkeypatch.delenv("STRIPE_WEBHOOK_SECRET", raising=False)
+    tables = seat_plan(db_session, rover["pub"], mode="tickets", price=4990)
+    night = add_night(db_session, rover["league"], NEXT_WEEK, status=STATUS_PLANNED)
+    paid = TableBooking(event_id=night.id, pub_table_id=tables[0].id, slot=f"{night.id}:{tables[0].id}",
+                        status="pending", team_name="A", persons=2, email="a@example.com", token_hash="h1",
+                        amount_cents=4990, stripe_session_id="cs_paid",
+                        hold_until=datetime.utcnow() + timedelta(minutes=30))
+    gone = TableBooking(event_id=night.id, pub_table_id=tables[1].id, slot=f"{night.id}:{tables[1].id}",
+                        status="pending", team_name="B", persons=2, email="b@example.com", token_hash="h2",
+                        amount_cents=4990, stripe_session_id="cs_gone",
+                        hold_until=datetime.utcnow() + timedelta(minutes=30))
+    db_session.add_all([paid, gone])
+    db_session.commit()
+    answers = {"cs_paid": {"id": "cs_paid", "status": "complete", "payment_status": "paid"},
+               "cs_gone": {"id": "cs_gone", "status": "expired", "payment_status": "unpaid"}}
+    monkeypatch.setattr(bk, "fetch_checkout", lambda session_id: dict(answers[session_id]))
+    assert bk.housekeeping(db_session) == [paid.id]
+    db_session.expire_all()
+    assert db_session.get(TableBooking, paid.id).status == "paid"
+    assert db_session.get(TableBooking, gone.id).status == "expired"
+    assert db_session.get(TableBooking, gone.id).slot is None
+    # Nothing left to confirm: a second round finds nothing new
+    assert bk.housekeeping(db_session) == []
