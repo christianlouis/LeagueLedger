@@ -40,9 +40,12 @@
                 <a href="/qr" class="bg-white border border-irish-green text-irish-green hover:bg-irish-green hover:text-white px-4 py-3 rounded-md transition flex items-center">
                     <i class="fas fa-qrcode mr-2"></i> {{ _("QR Code Dashboard") }}
                 </a>
-                <a href="/qr/generate/10" class="bg-white border border-irish-green text-irish-green hover:bg-irish-green hover:text-white px-4 py-3 rounded-md transition flex items-center">
-                    <i class="fas fa-qrcode mr-2"></i> {{ _("Generate QR Code (10 points)") }}
-                </a>
+                <form method="post" action="/qr/generate/10" class="flex">
+                    <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+                    <button type="submit" class="w-full bg-white border border-irish-green text-irish-green hover:bg-irish-green hover:text-white px-4 py-3 rounded-md transition flex items-center">
+                        <i class="fas fa-qrcode mr-2"></i> {{ _("Generate QR Code (10 points)") }}
+                    </button>
+                </form>
                 <a href="/teams/" class="bg-white border border-irish-green text-irish-green hover:bg-irish-green hover:text-white px-4 py-3 rounded-md transition flex items-center">
                     <i class="fas fa-users mr-2"></i> {{ _("View Teams") }}
                 </a>

@@ -102,6 +102,7 @@ nav:
     - Winners Image: user-guide/share-images.md
   - Administration:
     - Admin Panel: administration/admin-panel.md
+    - Roles and Permissions: administration/roles-and-permissions.md
     - User Management: administration/user-management.md
     - League Management: administration/league-management.md
     - Team Management: administration/team-management.md

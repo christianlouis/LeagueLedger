@@ -26,6 +26,7 @@ from ..league_context import get_active_leagues, parse_league_id, resolve_select
 from ..quiz_results import STATUS_CANCELLED
 from ..templates_config import templates
 from ..auth.permissions import get_admin_user
+from .admin_leagues import get_csrf_token, verify_csrf_token
 from ..security_config import get_secret_key, sign_value, verify_signature
 
 # Every route in this module mints, lists or re-links point-bearing codes and
@@ -110,6 +111,7 @@ async def qr_dashboard(request: Request, db: Session = Depends(get_db)):
     
     return templates.TemplateResponse("qr/dashboard.html", {
         "request": request,
+        "csrf_token": get_csrf_token(request),
         "qr_sets": qr_sets,
         "events": events,
         "leagues": leagues,
@@ -210,12 +212,16 @@ async def add_qr_code_to_set(
     return {"id": qr_code.id, "code": code_str, "message": "QR Code added to set"}
 
 
-@router.get("/generate/{points}")
-def generate_qr(points: int, league_id: Optional[int] = Query(None), db: Session = Depends(get_db)):
+@router.post("/generate/{points}")
+def generate_qr(request: Request, points: int, league_id: Optional[int] = Query(None),
+                csrf_token: str = Form(""), db: Session = Depends(get_db)):
     """
-    Generate a single QR code for awarding `points` points. 
+    Generate a single QR code for awarding `points` points.
     Saves a record in the DB, returns the PNG as streaming response.
+    POST with the admin CSRF token only: it creates a redeemable code, so an
+    image tag or link on another page must not be able to trigger it (GET is 405).
     """
+    verify_csrf_token(request, csrf_token)
     code_str = new_redeem_code()
 
     selected_league = resolve_selected_league(db, league_id)
