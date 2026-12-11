@@ -3712,3 +3712,27 @@ msgstr "The text is too long."
 
 msgid "Please check the dates: the end cannot be before the start."
 msgstr "Please check the dates: the end cannot be before the start."
+
+msgid "Venue renamed on %(created)s quiz nights."
+msgstr "Venue renamed on %(created)s quiz nights."
+
+msgid "Some nights fall on a day that already has a night under the new name. Cancel the duplicates first."
+msgstr "Some nights fall on a day that already has a night under the new name. Cancel the duplicates first."
+
+msgid "Only the pub's name, e.g. Irish Rover. The address goes on the pub's showcase."
+msgstr "Only the pub's name, e.g. Irish Rover. The address goes on the pub's showcase."
+
+msgid "Rename venue"
+msgstr "Rename venue"
+
+msgid "Nights only show on the pub's page, poster and share images when the venue is exactly the pub's name. Fix a typo or an address in the venue here for all nights of this league."
+msgstr "Nights only show on the pub's page, poster and share images when the venue is exactly the pub's name. Fix a typo or an address in the venue here for all nights of this league."
+
+msgid "Current venue"
+msgstr "Current venue"
+
+msgid "New venue"
+msgstr "New venue"
+
+msgid "Rename on all nights"
+msgstr "Rename on all nights"

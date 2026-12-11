@@ -3763,3 +3763,27 @@ msgstr "Ein anderes Konto dieses Anbieters ist schon verbunden. Trenn es zuerst.
 
 msgid "This email belongs to an administrator account. Log in once with your existing login method, then connect this provider under Profile > Connected logins."
 msgstr "Diese E-Mail gehört zu einem Admin-Konto. Melde Dich einmal wie bisher an und verbinde diesen Anbieter dann unter Profil > Verbundene Logins."
+
+msgid "Venue renamed on %(created)s quiz nights."
+msgstr "Ort bei %(created)s Quizabenden umbenannt."
+
+msgid "Some nights fall on a day that already has a night under the new name. Cancel the duplicates first."
+msgstr "Einige Abende liegen an einem Tag, an dem es unter dem neuen Namen schon einen Abend gibt. Sag die doppelten zuerst ab."
+
+msgid "Only the pub's name, e.g. Irish Rover. The address goes on the pub's showcase."
+msgstr "Nur der Name des Pubs, z. B. Irish Rover. Die Adresse gehört ins Schaufenster des Pubs."
+
+msgid "Rename venue"
+msgstr "Ort umbenennen"
+
+msgid "Nights only show on the pub's page, poster and share images when the venue is exactly the pub's name. Fix a typo or an address in the venue here for all nights of this league."
+msgstr "Abende erscheinen nur auf der Pub-Seite, dem Poster und den Share-Bildern, wenn der Ort genau der Name des Pubs ist. Korrigier hier einen Tippfehler oder eine Adresse im Ort für alle Abende dieser Liga."
+
+msgid "Current venue"
+msgstr "Bisheriger Ort"
+
+msgid "New venue"
+msgstr "Neuer Ort"
+
+msgid "Rename on all nights"
+msgstr "Bei allen Abenden umbenennen"
