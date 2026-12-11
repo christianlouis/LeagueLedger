@@ -716,6 +716,27 @@ class EventChange(Base):
     user = relationship("User")
 
 
+class LeagueChange(Base):
+    """Who changed a league's scoring rules, and when (#222).
+
+    League points are recalculated from the placements on every request, so a
+    new placement table or tie rule also changes past tables; this log keeps
+    the old and new value of every such change.
+    """
+    __tablename__ = "league_changes"
+    id = Column(Integer, primary_key=True, index=True)
+    league_id = Column(Integer, ForeignKey("leagues.id", ondelete="CASCADE"), nullable=False, index=True)
+    user_id = Column(Integer, ForeignKey("users.id"), nullable=True)
+    field = Column(String(50), nullable=False)  # placement_points | qr_points_tiebreaker
+    old_value = Column(String(500), nullable=True)
+    new_value = Column(String(500), nullable=True)
+    # Published nights in the current season when the change was saved.
+    affected_nights = Column(Integer, nullable=False, default=0)
+    created_at = Column(DateTime, nullable=False, default=datetime.now)
+
+    user = relationship("User")
+
+
 class EventAttendee(Base):
     __tablename__ = "event_attendees"
     id = Column(Integer, primary_key=True, index=True)
