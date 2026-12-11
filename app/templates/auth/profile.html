@@ -117,6 +117,18 @@
             {% endif %}
           </div>
 
+          <div class="border-b border-gray-200 pb-4" id="night-mail">
+            <h3 class="text-gray-700 font-medium mb-2">{{ _("Mail after every quiz night") }}</h3>
+            <p class="text-sm text-gray-600 mb-3">{{ _("The morning after a quiz night you played we send you your team's place, the league table and the next date. You can unsubscribe with one click in every mail.") }}</p>
+            <form action="/auth/night-mail" method="post" class="space-y-3">
+              <label class="flex items-start gap-2 text-sm">
+                <input type="checkbox" name="enabled" value="1" class="mt-1"{% if user.night_mail_opt_in %} checked{% endif %}>
+                <span>{{ _("Mail after every quiz night") }}</span>
+              </label>
+              <button type="submit" class="bg-kdq-gold text-kdq-deep py-2 px-4 rounded-md hover:bg-kdq-gold-hover transition font-semibold">{{ _("Save") }}</button>
+            </form>
+          </div>
+
           <div class="border-b border-gray-200 pb-4" id="data-export">
             <h3 class="text-gray-700 font-medium mb-2">{{ _("Your data") }}</h3>
             <p class="text-sm text-gray-600 mb-3">{{ _("Download everything we store about you as a JSON file: account, teams, quiz nights, results and privacy settings.") }}</p>

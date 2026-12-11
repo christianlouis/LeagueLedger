@@ -51,6 +51,10 @@ class User(Base, BaseUser):
     # UI and mail language the user picked ("de"/"en"); NULL = follow the browser.
     # Last column on purpose: revision 0002 appends it to existing tables.
     language = Column(String(5), nullable=True)
+    # Mail the morning after every quiz night the user played (#229). Off until
+    # the user ticks it (GDPR: no mail without consent); ``_at`` records when.
+    night_mail_opt_in = Column(Boolean, nullable=False, default=False, server_default="0")
+    night_mail_opt_in_at = Column(DateTime, nullable=True)
 
     # Relationships
     memberships = relationship("TeamMembership", back_populates="user")
@@ -755,6 +759,21 @@ class LeagueChange(Base):
     created_at = Column(DateTime, nullable=False, default=datetime.now)
 
     user = relationship("User")
+
+
+class NightMailDelivery(Base):
+    """One night mail per (user, quiz night) (#229): the row is claimed before sending,
+    so a restarted or parallel job never mails the same night twice."""
+    __tablename__ = "night_mail_deliveries"
+    id = Column(Integer, primary_key=True, index=True)
+    user_id = Column(Integer, ForeignKey("users.id", ondelete="CASCADE"), nullable=False, index=True)
+    event_id = Column(Integer, ForeignKey("events.id", ondelete="CASCADE"), nullable=False, index=True)
+    status = Column(String(20), nullable=False, default="sending")  # sending | sent | failed
+    attempts = Column(Integer, nullable=False, default=1, server_default="1")
+    created_at = Column(DateTime, nullable=False, default=lambda: datetime.now(timezone.utc).replace(tzinfo=None))
+    sent_at = Column(DateTime, nullable=True)
+
+    __table_args__ = (UniqueConstraint("user_id", "event_id", name="uq_night_mail_user_event"),)
 
 
 class EventAttendee(Base):

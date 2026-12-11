@@ -415,6 +415,31 @@ def without_winner_cards(drift):
     return [d for d in drift if not later(d)]
 
 
+NIGHT_MAIL_COLUMNS = {"night_mail_opt_in", "night_mail_opt_in_at"}
+
+
+def strip_night_mail(snapshot):
+    """Remove what 0012 (night mail) adds; checked in its own test."""
+    snapshot.pop("night_mail_deliveries", None)
+    table = snapshot["users"]
+    table["columns"] = [column for column in table["columns"] if column[0] not in NIGHT_MAIL_COLUMNS]
+    return snapshot
+
+
+def without_night_mail(drift):
+    """Drift minus the users columns and the delivery table of 0012."""
+    def later(d):
+        if d[0] == "add_column":
+            return d[2] == "users" and d[3].name in NIGHT_MAIL_COLUMNS
+        if d[0] == "add_table":
+            return d[1].name == "night_mail_deliveries"
+        if d[0] == "add_index":
+            return d[1].table.name == "night_mail_deliveries"
+        return False
+
+    return [d for d in drift if not later(d)]
+
+
 def test_0003_restores_dropped_indexes_on_sqlite_and_is_a_noop_on_a_fresh_database(engine):
     from alembic import command
 
@@ -434,6 +459,7 @@ def test_0003_restores_dropped_indexes_on_sqlite_and_is_a_noop_on_a_fresh_databa
     # and 0009 (league change log) change their tables on top; checked in own tests.
     later = {"invitations", "pubs", "pub_news", "pub_tables", "table_bookings", "league_changes"}
     strip_winner_cards(after)
+    strip_night_mail(after)
     assert {k: v for k, v in after.items() if k not in later} == \
         {k: v for k, v in before.items() if k not in later}
     assert migrate.schema_drift(engine) == []
@@ -560,7 +586,8 @@ def test_0009_adds_seat_plan_picture_and_downgrades(engine):
     migrate._run(engine, config, command.upgrade, "0009_pub_seat_plan_image")
     columns = {c["name"] for c in inspect(engine).get_columns("pubs")}
     assert {"seat_plan_image", "seat_plan_image_type", "seat_plan_image_updated"} <= columns
-    assert without_winner_cards(without_later_tables(migrate.schema_drift(engine), {"league_changes"})) == []
+    assert without_night_mail(without_winner_cards(
+        without_later_tables(migrate.schema_drift(engine), {"league_changes"}))) == []
     migrate._run(engine, config, command.downgrade, "0008_table_booking")
     assert "seat_plan_image" not in {c["name"] for c in inspect(engine).get_columns("pubs")}
 
@@ -581,7 +608,7 @@ def test_0010_adds_league_changes_and_downgrades(engine):
     # Existing leagues keep their scoring: placement_points stays NULL (= default table).
     with engine.connect() as conn:
         assert conn.execute(text("SELECT placement_points FROM leagues WHERE slug = 'rover'")).scalar() is None
-    assert without_winner_cards(migrate.schema_drift(engine)) == []
+    assert without_night_mail(without_winner_cards(migrate.schema_drift(engine))) == []
     migrate._run(engine, config, command.downgrade, "0009_pub_seat_plan_image")
     assert "league_changes" not in inspect(engine).get_table_names()
 
@@ -605,7 +632,7 @@ def test_0011_adds_winner_card_columns_and_downgrades(engine):
     assert fk["options"].get("ondelete") == "SET NULL"
     with engine.connect() as conn:
         assert conn.execute(text("SELECT code, prize, bound_team_id FROM qr_codes")).one() == ("OLD-1", None, None)
-    assert migrate.schema_drift(engine) == []
+    assert without_night_mail(migrate.schema_drift(engine)) == []
     migrate._run(engine, config, command.downgrade, "0010_league_changes")
     insp = inspect(engine)
     assert "prize" not in {c["name"] for c in insp.get_columns("qr_codes")}
@@ -616,7 +643,7 @@ def test_0011_adds_winner_card_columns_and_downgrades(engine):
         assert conn.execute(text("SELECT code FROM qr_codes")).scalar() == "OLD-1"
     # Up again over the kept index: only the missing pieces are added.
     migrate._run(engine, config, command.upgrade, "0011_winner_cards")
-    assert migrate.schema_drift(engine) == []
+    assert without_night_mail(migrate.schema_drift(engine)) == []
 
 
 def test_0011_on_a_create_all_database_is_a_noop(engine):
@@ -626,5 +653,41 @@ def test_0011_on_a_create_all_database_is_a_noop(engine):
     migrate._run(engine, migrate.alembic_config(), command.stamp, "0010_league_changes")
     before = schema_snapshot(engine)
     migrate._run(engine, migrate.alembic_config(), command.upgrade, "0011_winner_cards")
+    assert schema_snapshot(engine) == before
+    assert without_night_mail(migrate.schema_drift(engine)) == []
+
+
+# --- 0012_night_mail ------------------------------------------------------------
+
+def test_0012_adds_night_mail_opt_in_off_for_existing_users_and_downgrades(engine):
+    from alembic import command
+
+    config = migrate.alembic_config()
+    migrate._run(engine, config, command.upgrade, "0011_winner_cards")
+    with engine.begin() as conn:
+        conn.execute(text("INSERT INTO users (username, email) VALUES ('old', 'old@example.com')"))
+    migrate._run(engine, config, command.upgrade, "0012_night_mail")
+    insp = inspect(engine)
+    assert {"night_mail_opt_in", "night_mail_opt_in_at"} <= {c["name"] for c in insp.get_columns("users")}
+    assert ("user_id", "event_id") in {tuple(u["column_names"]) for u in insp.get_unique_constraints(
+        "night_mail_deliveries")}
+    with engine.connect() as conn:
+        assert conn.execute(text("SELECT night_mail_opt_in, night_mail_opt_in_at FROM users")).one() == (0, None)
+    assert migrate.schema_drift(engine) == []
+    migrate._run(engine, config, command.downgrade, "0011_winner_cards")
+    insp = inspect(engine)
+    assert "night_mail_deliveries" not in insp.get_table_names()
+    assert "night_mail_opt_in" not in {c["name"] for c in insp.get_columns("users")}
+    migrate._run(engine, config, command.upgrade, "0012_night_mail")
+    assert migrate.schema_drift(engine) == []
+
+
+def test_0012_on_a_create_all_database_is_a_noop(engine):
+    from alembic import command
+
+    Base.metadata.create_all(bind=engine)
+    migrate._run(engine, migrate.alembic_config(), command.stamp, "0011_winner_cards")
+    before = schema_snapshot(engine)
+    migrate._run(engine, migrate.alembic_config(), command.upgrade, "0012_night_mail")
     assert schema_snapshot(engine) == before
     assert migrate.schema_drift(engine) == []

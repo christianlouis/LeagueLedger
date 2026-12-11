@@ -22,6 +22,7 @@ from .models import (
     EventPlayer,
     EventResult,
     LeagueQuizmaster,
+    NightMailDelivery,
     PubPublican,
     QRRedemption,
     TeamJoinRequest,
@@ -207,6 +208,14 @@ def export_user_data(db: Session, user: User) -> dict:
             "login_providers": sorted(set(providers)),
         },
         "privacy_settings": user.get_privacy_settings(),
+        "night_mail": {
+            "opted_in": bool(user.night_mail_opt_in),
+            "opted_in_at": _iso(user.night_mail_opt_in_at),
+            "mails_sent_for_event_ids": sorted(
+                row.event_id for row in db.query(NightMailDelivery).filter(NightMailDelivery.user_id == user.id)
+                if row.status == "sent"
+            ),
+        },
         "team_memberships": [
             {
                 "team_id": m.team_id,
