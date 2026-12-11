@@ -213,3 +213,16 @@ def test_season_plan_warns_when_set_was_played(client, db_session, rover):
     assert "quiz_set=117" in page.text  # "Enter results" carries the set over
     form = client.get(f"/quizmaster/results/new?league_id={rover.id}&quiz_set=117&lang=en")
     assert 'name="quiz_set" value="117"' in form.text
+
+
+def test_guest_list_uses_the_whole_history_not_the_season():
+    from types import SimpleNamespace
+
+    from app.league_tables import split_guests
+    league = SimpleNamespace(guest_min_nights=3)
+    season = [{"id": 1, "rank": 1, "quiz_nights": 1, "wins": 0}, {"id": 2, "rank": 2, "quiz_nights": 1, "wins": 0}]
+    record = {1: (20, 0), 2: (1, 0)}  # team 1 is a regular from earlier seasons
+    regulars, guests = split_guests(league, [dict(e) for e in season], record)
+    assert [e["id"] for e in regulars] == [1] and [e["id"] for e in guests] == [2]
+    regulars, guests = split_guests(league, [dict(e) for e in season])
+    assert regulars == []

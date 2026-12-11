@@ -84,11 +84,13 @@ def team_overview(db: Session, team: Team) -> dict:
     rank = None
     if team.league_id:
         table = league_standings(db, team.league_id, cutoff=window.cutoff, until=window.until)
-        regulars, guests = split_guests(team.league, table)
+        history = league_standings(db, team.league_id)
+        record = {entry["id"]: (entry["quiz_nights"], entry["wins"]) for entry in history}
+        regulars, guests = split_guests(team.league, table, record)
         table_size = len(regulars)
         standing = next((entry for entry in regulars if entry["id"] == team.id), None)
         is_guest = any(entry["id"] == team.id for entry in guests)
-        all_time = next((entry for entry in league_standings(db, team.league_id) if entry["id"] == team.id), None)
+        all_time = next((entry for entry in history if entry["id"] == team.id), None)
         rank = rank_for(all_time["league_points"] if all_time else 0, league_tiers(team.league))
 
     nights = team_nights(db, team)
