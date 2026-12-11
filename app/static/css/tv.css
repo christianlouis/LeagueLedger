@@ -1,0 +1,62 @@
+/* Pub TV (/leagues/<slug>/tv, #224): fullscreen 16:9, readable across a dark pub.
+   Brand colours come from --tv-bg / --tv-accent (set per league in the page). */
+@font-face { font-family: "DM Sans"; src: url("../fonts/dm-sans-latin.woff2") format("woff2"); font-weight: 100 900; font-display: swap; }
+@font-face { font-family: "DM Serif Text"; src: url("../fonts/dm-serif-text-latin.woff2") format("woff2"); font-weight: 400; font-display: swap; }
+
+:root { --tv-bg: #123c30; --tv-accent: #f5c067; --tv-ink: #fdfaf0; --tv-dim: rgba(253, 250, 240, .72); }
+* { box-sizing: border-box; }
+html, body { height: 100%; margin: 0; }
+body.tv {
+  /* One unit that fits both width and height of the screen. */
+  font-size: min(2.1vw, 3.75vh);
+  font-family: "DM Sans", system-ui, -apple-system, "Segoe UI", sans-serif;
+  color: var(--tv-ink);
+  background: radial-gradient(ellipse at top, rgba(255, 255, 255, .08), transparent 60%), var(--tv-bg);
+  display: flex; flex-direction: column;
+  overflow: hidden; cursor: none;
+}
+.tv-head { display: flex; align-items: center; gap: 1.2em; padding: .8em 2em .4em; }
+.tv-logo { height: 3em; width: auto; max-width: 12em; object-fit: contain; }
+.tv-title { flex: 1; min-width: 0; }
+.tv-title h1 { margin: 0; font-family: "DM Serif Text", Georgia, serif; font-weight: 400; font-size: 1.8em; line-height: 1.1; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.tv-sub { margin: .1em 0 0; color: var(--tv-accent); font-weight: 700; font-size: .9em; }
+.tv-clock { font-size: 1.6em; font-weight: 700; font-variant-numeric: tabular-nums; color: var(--tv-accent); }
+
+.tv-stage { flex: 1; position: relative; min-height: 0; }
+.tv-slide {
+  position: absolute; inset: 0; padding: .2em 2em 0; overflow: hidden;
+  opacity: 0; visibility: hidden; transition: opacity .8s ease, visibility .8s;
+  display: flex; flex-direction: column;
+}
+.tv-slide.is-active { opacity: 1; visibility: visible; }
+.tv-slide h2 { margin: 0 0 .25em; font-size: 1.25em; color: var(--tv-accent); text-transform: uppercase; letter-spacing: .06em; }
+.tv-meta { margin: -.2em 0 .3em; color: var(--tv-dim); font-size: .9em; }
+
+.tv-table { width: 100%; border-collapse: collapse; line-height: 1.2; }
+.tv-table th { text-align: left; font-weight: 600; color: var(--tv-dim); font-size: .55em; text-transform: uppercase; letter-spacing: .05em; padding: 0 1.1em .3em; border-bottom: 2px solid rgba(255, 255, 255, .25); }
+.tv-table td { padding: .13em .6em; border-bottom: 1px solid rgba(255, 255, 255, .12); }
+.tv-table .num { text-align: right; font-variant-numeric: tabular-nums; width: 1%; white-space: nowrap; }
+.tv-table td.name { font-weight: 600; max-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.tv-table td.strong { font-weight: 800; }
+.tv-table tr.first td { color: var(--tv-bg); background: var(--tv-accent); }
+.tv-table tr.first td:first-child { border-radius: .3em 0 0 .3em; }
+.tv-table tr.first td:last-child { border-radius: 0 .3em .3em 0; }
+
+.tv-dates { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: .7em; }
+.tv-dates li { padding: .6em 1em; border-left: .3em solid var(--tv-accent); background: rgba(255, 255, 255, .07); border-radius: 0 .4em .4em 0; }
+.tv-dates li.first { background: rgba(255, 255, 255, .14); font-size: 1.25em; }
+.tv-date { display: block; font-size: 1.5em; font-weight: 800; }
+.tv-venue { display: block; color: var(--tv-dim); font-size: 1.15em; margin-top: .1em; }
+
+.tv-qr { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: .6em; min-height: 0; }
+.tv-qr img { height: 62%; max-height: 62vh; aspect-ratio: 1; background: #fff; padding: .4em; border-radius: .5em; }
+.tv-url { margin: 0; font-size: 1.4em; font-weight: 700; color: var(--tv-accent); }
+
+.tv-empty { font-size: 1.6em; color: var(--tv-dim); }
+.tv-foot { display: flex; align-items: center; justify-content: space-between; padding: .4em 2em .6em; color: var(--tv-dim); font-size: .7em; }
+.tv-dots { display: flex; gap: .6em; list-style: none; margin: 0; padding: 0; }
+.tv-dots li { width: .9em; height: .9em; border-radius: 50%; background: rgba(255, 255, 255, .3); }
+.tv-dots li.is-active { background: var(--tv-accent); }
+
+@media (max-aspect-ratio: 4/3) { .hide-narrow { display: none; } }
+@media (prefers-reduced-motion: reduce) { .tv-slide { transition: none; } }

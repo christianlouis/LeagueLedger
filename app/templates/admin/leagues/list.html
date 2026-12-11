@@ -72,6 +72,11 @@
                                     <a href="/admin/leagues/{{ league.id }}" class="text-irish-green hover:text-opacity-70" title="{{ _("Edit") }}">
                                         <i class="fas fa-edit"></i><span class="sr-only">{{ _("Edit") }}</span>
                                     </a>
+                                    {% if league.is_active and league.slug %}
+                                    <a href="/leagues/{{ league.slug }}/tv" target="_blank" rel="noopener" class="text-irish-green hover:text-opacity-70" title="{{ _("Open on the pub TV") }}">
+                                        <i class="fas fa-tv"></i><span class="sr-only">{{ _("Open on the pub TV") }}</span>
+                                    </a>
+                                    {% endif %}
                                     {% if league.slug != default_slug %}
                                         {% if league.is_active %}
                                             <form method="post" action="/admin/leagues/{{ league.id }}/archive" class="inline"

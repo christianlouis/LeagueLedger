@@ -5,16 +5,27 @@ One shareable address per league, e.g. ``/leagues/irish-rover``: season table,
 halfway table (once the halfway date has passed), player table, the latest
 quiz nights and the next planned dates, in the colours of the league's pub.
 Read-only and anonymous; only published nights count, like everywhere else.
+
+``/leagues/{slug}/tv`` (#224) is the same league for the TV in the pub: a
+fullscreen 16:9 page without navbar that rotates between the season table, the
+latest night, the next dates and a QR code to the league page. It polls
+``/leagues/{slug}/tv.json`` and reloads itself when something changed. Team
+names only, no player data.
 """
+import hashlib
+import io
+import json
 import re
 from datetime import date, datetime
 from typing import Optional
 
+import qrcode
 from fastapi import APIRouter, Depends, Query, Request
-from fastapi.responses import HTMLResponse, RedirectResponse, Response
+from fastapi.responses import HTMLResponse, JSONResponse, RedirectResponse, Response
 from sqlalchemy import or_
 from sqlalchemy.orm import Session
 
+from ..calendar_feed import public_base_url
 from ..db import SessionLocal
 from ..i18n import request_language
 from ..league_tables import build_tables, standings_window
@@ -23,6 +34,7 @@ from ..night_report import venue_brand
 from ..quiz_results import event_placements, league_venues, placement_table, recent_result_events
 from ..ranks import league_tiers
 from ..seasons import STAGE_FULL, STAGE_HALFWAY, halfway_date
+from ..showcase import date_label, local_today, time_label
 from ..templates_config import templates
 
 router = APIRouter()
@@ -30,6 +42,12 @@ router = APIRouter()
 COLOUR = re.compile(r"#[0-9a-fA-F]{6}")
 RECENT_NIGHTS = 5
 UPCOMING_NIGHTS = 5
+TV_INTERVAL_DEFAULT = 20  # seconds per slide
+TV_INTERVAL_MIN = 8
+TV_INTERVAL_MAX = 120
+TV_TABLE_ROWS = 10
+TV_RESULT_ROWS = 10
+TV_NEXT_NIGHTS = 3
 
 
 def get_db():
@@ -67,8 +85,8 @@ def _colour(value: Optional[str], default: str) -> str:
 
 
 def upcoming_nights(db: Session, league: League, limit: int = UPCOMING_NIGHTS):
-    """Planned nights from today on that have no result yet."""
-    today = datetime.combine(date.today(), datetime.min.time())
+    """Planned nights from today on (pub time, Europe/Berlin) that have no result yet."""
+    today = datetime.combine(local_today(), datetime.min.time())
     return (
         db.query(Event)
         .filter(Event.league_id == league.id, Event.event_date >= today, ~Event.results.any())
@@ -153,6 +171,120 @@ def league_logo(slug: str, db: Session = Depends(get_db)):
         return Response(status_code=404)
     return Response(content=brand.logo_png, media_type="image/png",
                     headers={"Cache-Control": "public, max-age=3600"})
+
+
+# --------------------------------------------------------------------------- #
+# Pub TV (#224)
+# --------------------------------------------------------------------------- #
+
+def tv_interval(value: Optional[str]) -> int:
+    """Seconds per slide from ``?interval=``, clamped to a sensible range."""
+    try:
+        seconds = int(value) if value is not None else TV_INTERVAL_DEFAULT
+    except (TypeError, ValueError):
+        seconds = TV_INTERVAL_DEFAULT
+    return max(TV_INTERVAL_MIN, min(TV_INTERVAL_MAX, seconds))
+
+
+def _number(value) -> str:
+    value = float(value or 0)
+    return str(int(value)) if value.is_integer() else f"{value:.1f}".rstrip("0").rstrip(".")
+
+
+def tv_data(db: Session, league: League, lang: str) -> dict:
+    """What the pub TV shows: team names and points only, never players."""
+    window = standings_window(db, league, "season", None, STAGE_FULL)
+    teams = build_tables(db, league, window, include_players=False)["teams"]
+    table = [
+        {"rank": entry["rank"], "name": entry["name"], "league_points": _number(entry["league_points"]),
+         "quiz_nights": entry["quiz_nights"]}
+        for entry in teams[:TV_TABLE_ROWS]
+    ]
+
+    latest = None
+    recent = recent_result_events(db, league.id, limit=1)
+    if recent:
+        event = recent[0]
+        rows = sorted(
+            ((placement, result.team.name if result.team else "", result.points, points)
+             for result, placement, points in event_placements(event)),
+            key=lambda row: (row[0], -float(row[2] or 0), row[1].casefold()),
+        )
+        latest = {
+            "name": event.name,
+            "date": date_label(event, lang),
+            "venue": event.location,
+            "rows": [{"placement": placement, "name": name, "quiz_points": _number(quiz),
+                      "league_points": _number(points)}
+                     for placement, name, quiz, points in rows[:TV_RESULT_ROWS]],
+        }
+
+    upcoming = [
+        {"name": event.name, "date": date_label(event, lang), "time": time_label(event, lang),
+         "venue": event.location}
+        for event in upcoming_nights(db, league, limit=TV_NEXT_NIGHTS)
+    ]
+    return {
+        "season": window.season.name if window.season is not None else None,
+        "table": table,
+        "latest": latest,
+        "upcoming": upcoming,
+    }
+
+
+def tv_version(data: dict) -> str:
+    """Changes whenever anything on the TV would change."""
+    raw = json.dumps(data, sort_keys=True, ensure_ascii=False, default=str)
+    return hashlib.sha256(raw.encode("utf-8")).hexdigest()[:16]
+
+
+@router.get("/{slug}/tv", response_class=HTMLResponse)
+def league_tv(request: Request, slug: str, interval: Optional[str] = Query(None, max_length=6),
+              db: Session = Depends(get_db)):
+    league = league_by_slug(db, slug)
+    if league is None:
+        return Response(status_code=404)
+    lang = request_language(request)
+    data = tv_data(db, league, lang)
+    brand = league_brand(db, league)
+    response = templates.TemplateResponse(
+        "league_tv.html",
+        {
+            "request": request,
+            "league": league,
+            "lang": lang,
+            "data": data,
+            "version": tv_version(data),
+            "interval": tv_interval(interval),
+            "brand_bg": _colour(brand.background_color if brand else None, "#123c30"),
+            "brand_accent": _colour(brand.accent_color if brand else None, "#f5c067"),
+            "has_logo": brand is not None and brand.logo_png is not None,
+            "page_url": f"{public_base_url(request)}{league_url(league)}",
+        },
+    )
+    response.headers["X-Robots-Tag"] = "noindex"
+    return response
+
+
+@router.get("/{slug}/tv.json")
+def league_tv_json(request: Request, slug: str, db: Session = Depends(get_db)):
+    league = league_by_slug(db, slug)
+    if league is None:
+        return Response(status_code=404)
+    data = tv_data(db, league, request_language(request))
+    return JSONResponse({"version": tv_version(data)}, headers={"Cache-Control": "no-store"})
+
+
+@router.get("/{slug}/tv/qr.png")
+def league_tv_qr(request: Request, slug: str, db: Session = Depends(get_db)):
+    league = league_by_slug(db, slug)
+    if league is None:
+        return Response(status_code=404)
+    image = qrcode.make(f"{public_base_url(request)}{league_url(league)}", box_size=12, border=2)
+    buffer = io.BytesIO()
+    image.save(buffer, format="PNG")
+    return Response(content=buffer.getvalue(), media_type="image/png",
+                    headers={"Cache-Control": "public, max-age=86400"})
 
 
 def legacy_leaderboard_redirect(db: Session, request: Request) -> Optional[RedirectResponse]:

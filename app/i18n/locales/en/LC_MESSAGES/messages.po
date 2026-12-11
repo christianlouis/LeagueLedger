@@ -3764,6 +3764,20 @@ msgstr "Options: add ?hero=0 to the address to hide the pub header, ?social=1 to
 msgid "Preview"
 msgstr "Preview"
 
+msgid "No results in this season yet."
+msgstr "No results in this season yet."
+
+msgid "Latest quiz night"
+msgstr "Latest quiz night"
+
+msgid "Next quiz nights"
+msgstr "Next quiz nights"
+
+msgid "All tables and dates on your phone"
+msgstr "All tables and dates on your phone"
+
+msgid "Open on the pub TV"
+msgstr "Open on the pub TV"
 msgid "League points per place"
 msgstr "League points per place"
 
