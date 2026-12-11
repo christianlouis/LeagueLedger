@@ -15,6 +15,7 @@ idna>=3.4  # IDNA2008/UTS46 for pub domains (also pulled in by httpx)
 # Database
 sqlalchemy>=2.0.20
 pymysql>=1.1.0
+psycopg[binary]>=3.2  # PostgreSQL (CloudNativePG), DB_DRIVER=postgresql or DATABASE_URL (#183)
 alembic==1.20.1  # schema migrations (migrations/, python -m app.migrate)
 
 # Authentication and Security

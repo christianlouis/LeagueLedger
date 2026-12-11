@@ -1,7 +1,7 @@
 """Alembic environment for LeagueLedger.
 
 The database URL comes from the same environment variables as app/db.py
-(DB_HOST, DB_PORT, DB_NAME, DB_USER, DB_PASS). ``app.migrate`` hands in an open
+(DATABASE_URL, or DB_DRIVER with DB_HOST, DB_PORT, DB_NAME, DB_USER, DB_PASS). ``app.migrate`` hands in an open
 connection via ``config.attributes["connection"]``; the alembic CLI builds its
 own engine from that URL (or from ``sqlalchemy.url`` / ``-x dburl=...`` if set,
 which the tests use for SQLite).

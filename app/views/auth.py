@@ -12,6 +12,7 @@ import shutil
 from pathlib import Path
 from urllib.parse import quote_plus
 from starlette.status import HTTP_303_SEE_OTHER, HTTP_302_FOUND
+from sqlalchemy import func
 from sqlalchemy.orm import Session
 from datetime import datetime, timedelta
 
@@ -126,7 +127,7 @@ async def login_post(
     
     # Look up the user by username or email
     user = db.query(User).filter(
-        (User.username == username) | (User.email == username)
+        (func.lower(User.username) == username.lower()) | (func.lower(User.email) == username.lower())
     ).first()
     
     # Check if user exists and password is correct
@@ -231,14 +232,14 @@ async def register_post(
         )
     
     # Check if username already exists
-    if db.query(User).filter(User.username == username).first():
+    if db.query(User).filter(func.lower(User.username) == username.lower()).first():
         return templates.TemplateResponse(
             "auth/register.html", 
             {"request": request, "error": "Username already taken"}
         )
     
     # Check if email already exists
-    if db.query(User).filter(User.email == email).first():
+    if db.query(User).filter(func.lower(User.email) == email.lower()).first():
         return templates.TemplateResponse(
             "auth/register.html", 
             {"request": request, "error": "Email already registered"}
@@ -872,7 +873,8 @@ async def update_username(
         )
     
     # Check if username already exists
-    existing_user = db.query(User).filter(User.username == username).first()
+    existing_user = db.query(User).filter(func.lower(User.username) == username.lower(),
+                                          User.id != user.id).first()
     if existing_user:
         return templates.TemplateResponse(
             "auth/profile.html",
@@ -1125,7 +1127,7 @@ async def forgot_password_post(
 
     try:
         # Find user by email
-        user = db.query(User).filter(User.email == email).first()
+        user = db.query(User).filter(func.lower(User.email) == (email or "").strip().lower()).first()
         
         # Always show success message even if email doesn't exist (security best practice)
         if not user:

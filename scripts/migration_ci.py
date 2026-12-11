@@ -1,7 +1,8 @@
 #!/usr/bin/env python3
-"""Helpers for the MySQL migration job in CI (.github/workflows/python-tests.yml).
+"""Helpers for the MySQL/PostgreSQL migration jobs in CI (.github/workflows/python-tests.yml).
 
-    python scripts/migration_ci.py create-db NAME   # CREATE DATABASE (needs a privileged DB_USER)
+    python scripts/migration_ci.py create-db NAME   # CREATE DATABASE (needs a privileged DB_USER; MySQL or PostgreSQL)
+    python scripts/migration_ci.py seed-sample      # a few rows in the main tables (tests/unit/sample_data.py)
     python scripts/migration_ci.py build-legacy     # schema the pre-Alembic way: create_all + legacy migrations
     python scripts/migration_ci.py dump FILE [--strip-fk-names]   # SHOW CREATE TABLE of every table except alembic_version
     python scripts/migration_ci.py assert-state STATE   # managed / legacy / empty
@@ -9,7 +10,7 @@
     python scripts/migration_ci.py add-orphans          # rows that block FKs / the teams unique constraint
     python scripts/migration_ci.py assert-orphans       # 0003 skipped/repaired exactly what it should
 
-The database comes from the usual DB_* environment variables (see app/db.py).
+The database comes from the usual DATABASE_URL / DB_* environment variables (see app/db.py).
 """
 import re
 import sys
@@ -25,9 +26,25 @@ def create_db(name: str) -> None:
 
     if not re.fullmatch(r"[A-Za-z0-9_]+", name):
         raise SystemExit(f"invalid database name {name!r}")
-    url = f"mysql+pymysql://{db.DB_USER}:{db.DB_PASS}@{db.DB_HOST}:{db.DB_PORT}/"
-    with create_engine(url).connect() as conn:
+    url = db.SQLALCHEMY_DATABASE_URL
+    if url.get_backend_name() == "postgresql":
+        engine = create_engine(url.set(database="postgres"), isolation_level="AUTOCOMMIT")
+        with engine.connect() as conn:
+            if not conn.execute(text("SELECT 1 FROM pg_database WHERE datname = :n"), {"n": name}).scalar():
+                conn.execute(text(f'CREATE DATABASE "{name}"'))
+        return
+    with create_engine(url.set(database="")).connect() as conn:
         conn.execute(text(f"CREATE DATABASE IF NOT EXISTS `{name}`"))
+
+
+def seed_sample() -> None:
+    sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "tests" / "unit"))
+    from sample_data import seed
+
+    from app.db import engine
+
+    counts = seed(engine)
+    print(f"sample rows inserted: {sum(counts.values())}")
 
 
 def build_legacy() -> None:
@@ -196,6 +213,7 @@ def assert_orphans() -> None:
 if __name__ == "__main__":
     commands = {
         "create-db": create_db,
+        "seed-sample": seed_sample,
         "build-legacy": build_legacy,
         "dump": dump,
         "assert-state": assert_state,

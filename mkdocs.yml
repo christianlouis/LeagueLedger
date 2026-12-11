@@ -121,6 +121,7 @@ nav:
     - Production Setup: deployment/production.md
     - Scaling: deployment/scaling.md
     - Backup & Recovery: deployment/backup-recovery.md
+    - PostgreSQL & Replicas: deployment/postgresql.md
     - Night Mail (CronJob): deployment/night-mail.md
   - Integrations:
     - Social Login: integrations/social-login.md

@@ -24,8 +24,14 @@ Three cases:
   Every step is idempotent: if the process dies before the stamp, the next run
   simply repeats them.
 
-On MySQL a named lock (``GET_LOCK``) serialises concurrent runs, e.g. several
-pods starting at the same time.
+Concurrent runs (several replicas starting at the same time) are serialised
+by a database lock: ``GET_LOCK`` on MySQL, a session-level advisory lock
+(``pg_advisory_lock``) on PostgreSQL. The second process waits, then finds the
+database at head and does nothing.
+
+PostgreSQL (#183) is only ever set up by Alembic from an empty database (data
+comes over with ``scripts/mysql_to_postgres.py``), so the pre-Alembic path
+with the frozen MySQL-era helpers is refused there.
 """
 import contextlib
 import logging
@@ -51,6 +57,10 @@ ALEMBIC_INI = ROOT / "alembic.ini"
 BASELINE_REVISION = "0001_baseline"
 LOCK_NAME = "leagueledger_schema_migration"
 LOCK_TIMEOUT_SECONDS = 600
+# pg_advisory_lock takes a bigint key: a fixed, arbitrary one for this app
+# ("LLmigrat" as bytes), so other apps sharing the server never collide.
+PG_LOCK_KEY = 0x4C4C6D6967726174
+PG_LOCK_POLL_SECONDS = 1.0
 VERSION_TABLE = "alembic_version"
 
 MANAGED = "managed"
@@ -89,21 +99,41 @@ def current_revision(connection) -> str | None:
 
 
 @contextlib.contextmanager
-def migration_lock(engine: Engine):
-    """Named MySQL lock around the whole migration; a no-op on other databases."""
-    if engine.dialect.name != "mysql":
-        yield
+def migration_lock(engine: Engine, timeout: float = LOCK_TIMEOUT_SECONDS):
+    """Database-wide lock around the whole migration (MySQL, PostgreSQL); a no-op on SQLite."""
+    if engine.dialect.name == "mysql":
+        with engine.connect() as lock_connection:
+            got = lock_connection.execute(
+                text("SELECT GET_LOCK(:name, :timeout)"), {"name": LOCK_NAME, "timeout": int(timeout)}
+            ).scalar()
+            if got != 1:
+                raise RuntimeError(f"Could not get the migration lock {LOCK_NAME!r} within {timeout}s")
+            try:
+                yield
+            finally:
+                lock_connection.execute(text("SELECT RELEASE_LOCK(:name)"), {"name": LOCK_NAME})
         return
-    with engine.connect() as lock_connection:
-        got = lock_connection.execute(
-            text("SELECT GET_LOCK(:name, :timeout)"), {"name": LOCK_NAME, "timeout": LOCK_TIMEOUT_SECONDS}
-        ).scalar()
-        if got != 1:
-            raise RuntimeError(f"Could not get the migration lock {LOCK_NAME!r} within {LOCK_TIMEOUT_SECONDS}s")
-        try:
-            yield
-        finally:
-            lock_connection.execute(text("SELECT RELEASE_LOCK(:name)"), {"name": LOCK_NAME})
+    if engine.dialect.name == "postgresql":
+        with engine.connect() as lock_connection:
+            # Session-level lock, so it survives the commits of the migration
+            # connections; polled with pg_try_advisory_lock to honour the timeout.
+            deadline = time.monotonic() + timeout
+            while True:
+                got = lock_connection.execute(text("SELECT pg_try_advisory_lock(:key)"), {"key": PG_LOCK_KEY}).scalar()
+                lock_connection.commit()
+                if got:
+                    break
+                if time.monotonic() >= deadline:
+                    raise RuntimeError(f"Could not get the migration lock {LOCK_NAME!r} within {timeout}s")
+                logger.info("Another process holds the migration lock, waiting")
+                time.sleep(PG_LOCK_POLL_SECONDS)
+            try:
+                yield
+            finally:
+                lock_connection.execute(text("SELECT pg_advisory_unlock(:key)"), {"key": PG_LOCK_KEY})
+                lock_connection.commit()
+        return
+    yield
 
 
 def _run(engine: Engine, config: Config, fn, *args) -> None:
@@ -169,6 +199,11 @@ def migrate(engine: Engine | None = None) -> str:
             state = database_state(connection)
         logger.info("Database state before migration: %s", state)
 
+        if state == LEGACY and engine.dialect.name == "postgresql":
+            raise RuntimeError(
+                "PostgreSQL database has app tables but no alembic_version table. PostgreSQL is set up "
+                "by Alembic from an empty database only; see docs/deployment/postgresql.md."
+            )
         if state == LEGACY:
             logger.info("Database predates Alembic: legacy catch-up, then stamping %s", BASELINE_REVISION)
             _create_baseline_tables(engine, config)

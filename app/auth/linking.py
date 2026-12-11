@@ -35,6 +35,7 @@ from dataclasses import dataclass
 from datetime import datetime
 from typing import Any, Dict, Optional
 
+from sqlalchemy import func
 from sqlalchemy.orm import Session
 
 from ..models import User
@@ -162,7 +163,7 @@ def _bind(user: User, provider_id: str, subject: str) -> None:
 def _unique_username(db: Session, wanted: str) -> str:
     base = (wanted or "user").strip()[:40] or "user"
     username, counter = base, 1
-    while db.query(User).filter(User.username == username).first():
+    while db.query(User).filter(func.lower(User.username) == username.lower()).first():
         username = f"{base}{counter}"
         counter += 1
     return username
@@ -198,7 +199,7 @@ def resolve_oauth_user(db: Session, provider_id: str, info: Dict[str, Any]) -> O
         db.commit()
         return OAuthLoginResult(user=user)
 
-    existing = db.query(User).filter(User.email == email).first()
+    existing = db.query(User).filter(func.lower(User.email) == email.lower()).first()
 
     # 5. Nobody uses this address yet: new account.
     if existing is None:

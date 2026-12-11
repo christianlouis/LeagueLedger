@@ -13,7 +13,7 @@ import random
 import secrets
 import uuid
 from datetime import datetime, timedelta
-from sqlalchemy import inspect
+from sqlalchemy import func, inspect
 from sqlalchemy.orm import Session
 from passlib.context import CryptContext
 import asyncio
@@ -65,19 +65,31 @@ def ensure_schema(bind=None) -> None:
 async def init_db():
     """Initialize the database: schema check, then data seeding."""
     await asyncio.to_thread(ensure_schema)
-    # Demo data only on explicit request (never in production)
-    if demo_seed_enabled():
-        await asyncio.to_thread(seed_db)
-    # Audit rows for QR codes redeemed before qr_redemptions existed
-    await asyncio.to_thread(backfill_qr_redemptions)
-    # Old releases seeded demo accounts with published passwords; disable them
-    await asyncio.to_thread(disable_known_demo_passwords)
-    # Initialize system settings if needed
-    await asyncio.to_thread(init_system_settings)
-    # Make sure there is exactly the admin the operator configured
-    await asyncio.to_thread(bootstrap_admin)
-    # Let that admin sign in through the operator's own IdP (ADMIN_OAUTH_PROVIDER)
-    await asyncio.to_thread(prepare_admin_oauth)
+    await asyncio.to_thread(seed_startup_data)
+
+
+def seed_startup_data(bind=None) -> None:
+    """Startup data steps, serialised across replicas by the migration lock.
+
+    Several replicas start at the same time (#183); without the lock two of
+    them could both find no system settings row or no admin and create one.
+    """
+    from . import migrate
+
+    with migrate.migration_lock(bind or engine):
+        # Demo data only on explicit request (never in production)
+        if demo_seed_enabled():
+            seed_db()
+        # Audit rows for QR codes redeemed before qr_redemptions existed
+        backfill_qr_redemptions()
+        # Old releases seeded demo accounts with published passwords; disable them
+        disable_known_demo_passwords()
+        # Initialize system settings if needed
+        init_system_settings()
+        # Make sure there is exactly the admin the operator configured
+        bootstrap_admin()
+        # Let that admin sign in through the operator's own IdP (ADMIN_OAUTH_PROVIDER)
+        prepare_admin_oauth()
 
 
 # Accounts and passwords that releases up to v0.1.1 seeded automatically in every
@@ -187,7 +199,7 @@ def prepare_admin_oauth(db: Session = None):
     if own_session:
         db = SessionLocal()
     try:
-        user = db.query(User).filter(User.email == email, User.is_admin == True).first()  # noqa: E712
+        user = db.query(User).filter(func.lower(User.email) == email.lower(), User.is_admin == True).first()  # noqa: E712
         if user is None or user.oauth_provider:
             return None
         user.oauth_provider = provider
@@ -228,7 +240,7 @@ def bootstrap_admin(db: Session = None):
             )
             return None
 
-        user = db.query(User).filter(User.email == email).first()
+        user = db.query(User).filter(func.lower(User.email) == email.lower()).first()
         generated_password = None
         if user:
             user.is_admin = True
@@ -243,7 +255,7 @@ def bootstrap_admin(db: Session = None):
             base_username = os.getenv("ADMIN_USERNAME", "").strip() or email.split("@", 1)[0][:40] or "admin"
             username = base_username
             counter = 1
-            while db.query(User).filter(User.username == username).first():
+            while db.query(User).filter(func.lower(User.username) == username.lower()).first():
                 username = f"{base_username}{counter}"
                 counter += 1
             user = User(

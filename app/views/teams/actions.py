@@ -3,6 +3,7 @@ import secrets
 
 from fastapi import BackgroundTasks, Depends, Form, HTTPException, Request
 from fastapi.responses import RedirectResponse
+from sqlalchemy import func
 from sqlalchemy.orm import Session
 from starlette.status import HTTP_303_SEE_OTHER
 
@@ -34,7 +35,7 @@ async def create_team_post(
 
     # Check if team name already exists in this league
     existing_team = db.query(Team).filter(
-        Team.name == name,
+        func.lower(Team.name) == name.lower(),
         Team.league_id == selected_league.id
     ).first()
     if existing_team:

@@ -8,6 +8,7 @@ from typing import List, Optional
 from fastapi import APIRouter, Depends, Request
 from fastapi.concurrency import run_in_threadpool
 from fastapi.responses import HTMLResponse, RedirectResponse, Response
+from sqlalchemy import func
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session, joinedload, selectinload
 
@@ -253,7 +254,7 @@ def lookalike_warnings(db: Session, league_id: Optional[int], rows: List[dict]) 
         name = " ".join((row.get("team_name") or "").split())
         if not name:
             continue
-        exact = db.query(Team).filter(Team.league_id == league_id, Team.name == name).first()
+        exact = db.query(Team).filter(Team.league_id == league_id, func.lower(Team.name) == name.lower()).first()
         if exact is not None or find_by_alias(db, league_id, name) is not None:
             continue
         matches = similar_teams(db, league_id, name)
@@ -1008,7 +1009,7 @@ async def add_venue_quizmaster(request: Request, db: Session = Depends(get_db)):
     if login:
         matches = (
             db.query(User)
-            .filter((User.username == login) | (User.email == login.lower()))
+            .filter((func.lower(User.username) == login.lower()) | (func.lower(User.email) == login.lower()))
             .filter(User.is_active != False)  # noqa: E712
             .limit(2)
             .all()

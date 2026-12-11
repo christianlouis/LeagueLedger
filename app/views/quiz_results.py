@@ -11,6 +11,7 @@ from typing import List, Optional
 from fastapi import APIRouter, Depends, Request
 from fastapi.responses import JSONResponse
 from pydantic import BaseModel, Field, ValidationError, field_validator
+from sqlalchemy import func
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
@@ -177,7 +178,7 @@ async def receive_quiz_results(request: Request, db: Session = Depends(get_db)):
     quizmaster = payload.quizmaster or QuizmasterPayload()
     quizmaster_user = None
     if quizmaster.email:
-        quizmaster_user = db.query(User).filter(User.email == quizmaster.email.strip().lower()).first()
+        quizmaster_user = db.query(User).filter(func.lower(User.email) == quizmaster.email.strip().lower()).first()
 
     created = event is None
     if created and league_frozen(league):
