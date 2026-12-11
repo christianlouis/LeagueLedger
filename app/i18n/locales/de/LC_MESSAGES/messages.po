@@ -3897,3 +3897,78 @@ msgstr "Letzter Platz. Einer muss es ja machen."
 
 msgid "Familiar faces"
 msgstr "Bekannte Gesichter"
+
+msgid "Connected logins"
+msgstr "Verbundene Logins"
+
+msgid "Connect Google, Apple or another login to sign in to this account with one click."
+msgstr "Verbinde Google, Apple oder einen anderen Login, damit Du Dich mit einem Klick bei diesem Konto anmeldest."
+
+msgid "Connected"
+msgstr "Verbunden"
+
+msgid "Connect"
+msgstr "Verbinden"
+
+msgid "Disconnect"
+msgstr "Trennen"
+
+msgid "Disconnect this login?"
+msgstr "Diesen Login trennen?"
+
+msgid "Login connected. You can now sign in with it."
+msgstr "Login verbunden. Ab jetzt kannst Du Dich damit anmelden."
+
+msgid "This login was already connected."
+msgstr "Dieser Login war schon verbunden."
+
+msgid "Login disconnected."
+msgstr "Login getrennt."
+
+msgid "This login cannot be disconnected here."
+msgstr "Dieser Login lässt sich hier nicht trennen."
+
+msgid "This login provider is not available."
+msgstr "Dieser Login-Anbieter ist nicht verfügbar."
+
+msgid "Connecting the login failed. Please try again."
+msgstr "Das Verbinden hat nicht geklappt. Versuch es bitte noch einmal."
+
+msgid "Connecting the login expired. Please try again."
+msgstr "Das Verbinden ist abgelaufen. Versuch es bitte noch einmal."
+
+msgid "The login provider did not return an account id."
+msgstr "Der Login-Anbieter hat keine Konto-ID geliefert."
+
+msgid "This login is already connected to another LeagueLedger account."
+msgstr "Dieser Login ist schon mit einem anderen LeagueLedger-Konto verbunden."
+
+msgid "A different account of this provider is already connected. Disconnect it first."
+msgstr "Ein anderes Konto dieses Anbieters ist schon verbunden. Trenn es zuerst."
+
+msgid "This email belongs to an administrator account. Log in once with your existing login method, then connect this provider under Profile > Connected logins."
+msgstr "Diese E-Mail gehört zu einem Admin-Konto. Melde Dich einmal wie bisher an und verbinde diesen Anbieter dann unter Profil > Verbundene Logins."
+
+msgid "Venue renamed on %(created)s quiz nights."
+msgstr "Ort bei %(created)s Quizabenden umbenannt."
+
+msgid "Some nights fall on a day that already has a night under the new name. Cancel the duplicates first."
+msgstr "Einige Abende liegen an einem Tag, an dem es unter dem neuen Namen schon einen Abend gibt. Sag die doppelten zuerst ab."
+
+msgid "Only the pub's name, e.g. Irish Rover. The address goes on the pub's showcase."
+msgstr "Nur der Name des Pubs, z. B. Irish Rover. Die Adresse gehört ins Schaufenster des Pubs."
+
+msgid "Rename venue"
+msgstr "Ort umbenennen"
+
+msgid "Nights only show on the pub's page, poster and share images when the venue is exactly the pub's name. Fix a typo or an address in the venue here for all nights of this league."
+msgstr "Abende erscheinen nur auf der Pub-Seite, dem Poster und den Share-Bildern, wenn der Ort genau der Name des Pubs ist. Korrigier hier einen Tippfehler oder eine Adresse im Ort für alle Abende dieser Liga."
+
+msgid "Current venue"
+msgstr "Bisheriger Ort"
+
+msgid "New venue"
+msgstr "Neuer Ort"
+
+msgid "Rename on all nights"
+msgstr "Bei allen Abenden umbenennen"

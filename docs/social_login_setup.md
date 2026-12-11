@@ -21,7 +21,14 @@ confirms the address (`email_verified`). Google and Apple do; Facebook and
 Microsoft never count as verified. Admin accounts are never linked to a new
 provider by e-mail (see `app/auth/linking.py`). Users who hide their e-mail
 with Apple get a `@privaterelay.appleid.com` address and therefore a new,
-separate account.
+separate account, unless they connect Apple from their profile first.
+
+**Connected logins (profile page).** A signed-in user can connect further
+providers under *Profile > Connected logins* (`POST /auth/connect/{provider}`).
+The provider round trip binds its subject id to the session's account; no
+e-mail matching is involved, so this also works for admins and for Apple relay
+addresses. An identity bound to another account is refused. Connected logins
+can be disconnected again; the account's original login stays.
 
 The login page shows a provider button only when all of its variables are set.
 `AUTHENTIK_DISPLAY_NAME` relabels the Authentik button (e.g. "Quizmaster login").

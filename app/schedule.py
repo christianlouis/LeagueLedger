@@ -308,3 +308,28 @@ def next_nights_json(events: List[Event]) -> List[dict]:
         }
         for event in events
     ]
+
+
+def rename_venue(db: Session, league_id: int, old: str, new: str) -> int:
+    """Rename a venue on every night of a league (e.g. "The Irish Rover, Großneumarkt 8" -> "Irish Rover").
+
+    Venue names are how nights are matched to pubs, publicans, brands and check-in posters,
+    so a typo or an address in the name hides the nights there. Refuses when a night of the
+    old name falls on a day that already has a night under the new name. Returns the count.
+    """
+    old_key, new_name = normalize_venue(old), " ".join((new or "").split())[:VENUE_MAX]
+    if not old_key or not new_name:
+        raise ScheduleError("missing_venue")
+    nights = db.query(Event).filter(Event.league_id == league_id).all()
+    moving = [night for night in nights if normalize_venue(night.location) == old_key]
+    if normalize_venue(new_name) == old_key:
+        for night in moving:
+            night.location = new_name
+        return len(moving)
+    taken = {night.event_date.date() for night in nights
+             if normalize_venue(night.location) == normalize_venue(new_name) and night.event_date}
+    if any(night.event_date and night.event_date.date() in taken for night in moving):
+        raise ScheduleError("venue_collision")
+    for night in moving:
+        night.location = new_name
+    return len(moving)
