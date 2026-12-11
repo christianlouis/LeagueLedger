@@ -682,13 +682,16 @@ def test_only_published_nights_of_the_current_season_trigger_the_warning(client,
                        end_date=today.replace(month=12, day=31)))
     session.commit()
     session.close()
-    # A draft this season and a published night of an earlier season do not count.
+    # A draft does not count.
     _published_night(session_factory, league_id, status="draft")
-    _published_night(session_factory, league_id, when=datetime(today.year - 1, 6, 1))
     token = as_admin(client, users)
     response = _post_edit(client, league_id, token, placement_points="3, 2, 1")
     assert response.status_code == 303
     assert _changes(session_factory, league_id)[0][3] == 0
+
+    # Without published nights this season, earlier seasons count (their points change too).
+    _published_night(session_factory, league_id, when=datetime(today.year - 1, 6, 1))
+    assert _post_edit(client, league_id, token, placement_points="5, 2, 1").status_code == 400
 
     _published_night(session_factory, league_id)
     page = client.get(f"/admin/leagues/{league_id}")

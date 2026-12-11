@@ -253,6 +253,8 @@ def published_nights_this_season(db: Session, league: League) -> Tuple[int, Opti
     """Published quiz nights with results in the league's current season.
 
     Without seasons the tables show all time, so every published night counts.
+    Points are recomputed for past seasons and all-time ranks too, so when the
+    current season has no published night yet, earlier nights count instead.
     """
     season = current_season(db, league.id)
     query = (
@@ -265,6 +267,15 @@ def published_nights_this_season(db: Session, league: League) -> Tuple[int, Opti
         query = query.filter(
             Event.event_date >= datetime.combine(season.start_date, time.min),
             Event.event_date < datetime.combine(season.end_date + timedelta(days=1), time.min),
+        )
+        count = query.scalar() or 0
+        if count:
+            return count, season
+        query = (
+            db.query(func.count(func.distinct(Event.id)))
+            .join(EventResult, EventResult.event_id == Event.id)
+            .filter(Event.league_id == league.id)
+            .filter(published_only())
         )
     return query.scalar() or 0, season
 
