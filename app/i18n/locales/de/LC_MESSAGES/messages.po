@@ -4325,3 +4325,21 @@ msgstr "Optionen: ?hero=0 an die Adresse hängen blendet den Pub-Kopf aus, ?soci
 
 msgid "Preview"
 msgstr "Vorschau"
+
+msgid "The seat plan picture could not be read. Please upload a JPEG, PNG or WebP image up to 8 MB."
+msgstr "Das Bild vom Sitzplan konnte nicht gelesen werden. Bitte lade ein JPEG-, PNG- oder WebP-Bild bis 8 MB hoch."
+
+msgid "Seat plan of %(pub)s"
+msgstr "Sitzplan von %(pub)s"
+
+msgid "Where the tables are (for orientation). Tap to enlarge."
+msgstr "Hier stehen die Tische (zur Orientierung). Zum Vergrößern antippen."
+
+msgid "Seat plan picture (optional)"
+msgstr "Bild vom Sitzplan (optional)"
+
+msgid "A photo or drawing of the room with the tables marked, using the names from the list. Guests see it above the table choice, for orientation only. JPEG, PNG or WebP, up to 8 MB."
+msgstr "Ein Foto oder eine Skizze vom Raum, in der die Tische mit den Namen aus der Liste markiert sind. Gäste sehen das Bild über der Tischauswahl, nur zur Orientierung. JPEG, PNG oder WebP, bis 8 MB."
+
+msgid "Remove picture"
+msgstr "Bild entfernen"

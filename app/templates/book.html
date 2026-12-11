@@ -26,6 +26,15 @@
     </p>
     {% if pub.booking_note %}<p class="text-sm bg-kdq-sage rounded-md p-3">{{ pub.booking_note }}</p>{% endif %}
 
+    {% if pub.seat_plan_image_type %}
+    <figure>
+      <a href="/pubs/{{ pub.slug }}/seat-plan?v={{ pub.seat_plan_image_updated.strftime('%Y%m%d%H%M%S') if pub.seat_plan_image_updated else 0 }}" target="_blank" rel="noopener">
+        <img src="/pubs/{{ pub.slug }}/seat-plan?v={{ pub.seat_plan_image_updated.strftime('%Y%m%d%H%M%S') if pub.seat_plan_image_updated else 0 }}" alt="{{ _('Seat plan of %(pub)s', pub=pub.name) }}" loading="lazy" class="w-full max-h-[28rem] object-contain rounded-md border border-kdq-rule bg-white">
+      </a>
+      <figcaption class="text-xs text-gray-500 mt-1">{{ _("Where the tables are (for orientation). Tap to enlarge.") }}</figcaption>
+    </figure>
+    {% endif %}
+
     <fieldset>
       <legend class="text-sm font-semibold text-gray-700 mb-2">{{ _("Pick your table") }}</legend>
       <div class="grid grid-cols-2 sm:grid-cols-3 gap-3">

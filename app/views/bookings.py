@@ -28,6 +28,7 @@ from .. import bookings as bk
 from .. import custom_domains
 from ..i18n import request_language, translate
 from ..models import Event, Pub, TableBooking
+from ..share_image import MAX_PLAN_UPLOAD, normalize_seat_plan
 from ..showcase import can_edit_showcase, can_post_for_pub, date_label, time_label, upcoming_pub_nights
 from ..templates_config import templates
 from ..utils.mail import html_to_plain_text, render_mail, safe_header, send_email
@@ -59,6 +60,7 @@ ERRORS = {
     "already_booked": "This e-mail address already has a table for this night.",
     "privacy": "Please agree to the processing of your details for the booking.",
     "payment_failed": "The payment could not be started. Please try again later.",
+    "plan_invalid": "The seat plan picture could not be read. Please upload a JPEG, PNG or WebP image up to 8 MB.",
     "invalid_price": "Please enter a price per table like 49 or 49,90.",
     "invalid_share": "Please enter the pub's share as a percentage between 0 and 100.",
     "invalid_tables": "One table per line, like “Table 1: 6” (name, colon, seats; at most 30 seats).",
@@ -104,6 +106,17 @@ def _book_page(request, db, pub, event, *, values=None, error=None, status_code=
          "page_url": pub_url(request, pub), "purge_days": bk.PURGE_DAYS},
         status_code=status_code,
     )
+
+
+@router.get("/{slug}/seat-plan")
+def seat_plan_image(slug: str, db: Session = Depends(get_db)):
+    """The pub's seat plan picture (public: it is shown on the booking page)."""
+    pub = pub_by_slug(db, slug)
+    if pub is None or not pub.seat_plan_image_type or pub.seat_plan_image is None:
+        return Response(status_code=404)
+    return Response(content=pub.seat_plan_image, media_type=pub.seat_plan_image_type,
+                    headers={"Cache-Control": "public, max-age=3600",
+                             "X-Content-Type-Options": "nosniff"})
 
 
 @router.get("/{slug}/book/{event_id}", response_class=HTMLResponse)
@@ -374,7 +387,22 @@ async def save_booking_settings(request: Request, pub_id: int, db: Session = Dep
         return fail("price_required")
     if mode == bk.MODE_TICKETS and not bk.stripe_enabled():
         return fail("stripe_missing")
+    plan = None
+    upload = form.get("seat_plan_image")
+    if upload is not None and getattr(upload, "filename", ""):
+        data = await upload.read(MAX_PLAN_UPLOAD + 1)
+        try:
+            plan = await run_in_threadpool(normalize_seat_plan, data)
+        except ValueError:
+            return fail("plan_invalid")
     bk.apply_tables(db, pub, specs)
+    if plan is not None:
+        pub.seat_plan_image, pub.seat_plan_image_type = plan
+        pub.seat_plan_image_updated = bk.utcnow()
+    elif form.get("remove_seat_plan_image") == "1":
+        pub.seat_plan_image = None
+        pub.seat_plan_image_type = None
+        pub.seat_plan_image_updated = None
     pub.booking_mode = mode
     pub.table_price_cents = price
     pub.pub_share_percent = share
