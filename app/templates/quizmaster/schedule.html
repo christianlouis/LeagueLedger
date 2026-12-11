@@ -35,13 +35,16 @@
     <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
       <label class="block">
         <span class="text-sm font-semibold text-gray-700">{{ _("Venue") }}</span>
-        {% if not scope.all_venues and scope.venues|length == 1 %}
+        {% if pub_venue %}
+          <input type="text" name="venue" value="{{ pub_venue }}" readonly class="mt-1 w-full border border-gray-200 bg-gray-50 rounded-md px-3 py-2">
+        {% elif not scope.all_venues and scope.venues|length == 1 %}
           <input type="text" name="venue" value="{{ scope.venues[0] }}" readonly class="mt-1 w-full border border-gray-200 bg-gray-50 rounded-md px-3 py-2">
         {% else %}
           <input type="text" name="venue" value="{{ values.venue }}" required list="schedule-venues" maxlength="{{ venue_max }}" class="mt-1 w-full border border-gray-300 rounded-md px-3 py-2">
-          <datalist id="schedule-venues">{% if pub_venue %}<option value="{{ pub_venue }}">{% endif %}{% for venue in scope.venues %}{% if venue != pub_venue %}<option value="{{ venue }}">{% endif %}{% endfor %}</datalist>
         {% endif %}
-        <span class="text-xs text-gray-500">{{ _("Only the pub's name, e.g. Irish Rover. The address goes on the pub's showcase.") }}</span>
+        <datalist id="schedule-venues">{% if pub_venue %}<option value="{{ pub_venue }}">{% endif %}{% for venue in scope.venues %}{% if venue != pub_venue %}<option value="{{ venue }}">{% endif %}{% endfor %}</datalist>
+        {% if pub_venue %}<span class="text-xs text-gray-500">{{ _("This league belongs to the pub %(pub)s, so its nights take place there.", pub=pub_venue) }}</span>
+        {% else %}<span class="text-xs text-gray-500">{{ _("Only the pub's name, e.g. Irish Rover. The address goes on the pub's showcase.") }}</span>{% endif %}
       </label>
       <label class="block">
         <span class="text-sm font-semibold text-gray-700">{{ _("Name") }}</span>

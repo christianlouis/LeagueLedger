@@ -233,6 +233,7 @@ app.include_router(leaderboard.router, prefix="/leaderboard", tags=["leaderboard
 app.include_router(leagues.router, prefix="/leagues", tags=["leagues"])  # public league page (#212)
 app.include_router(pub_pages.router, prefix="/pubs", tags=["pubs"])  # pub showcase (public)
 app.include_router(pub_pages.manage_router, prefix="/quizmaster/pubs", tags=["Quizmaster"])  # showcase + social kit
+app.include_router(pub_pages.embed_router, tags=["Embed"])  # showcase as iframe for the pub's own website
 app.include_router(bookings.router, prefix="/pubs", tags=["pubs"])  # table booking (public)
 app.include_router(bookings.guest_router, prefix="/bookings", tags=["pubs"])  # guest's own booking
 app.include_router(bookings.webhook_router, prefix="/api/stripe", tags=["Payments"])  # Stripe webhook (signed)

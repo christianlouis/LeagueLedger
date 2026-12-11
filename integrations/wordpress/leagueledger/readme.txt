@@ -1,17 +1,28 @@
-=== LeagueLedger League Table ===
-Stable tag: 1.0.0
+=== LeagueLedger Pub Quiz ===
+Stable tag: 1.1.0
 Requires at least: 5.8
 Requires PHP: 7.4
 
-Shows a LeagueLedger quiz league table (teams and the individual player table) on a WordPress site.
+Shows a pub's LeagueLedger quiz showcase (next dates, news, latest winners, league table)
+or just the league table (teams and the individual player table) on a WordPress site.
 
 == Installation ==
 1. Zip this folder (leagueledger/) and upload it under Plugins > Add New > Upload Plugin, then activate it.
-2. Put the shortcode on any page, e.g. a "Quiz League" page:
+2. Put a shortcode on any page, e.g. a "Pub Quiz" page:
 
-   [leagueledger league="irish-rover"]
+   [leagueledger pub="irish-rover"]      the whole quiz showcase
+   [leagueledger league="irish-rover"]   only the league table
 
-== Shortcode options ==
+== Showcase options (pub="...") ==
+* pub     - pub slug (the end of the pub's LeagueLedger address /pubs/<slug>)
+* hero    - yes (default) or no: the pub's header with logo and links
+* social  - no (default) or yes: the Instagram/Facebook block
+* lang    - en or de (default: the visitor's browser language)
+The showcase is an iframe that adjusts its height to the content by itself.
+
+  [leagueledger pub="irish-rover" hero="no"]
+
+== League table options (league="...") ==
 * league  - league slug (required). It is shown on the league's admin page in LeagueLedger.
 * view    - teams, players or both (default both)
 * season  - season id, current or all (default current)

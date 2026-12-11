@@ -71,3 +71,14 @@ path (login, quizmaster, admin, check-in, any POST) redirect to the main
 address. Unknown hosts are left alone. LeagueLedger's own hosts
 (`*.leagueledger.net`) cannot be entered as a pub domain. The domain list is
 cached per process for 60 seconds.
+
+## Showcase on the pub's own website
+
+`/embed/pubs/<slug>` is the showcase for an `<iframe>` on the pub's own site
+(any CMS). It reads no session (no edit links), may be framed by any site (the
+`/embed/` prefix in `app/security_headers.py`), opens links in a new tab and is
+`noindex` (the canonical stays `/pubs/<slug>`). Options: `hero=0` hides the pub
+header, `social=1` adds the Instagram/Facebook block (off by default), `lang=en|de`.
+The page posts `{type: "leagueledger:height", height}` to its parent so the frame
+can grow to the content; the WordPress plugin (`[leagueledger pub="<slug>"]`) and
+the HTML snippet on the showcase editor listen for it, checking the origin.

@@ -73,6 +73,9 @@
                                     <a href="/admin" class="block px-4 py-2 text-sm text-kdq-ink hover:bg-kdq-sage">
                                         <i class="fas fa-cog mr-2"></i> Admin
                                     </a>
+                                    <a href="/admin/pubs" class="block px-4 py-2 text-sm text-kdq-ink hover:bg-kdq-sage">
+                                        <i class="fas fa-beer mr-2"></i> {{ _("Pubs") }}
+                                    </a>
                                 {% endif %}
                                 <div class="border-t border-kdq-rule my-1"></div>
                                 <a href="/auth/logout" class="block px-4 py-2 text-sm text-kdq-ink hover:bg-kdq-sage">
@@ -109,6 +112,7 @@
                         {% endif %}
                         {% if user.is_admin %}
                             <a href="/admin" class="hover:text-golden-ale transition py-2">Admin</a>
+                            <a href="/admin/pubs" class="hover:text-golden-ale transition py-2">{{ _("Pubs") }}</a>
                         {% endif %}
                         <a href="/auth/logout" class="hover:text-golden-ale transition py-2">{{ _("Log out") }}</a>
                     {% else %}
