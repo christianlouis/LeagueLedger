@@ -25,6 +25,16 @@
     </div>
   {% endif %}
 
+  {% if setup_pubs %}
+    <div class="bg-kdq-card rounded-lg shadow-sm p-4 border border-kdq-rule flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3" id="setup-wizard">
+      <div>
+        <p class="font-bold"><i class="fas fa-magic mr-1"></i>{{ _("Set up a pub") }}</p>
+        <p class="text-sm text-gray-600">{{ _("League, points, colours, season, quizmasters, QR poster and a trial night, step by step.") }}</p>
+      </div>
+      <a href="/quizmaster/setup" class="inline-flex items-center justify-center bg-kdq-gold text-kdq-deep font-bold px-4 py-2 rounded-md hover:bg-kdq-gold-hover">{{ _("Open setup wizard") }}</a>
+    </div>
+  {% endif %}
+
   {% if not scopes %}
     <div class="bg-kdq-card rounded-lg shadow-sm p-6 text-gray-700 border border-kdq-rule">
       <p class="font-bold mb-2">{{ _("You are not a quizmaster yet.") }}</p>

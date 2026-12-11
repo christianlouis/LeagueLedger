@@ -4249,3 +4249,255 @@ msgstr "Admin link issued"
 
 msgid "Codes linked to night"
 msgstr "Codes linked to night"
+
+msgid "Setup wizard"
+msgstr "Setup wizard"
+
+msgid "Set up a pub"
+msgstr "Set up a pub"
+
+msgid "League, points, colours, season, quizmasters, QR poster and a trial night, step by step."
+msgstr "League, points, colours, season, quizmasters, QR poster and a trial night, step by step."
+
+msgid "Open setup wizard"
+msgstr "Open setup wizard"
+
+msgid "Trial night: try entering results here. It always stays a draft and never counts in the league table. Delete it in the setup wizard when you are done."
+msgstr "Trial night: try entering results here. It always stays a draft and never counts in the league table. Delete it in the setup wizard when you are done."
+
+msgid "In about ten minutes from pub to first quiz night: league and points, colours and logo, season, quizmasters, QR poster and a trial night. You can stop at any time and continue later."
+msgstr "In about ten minutes from pub to first quiz night: league and points, colours and logo, season, quizmasters, QR poster and a trial night. You can stop at any time and continue later."
+
+msgid "Your pubs"
+msgstr "Your pubs"
+
+msgid "Ready to play"
+msgstr "Ready to play"
+
+msgid "%(done)s of %(total)s steps done"
+msgstr "%(done)s of %(total)s steps done"
+
+msgid "Open"
+msgstr "Open"
+
+msgid "Continue"
+msgstr "Continue"
+
+msgid "Step 1: the pub's data. Its name is also the venue name of its quiz nights."
+msgstr "Step 1: the pub's data. Its name is also the venue name of its quiz nights."
+
+msgid "Name of the pub"
+msgstr "Name of the pub"
+
+msgid "Website (optional)"
+msgstr "Website (optional)"
+
+msgid "Publican: username or e-mail of their account (optional)"
+msgstr "Publican: username or e-mail of their account (optional)"
+
+msgid "The publican then continues the setup on their own. No account yet? Invite them on the next page."
+msgstr "The publican then continues the setup on their own. No account yet? Invite them on the next page."
+
+msgid "Create pub and continue"
+msgstr "Create pub and continue"
+
+msgid "Done"
+msgstr "Done"
+
+msgid "League first"
+msgstr "League first"
+
+msgid "Optional"
+msgstr "Optional"
+
+msgid "Setup: %(pub)s"
+msgstr "Setup: %(pub)s"
+
+msgid "Your progress is saved with every step. Leave at any time and continue here later."
+msgstr "Your progress is saved with every step. Leave at any time and continue here later."
+
+msgid "Pub data"
+msgstr "Pub data"
+
+msgid "Edit pub data"
+msgstr "Edit pub data"
+
+msgid "No publican yet. The publican can continue this setup on their own."
+msgstr "No publican yet. The publican can continue this setup on their own."
+
+msgid "Username or e-mail"
+msgstr "Username or e-mail"
+
+msgid "No account yet?"
+msgstr "No account yet?"
+
+msgid "Invite the publican by e-mail or WhatsApp link"
+msgstr "Invite the publican by e-mail or WhatsApp link"
+
+msgid "League and points"
+msgstr "League and points"
+
+msgid "The league collects the results of every quiz night at your pub. Per night, each place earns league points."
+msgstr "The league collects the results of every quiz night at your pub. Per night, each place earns league points."
+
+msgid "The league already has nights, so its points can no longer be changed here. Ask an admin if they need to change."
+msgstr "The league already has nights, so its points can no longer be changed here. Ask an admin if they need to change."
+
+msgid "Name of the league"
+msgstr "Name of the league"
+
+msgid "Save points"
+msgstr "Save points"
+
+msgid "Create league"
+msgstr "Create league"
+
+msgid "Colours and logo"
+msgstr "Colours and logo"
+
+msgid "Your colours and logo appear on the league page and on the winners image every night page offers for Instagram, Facebook and WhatsApp."
+msgstr "Your colours and logo appear on the league page and on the winners image every night page offers for Instagram, Facebook and WhatsApp."
+
+msgid "Preview and more options on the venue page"
+msgstr "Preview and more options on the venue page"
+
+msgid "Create the league first; colours and logo belong to your pub in that league."
+msgstr "Create the league first; colours and logo belong to your pub in that league."
+
+msgid "Plan the quiz nights of the season"
+msgstr "Plan the quiz nights of the season"
+
+msgid "A season sets the period of the league table, e.g. one calendar year, with halfway standings in between."
+msgstr "A season sets the period of the league table, e.g. one calendar year, with halfway standings in between."
+
+msgid "Name of the season"
+msgstr "Name of the season"
+
+msgid "Halfway standings until (optional, default: middle of the season)"
+msgstr "Halfway standings until (optional, default: middle of the season)"
+
+msgid "Create season"
+msgstr "Create season"
+
+msgid "Create the league first."
+msgstr "Create the league first."
+
+msgid "Invite quizmasters"
+msgstr "Invite quizmasters"
+
+msgid "Quizmasters enter the results of their nights. If you host the quiz yourself, you can skip this step."
+msgstr "Quizmasters enter the results of their nights. If you host the quiz yourself, you can skip this step."
+
+msgid "%(count)s quizmasters, %(invited)s open invitations."
+msgstr "%(count)s quizmasters, %(invited)s open invitations."
+
+msgid "Add an existing account on the venue page"
+msgstr "Add an existing account on the venue page"
+
+msgid "Print the QR poster"
+msgstr "Print the QR poster"
+
+msgid "Players scan the code on the tables to check in for their team. The code is permanent: print it once."
+msgstr "Players scan the code on the tables to check in for their team. The code is permanent: print it once."
+
+msgid "Open the poster"
+msgstr "Open the poster"
+
+msgid "Trial night"
+msgstr "Trial night"
+
+msgid "Try entering results before the first real night. The trial night stays an unpublished draft: it never appears in the league table or on public pages. Delete it when you are done; teams you typed only for the trial are deleted with it."
+msgstr "Try entering results before the first real night. The trial night stays an unpublished draft: it never appears in the league table or on public pages. Delete it when you are done; teams you typed only for the trial are deleted with it."
+
+msgid "Open the trial night"
+msgstr "Open the trial night"
+
+msgid "Delete the trial night and its trial teams?"
+msgstr "Delete the trial night and its trial teams?"
+
+msgid "Delete trial night"
+msgstr "Delete trial night"
+
+msgid "Start a trial night"
+msgstr "Start a trial night"
+
+msgid "Share your league"
+msgstr "Share your league"
+
+msgid "Send this link to your teams or put it on your website: it shows the table, the next nights and the results."
+msgstr "Send this link to your teams or put it on your website: it shows the table, the next nights and the results."
+
+msgid "Copy"
+msgstr "Copy"
+
+msgid "Open the league page"
+msgstr "Open the league page"
+
+msgid "Access denied"
+msgstr "Access denied"
+
+msgid "The setup wizard is for admins and the publicans of a pub."
+msgstr "The setup wizard is for admins and the publicans of a pub."
+
+msgid "Season %(year)s"
+msgstr "Season %(year)s"
+
+msgid "No active account with this username or e-mail. Leave it empty and invite the publican in the next step."
+msgstr "No active account with this username or e-mail. Leave it empty and invite the publican in the next step."
+
+msgid "Pub \"%(pub)s\" created. Next: its league."
+msgstr "Pub \"%(pub)s\" created. Next: its league."
+
+msgid "A league with this name already exists. Please choose another name."
+msgstr "A league with this name already exists. Please choose another name."
+
+msgid "League \"%(league)s\" created. Next: colours and logo."
+msgstr "League \"%(league)s\" created. Next: colours and logo."
+
+msgid "Nothing changed."
+msgstr "Nothing changed."
+
+msgid "The league already has nights. Ask an admin to change its points."
+msgstr "The league already has nights. Ask an admin to change its points."
+
+msgid "Points saved."
+msgstr "Points saved."
+
+msgid "Invalid season."
+msgstr "Invalid season."
+
+msgid "This league already has a season with that name."
+msgstr "This league already has a season with that name."
+
+msgid "Season \"%(season)s\" saved."
+msgstr "Season \"%(season)s\" saved."
+
+msgid "This pub's league is paused, so no nights can be created."
+msgstr "This pub's league is paused, so no nights can be created."
+
+msgid "This trial night no longer exists."
+msgstr "This trial night no longer exists."
+
+msgid "Players checked in or codes are bound to this night, so it cannot be deleted."
+msgstr "Players checked in or codes are bound to this night, so it cannot be deleted."
+
+msgid "Only an unpublished trial night can be deleted."
+msgstr "Only an unpublished trial night can be deleted."
+
+msgid "Trial night deleted (%(teams)s trial teams removed)."
+msgstr "Trial night deleted (%(teams)s trial teams removed)."
+
+msgid "Please give the season a name (at least 2 characters)."
+msgstr "Please give the season a name (at least 2 characters)."
+
+msgid "Please enter a start and an end date."
+msgstr "Please enter a start and an end date."
+
+msgid "The season cannot end before it starts."
+msgstr "The season cannot end before it starts."
+
+msgid "A season can be at most three years long."
+msgstr "A season can be at most three years long."
+
+msgid "The halfway date must lie within the season."
+msgstr "The halfway date must lie within the season."

@@ -732,6 +732,20 @@ def timeframe_cutoff(timeframe: str) -> Optional[datetime]:
 
 
 NIGHT_KEY_PREFIX = "night:"
+# A trial night ("Probeabend") from the setup wizard (#220): a draft whose
+# ``external_id`` starts with this prefix. It always stays a draft (so it never
+# counts), check-ins and the results form never pick it up as tonight's night,
+# and the publican deletes it once they have tried things out.
+TRIAL_NIGHT_PREFIX = "trial:"
+
+
+def is_trial_night(event: Optional[Event]) -> bool:
+    return bool(event is not None and (event.external_id or "").startswith(TRIAL_NIGHT_PREFIX))
+
+
+def not_trial_night():
+    """Filter: every night except setup-wizard trial nights."""
+    return (Event.external_id == None) | ~Event.external_id.startswith(TRIAL_NIGHT_PREFIX)  # noqa: E711
 
 
 def night_key(league_id: int, venue: str, day) -> str:
@@ -764,6 +778,8 @@ def find_quiz_night(db: Session, league_id: int, venue: str, day, only_without_r
     # A cancelled night never takes check-ins or results; a night that happens
     # after all gets a fresh event (the cancelled one gave up its night key).
     query = query.filter((Event.status == None) | (Event.status != STATUS_CANCELLED))  # noqa: E711
+    # A trial night from the setup wizard is never tonight's real night.
+    query = query.filter(not_trial_night())
     candidates = query.order_by(Event.id).all()
     key = normalize_venue(venue)
     matches = [event for event in candidates if normalize_venue(event.location) == key]

@@ -4819,3 +4819,255 @@ msgstr "Admin-Link erstellt"
 
 msgid "Codes linked to night"
 msgstr "Codes einem Abend zugeordnet"
+
+msgid "Setup wizard"
+msgstr "Einrichtungs-Assistent"
+
+msgid "Set up a pub"
+msgstr "Pub einrichten"
+
+msgid "League, points, colours, season, quizmasters, QR poster and a trial night, step by step."
+msgstr "Liga, Punkte, Farben, Saison, Quizmaster, QR-Poster und ein Probeabend – Schritt für Schritt."
+
+msgid "Open setup wizard"
+msgstr "Einrichtung öffnen"
+
+msgid "Trial night: try entering results here. It always stays a draft and never counts in the league table. Delete it in the setup wizard when you are done."
+msgstr "Probeabend: Probier hier das Eintragen der Ergebnisse aus. Er bleibt immer ein Entwurf und zählt nie in der Ligatabelle. Lösch ihn im Einrichtungs-Assistenten, wenn Du fertig bist."
+
+msgid "In about ten minutes from pub to first quiz night: league and points, colours and logo, season, quizmasters, QR poster and a trial night. You can stop at any time and continue later."
+msgstr "In etwa zehn Minuten vom Pub zum ersten Quizabend: Liga und Punkte, Farben und Logo, Saison, Quizmaster, QR-Poster und ein Probeabend. Du kannst jederzeit aufhören und später weitermachen."
+
+msgid "Your pubs"
+msgstr "Deine Pubs"
+
+msgid "Ready to play"
+msgstr "Startklar"
+
+msgid "%(done)s of %(total)s steps done"
+msgstr "%(done)s von %(total)s Schritten erledigt"
+
+msgid "Open"
+msgstr "Offen"
+
+msgid "Continue"
+msgstr "Weiter"
+
+msgid "Step 1: the pub's data. Its name is also the venue name of its quiz nights."
+msgstr "Schritt 1: die Daten des Pubs. Sein Name ist auch der Ort seiner Quizabende."
+
+msgid "Name of the pub"
+msgstr "Name des Pubs"
+
+msgid "Website (optional)"
+msgstr "Website (optional)"
+
+msgid "Publican: username or e-mail of their account (optional)"
+msgstr "Wirt: Benutzername oder E-Mail seines Kontos (optional)"
+
+msgid "The publican then continues the setup on their own. No account yet? Invite them on the next page."
+msgstr "Der Wirt macht die Einrichtung dann selbst weiter. Noch kein Konto? Lad ihn auf der nächsten Seite ein."
+
+msgid "Create pub and continue"
+msgstr "Pub anlegen und weiter"
+
+msgid "Done"
+msgstr "Erledigt"
+
+msgid "League first"
+msgstr "Erst die Liga"
+
+msgid "Optional"
+msgstr "Optional"
+
+msgid "Setup: %(pub)s"
+msgstr "Einrichtung: %(pub)s"
+
+msgid "Your progress is saved with every step. Leave at any time and continue here later."
+msgstr "Dein Fortschritt ist mit jedem Schritt gespeichert. Du kannst jederzeit gehen und hier später weitermachen."
+
+msgid "Pub data"
+msgstr "Pub-Daten"
+
+msgid "Edit pub data"
+msgstr "Pub-Daten bearbeiten"
+
+msgid "No publican yet. The publican can continue this setup on their own."
+msgstr "Noch kein Wirt. Der Wirt kann diese Einrichtung selbst weitermachen."
+
+msgid "Username or e-mail"
+msgstr "Benutzername oder E-Mail"
+
+msgid "No account yet?"
+msgstr "Noch kein Konto?"
+
+msgid "Invite the publican by e-mail or WhatsApp link"
+msgstr "Wirt per E-Mail oder WhatsApp-Link einladen"
+
+msgid "League and points"
+msgstr "Liga und Punkte"
+
+msgid "The league collects the results of every quiz night at your pub. Per night, each place earns league points."
+msgstr "Die Liga sammelt die Ergebnisse aller Quizabende in Deinem Pub. Pro Abend bringt jeder Platz Ligapunkte."
+
+msgid "The league already has nights, so its points can no longer be changed here. Ask an admin if they need to change."
+msgstr "Die Liga hat schon Abende, deshalb kannst Du die Punkte hier nicht mehr ändern. Frag einen Admin, falls sie sich ändern sollen."
+
+msgid "Name of the league"
+msgstr "Name der Liga"
+
+msgid "Save points"
+msgstr "Punkte speichern"
+
+msgid "Create league"
+msgstr "Liga anlegen"
+
+msgid "Colours and logo"
+msgstr "Farben und Logo"
+
+msgid "Your colours and logo appear on the league page and on the winners image every night page offers for Instagram, Facebook and WhatsApp."
+msgstr "Deine Farben und Dein Logo erscheinen auf der Ligaseite und auf dem Gewinnerbild, das jede Abendseite für Instagram, Facebook und WhatsApp anbietet."
+
+msgid "Preview and more options on the venue page"
+msgstr "Vorschau und mehr Optionen auf der Ortsseite"
+
+msgid "Create the league first; colours and logo belong to your pub in that league."
+msgstr "Leg zuerst die Liga an; Farben und Logo gehören zu Deinem Pub in dieser Liga."
+
+msgid "Plan the quiz nights of the season"
+msgstr "Quizabende der Saison planen"
+
+msgid "A season sets the period of the league table, e.g. one calendar year, with halfway standings in between."
+msgstr "Eine Saison legt den Zeitraum der Ligatabelle fest, z. B. ein Kalenderjahr, mit einer Halbzeittabelle dazwischen."
+
+msgid "Name of the season"
+msgstr "Name der Saison"
+
+msgid "Halfway standings until (optional, default: middle of the season)"
+msgstr "Halbzeittabelle bis (optional, sonst Mitte der Saison)"
+
+msgid "Create season"
+msgstr "Saison anlegen"
+
+msgid "Create the league first."
+msgstr "Leg zuerst die Liga an."
+
+msgid "Invite quizmasters"
+msgstr "Quizmaster einladen"
+
+msgid "Quizmasters enter the results of their nights. If you host the quiz yourself, you can skip this step."
+msgstr "Quizmaster tragen die Ergebnisse ihrer Abende ein. Wenn Du das Quiz selbst moderierst, kannst Du diesen Schritt überspringen."
+
+msgid "%(count)s quizmasters, %(invited)s open invitations."
+msgstr "%(count)s Quizmaster, %(invited)s offene Einladungen."
+
+msgid "Add an existing account on the venue page"
+msgstr "Bestehendes Konto auf der Ortsseite hinzufügen"
+
+msgid "Print the QR poster"
+msgstr "QR-Poster drucken"
+
+msgid "Players scan the code on the tables to check in for their team. The code is permanent: print it once."
+msgstr "Die Spieler scannen den Code auf den Tischen und checken für ihr Team ein. Der Code bleibt gleich: einmal drucken reicht."
+
+msgid "Open the poster"
+msgstr "Poster öffnen"
+
+msgid "Trial night"
+msgstr "Probeabend"
+
+msgid "Try entering results before the first real night. The trial night stays an unpublished draft: it never appears in the league table or on public pages. Delete it when you are done; teams you typed only for the trial are deleted with it."
+msgstr "Probier das Eintragen der Ergebnisse vor dem ersten echten Abend aus. Der Probeabend bleibt ein unveröffentlichter Entwurf: Er erscheint nie in der Ligatabelle oder auf öffentlichen Seiten. Lösch ihn, wenn Du fertig bist; Teams, die Du nur für den Probeabend eingetippt hast, werden mitgelöscht."
+
+msgid "Open the trial night"
+msgstr "Probeabend öffnen"
+
+msgid "Delete the trial night and its trial teams?"
+msgstr "Probeabend und seine Probe-Teams löschen?"
+
+msgid "Delete trial night"
+msgstr "Probeabend löschen"
+
+msgid "Start a trial night"
+msgstr "Probeabend starten"
+
+msgid "Share your league"
+msgstr "Teile Deine Liga"
+
+msgid "Send this link to your teams or put it on your website: it shows the table, the next nights and the results."
+msgstr "Schick diesen Link an Deine Teams oder stell ihn auf Deine Website: Er zeigt die Tabelle, die nächsten Abende und die Ergebnisse."
+
+msgid "Copy"
+msgstr "Kopieren"
+
+msgid "Open the league page"
+msgstr "Ligaseite öffnen"
+
+msgid "Access denied"
+msgstr "Kein Zugriff"
+
+msgid "The setup wizard is for admins and the publicans of a pub."
+msgstr "Der Einrichtungs-Assistent ist für Admins und die Wirte eines Pubs."
+
+msgid "Season %(year)s"
+msgstr "Saison %(year)s"
+
+msgid "No active account with this username or e-mail. Leave it empty and invite the publican in the next step."
+msgstr "Kein aktives Konto mit diesem Benutzernamen oder dieser E-Mail. Lass das Feld leer und lad den Wirt im nächsten Schritt ein."
+
+msgid "Pub \"%(pub)s\" created. Next: its league."
+msgstr "Pub „%(pub)s“ angelegt. Weiter geht es mit seiner Liga."
+
+msgid "A league with this name already exists. Please choose another name."
+msgstr "Eine Liga mit diesem Namen gibt es schon. Bitte wähl einen anderen Namen."
+
+msgid "League \"%(league)s\" created. Next: colours and logo."
+msgstr "Liga „%(league)s“ angelegt. Weiter geht es mit Farben und Logo."
+
+msgid "Nothing changed."
+msgstr "Nichts geändert."
+
+msgid "The league already has nights. Ask an admin to change its points."
+msgstr "Die Liga hat schon Abende. Frag einen Admin, um die Punkte zu ändern."
+
+msgid "Points saved."
+msgstr "Punkte gespeichert."
+
+msgid "Invalid season."
+msgstr "Ungültige Saison."
+
+msgid "This league already has a season with that name."
+msgstr "Diese Liga hat schon eine Saison mit diesem Namen."
+
+msgid "Season \"%(season)s\" saved."
+msgstr "Saison „%(season)s“ gespeichert."
+
+msgid "This pub's league is paused, so no nights can be created."
+msgstr "Die Liga dieses Pubs ist pausiert, deshalb können keine Abende angelegt werden."
+
+msgid "This trial night no longer exists."
+msgstr "Diesen Probeabend gibt es nicht mehr."
+
+msgid "Players checked in or codes are bound to this night, so it cannot be deleted."
+msgstr "Für diesen Abend haben schon Spieler eingecheckt oder es hängen Codes daran, deshalb kann er nicht gelöscht werden."
+
+msgid "Only an unpublished trial night can be deleted."
+msgstr "Nur ein unveröffentlichter Probeabend kann gelöscht werden."
+
+msgid "Trial night deleted (%(teams)s trial teams removed)."
+msgstr "Probeabend gelöscht (%(teams)s Probe-Teams entfernt)."
+
+msgid "Please give the season a name (at least 2 characters)."
+msgstr "Bitte gib der Saison einen Namen (mindestens 2 Zeichen)."
+
+msgid "Please enter a start and an end date."
+msgstr "Bitte gib ein Start- und ein Enddatum ein."
+
+msgid "The season cannot end before it starts."
+msgstr "Die Saison kann nicht enden, bevor sie beginnt."
+
+msgid "A season can be at most three years long."
+msgstr "Eine Saison darf höchstens drei Jahre lang sein."
+
+msgid "The halfway date must lie within the season."
+msgstr "Das Halbzeitdatum muss in der Saison liegen."

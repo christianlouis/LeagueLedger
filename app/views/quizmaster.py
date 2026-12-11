@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
 """Manual quiz result entry for quizmasters who do not use Quizarium (issue #187)."""
+import re
 import secrets
 from datetime import date, datetime
 from typing import List, Optional
@@ -53,6 +54,7 @@ from ..quiz_results import (
     find_quiz_night,
     is_publican,
     is_quizmaster,
+    is_trial_night,
     league_venues,
     normalize_venue,
     quizmaster_scopes,
@@ -288,6 +290,7 @@ def _form_context(request, db, user, scopes, *, event=None, values=None, rows=No
         "errors": errors or [],
         "warnings": warnings or [],
         "event": event,
+        "is_trial": is_trial_night(event),
         "changes": (
             db.query(EventChange).filter(EventChange.event_id == event.id)
             .order_by(EventChange.created_at.desc(), EventChange.id.desc()).limit(20).all()
@@ -309,6 +312,13 @@ def _default_values(user: User, scopes, league_id: Optional[int]) -> dict:
     }
 
 
+def _setup_pubs(db: Session, user: User) -> list:
+    """Pubs whose setup wizard the user may open (#220); admins get every pub."""
+    from ..pub_setup import setup_pubs
+
+    return setup_pubs(db, user)
+
+
 @router.get("/", response_class=HTMLResponse)
 async def quizmaster_home(request: Request, db: Session = Depends(get_db)):
     user = current_user(request, db)
@@ -323,6 +333,7 @@ async def quizmaster_home(request: Request, db: Session = Depends(get_db)):
             .order_by(Event.event_date.desc(), Event.id.desc()).limit(20).all()
         )
     cards = bound_cards(db, events)
+    setup_pubs = bool(user.is_admin) or bool(_setup_pubs(db, user))
     can_print = {event.id: can_print_winner_cards(db, user, event) for event in events}
     return templates.TemplateResponse(
         "quizmaster/index.html",
@@ -342,8 +353,9 @@ async def quizmaster_home(request: Request, db: Session = Depends(get_db)):
          "checkin_venues": {scope.league.id: (scope.venues or league_venues(db, scope.league.id))
                             for scope in scopes},
          "frozen_leagues": [scope.league for scope in scopes if league_frozen(scope.league)],
+         "setup_pubs": setup_pubs,
          "saved": request.query_params.get("saved")},
-        status_code=200 if scopes else 403,
+        status_code=200 if scopes or setup_pubs else 403,
     )
 
 
@@ -426,6 +438,9 @@ def _save(db, user, event, values, rows):
     event.quiz_set = values.get("quiz_set") or (event.quiz_set if is_new else None)
     event.source = MANUAL_SOURCE
     event.status = STATUS_PUBLISHED if values.get("publish", True) else STATUS_DRAFT
+    if is_trial_night(event):
+        # A trial night (setup wizard) never counts: it stays a draft.
+        event.status = STATUS_DRAFT
     if event.quizmaster_id is None:
         event.quizmaster_id = user.id
     refresh_night_key(db, event)
@@ -990,6 +1005,11 @@ async def save_venue_brand(request: Request, db: Session = Depends(get_db)):
         brand.logo_png = None
     brand.updated_at = datetime.utcnow()
     db.commit()
+    back = str(form.get("next") or "")
+    if re.fullmatch(r"/quizmaster/setup/\d+(#[a-z]+)?", back):
+        # Saved from the setup wizard (#220): continue there.
+        request.session["pub_setup_flash"] = {"message": "Share image look saved.", "kind": "success", "params": {}}
+        return RedirectResponse(url=back, status_code=303)
     return _venue_redirect(league.id, venue, "brand_saved")
 
 
