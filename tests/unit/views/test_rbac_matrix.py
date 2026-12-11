@@ -380,7 +380,7 @@ def b_requests(w: dict) -> list:
         ("POST", "/qr/sets", {"name": "Hijack", "league_id": str(lb)}),
         ("GET", f"/qr/sets/{b['qr_set']}", None),
         ("POST", f"/qr/sets/{b['qr_set']}/codes", {"title": "Hijack", "points": "50"}),
-        ("GET", f"/qr/generate/50?league_id={lb}", None),
+        ("POST", f"/qr/generate/50?league_id={lb}", {"csrf_token": TOKEN}),
         ("GET", f"/qr/sets/{b['qr_set']}/generate-admin", None),
         ("GET", f"/qr/admin-link/{admin_code}", None),
         ("POST", f"/qr/admin-link/{admin_code}", {"event_id": str(b["event"])}),
@@ -406,8 +406,8 @@ def b_requests(w: dict) -> list:
         ("GET", f"/admin/team/{b['team1']}", None),
         ("POST", f"/admin/team/{b['team1']}", {"name": "Hijacked"}),
         ("POST", "/admin/team/new", {"name": "Hijacked", "league_id": str(lb)}),
-        ("GET", f"/admin/team/{b['team1']}/delete", None),
-        ("GET", f"/admin/league_quizmaster/{b['grant']}/delete", None),
+        ("POST", f"/admin/team/{b['team1']}/delete", {"csrf_token": TOKEN}),
+        ("POST", f"/admin/league_quizmaster/{b['grant']}/delete", {"csrf_token": TOKEN}),
         ("GET", "/admin/leagues", None),
         ("GET", f"/admin/leagues/{lb}", None),
         ("POST", "/admin/leagues/new", {"csrf_token": TOKEN, "name": "Hijack League", "slug": "hijack"}),
@@ -443,14 +443,45 @@ def _send(client, method, path, form):
     return client.post(path, data=form)
 
 
-def _refused(response, anonymous: bool) -> bool:
+def side_markers(b: dict) -> list:
+    """URL fragments that point at one league's data (``world["a"]`` or ``world["b"]``):
+    a redirect there is not a refusal."""
+    events = [b[k] for k in ("event", "draft", "planned", "free")]
+    teams = [b[k] for k in ("team1", "team2", "team3")]
+    markers = [f"/{b['slug']}", f"/{b['pub_slug']}", f"league_id={b['league']}", f"pub_id={b['pub']}",
+               f"/leagues/{b['league']}", f"/pubs/{b['pub']}", f"/sets/{b['qr_set']}",
+               f"qr_set_id={b['qr_set']}", f"/bookings/{b['booking']}", f"/news/{b['news']}",
+               f"/winner-cards/{b['card']}"]
+    markers += [f"/quizmasters/{b['grant']}"] if "grant" in b else []
+    markers += [f"/invitations/{b[k]}" for k in ("invite", "invite_pub") if k in b]
+    for event in events:
+        markers += [f"/events/{event}", f"/nights/{event}", f"/schedule/{event}", f"event_id={event}"]
+    for team in teams:
+        markers += [f"/teams/{team}", f"/team/{team}", f"team_id={team}"]
+    return markers
+
+
+def _points_at(location: str, markers: list) -> bool:
+    """True if ``location`` names one of the markers (a whole id, not just its first digits)."""
+    for marker in markers:
+        start = location.find(marker)
+        while start != -1:
+            end = start + len(marker)
+            if end == len(location) or not location[end].isalnum() and location[end] != "-":
+                return True
+            start = location.find(marker, start + 1)
+    return False
+
+
+def _refused(response, anonymous: bool, markers: list = ()) -> bool:
     if response.status_code in DENIED_STATUS:
         return True
     if response.status_code in (302, 303, 307):
         location = response.headers.get("location", "")
         if anonymous:
             return "/auth/login" in location
-        return True
+        # A redirect to league B's own pages means the request went through.
+        return not _points_at(location, list(markers))
     # Form pages that re-render with an error (no change; the snapshot proves it).
     return response.status_code == 400
 
@@ -459,6 +490,7 @@ def _refused(response, anonymous: bool) -> bool:
 def test_a_scoped_roles_cannot_touch_league_b(client, factory, world, role):
     anonymous = role == "anonymous"
     login(client, None if anonymous else world["users"][role])
+    markers = side_markers(world["b"])
     problems = []
     for method, path, form in b_requests(world):
         before = snapshot(factory)
@@ -466,8 +498,9 @@ def test_a_scoped_roles_cannot_touch_league_b(client, factory, world, role):
         changed = diff(before, snapshot(factory))
         if changed:
             problems.append(f"{method} {path}: changed data {changed}")
-        if not _refused(response, anonymous):
-            problems.append(f"{method} {path}: not refused ({response.status_code})")
+        if not _refused(response, anonymous, markers):
+            location = response.headers.get("location", "")
+            problems.append(f"{method} {path}: not refused ({response.status_code} {location})".rstrip())
         if SECRET in response.text:
             problems.append(f"{method} {path}: shows league B data ({response.status_code})")
     assert not problems, "\n".join(problems)
@@ -510,7 +543,7 @@ def test_league_b_quizmaster_is_refused_in_league_a(client, factory, world):
         ("POST", f"/quizmaster/schedule/{a['free']}/cancel", {"csrf_token": TOKEN}),
         ("GET", f"/leagues/{a['slug']}/export/table.csv", None),
     ]:
-        assert _refused(_send(client, method, path, form), False), path
+        assert _refused(_send(client, method, path, form), False, side_markers(a)), path
     assert diff(before, snapshot(factory)) == {}
 
 
@@ -624,6 +657,8 @@ def test_roles_without_rights_cannot_manage_league_a(client, factory, world, rol
         ("POST", "/invitations", {"csrf_token": TOKEN, "role": "quizmaster", "email": "x@example.com",
                                   "league_id": str(a["league"]), "venue": a["venue"], "return_to": "/quizmaster/"}),
     ]:
+        # These roles may see A's pages, so a no-op redirect back to them is fine;
+        # the snapshot below proves nothing changed.
         assert _refused(_send(client, method, path, form), False), path
     assert diff(before, snapshot(factory)) == {}
 
@@ -747,3 +782,117 @@ def test_deactivated_admin_loses_admin_scope(client, factory, world):
     response = client.post(f"/admin/leagues/{world['b']['league']}/archive", data={"csrf_token": TOKEN})
     assert response.status_code == 401
     assert diff(before, snapshot(factory)) == {}
+
+
+def _delete_user(factory, user_id):
+    db = factory()
+    try:
+        db.delete(db.get(User, user_id))
+        db.commit()
+    finally:
+        db.close()
+
+
+@pytest.mark.parametrize("role", ["qm_a", "pub_pub_a"])
+def test_deleted_account_loses_its_rights_in_open_sessions(client, factory, world, role):
+    """The user row is gone, but the session cookie still names its id (and the role
+    rows may still exist): the session is cleared and nothing goes through."""
+    login(client, world["users"][role])
+    a = world["a"]
+    assert client.get(f"/quizmaster/events/{a['event']}/edit").status_code == 200
+    _delete_user(factory, world["users"][role])
+    before = snapshot(factory)
+    response = client.post(f"/quizmaster/events/{a['event']}/edit", data=results_form(a))
+    assert response.status_code == 303
+    assert response.headers["location"].startswith("/auth/login")
+    assert client.get(f"/leagues/{a['slug']}/export/players.csv").status_code == 403
+    assert diff(before, snapshot(factory)) == {}
+
+
+def test_deleted_user_session_is_cleared():
+    import asyncio
+
+    from app.auth import middleware
+
+    class FakeQuery:
+        def filter(self, *args):
+            return self
+
+        def first(self):
+            return None
+
+    class FakeDB:
+        def query(self, model):
+            return FakeQuery()
+
+        def close(self):
+            pass
+
+    class FakeRequest:
+        session = {"user_id": 999, "oauth_provider": "x", "csrf_token": "t"}
+
+    request = FakeRequest()
+    original = middleware.SessionLocal
+    middleware.SessionLocal = FakeDB
+    try:
+        assert asyncio.run(SessionAuthBackend().authenticate(request)) is None
+    finally:
+        middleware.SessionLocal = original
+    assert request.session == {}
+
+
+class _Redirect:
+    def __init__(self, location):
+        self.status_code = 303
+        self.headers = {"location": location}
+
+
+def test_redirect_into_league_b_does_not_count_as_refusal(world):
+    b, a = world["b"], world["a"]
+    markers = side_markers(b)
+    for location in (f"/quizmaster/events/{b['event']}/edit", f"/leagues/{b['slug']}", f"/pubs/{b['pub_slug']}",
+                     f"/quizmaster/pubs/{b['pub']}/edit?msg=saved", f"/quizmaster/teams?league_id={b['league']}"):
+        assert not _refused(_Redirect(location), False, markers), location
+    for location in ("/quizmaster/", f"/quizmaster/pubs/{a['pub']}/bookings", f"/leagues/{a['slug']}",
+                     f"/quizmaster/events/{b['event']}0/edit", "/auth/login?next=/x"):
+        assert _refused(_Redirect(location), False, markers), location
+
+
+# --------------------------------------------------------------------------- #
+# Admin actions that change data are POST + CSRF only (no GET links)
+# --------------------------------------------------------------------------- #
+
+def test_admin_delete_and_qr_generate_refuse_get_and_forged_posts(client, factory, world):
+    login(client, world["users"]["admin"])
+    b = world["b"]
+    before = snapshot(factory)
+    for path in (f"/admin/team/{b['team1']}/delete", f"/admin/league_quizmaster/{b['grant']}/delete",
+                 f"/qr/generate/50?league_id={b['league']}"):
+        assert client.get(path).status_code == 405, path
+        assert client.post(path, data={}).status_code == 403, path
+        assert client.post(path, data={"csrf_token": "forged"}).status_code == 403, path
+    assert diff(before, snapshot(factory)) == {}
+
+
+def test_admin_delete_and_qr_generate_work_with_token(client, factory, world):
+    login(client, world["users"]["admin"])
+    b = world["b"]
+    response, changed = _changed(client, factory, "POST", f"/admin/league_quizmaster/{b['grant']}/delete",
+                                 {"csrf_token": TOKEN})
+    assert response.status_code == 303 and "league_quizmasters" in changed
+    response, changed = _changed(client, factory, "POST", f"/qr/generate/50?league_id={b['league']}",
+                                 {"csrf_token": TOKEN})
+    assert response.status_code == 200 and response.headers["content-type"] == "image/png"
+    assert "qr_codes" in changed
+
+
+def test_admin_pages_render_post_forms_with_token(client, world):
+    login(client, world["users"]["admin"])
+    page = client.get("/admin/team").text
+    assert f'action="/admin/team/{world["a"]["team1"]}/delete"' in page
+    assert 'method="post"' in page and f'value="{TOKEN}"' in page
+    assert f'href="/admin/team/{world["a"]["team1"]}/delete"' not in page
+    index = client.get("/admin/models").text
+    assert 'action="/qr/generate/10"' in index and 'href="/qr/generate/' not in index
+    dashboard = client.get("/qr/").text
+    assert f'value="{TOKEN}"' in dashboard and 'src="/qr/generate/' not in dashboard

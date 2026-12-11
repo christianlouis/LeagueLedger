@@ -38,11 +38,11 @@ class SessionAuthBackend(AuthenticationBackend):
             # in sessions that are still open on other devices. Clearing the
             # session here makes every view that reads ``session["user_id"]``
             # see an anonymous visitor, not only those using ``request.user``.
-            if user is not None and user.is_active is False:
+            if user is None or user.is_active is False:
                 request.session.clear()
                 return None
 
-            # If user exists, set credentials and return user
+            # The user exists and is active: set credentials and return user
             if user:
                 # Base credentials for all authenticated users
                 scopes = ["authenticated"]
@@ -66,8 +66,6 @@ class SessionAuthBackend(AuthenticationBackend):
         finally:
             db.close()
         
-        # If we get here, user not found but session exists
-        # Clear session on next request (handled in middleware)
         return None
 
 def on_auth_error(request, exc):

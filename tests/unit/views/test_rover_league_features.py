@@ -72,8 +72,11 @@ def client(factory):
     return TestClient(main.app, follow_redirects=False)
 
 
+ADMIN_CSRF = "admin-csrf-test-token"
+
+
 def login(client, user_id):
-    payload = base64.b64encode(json.dumps({"user_id": user_id}).encode())
+    payload = base64.b64encode(json.dumps({"user_id": user_id, "admin_csrf_token": ADMIN_CSRF}).encode())
     client.cookies.set("session", TimestampSigner(main.SECRET_KEY).sign(payload).decode())
 
 
@@ -378,8 +381,8 @@ def test_admin_delete_removes_player_rows(client, factory, rover, monkeypatch):
     nerds = db.query(Team).filter_by(name="Neil's Nerds").one().id
     db.close()
     login(client, boss)
-    assert client.get(f"/admin/user/{rover['matin']}/delete").status_code == 303
-    assert client.get(f"/admin/team/{nerds}/delete").status_code == 303
+    assert client.post(f"/admin/user/{rover['matin']}/delete", data={"csrf_token": ADMIN_CSRF}, headers={"Origin": "http://testserver"}).status_code == 303
+    assert client.post(f"/admin/team/{nerds}/delete", data={"csrf_token": ADMIN_CSRF}, headers={"Origin": "http://testserver"}).status_code == 303
     db = factory()
     assert db.query(EventPlayer).filter_by(user_id=rover["matin"]).count() == 0
     assert db.query(EventPlayer).filter_by(team_id=nerds).count() == 0
@@ -431,7 +434,7 @@ def test_admin_delete_clears_roles_and_audit_references(client, factory, rover, 
     boss = db.query(User).filter_by(username="boss").one().id
     db.close()
     login(client, boss)
-    assert client.get(f"/admin/user/{ralf}/delete").status_code == 303
+    assert client.post(f"/admin/user/{ralf}/delete", data={"csrf_token": ADMIN_CSRF}, headers={"Origin": "http://testserver"}).status_code == 303
     db = factory()
     assert db.get(User, ralf) is None
     assert db.query(VenuePublican).filter_by(user_id=ralf).count() == 0
