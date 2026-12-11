@@ -506,8 +506,23 @@ def test_0008_adds_booking_columns_and_tables_and_downgrades(engine):
     assert {"pub_tables", "table_bookings"} <= set(insp.get_table_names())
     with engine.connect() as conn:
         assert conn.execute(text("SELECT booking_mode FROM pubs")).scalar() == "none"
-    assert migrate.schema_drift(engine) == []
     migrate._run(engine, config, command.downgrade, "0007_ranks_guests_quiz_sets")
     insp = inspect(engine)
     assert "table_bookings" not in insp.get_table_names()
     assert "booking_mode" not in {c["name"] for c in insp.get_columns("pubs")}
+
+
+# --- 0009_pub_seat_plan_image ---------------------------------------------------
+
+def test_0009_adds_seat_plan_picture_and_downgrades(engine):
+    from alembic import command
+
+    config = migrate.alembic_config()
+    migrate._run(engine, config, command.upgrade, "0008_table_booking")
+    assert "seat_plan_image" not in {c["name"] for c in inspect(engine).get_columns("pubs")}
+    migrate._run(engine, config, command.upgrade, "0009_pub_seat_plan_image")
+    columns = {c["name"] for c in inspect(engine).get_columns("pubs")}
+    assert {"seat_plan_image", "seat_plan_image_type", "seat_plan_image_updated"} <= columns
+    assert migrate.schema_drift(engine) == []
+    migrate._run(engine, config, command.downgrade, "0008_table_booking")
+    assert "seat_plan_image" not in {c["name"] for c in inspect(engine).get_columns("pubs")}

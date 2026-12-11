@@ -558,6 +558,11 @@ class Pub(Base):
     # Revenue share: percent of the ticket price that is paid out to the pub (set by an admin).
     pub_share_percent = Column(Integer, nullable=True)
     booking_note = Column(String(500), nullable=True)
+    # Optional picture of the room with the tables marked, shown above the table choice
+    # (orientation only). JPEG/PNG, at most 1600 px; deferred so pub lists stay light.
+    seat_plan_image = deferred(Column(LargeBinary(length=16 * 1024 * 1024), nullable=True))
+    seat_plan_image_type = Column(String(20), nullable=True)
+    seat_plan_image_updated = Column(DateTime, nullable=True)
 
     leagues = relationship("League", back_populates="pub", foreign_keys="League.pub_id")
     publicans = relationship("PubPublican", back_populates="pub", cascade="all, delete-orphan")

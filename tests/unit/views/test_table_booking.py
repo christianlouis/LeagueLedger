@@ -501,10 +501,68 @@ def test_background_sync_confirms_late_payments_and_expiry(db_session, rover, mo
     answers = {"cs_paid": {"id": "cs_paid", "status": "complete", "payment_status": "paid"},
                "cs_gone": {"id": "cs_gone", "status": "expired", "payment_status": "unpaid"}}
     monkeypatch.setattr(bk, "fetch_checkout", lambda session_id: dict(answers[session_id]))
-    assert bk.housekeeping(db_session) == [paid.id]
+    assert bk.housekeeping(db_session) == []  # page views never call Stripe
+    assert bk.housekeeping(db_session, ask_stripe=True) == [paid.id]
     db_session.expire_all()
     assert db_session.get(TableBooking, paid.id).status == "paid"
     assert db_session.get(TableBooking, gone.id).status == "expired"
     assert db_session.get(TableBooking, gone.id).slot is None
     # Nothing left to confirm: a second round finds nothing new
-    assert bk.housekeeping(db_session) == []
+    assert bk.housekeeping(db_session, ask_stripe=True) == []
+
+
+# --------------------------------------------------------------------------- #
+# Seat plan picture
+# --------------------------------------------------------------------------- #
+
+def _picture(fmt="PNG", mode="RGB", size=(2400, 1200)):
+    import io
+
+    from PIL import Image
+    out = io.BytesIO()
+    Image.new(mode, size, (200, 30, 30) if mode == "RGB" else (200, 30, 30, 120)).save(out, format=fmt)
+    return out.getvalue()
+
+
+def test_seat_plan_picture_upload_shows_above_table_choice(client, db_session, rover, mails):
+    pub = rover["pub"]
+    seat_plan(db_session, pub, mode="reserve")
+    night = add_night(db_session, rover["league"], NEXT_WEEK, status=STATUS_PLANNED)
+    path = f"/quizmaster/pubs/{pub.id}/bookings"
+    assert client.get("/pubs/irish-rover/seat-plan").status_code == 404
+    assert "seat-plan?v=" not in client.get(f"/pubs/irish-rover/book/{night.id}").text
+
+    login(client, rover["ralf"])  # the publican may upload it
+    page = client.get(path)
+    fields = {"csrf_token": csrf(page.text), "booking_mode": "reserve", "tables": "Table 1: 6\nWindow: 4"}
+    bad = client.post(path, data=fields, files={"seat_plan_image": ("plan.png", b"not an image", "image/png")})
+    assert bad.status_code == 400
+    response = client.post(path, data=fields, files={"seat_plan_image": ("plan.jpg", _picture("JPEG"), "image/jpeg")},
+                           follow_redirects=False)
+    assert response.status_code == 303
+    db_session.expire_all()
+    assert pub.seat_plan_image_type == "image/jpeg"
+
+    image = client.get("/pubs/irish-rover/seat-plan")
+    assert image.status_code == 200 and image.headers["content-type"] == "image/jpeg"
+    import io
+
+    from PIL import Image
+    with Image.open(io.BytesIO(image.content)) as shown:
+        assert max(shown.size) == 1600  # shrunk
+    booking_page = client.get(f"/pubs/irish-rover/book/{night.id}").text
+    assert booking_page.index("seat-plan?v=") < booking_page.index('name="table_id"')
+
+    # Saving again without a file keeps it; a transparent PNG stays PNG; removing works.
+    page = client.get(path)
+    fields["csrf_token"] = csrf(page.text)
+    client.post(path, data=fields)
+    db_session.expire_all()
+    assert pub.seat_plan_image_type == "image/jpeg"
+    client.post(path, data=fields, files={"seat_plan_image": ("p.png", _picture("PNG", "RGBA", (300, 200)), "image/png")})
+    db_session.expire_all()
+    assert pub.seat_plan_image_type == "image/png"
+    client.post(path, data={**fields, "remove_seat_plan_image": "1"})
+    db_session.expire_all()
+    assert pub.seat_plan_image_type is None and pub.seat_plan_image is None
+    assert client.get("/pubs/irish-rover/seat-plan").status_code == 404

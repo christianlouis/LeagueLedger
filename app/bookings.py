@@ -263,10 +263,11 @@ def purge_contacts(db: Session) -> int:
     return len(rows)
 
 
-def housekeeping(db: Session) -> List[int]:
-    """Ask Stripe about open payments, free run-out holds, purge old contacts.
-    Returns the ids of bookings that became paid (for the confirmation mail)."""
-    paid = sync_open_payments(db) if stripe_enabled() else []
+def housekeeping(db: Session, *, ask_stripe: bool = False) -> List[int]:
+    """Free run-out holds and purge old contacts; with ``ask_stripe`` (background job
+    only, never on a page view) first ask Stripe about open payments. Returns the ids
+    of bookings that became paid (for the confirmation mail)."""
+    paid = sync_open_payments(db) if ask_stripe and stripe_enabled() else []
     release_expired(db)
     purge_contacts(db)
     return paid
@@ -277,7 +278,7 @@ def run_housekeeping() -> List[int]:
     from .db import SessionLocal
     db = SessionLocal()
     try:
-        return housekeeping(db)
+        return housekeeping(db, ask_stripe=True)
     except Exception:  # database down etc.: try again next round
         logger.exception("Booking housekeeping failed")
         db.rollback()

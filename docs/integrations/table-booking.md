@@ -14,6 +14,14 @@ unique `table_bookings.slot` ("event:table") makes double bookings impossible.
 Bookings close when the quiz starts. Booking forms run on the main address
 (the pub's own domain links there because the CSRF token lives in the session).
 
+### Seat plan picture
+
+Optionally, the pub uploads a photo or drawing of the room with the tables
+marked (using the names from the list). It is shown above the table choice for
+orientation only; the bookable tables still come from the list. Stored in the
+database (`pubs.seat_plan_image`, JPEG or PNG, shrunk to 1600 px, EXIF removed)
+and served at `/pubs/<slug>/seat-plan`.
+
 ## Tickets (Stripe)
 
 Set in the deployment (secrets in 1Password, not in the repo):
