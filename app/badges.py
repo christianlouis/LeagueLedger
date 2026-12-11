@@ -7,7 +7,7 @@ can show earned badges in colour and the open ones greyed out as a goal.
 """
 from __future__ import annotations
 
-from typing import List
+from typing import Iterable, List
 
 # key, Font Awesome icon, English name (msgid), English description (msgid).
 # Order = order on the team page.
@@ -65,13 +65,17 @@ def _estimate_ace(night: dict, team_id: int) -> bool:
     return any(value == best and owner == team_id for value, owner in values)
 
 
-def team_badges(nights: List[dict], team_id: int) -> List[dict]:
+def team_badges(nights: List[dict], team_id: int, estimate_cards: Iterable[dict] = ()) -> List[dict]:
     """Every badge with ``earned``, ``count``, ``first`` for the team.
 
     ``nights`` as from ``team_stats.team_nights`` (newest first), each with
-    ``field``: the rows of every team that night.
+    ``field``: the rows of every team that night. ``estimate_cards``: nights
+    (``event_id``, ``date``) the team won the estimate-question winner card
+    (#261); they count for "Estimate ace" like the closest estimate on the
+    score sheet, at most once per night.
     """
     found: dict = {}
+    estimate_nights = set()
     ordered = sorted(nights, key=lambda night: (night["date"], night["event"].id))
     previous = None
     for count, night in enumerate(ordered, start=1):
@@ -95,6 +99,7 @@ def team_badges(nights: List[dict], team_id: int) -> List[dict]:
             _earned(found, "every_round", night)
         if _estimate_ace(night, team_id):
             _earned(found, "estimate", night)
+            estimate_nights.add(night["event"].id)
         if (previous is not None and placement <= 3 and teams >= 4 and previous["teams"] >= 3
                 and previous["placement"] > previous["teams"] * 2 / 3):
             _earned(found, "comeback", night)
@@ -104,6 +109,10 @@ def team_badges(nights: List[dict], team_id: int) -> List[dict]:
             if count == milestone:
                 _earned(found, key, night)
         previous = night
+    for card in estimate_cards:
+        if card["event_id"] not in estimate_nights:
+            estimate_nights.add(card["event_id"])
+            _earned(found, "estimate", card)
 
     badges = []
     for key, icon, name, description in BADGES:

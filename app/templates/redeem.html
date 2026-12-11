@@ -9,11 +9,19 @@
       <p class="text-gray-600">{{ _("Collect your points from the quiz master!") }}</p>
     </div>
     
+    {% if prize_title %}
+    <div class="mb-8 p-4 bg-irish-green bg-opacity-10 rounded-lg border border-irish-green text-center">
+      <p class="font-bold text-irish-green mb-1">{{ _("Congratulations!") }} · {{ _(prize_title) }}</p>
+      {% if ticket.event %}<p class="text-sm text-gray-600">{{ ticket.event.event_date.strftime("%d.%m.%Y") }}{% if ticket.event.location %} · {{ ticket.event.location }}{% endif %}</p>{% endif %}
+      <p class="text-sm text-gray-700 mt-2">{{ _("You are the first to scan this card: pick your team or register a new one. Everyone else at your table then scans the same card and joins your team automatically.") }}</p>
+    </div>
+    {% else %}
     <div class="mb-8 p-4 bg-irish-green bg-opacity-10 rounded-lg border border-irish-green text-center">
       <p class="font-bold text-irish-green mb-1">{{ _("Congratulations!") }}</p>
       <p class="text-lg">{{ _("You've earned %(points)s points", points=ticket.points) }}</p>
       <p class="text-sm text-gray-600 mt-2">{{ _("Code: %(ticket_code)s", ticket_code=ticket.code) }}</p>
     </div>
+    {% endif %}
     
     <form action="/redeem/apply/{{ ticket.code }}" method="post">
       <div class="mb-6">
@@ -21,7 +29,7 @@
       </div>
 
       <button type="submit" class="w-full bg-kdq-gold hover:bg-kdq-gold-hover text-kdq-deep font-bold py-3 px-4 rounded-md transition">
-        {{ _("Redeem Points") }}
+        {% if prize_title %}{{ _("Register team") }}{% else %}{{ _("Redeem Points") }}{% endif %}
       </button>
     </form>
     

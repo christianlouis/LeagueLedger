@@ -1,0 +1,51 @@
+{% extends "base.html" %}
+{% block content %}
+<div class="max-w-lg mx-auto">
+  <div class="bg-kdq-card rounded-lg shadow-sm p-8 mb-6 text-center border border-kdq-rule">
+    <div class="inline-flex items-center justify-center w-20 h-20 rounded-full bg-green-100 mb-6">
+      <i class="fas fa-check text-green-600 text-5xl"></i>
+    </div>
+    <h1 class="text-2xl font-bold text-irish-green">{{ _(prize_title) }}</h1>
+    {% if registered %}
+      <p class="text-gray-700 mt-2">{{ _("Card registered for team %(team)s. Now everyone in your team scans the same card for themselves.", team=team.name) }}</p>
+    {% elif requested %}
+      <p class="text-gray-700 mt-2">{{ _("You are on tonight's player list for team %(team)s. Your join request has gone to the team captain.", team=team.name) }}</p>
+    {% elif already_done %}
+      <p class="text-gray-700 mt-2">{{ _("You are already in team %(team)s and on tonight's player list.", team=team.name) }}</p>
+    {% else %}
+      <p class="text-gray-700 mt-2">{{ _("You are now in team %(team)s and on tonight's player list.", team=team.name) }}</p>
+    {% endif %}
+
+    {% if mismatch %}
+    <div class="mt-4 p-3 bg-yellow-100 border border-yellow-300 text-yellow-800 rounded-md text-sm text-left">
+      <i class="fas fa-triangle-exclamation mr-1"></i>{{ _("Note: according to the results, %(place)s went to %(expected)s. The card is registered anyway; the quizmaster has been told and can sort it out.", place=_(mismatch.prize), expected=mismatch.expected) }}
+    </div>
+    {% endif %}
+
+    <div class="space-y-3 mt-6">
+      {% if points %}
+      <div class="p-4 bg-irish-green bg-opacity-10 rounded-lg border border-irish-green">
+        <p class="font-bold text-irish-green mb-1">{{ _("Points Earned:") }}</p>
+        <p class="text-3xl">{{ points }}</p>
+      </div>
+      {% endif %}
+      {% if achievement %}
+      <div class="p-4 bg-blue-50 rounded-lg border border-blue-200">
+        <p class="font-bold text-blue-800 mb-1">{{ _("Achievement Unlocked:") }}</p>
+        <p class="text-xl text-blue-800"><i class="fas fa-bullseye text-amber-500 mr-2"></i>{{ _(achievement) }}</p>
+      </div>
+      {% endif %}
+      {% if event %}
+      <div class="p-4 bg-gray-50 rounded-lg">
+        <p class="font-bold mb-1">{{ _("Event:") }}</p>
+        <p>{{ event.name }}</p>
+        <p class="text-sm text-gray-500">{{ event.event_date.strftime("%d.%m.%Y") }}{% if event.location %} · {{ event.location }}{% endif %}</p>
+      </div>
+      {% endif %}
+    </div>
+    <a href="/teams/{{ team.id }}" class="inline-block mt-6 bg-kdq-gold text-kdq-deep py-2 px-6 rounded-md hover:bg-kdq-gold-hover transition font-semibold">
+      <i class="fas fa-users mr-1"></i>{{ _("View Team Profile") }}
+    </a>
+  </div>
+</div>
+{% endblock %}
