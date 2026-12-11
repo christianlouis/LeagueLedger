@@ -25,8 +25,8 @@ from fastapi.responses import HTMLResponse, JSONResponse, RedirectResponse, Resp
 from sqlalchemy import or_
 from sqlalchemy.orm import Session
 
-from ..csv_export import can_export_league, csv_response, players_csv, season_csv
 from ..calendar_feed import public_base_url
+from ..csv_export import can_export_league, csv_response, players_csv, season_csv
 from ..db import SessionLocal
 from ..i18n import request_language
 from ..league_tables import build_tables, standings_window
