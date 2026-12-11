@@ -66,7 +66,7 @@ def get_db():
 
 
 def league_by_slug(db: Session, slug: str) -> Optional[League]:
-    return db.query(League).filter(League.slug == slug, League.is_active == True).first()
+    return db.query(League).filter(League.slug == slug.lower(), League.is_active == True).first()
 
 
 def league_url(league: League) -> str:

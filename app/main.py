@@ -191,7 +191,8 @@ async def _booking_housekeeping_loop():
 # Initialize database on startup
 @app.on_event("startup")
 async def startup_db_client():
-    logger.info("Starting database initialization")
+    from .db import SQLALCHEMY_DATABASE_URL, describe
+    logger.info("Starting database initialization (%s)", describe(SQLALCHEMY_DATABASE_URL))
     
     # First, ensure database server is available with polling
     max_retries = 15  # Try up to 15 times (with exponential backoff, this could be ~2 minutes)

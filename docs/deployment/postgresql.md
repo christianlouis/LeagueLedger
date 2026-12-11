@@ -12,7 +12,7 @@ The database comes from the environment (`app/db.py`):
 | --- | --- |
 | `DATABASE_URL` | Complete URL; wins over everything below. `postgresql://…` / `postgres://…` (as CNPG writes it into the `<cluster>-app` secret, key `uri`) use the psycopg 3 driver, `mysql://…` uses PyMySQL. |
 | `DB_DRIVER` | `mysql` (default) or `postgresql`, when `DATABASE_URL` is not set. |
-| `DB_HOST`, `DB_PORT`, `DB_NAME`, `DB_USER`, `DB_PASS` | Connection parts. `DB_PORT` defaults to 3306 (MySQL) or 5432 (PostgreSQL). The password may contain any characters. |
+| `DB_HOST`, `DB_PORT`, `DB_NAME`, `DB_USER`, `DB_PASS` | Connection parts. `DB_PORT` defaults to 3306 (MySQL) or 5432 (PostgreSQL). `DB_USER` and `DB_PASS` are percent-decoded, exactly as in the releases before PostgreSQL support (`p%40ss` means `p@ss`); other special characters need no escaping. A password that really contains `%` followed by two hex digits must be written as `%25…`. For PostgreSQL prefer `DATABASE_URL`. |
 
 With CNPG the simplest is the `uri` key of the generated app secret:
 
@@ -27,7 +27,20 @@ env:
 
 or `DB_DRIVER=postgresql` with `DB_HOST=leagueledger-pg-rw`, `DB_NAME`,
 `DB_USER` and `DB_PASS` from the same secret (keys `dbname`, `username`,
-`password`). Always point the app at the `-rw` service.
+`password`).
+
+**Always point the app, `python -m app.migrate` and the copy tool at the CNPG
+`-rw` service** (`<cluster>-rw`, the primary), never at `-ro`/`-r` and never
+at a PgBouncer `Pooler` in `transaction` mode: migrations and the startup data
+steps rely on a session-level advisory lock (`pg_advisory_lock`), which a
+transaction-mode pooler hands to another client after each transaction. A
+`session`-mode pooler would work, but the app keeps its own connection pool
+anyway, so it buys nothing.
+
+At startup the app logs the backend it uses, e.g. `Starting database
+initialization (postgresql on leagueledger-pg-rw.leagueledger-prod:5432,
+database app)`; `python -m app.migrate` logs `Migrating …` the same way. User
+and password are never logged.
 
 ### Cluster recommendations
 
@@ -44,8 +57,21 @@ or `DB_DRIVER=postgresql` with `DB_HOST=leagueledger-pg-rw`, `DB_NAME`,
 * MySQL compares strings case-insensitively (collation `*_ci`), PostgreSQL
   does not. Logins, registration checks, password reset, team and user name
   lookups compare `lower(column)` with the lowered input.
-* Unique constraints (usernames, e-mails, league names) are case-sensitive on
-  PostgreSQL. The app checks for case-insensitive duplicates before inserting.
+* Unique constraints are case-sensitive on PostgreSQL. Revision
+  `0015_pg_case_insensitive_unique` therefore adds, on PostgreSQL only, unique
+  indexes on `lower(column)` that mirror the existing constraints: user
+  `username` and `email`, `leagues.name`, `pubs.name`, `pub_groups.name`, and
+  `(league_id, lower(name))` for teams and seasons. Their names start with
+  `uq_ci_`; they are not in `app.models`, and autogenerate / `alembic check`
+  ignore them. On MySQL and SQLite the revision does nothing. The app also
+  checks for case-insensitive duplicates before inserting, so users get a
+  form error instead of a database error. If an existing PostgreSQL database
+  already holds such duplicates, the revision stops and names the table and
+  column; resolve them and migrate again. Data copied from MySQL never does
+  (MySQL's `*_ci` collation already enforced the same).
+* Slugs (league, pub, pub group) are lower-case by construction; URLs and the
+  quiz-results API lower-case the slug they are given, so `/leagues/Rover`
+  works on both databases. Invitation e-mails are compared with `lower()`.
 * `python -m app.migrate` takes a PostgreSQL advisory lock instead of
   MySQL's `GET_LOCK`. The frozen pre-Alembic helpers (`app/db_migrations.py`)
   never run on PostgreSQL: a PostgreSQL database is always created by Alembic
@@ -57,9 +83,11 @@ What makes the app safe to run as two or more pods:
 
 * **Migrations** run in each pod before uvicorn (`Dockerfile`), serialised by
   the database lock (`pg_advisory_lock` / `GET_LOCK`): the first pod migrates,
-  the others wait and then find the database at head. The startup data steps
-  (system settings row, first admin from `ADMIN_EMAIL`) run under the same
-  lock.
+  the others wait (up to 10 minutes) and then find the database at head. The
+  startup data steps (system settings row, first admin from `ADMIN_EMAIL`)
+  run under the same lock but wait at most 30 seconds for it; if another pod
+  holds it longer, this pod skips them (they are idempotent and the holder
+  does them), so uvicorn's startup and the startup probe never hang.
 * **Sessions** are signed cookies (Starlette `SessionMiddleware`): no server
   state. All pods need the same `SECRET_KEY` (the app refuses to start in
   production without one).
@@ -81,10 +109,22 @@ on one pod. OAuth avatars (external URLs) are not affected.
 ## Cutover runbook: MySQL → PostgreSQL
 
 Data is copied with `python -m app.tools.mysql_to_postgres` (in the app image).
-It refuses a target that is not empty, copies every table in one transaction
-in foreign-key order with the ids preserved, resets every sequence to
-`max(id) + 1` and compares the row counts of every table. It prints table
-names and counts only.
+Before reading or writing anything it refuses:
+
+* a source that is not MySQL or a target that is not PostgreSQL, e.g.
+  **swapped `SOURCE_DATABASE_URL` / `TARGET_DATABASE_URL`**;
+* source and target on the same host, port and database;
+* a source with no rows in any app table (or only the seeded default league),
+  i.e. most likely the wrong database;
+* a target that is not empty (unless `--truncate`).
+
+It then copies every table in one transaction in foreign-key order with the
+ids preserved (tables with pictures in batches of 5 rows), keeps SQL NULL in
+JSON columns as SQL NULL, resets every sequence to `max(id) + 1` and compares
+the row counts of every table. The source is read in one REPEATABLE READ
+snapshot and its counts are taken in that snapshot. It prints table names and
+counts only; errors name the table, SQLSTATE and constraint, never row values.
+Point `TARGET_DATABASE_URL` at the `-rw` service.
 
 1. **Prepare** (no downtime): CNPG cluster up, app secret present. Deploy the
    new image (still on MySQL) and check it is healthy.
@@ -132,5 +172,6 @@ MySQL and scale up: MySQL is unchanged. After that, the PostgreSQL data would
 have to be copied back by hand, so decide within the maintenance window.
 
 The copy can be rehearsed any time against a scratch PostgreSQL database while
-production keeps running (the source is only read); use `--truncate` to repeat
-it.
+production keeps running (the source is only read, in one consistent
+snapshot, so the verification matches even while the app writes); use
+`--truncate` to repeat it.

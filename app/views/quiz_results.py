@@ -160,7 +160,7 @@ async def receive_quiz_results(request: Request, db: Session = Depends(get_db)):
         detail = exc.errors(include_url=False, include_context=False) if isinstance(exc, ValidationError) else None
         return error(422, "invalid_payload", json.loads(json.dumps(detail, default=str)) if detail else None)
 
-    league = db.query(League).filter(League.slug == payload.league, League.is_active == True, League.pub_group_id.is_(None)).first()
+    league = db.query(League).filter(League.slug == payload.league.lower(), League.is_active == True, League.pub_group_id.is_(None)).first()
     if not league:
         return error(422, "unknown_league")
 

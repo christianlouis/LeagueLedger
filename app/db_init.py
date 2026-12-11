@@ -68,28 +68,46 @@ async def init_db():
     await asyncio.to_thread(seed_startup_data)
 
 
-def seed_startup_data(bind=None) -> None:
+# Startup seeding waits at most this long for the lock (migrations wait 10
+# minutes): uvicorn's startup, and with it the startup probe, must not hang.
+SEED_LOCK_TIMEOUT_SECONDS = 30
+
+
+def seed_startup_data(bind=None, lock_timeout: float = SEED_LOCK_TIMEOUT_SECONDS) -> None:
     """Startup data steps, serialised across replicas by the migration lock.
 
     Several replicas start at the same time (#183); without the lock two of
     them could both find no system settings row or no admin and create one.
+    If another process holds the lock longer than ``lock_timeout`` (it is
+    seeding or migrating itself), this process skips the steps: they are
+    idempotent and the holder or the next start does them.
     """
     from . import migrate
 
-    with migrate.migration_lock(bind or engine):
-        # Demo data only on explicit request (never in production)
-        if demo_seed_enabled():
-            seed_db()
-        # Audit rows for QR codes redeemed before qr_redemptions existed
-        backfill_qr_redemptions()
-        # Old releases seeded demo accounts with published passwords; disable them
-        disable_known_demo_passwords()
-        # Initialize system settings if needed
-        init_system_settings()
-        # Make sure there is exactly the admin the operator configured
-        bootstrap_admin()
-        # Let that admin sign in through the operator's own IdP (ADMIN_OAUTH_PROVIDER)
-        prepare_admin_oauth()
+    try:
+        with migrate.migration_lock(bind or engine, timeout=lock_timeout):
+            _seed_startup_steps()
+    except migrate.LockTimeout:
+        logger.warning(
+            "Startup data steps skipped: another process held the database lock for more than %ss",
+            lock_timeout,
+        )
+
+
+def _seed_startup_steps() -> None:
+    # Demo data only on explicit request (never in production)
+    if demo_seed_enabled():
+        seed_db()
+    # Audit rows for QR codes redeemed before qr_redemptions existed
+    backfill_qr_redemptions()
+    # Old releases seeded demo accounts with published passwords; disable them
+    disable_known_demo_passwords()
+    # Initialize system settings if needed
+    init_system_settings()
+    # Make sure there is exactly the admin the operator configured
+    bootstrap_admin()
+    # Let that admin sign in through the operator's own IdP (ADMIN_OAUTH_PROVIDER)
+    prepare_admin_oauth()
 
 
 # Accounts and passwords that releases up to v0.1.1 seeded automatically in every

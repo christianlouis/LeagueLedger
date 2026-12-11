@@ -53,7 +53,7 @@ def feed_events(db: Session, league: League):
 
 @router.get("/{slug}/calendar.ics")
 def league_calendar(request: Request, slug: str, db: Session = Depends(get_db)):
-    league = db.query(League).filter(League.slug == slug, League.is_active == True,  # noqa: E712
+    league = db.query(League).filter(League.slug == slug.lower(), League.is_active == True,  # noqa: E712
                                      League.pub_group_id.is_(None)).first()
     if league is None:
         return Response("Unknown league.", status_code=404, media_type="text/plain")

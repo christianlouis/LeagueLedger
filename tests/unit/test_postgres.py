@@ -74,6 +74,11 @@ def source(tmp_path):
     drop()
 
 
+def copy(source, target, **kwargs):
+    """The copy tool; a SQLite source (no LL_TEST_MYSQL_URL) needs the MySQL rule switched off."""
+    return tool.copy_database(source, target, require_mysql_to_postgres=source.dialect.name == "mysql", **kwargs)
+
+
 def _version(engine):
     with engine.connect() as conn:
         return migrate.current_revision(conn)
@@ -146,7 +151,7 @@ def _counts(engine):
 
 def test_copy_into_postgres_preserves_ids_types_and_resets_sequences(source, pg):
     migrate.migrate(pg)
-    reports = tool.copy_database(source, pg)
+    reports = copy(source, pg)
     assert all(r.ok for r in reports), tool.summary(reports)
     assert _counts(pg) == _counts(source)
 
@@ -173,10 +178,10 @@ def test_copy_into_postgres_preserves_ids_types_and_resets_sequences(source, pg)
 
 def test_copy_refuses_a_non_empty_postgres_target(source, pg):
     migrate.migrate(pg)
-    tool.copy_database(source, pg)
+    copy(source, pg)
     with pytest.raises(tool.CopyRefused, match="not empty"):
-        tool.copy_database(source, pg)
-    reports = tool.copy_database(source, pg, truncate=True)
+        copy(source, pg)
+    reports = copy(source, pg, truncate=True)
     assert all(r.ok for r in reports)
     assert _counts(pg) == _counts(source)
 
@@ -190,7 +195,7 @@ def test_case_insensitive_lookups_on_postgres(source, pg):
     from app.team_claim import resolve_team_choice
 
     migrate.migrate(pg)
-    tool.copy_database(source, pg)
+    copy(source, pg)
     with Session(pg) as db:
         christian = find_user_for_name(db, "christian")
         assert christian.username == "Christian"
@@ -203,3 +208,120 @@ def test_case_insensitive_lookups_on_postgres(source, pg):
             | (func.lower(User.email) == "CHRISTIAN@example.ORG".lower())
         ).one()
         assert hit.username == "Christian"
+
+
+# --------------------------------------------------------------------------- #
+# Review follow-ups (#183)
+# --------------------------------------------------------------------------- #
+
+CI_INDEXES = {"uq_ci_users_username", "uq_ci_users_email", "uq_ci_leagues_name", "uq_ci_pubs_name",
+              "uq_ci_pub_groups_name", "uq_ci_teams_league_name", "uq_ci_seasons_league_name"}
+
+
+def _ci_indexes(engine):
+    with engine.connect() as conn:
+        return set(conn.execute(text("SELECT indexname FROM pg_indexes WHERE indexname LIKE 'uq_ci_%'")).scalars())
+
+
+def test_case_insensitive_unique_indexes_on_postgres(pg):
+    from sqlalchemy.exc import IntegrityError
+
+    migrate.migrate(pg)
+    assert _ci_indexes(pg) == CI_INDEXES
+    assert migrate.schema_drift(pg) == []  # autogenerate ignores them
+    with Session(pg) as db:
+        league = db.query(League).one()
+        db.add_all([User(username="Christian", email="c@example.org"), Team(name="Quizzy", league_id=league.id)])
+        db.commit()
+        for duplicate in (User(username="CHRISTIAN", email="other@example.org"),
+                          User(username="other", email="C@Example.ORG"),
+                          Team(name="quizzy", league_id=league.id),
+                          League(name=league.name.upper(), slug="other")):
+            db.add(duplicate)
+            with pytest.raises(IntegrityError):
+                db.flush()
+            db.rollback()
+        other = League(name="Andere Liga", slug="andere")
+        db.add(other)
+        db.flush()
+        db.add(Team(name="quizzy", league_id=other.id))  # same name in another league is fine
+        db.commit()
+
+
+def test_case_insensitive_revision_refuses_existing_duplicates(pg):
+    from alembic import command
+
+    config = migrate.alembic_config()
+    migrate.migrate(pg)
+    migrate._run(pg, config, command.downgrade, "0014_admin_audit")
+    assert _ci_indexes(pg) == set()
+    with pg.begin() as conn:
+        conn.execute(text("INSERT INTO users (username, email) VALUES ('Anna', 'a1@example.org'), "
+                          "('anna', 'a2@example.org')"))
+    with pytest.raises(RuntimeError, match=r"users\.username has values that differ only in upper/lower case"):
+        migrate.migrate(pg)
+    assert _ci_indexes(pg) == set()
+
+
+def test_copy_reports_sqlstate_and_constraint_on_postgres(source, pg):
+    migrate.migrate(pg)
+    with source.begin() as conn:
+        conn.execute(text("INSERT INTO users (id, username, email) VALUES (99, 'CHRISTIAN', 'x@example.org')"))
+    with pytest.raises(tool.CopyRefused) as info:
+        copy(source, pg)
+    message = str(info.value)
+    assert "users" in message and "SQLSTATE 23505" in message and "uq_ci_users_username" in message
+    assert "x@example.org" not in message
+
+
+def test_json_sql_null_stays_sql_null_on_postgres(source, pg):
+    migrate.migrate(pg)
+    with source.begin() as conn:
+        conn.execute(text("UPDATE users SET privacy_settings = NULL WHERE username = 'jörg'"))
+    copy(source, pg)
+    with pg.connect() as conn:
+        assert conn.execute(text("SELECT privacy_settings IS NULL FROM users WHERE username = 'jörg'")).scalar()
+        assert conn.execute(text("SELECT privacy_settings ->> 'email' FROM users "
+                                 "WHERE username = 'Christian'")).scalar() == "private"
+
+
+def test_live_source_writes_during_the_copy_still_verify(monkeypatch, pg):
+    """Rehearsal against running production: the source keeps changing during the copy."""
+    if MYSQL_URL:
+        live, drop = _fresh_database(MYSQL_URL)
+    else:
+        live, drop = _fresh_database(PG_URL)  # a second PostgreSQL database stands in for MySQL
+    try:
+        migrate.migrate(live)
+        seed(live)
+        migrate.migrate(pg)
+        original = tool._copy_table
+
+        def writing(src, dst, table, *args):
+            if table.name == "users":
+                with live.begin() as conn:
+                    conn.execute(text("INSERT INTO leagues (name, slug, is_active) VALUES ('Live', 'live', true)"))
+                    conn.execute(text("INSERT INTO pub_tables (pub_id, label, seats) VALUES (1, 'Neu', 2)"))
+            return original(src, dst, table, *args)
+
+        monkeypatch.setattr(tool, "_copy_table", writing)
+        reports = tool.copy_database(live, pg, require_mysql_to_postgres=False)
+        assert all(r.ok for r in reports), tool.summary(reports)
+        assert _counts(live)["leagues"] == _counts(pg)["leagues"] + 1
+    finally:
+        drop()
+
+
+def test_startup_seeding_does_not_wait_long_for_the_lock(pg, caplog):
+    import time
+
+    from app import db_init
+
+    with pg.connect() as holder:
+        assert holder.execute(text("SELECT pg_try_advisory_lock(:k)"), {"k": migrate.PG_LOCK_KEY}).scalar()
+        started = time.monotonic()
+        with caplog.at_level("WARNING"):
+            db_init.seed_startup_data(pg, lock_timeout=1)
+        assert time.monotonic() - started < 10
+        assert "Startup data steps skipped" in caplog.text
+        holder.execute(text("SELECT pg_advisory_unlock(:k)"), {"k": migrate.PG_LOCK_KEY})

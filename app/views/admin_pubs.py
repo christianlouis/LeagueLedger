@@ -518,7 +518,7 @@ async def create_group_league(request: Request, group_id: int, csrf_token: str =
 async def group_table(request: Request, slug: str, year: Optional[int] = None, season: Optional[str] = None,
                       db: Session = Depends(get_db)):
     _require_groups()
-    group = db.query(PubGroup).filter(PubGroup.slug == slug, PubGroup.is_active == True).first()  # noqa: E712
+    group = db.query(PubGroup).filter(PubGroup.slug == slug.lower(), PubGroup.is_active == True).first()  # noqa: E712
     if group is None:
         raise HTTPException(status_code=404, detail="Not Found")
     from datetime import date, datetime, timedelta

@@ -9,13 +9,25 @@ The database is configured from the environment (issue #183):
   ``mysql://`` to PyMySQL.
 * otherwise ``DB_DRIVER`` (``mysql``, the default, or ``postgresql``) together
   with ``DB_HOST``, ``DB_PORT`` (default 3306 / 5432), ``DB_NAME``, ``DB_USER``,
-  ``DB_PASS``. Special characters in the password need no escaping.
+  ``DB_PASS``. ``DB_USER`` and ``DB_PASS`` are percent-decoded, exactly as
+  before #183, when they were pasted into a ``mysql+pymysql://`` URL string
+  that SQLAlchemy's ``make_url`` decoded: an existing ``DB_PASS=p%40ss``
+  still means ``p@ss``. Any other character (``@``, ``:``, ``/``, ``#``) needs
+  no escaping. The same rule applies to ``DB_DRIVER=postgresql``; for
+  PostgreSQL ``DATABASE_URL`` (CNPG's ``uri`` key) is the preferred way.
+
+At startup the app logs which backend it uses (:func:`describe`): dialect,
+host, port and database name, never the user or the password.
 """
+import logging
 import os
+from urllib.parse import unquote
 
 from sqlalchemy import create_engine
 from sqlalchemy.engine import URL, make_url
 from sqlalchemy.orm import sessionmaker
+
+logger = logging.getLogger(__name__)
 
 DRIVERS = {
     "mysql": ("mysql+pymysql", "3306"),
@@ -57,14 +69,23 @@ def database_url(env=None) -> URL:
     if (env.get("DATABASE_URL") or "").strip():
         return normalize_url(env["DATABASE_URL"])
     drivername, default_port = DRIVERS[database_driver(env)]
+    # Percent-decoded like the f-string URL of the releases before #183 (see
+    # module docstring), so an existing escaped DB_PASS keeps working.
+    password = env.get("DB_PASS", "pubquiz_pass")
     return URL.create(
         drivername,
-        username=env.get("DB_USER", "pubquiz_user"),
-        password=env.get("DB_PASS", "pubquiz_pass") or None,
+        username=unquote(env.get("DB_USER", "pubquiz_user")),
+        password=unquote(password) if password else None,
         host=env.get("DB_HOST", "localhost"),
         port=int(env.get("DB_PORT") or default_port),
         database=env.get("DB_NAME", "pubquiz_db"),
     )
+
+
+def describe(url: URL) -> str:
+    """Backend for the startup log: dialect, host, port, database. Never user or password."""
+    port = f":{url.port}" if url.port else ""
+    return f"{url.get_backend_name()} on {url.host or 'local'}{port}, database {url.database or '-'}"
 
 
 # A URL object, not a string: str(URL) masks the password.
