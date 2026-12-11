@@ -33,6 +33,7 @@ from .csrf import OriginCheckMiddleware
 from .security_headers import SecurityHeadersMiddleware
 from .language import apply_language_switch
 from .security_config import get_allowed_origins, get_secret_key, session_cookie_secure
+from .monitoring import init_sentry
 
 # Configure logging
 logging.basicConfig(level=logging.INFO)
@@ -40,6 +41,9 @@ logger = logging.getLogger(__name__)
 
 # Load environment variables
 load_dotenv()
+
+# Optional error monitoring; no-op unless SENTRY_DSN is set (app/monitoring.py)
+init_sentry()
 
 # Create the FastAPI application
 app = FastAPI(title="LeagueLedger")
