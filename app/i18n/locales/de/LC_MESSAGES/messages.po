@@ -4640,3 +4640,6 @@ msgstr "Abo speichern"
 
 msgid "%(league)s is paused because the pub's KaufDeinQuiz subscription ended. All nights and tables stay visible, but no new nights can be planned or entered. Renew the subscription to continue."
 msgstr "%(league)s ist pausiert, weil das KaufDeinQuiz-Abo des Pubs beendet ist. Alle Abende und Tabellen bleiben sichtbar, neue Abende kannst Du aber weder planen noch eintragen. Verlängere das Abo, um weiterzumachen."
+
+msgid "Printed as “%(name)s”: the certificate font lacks some letters of this name."
+msgstr "Gedruckt als „%(name)s“: Der Schrift auf der Urkunde fehlen einige Buchstaben dieses Namens."

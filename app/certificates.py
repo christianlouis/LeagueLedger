@@ -70,6 +70,17 @@ class Certificate:
     league_points: object
     quiz_points: object
 
+    @property
+    def printed_team(self) -> str:
+        """The team name as the certificate font draws it (Łódź -> Lodz, no emoji)."""
+        from .share_image import printable
+
+        return printable(self.team, "bold")
+
+    @property
+    def name_differs(self) -> bool:
+        return self.printed_team != " ".join((self.team or "").split())
+
 
 @dataclass
 class CertificateSet:

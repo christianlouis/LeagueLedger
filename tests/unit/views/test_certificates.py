@@ -237,3 +237,44 @@ def test_quizmaster_home_links_to_the_certificates(client, world, today):
     assert f"/quizmaster/certificates?league_id={world['rover']}" in page.text
     login(client, world["martin"])
     assert f"/quizmaster/certificates?league_id={world['rover']}" not in client.get("/quizmaster/").text
+
+
+# --- team names outside the certificate font --------------------------------------
+
+@pytest.mark.parametrize("stored,printed", [
+    ("Łódź Quizzers", "Lódz Quizzers"),   # ł has no NFKD base: hand map; ź -> z via NFKD
+    ("Ölçek", "Ölçek"),                   # in the font: unchanged
+    ("Ölçek", "Ölçek"),       # decomposed input is NFC-normalised first
+    ("Ğazi", "Gazi"),
+    ("İstanbul Şahin 🍺", "Istanbul Sahin"),
+])
+def test_printable_spells_missing_letters_with_their_base_letter(stored, printed):
+    from app.share_image import printable
+
+    for kind in ("bold", "sans", "serif"):
+        assert printable(stored, kind) == printed
+
+
+def _rename(db, names):
+    from app.models import Team
+
+    for old, new in names.items():
+        db.query(Team).filter(Team.name == old).one().name = new
+    db.commit()
+
+
+def test_pdf_and_page_with_names_outside_the_font(client, world, db_session, today):
+    _rename(db_session, {"Alpha": "Łódź Quizzers", "Bravo": "Ölçek", "Charlie": "Ğazi"})
+    login(client, world["dirk"])
+    text = pdf_text(client.get(f"/quizmaster/certificates/{world['season']}/season.pdf?lang=en").content)
+    for name in ("Lódz Quizzers", "Ölçek", "Gazi"):
+        assert name in text, name
+    assert "ód Quizzers" not in text.replace("Lódz Quizzers", "")
+    page = client.get(f"/quizmaster/certificates?league_id={world['rover']}&lang=en").text
+    assert "Łódź Quizzers" in page and "Ğazi" in page  # the stored names stay on the page
+    # Notes for Łódź (halfway + season) and Ğazi (season), never for Ölçek.
+    assert page.count("data-printed-name") == 3
+    assert "Printed as “Ölçek”" not in page
+    assert "Printed as “Lódz Quizzers”" in page and "Printed as “Gazi”" in page
+    german = client.get(f"/quizmaster/certificates?league_id={world['rover']}&lang=de").text
+    assert "Gedruckt als „Gazi“" in german

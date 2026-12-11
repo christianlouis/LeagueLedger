@@ -4061,3 +4061,6 @@ msgstr "Save subscription"
 
 msgid "%(league)s is paused because the pub's KaufDeinQuiz subscription ended. All nights and tables stay visible, but no new nights can be planned or entered. Renew the subscription to continue."
 msgstr "%(league)s is paused because the pub's KaufDeinQuiz subscription ended. All nights and tables stay visible, but no new nights can be planned or entered. Renew the subscription to continue."
+
+msgid "Printed as “%(name)s”: the certificate font lacks some letters of this name."
+msgstr "Printed as “%(name)s”: the certificate font lacks some letters of this name."

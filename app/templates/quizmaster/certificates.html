@@ -46,7 +46,8 @@
         <ul class="divide-y divide-gray-100">
           {% for cert in set.certificates %}
             <li class="py-2 flex items-center justify-between gap-3">
-              <span><span class="font-semibold">{{ _(place_titles[cert.place]) }}</span> · {{ cert.team }} <span class="text-sm text-gray-600">· {{ _("%(points)s league points", points=fmt_points(cert.league_points)) }}</span></span>
+              <span><span class="font-semibold">{{ _(place_titles[cert.place]) }}</span> · {{ cert.team }} <span class="text-sm text-gray-600">· {{ _("%(points)s league points", points=fmt_points(cert.league_points)) }}</span>
+                {% if cert.name_differs %}<span class="block text-xs text-gray-600" data-printed-name><i class="fas fa-info-circle mr-1"></i>{{ _("Printed as “%(name)s”: the certificate font lacks some letters of this name.", name=cert.printed_team) }}</span>{% endif %}</span>
               <a class="shrink-0 text-irish-green hover:underline" href="/quizmaster/certificates/{{ season.id }}/{{ set.kind }}.pdf?team={{ cert.team_id }}"><i class="fas fa-file-pdf mr-1"></i>{{ _("PDF") }}</a>
             </li>
           {% endfor %}
