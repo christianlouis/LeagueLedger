@@ -71,7 +71,16 @@
                   {% if event.quizmaster_name %}· {{ event.quizmaster_name }}{% endif %}
                   {% if event.source and event.source != "manual" %}<span class="ml-1 text-xs bg-gray-200 rounded px-1">{{ event.source }}</span>{% endif %}
                 </p>
+                {% for warning in card_warnings.get(event.id, []) %}
+                  <p class="text-xs text-kdq-rust mt-1"><i class="fas fa-triangle-exclamation mr-1"></i>{{ _("Winner card %(prize)s was registered by %(team)s, but the results have %(expected)s on that place.", prize=_(warning.prize), team=warning.team, expected=warning.expected or "–") }}</p>
+                {% endfor %}
               </div>
+              {% if can_print_cards[event.id] %}
+                <form method="post" action="/quizmaster/events/{{ event.id }}/winner-cards" target="_blank" class="shrink-0">
+                  <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+                  <button type="submit" class="text-irish-green hover:underline" title="{{ _('Business cards with one QR code each for 1st, 2nd and 3rd place and the estimate question') }}"><i class="fas fa-print mr-1"></i>{{ _("Print winner cards") }}</button>
+                </form>
+              {% endif %}
               <a href="/leaderboard/nights/{{ event.id }}" class="shrink-0 text-irish-green hover:underline"><i class="fab fa-whatsapp mr-1"></i>{{ _("Night page") }}</a>
               {% if can_edit[event.id] %}
                 <a href="/quizmaster/events/{{ event.id }}/edit" class="shrink-0 text-irish-green hover:underline"><i class="fas fa-pen mr-1"></i>{{ _("Edit") }}</a>

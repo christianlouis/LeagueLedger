@@ -316,6 +316,15 @@ class QRCode(Base):
     event_id = Column(Integer, ForeignKey("events.id"), nullable=True)
     event = relationship("Event")
 
+    # Winner cards (#261): one code per prize of a quiz night ("first",
+    # "second", "third", "estimate"), printed several times. The first scan
+    # binds the code to a team; every later scan joins that team.
+    prize = Column(String(20), nullable=True)
+    bound_team_id = Column(Integer, ForeignKey("teams.id", name="fk_qr_codes_bound_team_id"), nullable=True)
+    bound_team = relationship("Team", foreign_keys=[bound_team_id])
+
+    __table_args__ = (UniqueConstraint("event_id", "prize", name="uq_qr_codes_event_prize"),)
+
     def __repr__(self):
         if self.title:
             return f"QR Code: {self.title} ({self.points} points)"

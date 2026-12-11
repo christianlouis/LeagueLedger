@@ -387,6 +387,30 @@ def test_0003_without_alter_support_only_creates_indexes(engine):
     assert {c[0] for c in ops.calls} == {"index"}
 
 
+WINNER_CARD_COLUMNS = {"prize", "bound_team_id"}
+
+
+def strip_winner_cards(snapshot):
+    """Remove what 0010 (winner cards) adds to qr_codes; checked in its own test."""
+    table = snapshot["qr_codes"]
+    table["columns"] = [column for column in table["columns"] if column[0] not in WINNER_CARD_COLUMNS]
+    table["uniques"] = [unique for unique in table["uniques"] if not set(unique) & WINNER_CARD_COLUMNS]
+    table["fks"] = [fk for fk in table["fks"] if not set(fk[0]) & WINNER_CARD_COLUMNS]
+    return snapshot
+
+
+def without_winner_cards(drift):
+    """Drift minus the qr_codes columns, foreign key and constraint of 0010."""
+    def later(d):
+        if d[0] == "add_column":
+            return d[2] == "qr_codes" and d[3].name in WINNER_CARD_COLUMNS
+        if d[0] in ("add_fk", "add_constraint"):
+            return d[1].table.name == "qr_codes" and set(d[1].columns.keys()) & WINNER_CARD_COLUMNS
+        return False
+
+    return [d for d in drift if not later(d)]
+
+
 def test_0003_restores_dropped_indexes_on_sqlite_and_is_a_noop_on_a_fresh_database(engine):
     from alembic import command
 
@@ -405,6 +429,7 @@ def test_0003_restores_dropped_indexes_on_sqlite_and_is_a_noop_on_a_fresh_databa
     # 0004 (link invitations), 0005 (pub showcase), 0006 (pub news), 0008 (table booking)
     # and 0009 (league change log) change their tables on top; checked in own tests.
     later = {"invitations", "pubs", "pub_news", "pub_tables", "table_bookings", "league_changes"}
+    strip_winner_cards(after)
     assert {k: v for k, v in after.items() if k not in later} == \
         {k: v for k, v in before.items() if k not in later}
     assert migrate.schema_drift(engine) == []
@@ -514,7 +539,7 @@ def test_0008_adds_booking_columns_and_tables_and_downgrades(engine):
     assert {"pub_tables", "table_bookings"} <= set(insp.get_table_names())
     with engine.connect() as conn:
         assert conn.execute(text("SELECT booking_mode FROM pubs")).scalar() == "none"
-    assert without_later_tables(migrate.schema_drift(engine), {"league_changes"}) == []
+    assert without_winner_cards(without_later_tables(migrate.schema_drift(engine), {"league_changes"})) == []
     migrate._run(engine, config, command.downgrade, "0007_ranks_guests_quiz_sets")
     insp = inspect(engine)
     assert "table_bookings" not in insp.get_table_names()
@@ -537,6 +562,29 @@ def test_0009_adds_league_changes_and_downgrades(engine):
     # Existing leagues keep their scoring: placement_points stays NULL (= default table).
     with engine.connect() as conn:
         assert conn.execute(text("SELECT placement_points FROM leagues WHERE slug = 'rover'")).scalar() is None
-    assert migrate.schema_drift(engine) == []
+    assert without_winner_cards(migrate.schema_drift(engine)) == []
     migrate._run(engine, config, command.downgrade, "0008_table_booking")
     assert "league_changes" not in inspect(engine).get_table_names()
+
+
+# --- 0010_winner_cards ----------------------------------------------------------
+
+def test_0010_adds_winner_card_columns_and_downgrades(engine):
+    from alembic import command
+
+    config = migrate.alembic_config()
+    migrate._run(engine, config, command.upgrade, "0009_league_changes")
+    assert "prize" not in {c["name"] for c in inspect(engine).get_columns("qr_codes")}
+    with engine.begin() as conn:
+        conn.execute(text("INSERT INTO qr_codes (code, points, use_count) VALUES ('OLD-1', 3, 0)"))
+    migrate._run(engine, config, command.upgrade, "0010_winner_cards")
+    insp = inspect(engine)
+    assert {"prize", "bound_team_id"} <= {c["name"] for c in insp.get_columns("qr_codes")}
+    assert ("event_id", "prize") in {tuple(u["column_names"]) for u in insp.get_unique_constraints("qr_codes")}
+    with engine.connect() as conn:
+        assert conn.execute(text("SELECT code, prize, bound_team_id FROM qr_codes")).one() == ("OLD-1", None, None)
+    assert migrate.schema_drift(engine) == []
+    migrate._run(engine, config, command.downgrade, "0009_league_changes")
+    assert "prize" not in {c["name"] for c in inspect(engine).get_columns("qr_codes")}
+    with engine.connect() as conn:
+        assert conn.execute(text("SELECT code FROM qr_codes")).scalar() == "OLD-1"

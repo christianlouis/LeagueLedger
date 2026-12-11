@@ -20,6 +20,7 @@ from .players import _player_hidden, public_player_name
 from .quiz_results import league_standings, published_only
 from .ranks import league_tiers, rank_for
 from .seasons import current_season, season_window
+from .winner_cards import estimate_card_nights
 
 
 def _number(value) -> Optional[float]:
@@ -126,7 +127,7 @@ def team_overview(db: Session, team: Team) -> dict:
         "is_guest": is_guest,
         "rank": rank,
         "tiers": league_tiers(team.league) if team.league_id else [],
-        "badges": team_badges(nights, team.id),
+        "badges": team_badges(nights, team.id, estimate_card_nights(db, team.id)),
         "quiz_sets": sorted({night["quiz_set"] for night in nights if night["quiz_set"]}, key=_set_sort_key),
     }
 

@@ -10,7 +10,9 @@ from fastapi.responses import HTMLResponse, RedirectResponse, Response
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
+from ..calendar_feed import public_base_url
 from ..db import SessionLocal
+from ..i18n import request_language, translate
 from ..models import Event, EventChange, EventResult, League, LeagueQuizmaster, Team, User, VenueBrand, VenuePublican
 from ..night_report import night_card, night_rows, venue_brand
 from ..players import event_team_players, parse_player_names
@@ -47,6 +49,7 @@ from ..share_image import (
 from ..showcase import can_post_for_pub
 from ..team_merge import SIMILARITY_THRESHOLD, TeamMergeError, find_by_alias, merge_teams, similar_teams, similarity
 from ..templates_config import templates
+from ..winner_cards import can_print_winner_cards, card_warnings, ensure_winner_cards, render_cards_pdf
 
 router = APIRouter()
 
@@ -281,6 +284,9 @@ async def quizmaster_home(request: Request, db: Session = Depends(get_db)):
         "quizmaster/index.html",
         {"request": request, "user": user, "scopes": scopes, "events": events,
          "can_edit": {event.id: can_edit_event(db, user, event) for event in events},
+         "can_print_cards": {event.id: can_print_winner_cards(db, user, event) for event in events},
+         "card_warnings": card_warnings(db, events),
+         "csrf_token": csrf_token(request),
          "can_merge": {scope.league.id: can_merge_teams(db, user, scope.league.id) for scope in scopes},
          "social_pubs": {scope.league.id: bool(scope.league.pub and can_post_for_pub(db, user, scope.league.pub))
                          for scope in scopes},
@@ -494,6 +500,32 @@ async def update_results(request: Request, event_id: int, db: Session = Depends(
                       errors=[error_message(code) for code in errors]),
         status_code=403 if errors in (["csrf"], ["not_allowed"]) else 400,
     )
+
+
+# --------------------------------------------------------------------------- #
+# Winner cards (#261)
+# --------------------------------------------------------------------------- #
+
+@router.post("/events/{event_id}/winner-cards")
+async def winner_cards_pdf(request: Request, event_id: int, db: Session = Depends(get_db)):
+    """Create the night's four prize codes (once) and return them as printable business cards."""
+    user = current_user(request, db)
+    if not user:
+        return login_redirect(request)
+    event = db.get(Event, event_id)
+    if event is None or not can_print_winner_cards(db, user, event):
+        return Response("Not allowed", status_code=403, media_type="text/plain")
+    form = await request.form()
+    if not csrf_valid(request, form.get("csrf_token")):
+        return Response("Invalid form token. Please reload the page.", status_code=403, media_type="text/plain")
+    cards = ensure_winner_cards(db, event)
+    brand = Brand.from_venue(venue_brand(db, event.league_id, event.location))
+    lang = request_language(request)
+    pdf = await run_in_threadpool(render_cards_pdf, event, cards, public_base_url(request),
+                                  lambda message: translate(message, lang), brand)
+    filename = f"gewinnerkarten-{event.event_date.strftime('%Y-%m-%d')}-{event.id}.pdf"
+    return Response(pdf, media_type="application/pdf",
+                    headers={"Content-Disposition": f'inline; filename="{filename}"', "Cache-Control": "no-store"})
 
 
 # --------------------------------------------------------------------------- #

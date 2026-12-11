@@ -4391,3 +4391,66 @@ msgstr "Punkte pro Platz"
 
 msgid "%(count)s published nights affected"
 msgstr "%(count)s veröffentlichte Abende betroffen"
+
+msgid "1st place"
+msgstr "1. Platz"
+
+msgid "2nd place"
+msgstr "2. Platz"
+
+msgid "3rd place"
+msgstr "3. Platz"
+
+msgid "Estimate question"
+msgstr "Schätzfrage"
+
+msgid "Won the estimate question"
+msgstr "Schätzfrage gewonnen"
+
+msgid "Winner cards"
+msgstr "Gewinnerkarten"
+
+msgid "Scan, create your team, everyone in the team scans for themselves."
+msgstr "Scannen, Team anlegen, jeder im Team scannt selbst."
+
+msgid "Print winner cards"
+msgstr "Gewinnerkarten drucken"
+
+msgid "Business cards with one QR code each for 1st, 2nd and 3rd place and the estimate question"
+msgstr "Visitenkarten mit je einem QR-Code für Platz 1, 2, 3 und die Schätzfrage"
+
+msgid "Winner card %(prize)s was registered by %(team)s, but the results have %(expected)s on that place."
+msgstr "Gewinnerkarte %(prize)s wurde von %(team)s eingelöst, laut Ergebnis steht auf diesem Platz aber %(expected)s."
+
+msgid "Register team"
+msgstr "Team eintragen"
+
+msgid "You are the first to scan this card: pick your team or register a new one. Everyone else at your table then scans the same card and joins your team automatically."
+msgstr "Du scannst diese Karte als Erster: Wähl dein Team oder leg ein neues an. Alle anderen an deinem Tisch scannen danach dieselbe Karte und landen automatisch in deinem Team."
+
+msgid "This card belongs to team %(team)s."
+msgstr "Diese Karte gehört zum Team %(team)s."
+
+msgid "Join the team and you are on tonight's player list. The team's points are booked only once, however many of you scan."
+msgstr "Tritt dem Team bei, dann stehst du auf der Spielerliste des Abends. Die Punkte des Teams zählen nur einmal, egal wie viele von euch scannen."
+
+msgid "Join %(team)s"
+msgstr "%(team)s beitreten"
+
+msgid "Card registered for team %(team)s. Now everyone in your team scans the same card for themselves."
+msgstr "Karte für das Team %(team)s eingetragen. Jetzt scannt jeder aus deinem Team dieselbe Karte selbst."
+
+msgid "You are already in team %(team)s and on tonight's player list."
+msgstr "Du bist schon im Team %(team)s und stehst auf der Spielerliste des Abends."
+
+msgid "You are now in team %(team)s and on tonight's player list."
+msgstr "Du bist jetzt im Team %(team)s und stehst auf der Spielerliste des Abends."
+
+msgid "Note: according to the results, %(place)s went to %(expected)s. The card is registered anyway; the quizmaster has been told and can sort it out."
+msgstr "Hinweis: Laut Ergebnis ging %(place)s an %(expected)s. Die Karte ist trotzdem eingetragen; der Quizmaster sieht den Hinweis und kann es klären."
+
+msgid "Already playing for another team"
+msgstr "Du spielst schon für ein anderes Team"
+
+msgid "You are already playing for team “%(team)s” tonight. One player, one team per night: ask the quizmaster if this is wrong."
+msgstr "Du spielst heute Abend schon für das Team „%(team)s“. Pro Abend gilt: ein Team pro Person. Sprich den Quizmaster an, falls das nicht stimmt."
