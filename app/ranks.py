@@ -89,7 +89,7 @@ def parse_rank_tiers(text: Optional[str]) -> Optional[List[dict]]:
     tiers = []
     seen = set()
     for line in lines:
-        match = re.match(r"^(\d+(?:[.,]\d+)?)\s*[:=\-]\s*(.+)$", line)
+        match = re.match(r"^(\d{1,6}(?:[.,]\d{1,2})?)\s*[:=\-]\s*(.+)$", line)
         if not match:
             raise RankTierError(f"Write each rank as \"points: name\", e.g. \"0: Rookies\" (line: {line[:60]}).")
         minimum = float(match.group(1).replace(",", "."))
