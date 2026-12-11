@@ -8,10 +8,23 @@ from fastapi import APIRouter, Depends, Request
 from fastapi.concurrency import run_in_threadpool
 from fastapi.responses import HTMLResponse, RedirectResponse, Response
 from sqlalchemy.exc import IntegrityError
-from sqlalchemy.orm import Session
+from sqlalchemy.orm import Session, joinedload, selectinload
 
+from ..calendar_feed import public_base_url
 from ..db import SessionLocal
-from ..models import Event, EventChange, EventResult, League, LeagueQuizmaster, Team, User, VenueBrand, VenuePublican
+from ..i18n import request_language, translate
+from ..models import (
+    Event,
+    EventChange,
+    EventResult,
+    League,
+    LeagueQuizmaster,
+    QRCode,
+    Team,
+    User,
+    VenueBrand,
+    VenuePublican,
+)
 from ..night_report import night_card, night_rows, venue_brand
 from ..players import event_team_players, parse_player_names
 from ..quiz_results import (
@@ -47,6 +60,17 @@ from ..share_image import (
 from ..showcase import can_post_for_pub
 from ..team_merge import SIMILARITY_THRESHOLD, TeamMergeError, find_by_alias, merge_teams, similar_teams, similarity
 from ..templates_config import templates
+from ..winner_cards import (
+    PRIZE_TITLES,
+    bound_cards,
+    can_manage_winner_cards,
+    can_print_winner_cards,
+    card_warnings,
+    ensure_winner_cards,
+    render_cards_pdf,
+    reset_card,
+    sync_card_expiry,
+)
 
 router = APIRouter()
 
@@ -276,11 +300,23 @@ async def quizmaster_home(request: Request, db: Session = Depends(get_db)):
     scopes = quizmaster_scopes(db, user)
     events = []
     if scopes:
-        events = visible_events_query(db, user).order_by(Event.event_date.desc(), Event.id.desc()).limit(20).all()
+        events = (
+            visible_events_query(db, user)
+            .options(selectinload(Event.results).joinedload(EventResult.team), joinedload(Event.league))
+            .order_by(Event.event_date.desc(), Event.id.desc()).limit(20).all()
+        )
+    cards = bound_cards(db, events)
+    can_print = {event.id: can_print_winner_cards(db, user, event) for event in events}
     return templates.TemplateResponse(
         "quizmaster/index.html",
         {"request": request, "user": user, "scopes": scopes, "events": events,
          "can_edit": {event.id: can_edit_event(db, user, event) for event in events},
+         "can_print_cards": can_print,
+         "bound_cards": {event_id: event_cards for event_id, event_cards in cards.items() if can_print.get(event_id)},
+         "prize_titles": PRIZE_TITLES,
+         "card_warnings": card_warnings(db, events, cards),
+         "card_reset": request.query_params.get("card_reset"),
+         "csrf_token": csrf_token(request),
          "can_merge": {scope.league.id: can_merge_teams(db, user, scope.league.id) for scope in scopes},
          "social_pubs": {scope.league.id: bool(scope.league.pub and can_post_for_pub(db, user, scope.league.pub))
                          for scope in scopes},
@@ -364,6 +400,7 @@ def _save(db, user, event, values, rows):
     # The form only has a day: a planned night (or webhook night) keeps its time.
     if event.event_date is None or event.event_date.date() != values["_date"].date():
         event.event_date = values["_date"]
+        sync_card_expiry(db, event)
     event.quizmaster_name = values["quizmaster_name"] or user.username
     # A planned night keeps the set from the season plan unless the form names one.
     event.quiz_set = values.get("quiz_set") or (event.quiz_set if is_new else None)
@@ -494,6 +531,52 @@ async def update_results(request: Request, event_id: int, db: Session = Depends(
                       errors=[error_message(code) for code in errors]),
         status_code=403 if errors in (["csrf"], ["not_allowed"]) else 400,
     )
+
+
+# --------------------------------------------------------------------------- #
+# Winner cards (#261)
+# --------------------------------------------------------------------------- #
+
+@router.post("/events/{event_id}/winner-cards")
+async def winner_cards_pdf(request: Request, event_id: int, db: Session = Depends(get_db)):
+    """Create the night's four prize codes (once) and return them as printable business cards."""
+    user = current_user(request, db)
+    if not user:
+        return login_redirect(request)
+    event = db.get(Event, event_id)
+    if event is None or not can_print_winner_cards(db, user, event):
+        return Response("Not allowed", status_code=403, media_type="text/plain")
+    form = await request.form()
+    if not csrf_valid(request, form.get("csrf_token")):
+        return Response("Invalid form token. Please reload the page.", status_code=403, media_type="text/plain")
+    cards = ensure_winner_cards(db, event)
+    brand = Brand.from_venue(venue_brand(db, event.league_id, event.location))
+    lang = request_language(request)
+    pdf = await run_in_threadpool(render_cards_pdf, event, cards, public_base_url(request),
+                                  lambda message: translate(message, lang), brand)
+    filename = f"gewinnerkarten-{event.event_date.strftime('%Y-%m-%d')}-{event.id}.pdf"
+    return Response(pdf, media_type="application/pdf",
+                    headers={"Content-Disposition": f'inline; filename="{filename}"', "Cache-Control": "no-store"})
+
+
+@router.post("/events/{event_id}/winner-cards/{card_id}/reset")
+async def winner_card_reset(request: Request, event_id: int, card_id: int, db: Session = Depends(get_db)):
+    """Unbind a winner card that went to the wrong team; memberships made with it stay."""
+    user = current_user(request, db)
+    if not user:
+        return login_redirect(request)
+    event = db.get(Event, event_id)
+    if event is None or not can_manage_winner_cards(db, user, event):
+        return Response("Not allowed", status_code=403, media_type="text/plain")
+    form = await request.form()
+    if not csrf_valid(request, form.get("csrf_token")):
+        return Response("Invalid form token. Please reload the page.", status_code=403, media_type="text/plain")
+    card = db.get(QRCode, card_id)
+    if card is None or card.event_id != event.id or card.prize not in PRIZE_TITLES:
+        return Response("Not found", status_code=404, media_type="text/plain")
+    reset_card(db, card)
+    db.commit()
+    return RedirectResponse(url=f"/quizmaster/?card_reset={event.id}", status_code=303)
 
 
 # --------------------------------------------------------------------------- #

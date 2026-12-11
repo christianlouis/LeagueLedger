@@ -559,6 +559,10 @@ async def delete_record(
         db.query(QRCode).filter(QRCode.redeemed_at_team == record_id).update(
             {"redeemed_at_team": None}, synchronize_session=False
         )
+        # Winner cards registered by this team become unbound (next scan binds again)
+        db.query(QRCode).filter(QRCode.bound_team_id == record_id).update(
+            {"bound_team_id": None, "join_by_request": False}, synchronize_session=False
+        )
         # Keep the redemption audit rows, detached from the deleted team
         db.query(QRRedemption).filter(QRRedemption.team_id == record_id).update(
             {"team_id": None}, synchronize_session=False

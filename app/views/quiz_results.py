@@ -30,6 +30,7 @@ from ..quiz_results import (
     verify_signature,
 )
 from ..schedule import clean_quiz_set
+from ..winner_cards import sync_card_expiry
 
 logger = logging.getLogger(__name__)
 
@@ -193,6 +194,7 @@ async def receive_quiz_results(request: Request, db: Session = Depends(get_db)):
     event.quiz_set = clean_quiz_set(payload.quiz_set) or event.quiz_set
     event.location = payload.venue.strip()
     event.event_date = naive_local(payload.date)
+    sync_card_expiry(db, event)
     event.quizmaster_name = quizmaster.name or (quizmaster_user.username if quizmaster_user else None)
     event.quizmaster_id = quizmaster_user.id if quizmaster_user else None
     event.payload_hash = fingerprint

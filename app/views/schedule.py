@@ -43,6 +43,7 @@ from ..schedule import (
 )
 from ..seasons import current_season
 from ..templates_config import templates
+from ..winner_cards import can_print_winner_cards
 from .quizmaster import csrf_token, csrf_valid, current_user, login_redirect
 
 router = APIRouter()
@@ -195,6 +196,8 @@ def _page(request: Request, db: Session, user, scopes, league_id: Optional[int],
             "error": error,
             "error_params": error_params or {},
             "csrf_token": csrf_token(request),
+            "can_print_cards": {night.id: can_print_winner_cards(db, user, night)
+                                for night in nights if night.status == STATUS_PLANNED},
             "status_planned": STATUS_PLANNED,
             "feed_url": f"{base}/leagues/{scope.league.slug}/calendar.ics" if scope else None,
             "max_interval": MAX_INTERVAL_DAYS,
