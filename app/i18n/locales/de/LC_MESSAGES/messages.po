@@ -4536,6 +4536,82 @@ msgstr "Gewinnerkarte %(prize)s: %(team)s"
 msgid "Reset card"
 msgstr "Karte zurücksetzen"
 
+# Admin audit log (#64)
+
+msgid "Created"
+msgstr "Angelegt"
+
+msgid "Changed"
+msgstr "Geändert"
+
+msgid "Deleted"
+msgstr "Gelöscht"
+
+msgid "Became admin"
+msgstr "Zum Admin gemacht"
+
+msgid "Role granted"
+msgstr "Rolle vergeben"
+
+msgid "Role revoked"
+msgstr "Rolle entzogen"
+
+msgid "Teams merged"
+msgstr "Teams zusammengeführt"
+
+msgid "Invited"
+msgstr "Eingeladen"
+
+msgid "Invitation revoked"
+msgstr "Einladung zurückgezogen"
+
+msgid "Restored"
+msgstr "Wiederhergestellt"
+
+msgid "Audit log"
+msgstr "Änderungsprotokoll"
+
+msgid "Who changed what in the admin area, and when. Entries are kept for %(days)s days."
+msgstr "Wer hat im Admin-Bereich wann was geändert. Einträge bleiben %(days)s Tage gespeichert."
+
+msgid "Action"
+msgstr "Aktion"
+
+msgid "All"
+msgstr "Alle"
+
+msgid "Record type"
+msgstr "Datensatztyp"
+
+msgid "Username or ID"
+msgstr "Benutzername oder ID"
+
+msgid "From"
+msgstr "Von"
+
+msgid "To"
+msgstr "Bis"
+
+msgid "Filter"
+msgstr "Filtern"
+
+msgid "Reset"
+msgstr "Zurücksetzen"
+
+msgid "When (UTC)"
+msgstr "Wann (UTC)"
+
+msgid "Record"
+msgstr "Datensatz"
+
+msgid "account deleted"
+msgstr "Konto gelöscht"
+
+msgid "No entries found"
+msgstr "Keine Einträge gefunden"
+
+msgid "%(total)s entries · page %(page)s of %(pages)s"
+msgstr "%(total)s Einträge · Seite %(page)s von %(pages)s"
 msgid "Your quiz night"
 msgstr "Dein Quizabend"
 
@@ -4660,3 +4736,24 @@ msgstr "Abo speichern"
 
 msgid "%(league)s is paused because the pub's KaufDeinQuiz subscription ended. All nights and tables stay visible, but no new nights can be planned or entered. Renew the subscription to continue."
 msgstr "%(league)s ist pausiert, weil das KaufDeinQuiz-Abo des Pubs beendet ist. Alle Abende und Tabellen bleiben sichtbar, neue Abende kannst Du aber weder planen noch eintragen. Verlängere das Abo, um weiterzumachen."
+
+msgid "Admin rights removed"
+msgstr "Admin-Rechte entzogen"
+
+msgid "Booking cancelled"
+msgstr "Buchung storniert"
+
+msgid "Paid out to pub"
+msgstr "An den Pub ausgezahlt"
+
+msgid "Refunded"
+msgstr "Erstattet"
+
+msgid "Renamed"
+msgstr "Umbenannt"
+
+msgid "Admin link issued"
+msgstr "Admin-Link erstellt"
+
+msgid "Codes linked to night"
+msgstr "Codes einem Abend zugeordnet"

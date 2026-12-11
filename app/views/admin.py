@@ -22,6 +22,7 @@ from ..models import (
     EventResult, LeagueQuizmaster, EventPlayer, VenuePublican, EventChange, LeagueChange, PubPublican,
     NightMailDelivery,
 )
+from .. import admin_audit
 from ..templates_config import templates
 from ..quiz_results import STATUS_CANCELLED
 from ..auth.permissions import require_admin
@@ -48,6 +49,10 @@ MODELS = {
     'user_points': (UserPoints, "User Points"),
     'qr_redemption': (QRRedemption, "QR Redemptions (audit)"),
 }
+
+# Rows that are role grants: creating/deleting them is logged as a grant/revoke.
+ROLE_MODELS = {'league_quizmaster', 'venue_publican'}
+
 
 def get_db():
     db = SessionLocal()
@@ -431,6 +436,9 @@ async def create_record(
     # Create record
     new_record = model_class(**record_data)
     db.add(new_record)
+    db.flush()
+    action = admin_audit.ROLE_GRANT if model_name in ROLE_MODELS else admin_audit.CREATE
+    admin_audit.audit(db, request.user, action, new_record, admin_audit.created(new_record))
     db.commit()
     
     return RedirectResponse(f"/admin/{model_name}", status_code=303)
@@ -512,6 +520,7 @@ async def update_record(
     
     # Convert form data to appropriate types and update record
     columns_info = get_model_info(model_class)
+    before = admin_audit.values(record)
     
     for field_name, value in form_data.items():
         if field_name in columns_info and not columns_info[field_name]['primary_key']:
@@ -532,6 +541,14 @@ async def update_record(
             else:
                 setattr(record, field_name, value)
     
+    changes = admin_audit.diff(before, admin_audit.values(record))
+    if model_name == 'user' and 'is_admin' in changes:
+        # Admin rights are logged as their own action (easy to filter for)
+        is_admin_change = changes.pop('is_admin')
+        action = admin_audit.ELEVATE if is_admin_change[1] else admin_audit.DEMOTE
+        admin_audit.audit(db, request.user, action, record, {'is_admin': is_admin_change})
+    if changes:
+        admin_audit.audit(db, request.user, admin_audit.UPDATE, record, changes)
     # Save changes
     db.commit()
     
@@ -559,6 +576,10 @@ async def delete_record(
     if not record:
         raise HTTPException(status_code=404, detail=f"Record not found")
     
+    # Audit entry first, while the record's values can still be read
+    action = admin_audit.ROLE_REVOKE if model_name in ROLE_MODELS else admin_audit.DELETE
+    admin_audit.audit(db, request.user, action, record, admin_audit.deleted(record))
+
     # Special handling for different models due to foreign key constraints
     if model_name == 'team':
         # First clear any QR code references to this team
@@ -615,6 +636,10 @@ async def delete_record(
         db.query(LeagueChange).filter(LeagueChange.user_id == record_id).update(
             {"user_id": None}, synchronize_session=False
         )
+        # Audit entries stay, but without the link to the account and without its
+        # name: they show the anonymised name, entries about the account only "User #<id>"
+        admin_audit.forget_user(db, record_id, f"deleted_user_{record_id}", old_username=record.username,
+                                unlink=True)
         db.query(Event).filter(Event.quizmaster_id == record_id).update(
             {"quizmaster_id": None}, synchronize_session=False
         )

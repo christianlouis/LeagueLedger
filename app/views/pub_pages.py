@@ -28,7 +28,7 @@ from fastapi.responses import HTMLResponse, RedirectResponse, Response
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
-from .. import custom_domains
+from .. import admin_audit, custom_domains
 from ..bookings import effective_mode
 from ..db import SessionLocal
 from ..i18n import request_language
@@ -412,12 +412,17 @@ async def save_showcase(request: Request, pub_id: int, db: Session = Depends(get
     pub.show_facebook_page = bool(values["show_facebook_page"] and facebook)
     pub.show_instagram_profile = bool(values["show_instagram_profile"] and instagram)
     pub.hashtags = values["hashtags"] or None
+    domain_before = {"custom_domain": pub.custom_domain, "custom_domain_verified": bool(pub.custom_domain_verified)}
     if user.is_admin:
         # A new or changed domain starts unverified (links keep using /pubs/<slug>);
         # the admin ticks "works" in a second save once DNS and certificate are live.
         pub.custom_domain_verified = bool(domain and values["custom_domain_verified"]
                                           and domain == pub.custom_domain)
     pub.custom_domain = domain
+    domain_changes = admin_audit.diff(domain_before, {"custom_domain": pub.custom_domain,
+                                                      "custom_domain_verified": bool(pub.custom_domain_verified)})
+    if domain_changes:
+        admin_audit.audit(db, user, admin_audit.UPDATE, pub, domain_changes)
     try:
         db.commit()
     except IntegrityError:
