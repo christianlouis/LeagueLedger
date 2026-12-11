@@ -74,6 +74,16 @@
                 {% for warning in card_warnings.get(event.id, []) %}
                   <p class="text-xs text-kdq-rust mt-1"><i class="fas fa-triangle-exclamation mr-1"></i>{{ _("Winner card %(prize)s was registered by %(team)s, but the results have %(expected)s on that place.", prize=_(warning.prize), team=warning.team, expected=warning.expected or "–") }}</p>
                 {% endfor %}
+                {% if card_reset and card_reset|int == event.id %}
+                  <p class="text-xs text-green-800 mt-1"><i class="fas fa-check-circle mr-1"></i>{{ _("Winner card reset. The next scan registers a team again.") }}</p>
+                {% endif %}
+                {% for card in bound_cards.get(event.id, []) %}
+                  <form method="post" action="/quizmaster/events/{{ event.id }}/winner-cards/{{ card.id }}/reset" class="text-xs text-gray-600 mt-1 flex flex-wrap items-center gap-2" data-confirm="{{ _('Reset this winner card? The team loses the card and its achievement, the next scan registers a team again. Players who already joined the team with the card stay members.') }}">
+                    <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+                    <span><i class="fas fa-id-card mr-1"></i>{{ _("Winner card %(prize)s: %(team)s", prize=_(prize_titles[card.prize]), team=card.bound_team.name if card.bound_team else "?") }}</span>
+                    <button type="submit" class="text-kdq-rust hover:underline"><i class="fas fa-rotate-left mr-1"></i>{{ _("Reset card") }}</button>
+                  </form>
+                {% endfor %}
               </div>
               {% if can_print_cards[event.id] %}
                 <form method="post" action="/quizmaster/events/{{ event.id }}/winner-cards" target="_blank" class="shrink-0">

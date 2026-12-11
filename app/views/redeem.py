@@ -4,8 +4,10 @@ Redeem a QR code and attribute points to a team.
 """
 import os
 from urllib.parse import quote
-from fastapi import APIRouter, Depends, Request, Form, HTTPException
+import logging
+from fastapi import APIRouter, BackgroundTasks, Depends, Request, Form, HTTPException
 from fastapi.responses import HTMLResponse, RedirectResponse
+from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 from datetime import datetime
 from ..db import SessionLocal
@@ -17,16 +19,23 @@ from ..redemptions import RedemptionRefused, code_exhausted, redeem
 from ..players import record_user_attendance
 from ..team_claim import TeamChoiceError, claimable_teams, resolve_team_choice
 from ..team_claim import user_teams as list_user_teams
-from ..i18n import request_language, translate
+from ..i18n import mail_language, request_language, translate
+from ..models import TeamJoinRequest
 from ..winner_cards import (
     PRIZE_TITLES,
+    CardUnbound,
+    JoinWindowClosed,
     WinnerCardError,
     bind_card,
     is_winner_card,
     join_bound_team,
+    join_window_open,
+    night_cancelled,
     placement_mismatch,
     refuse_other_team,
 )
+
+logger = logging.getLogger(__name__)
 
 router = APIRouter()
 
@@ -105,6 +114,9 @@ def redeem_code(code: str, request: Request, db: Session = Depends(get_db)):
             }
         )
     
+    if night_cancelled(qr_code):
+        return _cancelled_response(request, user)
+
     # Winner cards stay scannable for the whole team; the join enforces max_uses.
     if not is_winner_card(qr_code) and code_exhausted(qr_code):
         return templates.TemplateResponse(
@@ -145,6 +157,8 @@ def redeem_code(code: str, request: Request, db: Session = Depends(get_db)):
             "prize_title": PRIZE_TITLES[qr_code.prize],
             "team": qr_code.bound_team,
             "event": qr_code.event,
+            "window_open": join_window_open(qr_code),
+            "by_request": bool(qr_code.join_by_request),
             "user": user,
         })
 
@@ -169,6 +183,7 @@ def redeem_code(code: str, request: Request, db: Session = Depends(get_db)):
 async def apply_code(
     request: Request,
     code: str,
+    background_tasks: BackgroundTasks,
     db: Session = Depends(get_db)
 ):
     """
@@ -226,7 +241,12 @@ async def apply_code(
         effective_league_id = get_default_league(db).id
 
     if is_winner_card(qr_code):
-        return apply_winner_card(request, db, user, qr_code, effective_league_id, form_data)
+        if night_cancelled(qr_code):
+            return _cancelled_response(request, user)
+        response, join_request_id = apply_winner_card(request, db, user, qr_code, effective_league_id, form_data)
+        if join_request_id is not None:
+            await notify_captains(request, db, join_request_id, background_tasks)
+        return response
 
     # Your team, a team nobody registered yet, or a brand-new team (app/team_claim.py).
     try:
@@ -311,53 +331,120 @@ def _error(request: Request, user, title: str, message: str, status_code: int, *
     )
 
 
+def _cancelled_response(request: Request, user):
+    return _error(request, user, "Quiz night cancelled",
+                  "This quiz night was cancelled, so its winner cards no longer work.", 410)
+
+
+def _back_to_card(code: str) -> RedirectResponse:
+    return RedirectResponse(url=f"/redeem/{quote(code, safe='')}", status_code=303)
+
+
 def apply_winner_card(request: Request, db: Session, user: User, qr_code: QRCode, league_id: int, form_data):
-    """Winner card (#261): the first scan binds the card to a team, later scans join it."""
+    """Winner card (#261): the first scan binds the card to a team, later scans join it.
+
+    Returns ``(response, join_request_id)``; the id is set when a join request
+    for the captain was created, so the caller can notify the captains.
+    Two phones racing (same new team name, a double tap) end in a unique
+    constraint: roll back and show the card again, which then reflects the winner.
+    """
+    code = qr_code.code
     try:
         if qr_code.bound_team_id is not None:
-            result = join_bound_team(db, qr_code, user)
-            db.commit()
-            return templates.TemplateResponse("redeem_card_success.html", {
-                "request": request, "user": user, "ticket": qr_code, "team": result.team,
-                "prize_title": PRIZE_TITLES[qr_code.prize], "event": qr_code.event,
-                "registered": False, "joined": result.joined, "already_done": result.already_done,
-                "points": 0, "achievement": None, "mismatch": None,
-            })
-
-        try:
-            team = resolve_team_choice(db, user, league_id, form_data.get("team_id"), form_data.get("new_team_name"))
-        except TeamChoiceError as refused:
-            db.rollback()
-            return _error(request, user, "Team Selection Required", refused.message, 400)
-        refuse_other_team(db, qr_code, user, team.id)
-        if not bind_card(db, qr_code, team):
-            # Somebody at another phone registered the card a moment ago: join that team instead.
-            db.rollback()
-            return RedirectResponse(url=f"/redeem/{quote(qr_code.code, safe='')}", status_code=303)
-        # Points (if any) and the audit row are booked exactly once, with the binding.
-        try:
-            redeem(db, qr_code, user_id=user.id, team_id=team.id, league_id=league_id,
-                   client_ip=request.client.host if request.client else None)
-        except RedemptionRefused as refused:
-            return _error(request, user, refused.title, refused.message, refused.status_code)
-        if qr_code.event is not None:
-            record_user_attendance(db, qr_code.event, user, team.id, source="qr")
-        if qr_code.achievement_name:
-            db.add(TeamAchievement(team_id=team.id, name=qr_code.achievement_name, description=qr_code.description,
-                                   event_id=qr_code.event_id, qr_code_id=qr_code.id, achieved_at=datetime.now()))
-        mismatch = placement_mismatch(qr_code.event, qr_code, team.id)
-        points = qr_code.points or 0
-        achievement = qr_code.achievement_name
-        db.commit()
-        return templates.TemplateResponse("redeem_card_success.html", {
-            "request": request, "user": user, "ticket": qr_code, "team": team,
-            "prize_title": PRIZE_TITLES[qr_code.prize], "event": qr_code.event,
-            "registered": True, "joined": False, "already_done": False,
-            "points": points, "achievement": achievement, "mismatch": mismatch,
-        })
+            return _join_card(request, db, user, qr_code)
+        return _bind_card(request, db, user, qr_code, league_id, form_data), None
     except WinnerCardError as refused:
         db.rollback()
-        return _error(request, user, refused.title, refused.message, refused.status_code, **refused.params)
+        return _error(request, user, refused.title, refused.message, refused.status_code, **refused.params), None
+    except (JoinWindowClosed, CardUnbound):
+        db.rollback()
+        return _back_to_card(code), None
+    except IntegrityError:
+        db.rollback()
+        return _back_to_card(code), None
+
+
+def _join_card(request: Request, db: Session, user: User, qr_code: QRCode):
+    card_id, user_id, prize = qr_code.id, user.id, qr_code.prize
+    result = join_bound_team(db, card_id, user_id)
+    join_request_id = result.join_request.id if result.join_request is not None else None
+    db.commit()
+    card = db.get(QRCode, card_id)
+    return templates.TemplateResponse("redeem_card_success.html", {
+        "request": request, "user": db.get(User, user_id), "ticket": card, "team": result.team,
+        "prize_title": PRIZE_TITLES[prize], "event": card.event,
+        "registered": False, "joined": result.joined, "already_done": result.already_done,
+        "requested": result.requested,
+        "points": 0, "achievement": None, "mismatch": None,
+    }), join_request_id
+
+
+def _bind_card(request: Request, db: Session, user: User, qr_code: QRCode, league_id: int, form_data):
+    # Teams the binder was in before: a card bound to a team with members joins by request.
+    own_team_ids = {row[0] for row in db.query(TeamMembership.team_id).filter(TeamMembership.user_id == user.id)}
+    try:
+        team = resolve_team_choice(db, user, league_id, form_data.get("team_id"), form_data.get("new_team_name"))
+    except TeamChoiceError as refused:
+        db.rollback()
+        return _error(request, user, "Team Selection Required", refused.message, 400)
+    refuse_other_team(db, qr_code, user, team.id)
+    if not bind_card(db, qr_code, team):
+        # Somebody at another phone registered the card a moment ago: join that team instead.
+        db.rollback()
+        return _back_to_card(qr_code.code)
+    other_members = db.query(TeamMembership.id).filter(
+        TeamMembership.team_id == team.id, TeamMembership.user_id != user.id).first() is not None
+    qr_code.join_by_request = bool(other_members or team.id in own_team_ids)
+    # Points (if any) and the audit row are booked exactly once, with the binding.
+    try:
+        redeem(db, qr_code, user_id=user.id, team_id=team.id, league_id=league_id,
+               client_ip=request.client.host if request.client else None)
+    except RedemptionRefused as refused:
+        db.rollback()
+        return _error(request, user, refused.title, refused.message, refused.status_code)
+    if qr_code.event is not None:
+        record_user_attendance(db, qr_code.event, user, team.id, source="qr")
+    if qr_code.achievement_name:
+        db.add(TeamAchievement(team_id=team.id, name=qr_code.achievement_name, description=qr_code.description,
+                               event_id=qr_code.event_id, qr_code_id=qr_code.id, achieved_at=datetime.now()))
+    mismatch = placement_mismatch(qr_code.event, qr_code, team.id)
+    points = qr_code.points or 0
+    achievement = qr_code.achievement_name
+    db.commit()
+    return templates.TemplateResponse("redeem_card_success.html", {
+        "request": request, "user": user, "ticket": qr_code, "team": team,
+        "prize_title": PRIZE_TITLES[qr_code.prize], "event": qr_code.event,
+        "registered": True, "joined": False, "already_done": False, "requested": False,
+        "points": points, "achievement": achievement, "mismatch": mismatch,
+    })
+
+
+async def notify_captains(request: Request, db: Session, join_request_id: int, background_tasks: BackgroundTasks):
+    """Mail the captains about a join request a winner card created (best effort)."""
+    from ..utils.mail import send_team_join_request_notification
+
+    join_request = db.get(TeamJoinRequest, join_request_id)
+    if join_request is None or join_request.team is None or join_request.user is None:
+        return
+    captains = db.query(User).join(TeamMembership, TeamMembership.user_id == User.id).filter(
+        TeamMembership.team_id == join_request.team_id, TeamMembership.is_captain == True  # noqa: E712
+    ).all()
+    for captain in captains:
+        if not captain.email:
+            continue
+        try:
+            await send_team_join_request_notification(
+                captain_email=captain.email,
+                captain_name=captain.username,
+                requester_name=join_request.user.username,
+                team_name=join_request.team.name,
+                message=join_request.message or "",
+                approval_token=join_request.request_token,
+                background_tasks=background_tasks,
+                lang=mail_language(captain, request),
+            )
+        except Exception:  # pragma: no cover - mail problems never break the scan
+            logger.exception("Join request mail for team %s failed", join_request.team_id)
 
 
 @router.post("/manual")

@@ -10,6 +10,19 @@ one per player. All cards of a prize carry the same code:
 * every later scan of the same code makes the scanning player a member of
   that team and puts them on the night's player list. No further points.
 
+A card is a bearer token, so joining is limited:
+
+* the binding (first scan) works until ``expires_at`` (14 days after the
+  night), so a team can still register later;
+* joining with a later scan only works on the night itself, until 06:00
+  (local time) the morning after (``join_window_end``). After that the
+  scanner is asked to get an invite from the captain;
+* if the card was bound to a team that already had members, a later scan
+  sends a join request to the captain instead of joining directly
+  (``QRCode.join_by_request``); the player still goes on the night's list,
+  because attendance is not membership;
+* cards of a cancelled night stop working.
+
 The season table counts the places from the score sheet; the place cards
 register the team and its players. The estimate card is a luck prize of its
 own: an achievement (shown as the "Estimate ace" badge) instead of points.
@@ -18,15 +31,26 @@ Change ``PRIZE_POINTS`` for a bonus-points variant.
 from __future__ import annotations
 
 import io
+import secrets
 from dataclasses import dataclass
 from datetime import datetime, time, timedelta
 from typing import Dict, List, Optional
 
 from sqlalchemy import and_, func
 from sqlalchemy.exc import IntegrityError
-from sqlalchemy.orm import Session
+from sqlalchemy.orm import Session, joinedload
 
-from .models import Event, EventPlayer, QRCode, Team, TeamMembership, User
+from .models import (
+    Event,
+    EventPlayer,
+    QRCode,
+    QRRedemption,
+    Team,
+    TeamAchievement,
+    TeamJoinRequest,
+    TeamMembership,
+    User,
+)
 from .players import record_user_attendance
 from .quiz_results import STATUS_CANCELLED, can_edit_event, can_enter_results, event_placements
 from .redemptions import code_capacity
@@ -49,6 +73,7 @@ PRIZE_POINTS: Dict[str, float] = {"first": 0, "second": 0, "third": 0, "estimate
 CARD_MAX_USES = 12       # players per team who can join with one card
 CARD_VALID_DAYS = 14     # days after the night the cards still work
 CARDS_PER_PRIZE = 10     # one A4 sheet (2 x 5 business cards) per prize
+JOIN_UNTIL = time(6, 0)  # later scans join until this time the morning after the night
 
 INSTRUCTION = "Scan, create your team, everyone in the team scans for themselves."
 
@@ -62,6 +87,18 @@ class WinnerCardError(Exception):
         self.status_code = status_code
 
 
+class JoinWindowClosed(Exception):
+    """A later scan after the night: ask the captain for an invite instead."""
+
+    def __init__(self, team: Team):
+        super().__init__("join window closed")
+        self.team = team
+
+
+class CardUnbound(Exception):
+    """The card was reset between showing the page and tapping the button."""
+
+
 def is_winner_card(qr_code: Optional[QRCode]) -> bool:
     return bool(qr_code is not None and qr_code.prize in PRIZE_KEYS)
 
@@ -73,13 +110,81 @@ def can_print_winner_cards(db: Session, user: Optional[User], event: Optional[Ev
     return can_edit_event(db, user, event) or can_enter_results(db, user, event.league_id, event.location or "")
 
 
+def can_manage_winner_cards(db: Session, user: Optional[User], event: Optional[Event]) -> bool:
+    """Reset a card: same people as printing, also after the night was cancelled."""
+    if user is None or event is None or not event.league_id:
+        return False
+    return can_edit_event(db, user, event) or can_enter_results(db, user, event.league_id, event.location or "")
+
+
 def card_expiry(event: Event) -> datetime:
     return datetime.combine(event.event_date.date() + timedelta(days=CARD_VALID_DAYS), time.max.replace(microsecond=0))
+
+
+def sync_card_expiry(db: Session, event: Event) -> None:
+    """After the night moved to another day, the cards follow (caller commits)."""
+    if event.id is None or event.event_date is None:
+        return
+    db.query(QRCode).filter(QRCode.event_id == event.id, QRCode.prize.in_(PRIZE_KEYS)).update(
+        {QRCode.expires_at: card_expiry(event)}, synchronize_session=False)
+
+
+def join_window_end(event: Event) -> datetime:
+    """Later scans join the team until 06:00 the morning after the night (naive local time)."""
+    return datetime.combine(event.event_date.date() + timedelta(days=1), JOIN_UNTIL)
+
+
+def local_now() -> datetime:
+    from .bookings import localnow
+
+    return localnow()
+
+
+def join_window_open(qr_code: QRCode, now: Optional[datetime] = None) -> bool:
+    event = qr_code.event
+    if event is None:
+        return True
+    return (now or local_now()) < join_window_end(event)
+
+
+def night_cancelled(qr_code: Optional[QRCode]) -> bool:
+    return bool(is_winner_card(qr_code) and qr_code.event is not None and qr_code.event.status == STATUS_CANCELLED)
+
+
+def reset_card(db: Session, card: QRCode) -> None:
+    """Unbind a card (caller commits): the team's achievement and the redemption rows of
+    this card go, the uses start again. Memberships created with the card stay."""
+    db.query(TeamAchievement).filter(TeamAchievement.qr_code_id == card.id).delete(synchronize_session=False)
+    db.query(QRRedemption).filter(QRRedemption.qr_code_id == card.id).delete(synchronize_session=False)
+    card.bound_team_id = None
+    card.join_by_request = False
+    card.use_count = 0
+    card.used = False
+    card.redeemed_by = None
+    card.redeemed_at_team = None
+    card.redeemed_at = None
 
 
 def event_cards(db: Session, event: Event) -> List[QRCode]:
     cards = db.query(QRCode).filter(QRCode.event_id == event.id, QRCode.prize.in_(PRIZE_KEYS)).all()
     return sorted(cards, key=lambda card: PRIZE_KEYS.index(card.prize))
+
+
+def bound_cards(db: Session, events: List[Event]) -> Dict[int, List[QRCode]]:
+    """Per event id: the cards a team has registered (one query, teams loaded)."""
+    ids = [event.id for event in events]
+    if not ids:
+        return {}
+    cards = (
+        db.query(QRCode)
+        .options(joinedload(QRCode.bound_team))
+        .filter(QRCode.event_id.in_(ids), QRCode.prize.in_(PRIZE_KEYS), QRCode.bound_team_id.isnot(None))
+        .all()
+    )
+    result: Dict[int, List[QRCode]] = {}
+    for card in sorted(cards, key=lambda c: PRIZE_KEYS.index(c.prize)):
+        result.setdefault(card.event_id, []).append(card)
+    return result
 
 
 def ensure_winner_cards(db: Session, event: Event) -> List[QRCode]:
@@ -134,19 +239,18 @@ def placement_mismatch(event: Optional[Event], card: QRCode, team_id: Optional[i
     return {"prize": PRIZE_TITLES[card.prize], "place": place, "expected": ", ".join(names)}
 
 
-def card_warnings(db: Session, events: List[Event]) -> Dict[int, List[dict]]:
+def card_warnings(db: Session, events: List[Event],
+                  cards_by_event: Optional[Dict[int, List[QRCode]]] = None) -> Dict[int, List[dict]]:
     """Per event id: bound place cards whose team is not on that place in the results."""
-    ids = [event.id for event in events if event.results]
-    if not ids:
+    with_results = [event for event in events if event.results]
+    if not with_results:
         return {}
-    by_id = {event.id: event for event in events}
+    by_id = {event.id: event for event in with_results}
+    if cards_by_event is None:
+        cards_by_event = bound_cards(db, with_results)
     warnings: Dict[int, List[dict]] = {}
-    cards = (
-        db.query(QRCode)
-        .filter(QRCode.event_id.in_(ids), QRCode.prize.in_(tuple(PRIZE_PLACES)), QRCode.bound_team_id.isnot(None))
-        .all()
-    )
-    for card in sorted(cards, key=lambda c: PRIZE_KEYS.index(c.prize)):
+    cards = [card for event_id in by_id for card in cards_by_event.get(event_id, []) if card.prize in PRIZE_PLACES]
+    for card in sorted(cards, key=lambda c: (c.event_id, PRIZE_KEYS.index(c.prize))):
         mismatch = placement_mismatch(by_id[card.event_id], card, card.bound_team_id)
         if mismatch:
             mismatch["team"] = card.bound_team.name if card.bound_team else "?"
@@ -192,12 +296,36 @@ def bind_card(db: Session, qr_code: QRCode, team: Team) -> bool:
 @dataclass
 class JoinResult:
     team: Team
-    joined: bool        # became a member just now
-    already_done: bool  # scanned before: member and on tonight's list already
+    joined: bool                     # became a member just now
+    already_done: bool               # scanned before: member and on tonight's list already
+    requested: bool = False          # join request sent to the captain (team had members before)
+    join_request: Optional[TeamJoinRequest] = None
 
 
-def join_bound_team(db: Session, qr_code: QRCode, user: User) -> JoinResult:
-    """Make ``user`` a member of the card's team and book them for the night (caller commits)."""
+def lock_card(db: Session, card_id: int) -> Optional[QRCode]:
+    """Re-read the card with a row lock (SELECT ... FOR UPDATE), ending the read so far.
+
+    The lock is the first statement of a fresh transaction, so on MySQL the
+    reads after it see whatever a concurrent scan of the same card committed.
+    """
+    db.rollback()
+    return (
+        db.query(QRCode).filter(QRCode.id == card_id)
+        .populate_existing().with_for_update().one_or_none()
+    )
+
+
+def join_bound_team(db: Session, card_id: int, user_id: int) -> JoinResult:
+    """Make the user a member of the card's team and book them for the night (caller commits).
+
+    Raises ``WinnerCardError``; ``JoinWindowClosed`` once the night is over.
+    """
+    qr_code = lock_card(db, card_id)
+    user = db.get(User, user_id)
+    if qr_code is None or user is None:
+        raise WinnerCardError("Invalid Code", "This QR code is invalid or does not exist.", status_code=404)
+    if qr_code.bound_team_id is None:
+        raise CardUnbound()
     team = db.get(Team, qr_code.bound_team_id)
     if team is None:
         raise WinnerCardError("Invalid Code", "This QR code is invalid or does not exist.", status_code=404)
@@ -208,8 +336,16 @@ def join_bound_team(db: Session, qr_code: QRCode, user: User) -> JoinResult:
     attending = qr_code.event is None or db.query(EventPlayer.id).filter(
         EventPlayer.event_id == qr_code.event_id, EventPlayer.user_id == user.id, EventPlayer.team_id == team.id
     ).first() is not None
-    if member is not None and attending:
-        return JoinResult(team=team, joined=False, already_done=True)
+    pending = None
+    if member is None and qr_code.join_by_request:
+        pending = db.query(TeamJoinRequest).filter(
+            TeamJoinRequest.team_id == team.id, TeamJoinRequest.user_id == user.id,
+            TeamJoinRequest.status == "pending").first()
+    if attending and (member is not None or pending is not None):
+        return JoinResult(team=team, joined=False, already_done=member is not None,
+                          requested=pending is not None, join_request=None)
+    if not join_window_open(qr_code):
+        raise JoinWindowClosed(team)
 
     # One use per new player, up to max_uses (same guarded UPDATE as redemptions).
     current = func.coalesce(QRCode.use_count, 0)
@@ -219,11 +355,17 @@ def join_bound_team(db: Session, qr_code: QRCode, user: User) -> JoinResult:
         .update({QRCode.use_count: current + 1}, synchronize_session=False)
     )
     if used != 1:
-        db.rollback()
         raise WinnerCardError("Code Used Up", "This QR code has reached its maximum number of uses.")
 
     joined = False
-    if member is None:
+    created_request = None
+    if member is None and qr_code.join_by_request:
+        if pending is None:
+            created_request = TeamJoinRequest(
+                team_id=team.id, user_id=user.id, request_token=secrets.token_urlsafe(32))
+            db.add(created_request)
+            db.flush()
+    elif member is None:
         from .team_claim import _is_claimable, _make_captain
 
         if _is_claimable(db, team):
@@ -234,7 +376,9 @@ def join_bound_team(db: Session, qr_code: QRCode, user: User) -> JoinResult:
         joined = True
     if qr_code.event is not None:
         record_user_attendance(db, qr_code.event, user, team.id, source="qr")
-    return JoinResult(team=team, joined=joined, already_done=False)
+    requested = member is None and bool(qr_code.join_by_request)
+    return JoinResult(team=team, joined=joined, already_done=False, requested=requested,
+                      join_request=created_request)
 
 
 def estimate_card_nights(db: Session, team_id: int) -> List[dict]:

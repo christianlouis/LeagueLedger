@@ -3,12 +3,14 @@
 import base64
 import json
 import re
-from datetime import date, datetime
+from datetime import date, datetime, time, timedelta
 
 import pytest
 from fastapi.testclient import TestClient
 from itsdangerous import TimestampSigner
 from sqlalchemy import create_engine
+from sqlalchemy import event as sa_event
+from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import sessionmaker
 from sqlalchemy.pool import StaticPool
 
@@ -26,6 +28,7 @@ from app.models import (
     QRRedemption,
     Team,
     TeamAchievement,
+    TeamJoinRequest,
     TeamMembership,
     User,
 )
@@ -42,6 +45,12 @@ ORIGIN = "http://testserver"
 @pytest.fixture()
 def factory(monkeypatch):
     engine = create_engine("sqlite://", connect_args={"check_same_thread": False}, poolclass=StaticPool)
+
+    @sa_event.listens_for(engine, "connect")
+    def enforce_foreign_keys(connection, _record):
+        # Like MySQL: a dangling foreign key (e.g. a card bound to a deleted team) fails.
+        connection.execute("PRAGMA foreign_keys=ON")
+
     Base.metadata.create_all(bind=engine)
     session_factory = sessionmaker(autocommit=False, autoflush=False, bind=engine)
     for module in (app_db, auth_middleware, redeem_view, quizmaster_view, schedule_view):
@@ -278,7 +287,7 @@ def test_matching_first_place_card_has_no_notice(client, factory, rover):
     assert "Hinweis" not in response.text
     login(client, rover["ralf"])
     page = client.get("/quizmaster/").text
-    assert "Gewinnerkarten drucken" in page and "Gewinnerkarte 1. Platz" not in page
+    assert "Gewinnerkarten drucken" in page and "Gewinnerkarte 1. Platz wurde" not in page
 
 
 def test_estimate_card_grants_achievement_and_badge_without_points(client, factory, rover):
@@ -297,3 +306,231 @@ def test_estimate_card_grants_achievement_and_badge_without_points(client, facto
     db.close()
     badges = {badge["key"]: badge for badge in team_badges([], team.id, cards)}
     assert badges["estimate"]["earned"] and badges["estimate"]["count"] == 1
+
+
+# --- review fixes: merge/delete, races, join window, join requests, reset, cancel, move ---
+
+def bind(client, factory, rover, prize="second", user="neil", **choice):
+    code = make_cards(factory, rover["event"])[prize]
+    login(client, rover[user])
+    assert scan(client, code, **(choice or {"new_team_name": "Neil's Nerds"})).status_code == 200
+    return code
+
+
+def test_merge_moves_bound_card_to_target_team(client, factory, rover):
+    from app.team_merge import merge_teams
+
+    code = bind(client, factory, rover, new_team_name="Neils Nerdz")
+    db = factory()
+    source = db.query(Team).filter_by(name="Neils Nerdz").one()
+    target = db.query(Team).filter_by(name="Neil's Nerds").one()
+    merge_teams(db, source, target)
+    db.commit()  # PRAGMA foreign_keys=ON: a card left on the deleted team would fail here
+    assert db.query(QRCode).filter_by(code=code).one().bound_team_id == target.id
+    db.close()
+
+
+def test_admin_team_delete_unbinds_the_card(client, factory, rover, monkeypatch):
+    from app.views import admin as admin_view
+
+    monkeypatch.setattr(admin_view, "SessionLocal", factory)
+
+    def override():
+        db = factory()
+        try:
+            yield db
+        finally:
+            db.close()
+
+    main.app.dependency_overrides[admin_view.get_db] = override
+    code = bind(client, factory, rover, new_team_name="Short Lived")
+    db = factory()
+    db.add(User(username="boss", email="boss@example.com", is_active=True, is_admin=True))
+    db.commit()
+    boss = db.query(User).filter_by(username="boss").one().id
+    team = db.query(Team).filter_by(name="Short Lived").one().id
+    db.close()
+    login(client, boss)
+    assert client.get(f"/admin/team/{team}/delete").status_code == 303
+    db = factory()
+    assert db.get(Team, team) is None
+    assert db.query(QRCode).filter_by(code=code).one().bound_team_id is None
+    db.close()
+
+
+def test_bound_team_foreign_key_nulls_itself_on_delete(factory):
+    fk = next(fk for fk in QRCode.__table__.foreign_keys if fk.parent.name == "bound_team_id")
+    assert fk.ondelete == "SET NULL"
+
+
+def test_race_on_join_redirects_back_to_the_card(client, factory, rover, monkeypatch):
+    code = bind(client, factory, rover)
+
+    def collide(*args, **kwargs):
+        raise IntegrityError("INSERT", {}, Exception("duplicate"))
+
+    monkeypatch.setattr(redeem_view, "join_bound_team", collide)
+    login(client, rover["zoe"])
+    response = scan(client, code)
+    assert response.status_code == 303 and response.headers["location"] == f"/redeem/{code}"
+
+
+def test_race_on_new_team_name_redirects_back_to_the_card(client, factory, rover, monkeypatch):
+    code = make_cards(factory, rover["event"])["third"]
+
+    def collide(*args, **kwargs):
+        raise IntegrityError("INSERT", {}, Exception("duplicate team name"))
+
+    monkeypatch.setattr(redeem_view, "resolve_team_choice", collide)
+    login(client, rover["neil"])
+    response = scan(client, code, new_team_name="Twin Phones")
+    assert response.status_code == 303 and response.headers["location"] == f"/redeem/{code}"
+    db = factory()
+    assert db.query(QRCode).filter_by(code=code).one().bound_team_id is None
+    db.close()
+
+
+def after_the_night(monkeypatch, rover, factory, hours=7):
+    db = factory()
+    night = db.get(Event, rover["event"]).event_date.date()
+    db.close()
+    monkeypatch.setattr(winner_cards, "local_now", lambda: datetime.combine(night + timedelta(days=1), time(hours)))
+
+
+def test_later_scans_only_join_until_six_the_morning_after(client, factory, rover, monkeypatch):
+    code = bind(client, factory, rover)
+    after_the_night(monkeypatch, rover, factory, hours=5)
+    login(client, rover["zoe"])
+    assert scan(client, code).status_code == 200  # 05:00: still the night
+
+    after_the_night(monkeypatch, rover, factory, hours=6)
+    login(client, rover["amy"])
+    page = client.get(f"/redeem/{code}")
+    assert page.status_code == 200
+    assert "Zur Teamseite" in page.text and "beitreten</button>" not in page.text
+    late = scan(client, code)
+    assert late.status_code == 303 and late.headers["location"] == f"/redeem/{code}"
+    db = factory()
+    team = db.query(Team).filter_by(name="Neil's Nerds").one()
+    assert db.query(TeamMembership).filter_by(user_id=rover["amy"], team_id=team.id).count() == 0
+    assert db.query(TeamMembership).filter_by(user_id=rover["zoe"], team_id=team.id).count() == 1
+    db.close()
+
+
+def test_first_scan_still_binds_after_the_night(client, factory, rover, monkeypatch):
+    after_the_night(monkeypatch, rover, factory, hours=20)
+    code = make_cards(factory, rover["event"])["third"]
+    login(client, rover["neil"])
+    assert scan(client, code, new_team_name="Late Registrants").status_code == 200
+    db = factory()
+    assert db.query(QRCode).filter_by(code=code).one().bound_team.name == "Late Registrants"
+    db.close()
+
+
+def test_card_for_team_with_members_sends_join_requests(client, factory, rover, monkeypatch):
+    mails = []
+
+    async def fake_mail(**kwargs):
+        mails.append(kwargs)
+        return True
+
+    monkeypatch.setattr("app.utils.mail.send_team_join_request_notification", fake_mail)
+    db = factory()
+    nerds = db.query(Team).filter_by(name="Neil's Nerds").one()
+    db.add(TeamMembership(user_id=rover["amy"], team_id=nerds.id, is_captain=True))
+    db.commit()
+    nerds_id = nerds.id
+    db.close()
+
+    code = bind(client, factory, rover, user="amy", team_id=str(nerds_id))
+    db = factory()
+    assert db.query(QRCode).filter_by(code=code).one().join_by_request is True
+    db.close()
+
+    login(client, rover["zoe"])
+    assert "Beitritt bei" in client.get(f"/redeem/{code}").text
+    response = scan(client, code)
+    assert response.status_code == 200, response.text
+    assert "Beitrittsanfrage ist beim Teamkapitän" in response.text
+    assert scan(client, code).status_code == 200  # repeat: no second request
+    db = factory()
+    assert db.query(TeamMembership).filter_by(user_id=rover["zoe"], team_id=nerds_id).count() == 0
+    assert db.query(TeamJoinRequest).filter_by(user_id=rover["zoe"], team_id=nerds_id, status="pending").count() == 1
+    player = db.query(EventPlayer).filter_by(user_id=rover["zoe"], event_id=rover["event"]).one()
+    assert player.team_id == nerds_id
+    db.close()
+    assert [mail["captain_email"] for mail in mails] == ["amy@example.com"]
+
+
+def test_new_team_card_joins_directly(client, factory, rover):
+    code = bind(client, factory, rover)
+    db = factory()
+    assert not db.query(QRCode).filter_by(code=code).one().join_by_request
+    db.close()
+
+
+def test_cards_of_a_cancelled_night_stop_working(client, factory, rover):
+    code = make_cards(factory, rover["event"])["first"]
+    db = factory()
+    db.get(Event, rover["event"]).status = "cancelled"
+    db.commit()
+    db.close()
+    login(client, rover["neil"])
+    assert client.get(f"/redeem/{code}").status_code == 410
+    refused = scan(client, code, new_team_name="Neil's Nerds")
+    assert refused.status_code == 410 and "abgesagt" in refused.text
+    db = factory()
+    assert db.query(QRCode).filter_by(code=code).one().bound_team_id is None
+    db.close()
+
+
+def test_moving_a_planned_night_moves_the_card_expiry(factory, rover):
+    from app.schedule import move_night
+
+    db = factory()
+    day = date.today() + timedelta(days=7)
+    night = Event(league_id=rover["league"], name="Quiz", location="Irish Rover",
+                  event_date=datetime.combine(day, time(20)), source="manual", status="planned")
+    db.add(night)
+    db.commit()
+    winner_cards.ensure_winner_cards(db, night)
+    new_day = day + timedelta(days=3)
+    move_night(db, night, new_day, time(19, 30))
+    db.commit()
+    expiries = {card.expires_at for card in db.query(QRCode).filter_by(event_id=night.id)}
+    assert expiries == {winner_cards.card_expiry(night)}
+    assert min(expiries).date() == new_day + timedelta(days=winner_cards.CARD_VALID_DAYS)
+    db.close()
+
+
+def test_quizmaster_resets_a_card(client, factory, rover):
+    code = bind(client, factory, rover, prize="estimate")
+    login(client, rover["zoe"])
+    assert scan(client, code).status_code == 200
+    db = factory()
+    card = db.query(QRCode).filter_by(code=code).one()
+    card_id, team_id = card.id, card.bound_team_id
+    db.close()
+    url = f"/quizmaster/events/{rover['event']}/winner-cards/{card_id}/reset"
+
+    login(client, rover["olga"])  # quizmaster of another league
+    assert client.post(url, data={"csrf_token": "x"}, headers={"Origin": ORIGIN}).status_code == 403
+
+    login(client, rover["ralf"])
+    page = client.get("/quizmaster/")
+    assert url in page.text and "Karte zurücksetzen" in page.text
+    token = csrf_from(page.text)
+    assert client.post(url, data={"csrf_token": "forged"}, headers={"Origin": ORIGIN}).status_code == 403
+    response = client.post(url, data={"csrf_token": token}, headers={"Origin": ORIGIN})
+    assert response.status_code == 303
+    db = factory()
+    card = db.get(QRCode, card_id)
+    assert (card.bound_team_id, card.use_count) == (None, 0)
+    assert db.query(TeamAchievement).filter_by(qr_code_id=card_id).count() == 0
+    assert db.query(QRRedemption).filter_by(qr_code_id=card_id).count() == 0
+    assert db.query(TeamMembership).filter_by(user_id=rover["zoe"], team_id=team_id).count() == 1
+    db.close()
+    assert "Gewinnerkarte zurückgesetzt" in client.get(response.headers["location"]).text
+
+    login(client, rover["amy"])  # the card registers a team again
+    assert scan(client, code, new_team_name="Amy's Aces").status_code == 200

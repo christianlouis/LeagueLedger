@@ -387,7 +387,8 @@ def test_0003_without_alter_support_only_creates_indexes(engine):
     assert {c[0] for c in ops.calls} == {"index"}
 
 
-WINNER_CARD_COLUMNS = {"prize", "bound_team_id"}
+WINNER_CARD_COLUMNS = {"prize", "bound_team_id", "join_by_request"}
+WINNER_CARD_INDEX = "ix_qr_codes_event_id"
 
 
 def strip_winner_cards(snapshot):
@@ -396,6 +397,7 @@ def strip_winner_cards(snapshot):
     table["columns"] = [column for column in table["columns"] if column[0] not in WINNER_CARD_COLUMNS]
     table["uniques"] = [unique for unique in table["uniques"] if not set(unique) & WINNER_CARD_COLUMNS]
     table["fks"] = [fk for fk in table["fks"] if not set(fk[0]) & WINNER_CARD_COLUMNS]
+    table["indexes"] = [index for index in table["indexes"] if index[0] != WINNER_CARD_INDEX]
     return snapshot
 
 
@@ -406,6 +408,8 @@ def without_winner_cards(drift):
             return d[2] == "qr_codes" and d[3].name in WINNER_CARD_COLUMNS
         if d[0] in ("add_fk", "add_constraint"):
             return d[1].table.name == "qr_codes" and set(d[1].columns.keys()) & WINNER_CARD_COLUMNS
+        if d[0] == "add_index":
+            return d[1].name == WINNER_CARD_INDEX
         return False
 
     return [d for d in drift if not later(d)]
@@ -581,10 +585,31 @@ def test_0010_adds_winner_card_columns_and_downgrades(engine):
     insp = inspect(engine)
     assert {"prize", "bound_team_id"} <= {c["name"] for c in insp.get_columns("qr_codes")}
     assert ("event_id", "prize") in {tuple(u["column_names"]) for u in insp.get_unique_constraints("qr_codes")}
+    assert "ix_qr_codes_event_id" in {i["name"] for i in insp.get_indexes("qr_codes")}
+    fk = next(fk for fk in insp.get_foreign_keys("qr_codes") if fk["name"] == "fk_qr_codes_bound_team_id")
+    assert fk["options"].get("ondelete") == "SET NULL"
     with engine.connect() as conn:
         assert conn.execute(text("SELECT code, prize, bound_team_id FROM qr_codes")).one() == ("OLD-1", None, None)
     assert migrate.schema_drift(engine) == []
     migrate._run(engine, config, command.downgrade, "0009_league_changes")
-    assert "prize" not in {c["name"] for c in inspect(engine).get_columns("qr_codes")}
+    insp = inspect(engine)
+    assert "prize" not in {c["name"] for c in insp.get_columns("qr_codes")}
+    assert "uq_qr_codes_event_prize" not in {u["name"] for u in insp.get_unique_constraints("qr_codes")}
+    # The explicit event index stays (on MySQL it carries the event foreign key).
+    assert "ix_qr_codes_event_id" in {i["name"] for i in insp.get_indexes("qr_codes")}
     with engine.connect() as conn:
         assert conn.execute(text("SELECT code FROM qr_codes")).scalar() == "OLD-1"
+    # Up again over the kept index: only the missing pieces are added.
+    migrate._run(engine, config, command.upgrade, "0010_winner_cards")
+    assert migrate.schema_drift(engine) == []
+
+
+def test_0010_on_a_create_all_database_is_a_noop(engine):
+    from alembic import command
+
+    Base.metadata.create_all(bind=engine)
+    migrate._run(engine, migrate.alembic_config(), command.stamp, "0009_league_changes")
+    before = schema_snapshot(engine)
+    migrate._run(engine, migrate.alembic_config(), command.upgrade, "0010_winner_cards")
+    assert schema_snapshot(engine) == before
+    assert migrate.schema_drift(engine) == []

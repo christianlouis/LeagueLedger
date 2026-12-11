@@ -4454,3 +4454,36 @@ msgstr "Du spielst schon für ein anderes Team"
 
 msgid "You are already playing for team “%(team)s” tonight. One player, one team per night: ask the quizmaster if this is wrong."
 msgstr "Du spielst heute Abend schon für das Team „%(team)s“. Pro Abend gilt: ein Team pro Person. Sprich den Quizmaster an, falls das nicht stimmt."
+
+msgid "Joining with this card only works on the quiz night itself (until 6 am the morning after). Ask your team captain for an invite, or send a join request from the team page."
+msgstr "Mit dieser Karte kannst du nur am Quizabend selbst beitreten (bis 6 Uhr am nächsten Morgen). Frag deinen Teamkapitän nach einer Einladung oder schick über die Teamseite eine Beitrittsanfrage."
+
+msgid "Go to the team page"
+msgstr "Zur Teamseite"
+
+msgid "This team already existed before the card was registered, so its captain confirms new members. Tap below: you are on tonight's player list right away, and the captain gets your join request."
+msgstr "Dieses Team gab es schon, bevor die Karte eingetragen wurde, deshalb bestätigt der Kapitän neue Mitglieder. Tipp unten: Du stehst sofort auf der Spielerliste des Abends und der Kapitän bekommt deine Beitrittsanfrage."
+
+msgid "Ask to join %(team)s"
+msgstr "Beitritt bei %(team)s anfragen"
+
+msgid "You are on tonight's player list for team %(team)s. Your join request has gone to the team captain."
+msgstr "Du stehst für das Team %(team)s auf der Spielerliste des Abends. Deine Beitrittsanfrage ist beim Teamkapitän."
+
+msgid "Quiz night cancelled"
+msgstr "Quizabend abgesagt"
+
+msgid "This quiz night was cancelled, so its winner cards no longer work."
+msgstr "Dieser Quizabend wurde abgesagt, seine Gewinnerkarten gelten deshalb nicht mehr."
+
+msgid "Winner card reset. The next scan registers a team again."
+msgstr "Gewinnerkarte zurückgesetzt. Der nächste Scan trägt wieder ein Team ein."
+
+msgid "Reset this winner card? The team loses the card and its achievement, the next scan registers a team again. Players who already joined the team with the card stay members."
+msgstr "Diese Gewinnerkarte zurücksetzen? Das Team verliert die Karte und ihren Erfolg, der nächste Scan trägt wieder ein Team ein. Wer mit der Karte schon ins Team gekommen ist, bleibt Mitglied."
+
+msgid "Winner card %(prize)s: %(team)s"
+msgstr "Gewinnerkarte %(prize)s: %(team)s"
+
+msgid "Reset card"
+msgstr "Karte zurücksetzen"
