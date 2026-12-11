@@ -20,6 +20,7 @@ MODULES = [
     "app.db",
     "app.league_context",
     "app.models",
+    "app.monitoring",
     "app.schemas",
     "app.templates_config",
     "app.utils.auth",

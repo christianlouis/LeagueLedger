@@ -15,9 +15,11 @@ hard-deleted. They can be archived (``is_active = False``), which hides them
 from public league selection while keeping all historic data intact.
 """
 import hmac
+import json
 import re
 import secrets
-from typing import Dict, List, Optional
+from datetime import datetime, time, timedelta
+from typing import Dict, List, Optional, Tuple
 
 from fastapi import APIRouter, Depends, Form, HTTPException, Request, status
 from fastapi.responses import HTMLResponse, RedirectResponse
@@ -28,9 +30,10 @@ from sqlalchemy.orm import Session
 from ..auth.permissions import require_admin
 from ..db import get_db
 from ..league_context import DEFAULT_LEAGUE_SLUG, slugify
-from ..models import Event, League, QRCode, QRSet, Season, Team, VenueBrand
+from ..models import Event, EventResult, League, LeagueChange, QRCode, QRSet, Season, Team, VenueBrand
+from ..quiz_results import DEFAULT_PLACEMENT_POINTS, parse_placement_points, placement_table, published_only
 from ..ranks import RankTierError, default_tiers, parse_rank_tiers, tiers_as_text
-from ..seasons import SeasonValidationError, halfway_date, validate_season
+from ..seasons import SeasonValidationError, current_season, halfway_date, validate_season
 from ..templates_config import templates
 
 router = APIRouter()
@@ -201,6 +204,101 @@ def parse_guest_min_nights(value: Optional[str]):
     return nights, None
 
 
+# --- Scoring rules (#222) ------------------------------------------------------
+
+MAX_SCHEME_ENTRIES = 30
+SCHEME_SPLIT = re.compile(r"[,;\s]+")
+
+
+def scheme_text(table) -> str:
+    """``[10, 8, 6]`` -> ``"10, 8, 6"`` (the form's input format)."""
+    return ", ".join(str(value) for value in table)
+
+
+def parse_points_scheme(value: Optional[str], current: Optional[List[float]] = None):
+    """``(table or None, error code or None)`` for the placement points field.
+
+    Input like ``"10, 8, 6, 5, 4, 3, 2, 1"`` (commas, semicolons or spaces).
+    Entries must be whole numbers >= 0 that never increase, at most
+    ``MAX_SCHEME_ENTRIES``. Empty means the default table and returns ``None``.
+    ``current`` (the league's table) is accepted unchanged even if it was set
+    elsewhere with decimals, so saving other fields never fails on it.
+    """
+    text = _clean(value)
+    if not text:
+        return None, None
+    parts = [part for part in SCHEME_SPLIT.split(text) if part]
+    if current is not None:
+        try:
+            if parse_placement_points(",".join(parts)) == list(current):
+                return list(current), None
+        except (TypeError, ValueError):
+            pass
+    if len(parts) > MAX_SCHEME_ENTRIES:
+        return None, "too_many"
+    table: List[int] = []
+    for part in parts:
+        if not re.fullmatch(r"[+-]?\d+", part):
+            return None, "not_int"
+        number = int(part)
+        if number < 0:
+            return None, "negative"
+        if table and number > table[-1]:
+            return None, "increasing"
+        table.append(number)
+    return table, None
+
+
+def published_nights_this_season(db: Session, league: League) -> Tuple[int, Optional[Season]]:
+    """Published quiz nights with results in the league's current season.
+
+    Without seasons the tables show all time, so every published night counts.
+    Points are recomputed for past seasons and all-time ranks too, so when the
+    current season has no published night yet, earlier nights count instead.
+    """
+    season = current_season(db, league.id)
+    query = (
+        db.query(func.count(func.distinct(Event.id)))
+        .join(EventResult, EventResult.event_id == Event.id)
+        .filter(Event.league_id == league.id)
+        .filter(published_only())
+    )
+    if season is not None:
+        query = query.filter(
+            Event.event_date >= datetime.combine(season.start_date, time.min),
+            Event.event_date < datetime.combine(season.end_date + timedelta(days=1), time.min),
+        )
+        count = query.scalar() or 0
+        if count:
+            return count, season
+        query = (
+            db.query(func.count(func.distinct(Event.id)))
+            .join(EventResult, EventResult.event_id == Event.id)
+            .filter(Event.league_id == league.id)
+            .filter(published_only())
+        )
+    return query.scalar() or 0, season
+
+
+def _recent_changes(db: Session, league: Optional[League], limit: int = 10) -> List[LeagueChange]:
+    if league is None:
+        return []
+    return (
+        db.query(LeagueChange)
+        .filter(LeagueChange.league_id == league.id)
+        .order_by(LeagueChange.created_at.desc(), LeagueChange.id.desc())
+        .limit(limit)
+        .all()
+    )
+
+
+def _scoring_values(league: Optional[League]) -> Dict[str, str]:
+    return {
+        "placement_points": scheme_text(placement_table(league)),
+        "qr_points_tiebreaker": "1" if league is not None and league.qr_points_tiebreaker else "0",
+    }
+
+
 def _parse_extras(rank_tiers: str, guest_min_nights: str, errors: Dict[str, str]):
     tiers = None
     try:
@@ -222,6 +320,7 @@ def _form_response(
     errors: Optional[Dict[str, str]] = None,
     status_code: int = 200,
 ) -> HTMLResponse:
+    published_nights, season = published_nights_this_season(db, league) if league else (0, None)
     return templates.TemplateResponse(
         "admin/leagues/form.html",
         {
@@ -239,6 +338,11 @@ def _form_response(
             "base_url": str(request.base_url).rstrip("/"),
             "invite_panel": _invite_panel(request, db, league),
             "default_tiers": default_tiers(league),
+            "default_scheme": scheme_text(DEFAULT_PLACEMENT_POINTS),
+            "scheme_max": MAX_SCHEME_ENTRIES,
+            "published_nights": published_nights,
+            "current_season": season,
+            "league_changes": _recent_changes(db, league),
             "limits": {
                 "name_min": NAME_MIN_LENGTH,
                 "name_max": NAME_MAX_LENGTH,
@@ -296,7 +400,7 @@ async def list_leagues(request: Request, show: str = "all", db: Session = Depend
 @require_admin()
 async def new_league_form(request: Request, db: Session = Depends(get_db)):
     values = {"name": "", "slug": "", "description": "", "publisher_name": "", "result_rounds": "",
-              "rank_tiers": "", "guest_min_nights": ""}
+              "rank_tiers": "", "guest_min_nights": "", **_scoring_values(None)}
     return _form_response(request, db, league=None, values=values)
 
 
@@ -311,6 +415,8 @@ async def create_league(
     result_rounds: str = Form(""),
     rank_tiers: str = Form(""),
     guest_min_nights: str = Form(""),
+    placement_points: str = Form(""),
+    qr_points_tiebreaker: str = Form("0"),
     csrf_token: str = Form(""),
     db: Session = Depends(get_db),
 ):
@@ -322,13 +428,18 @@ async def create_league(
     publisher_name = _clean(publisher_name)
     values = {"name": name, "slug": slug, "description": description, "publisher_name": publisher_name,
               "result_rounds": _clean(result_rounds), "rank_tiers": (rank_tiers or "").strip(),
-              "guest_min_nights": _clean(guest_min_nights)}
+              "guest_min_nights": _clean(guest_min_nights),
+              "placement_points": _clean(placement_points),
+              "qr_points_tiebreaker": "1" if qr_points_tiebreaker == "1" else "0"}
 
     errors = validate_league_form(db, name, slug, description, publisher_name)
     rounds, rounds_error = parse_result_rounds(result_rounds)
     if rounds_error:
         errors["result_rounds"] = rounds_error
     tiers, guests = _parse_extras(rank_tiers, guest_min_nights, errors)
+    scheme, scheme_error = parse_points_scheme(placement_points)
+    if scheme_error:
+        errors["placement_points"] = scheme_error
     if errors:
         return _form_response(request, db, league=None, values=values, errors=errors, status_code=400)
 
@@ -340,6 +451,8 @@ async def create_league(
         result_rounds=rounds,
         rank_tiers=tiers,
         guest_min_nights=guests,
+        placement_points=None if scheme in (None, DEFAULT_PLACEMENT_POINTS) else scheme,
+        qr_points_tiebreaker=values["qr_points_tiebreaker"] == "1",
         is_active=True,
     )
     db.add(league)
@@ -366,6 +479,7 @@ async def edit_league_form(request: Request, league_id: int, db: Session = Depen
         "result_rounds": str(league.result_rounds) if league.result_rounds else "",
         "rank_tiers": tiers_as_text(league),
         "guest_min_nights": str(league.guest_min_nights) if league.guest_min_nights else "",
+        **_scoring_values(league),
     }
     return _form_response(request, db, league=league, values=values)
 
@@ -382,6 +496,9 @@ async def update_league(
     result_rounds: str = Form(""),
     rank_tiers: str = Form(""),
     guest_min_nights: str = Form(""),
+    placement_points: str = Form(""),
+    qr_points_tiebreaker: str = Form("0"),
+    confirm_scoring_change: str = Form(""),
     csrf_token: str = Form(""),
     db: Session = Depends(get_db),
 ):
@@ -394,13 +511,35 @@ async def update_league(
     publisher_name = _clean(publisher_name)
     values = {"name": name, "slug": slug, "description": description, "publisher_name": publisher_name,
               "result_rounds": _clean(result_rounds), "rank_tiers": (rank_tiers or "").strip(),
-              "guest_min_nights": _clean(guest_min_nights)}
+              "guest_min_nights": _clean(guest_min_nights),
+              "placement_points": _clean(placement_points),
+              "qr_points_tiebreaker": "1" if qr_points_tiebreaker == "1" else "0"}
 
     errors = validate_league_form(db, name, slug, description, publisher_name, league=league)
     rounds, rounds_error = parse_result_rounds(result_rounds)
     if rounds_error:
         errors["result_rounds"] = rounds_error
     tiers, guests = _parse_extras(rank_tiers, guest_min_nights, errors)
+
+    old_scheme = placement_table(league)
+    scheme, scheme_error = parse_points_scheme(placement_points, current=old_scheme)
+    if scheme_error:
+        errors["placement_points"] = scheme_error
+    new_scheme = scheme if scheme is not None else list(DEFAULT_PLACEMENT_POINTS)
+    old_tiebreaker = bool(league.qr_points_tiebreaker)
+    new_tiebreaker = values["qr_points_tiebreaker"] == "1"
+    rule_changes = []
+    if not scheme_error and new_scheme != old_scheme:
+        rule_changes.append(("placement_points", json.dumps(old_scheme), json.dumps(new_scheme)))
+    if new_tiebreaker != old_tiebreaker:
+        rule_changes.append(("qr_points_tiebreaker", json.dumps(old_tiebreaker), json.dumps(new_tiebreaker)))
+    published_nights = 0
+    if rule_changes:
+        # League points are recalculated from the placements on every request,
+        # so a new table or tie rule also rewrites the nights already played.
+        published_nights, _season = published_nights_this_season(db, league)
+        if published_nights and confirm_scoring_change != "1":
+            errors["confirm_scoring_change"] = "required"
     if errors:
         return _form_response(request, db, league=league, values=values, errors=errors, status_code=400)
 
@@ -411,6 +550,13 @@ async def update_league(
     league.result_rounds = rounds
     league.rank_tiers = tiers
     league.guest_min_nights = guests
+    if not scheme_error and new_scheme != old_scheme:
+        league.placement_points = None if new_scheme == DEFAULT_PLACEMENT_POINTS else new_scheme
+    league.qr_points_tiebreaker = new_tiebreaker
+    user_id = request.session.get("user_id")
+    for field, old_value, new_value in rule_changes:
+        db.add(LeagueChange(league_id=league.id, user_id=user_id, field=field, old_value=old_value,
+                            new_value=new_value, affected_nights=published_nights))
     try:
         db.commit()
     except IntegrityError:
@@ -487,6 +633,7 @@ async def delete_league(
     name = league.name
     # Share-image looks are settings, not usage: they go with the league.
     db.query(VenueBrand).filter(VenueBrand.league_id == league.id).delete(synchronize_session=False)
+    db.query(LeagueChange).filter(LeagueChange.league_id == league.id).delete(synchronize_session=False)
     db.delete(league)
     db.commit()
     _flash(request, f"League \"{name}\" deleted.")

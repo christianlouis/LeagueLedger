@@ -19,7 +19,7 @@ from ..db import SessionLocal, Base
 from ..models import (
     User, League, Team, TeamMembership, QRCode, QRSet, TeamAchievement, Event,
     OAuthAccount, TeamJoinRequest, EventAttendee, UserPoints, QRRedemption,
-    EventResult, LeagueQuizmaster, EventPlayer, VenuePublican, EventChange, PubPublican
+    EventResult, LeagueQuizmaster, EventPlayer, VenuePublican, EventChange, LeagueChange, PubPublican
 )
 from ..templates_config import templates
 from ..quiz_results import STATUS_CANCELLED
@@ -600,6 +600,9 @@ async def delete_record(
             synchronize_session=False
         )
         db.query(EventChange).filter(EventChange.user_id == record_id).update(
+            {"user_id": None}, synchronize_session=False
+        )
+        db.query(LeagueChange).filter(LeagueChange.user_id == record_id).update(
             {"user_id": None}, synchronize_session=False
         )
         db.query(Event).filter(Event.quizmaster_id == record_id).update(

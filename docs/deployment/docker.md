@@ -111,6 +111,9 @@ MAIL_FROM_NAME=LeagueLedger
 
 # OAuth Configuration
 # ... provider-specific settings
+
+# Error monitoring (optional, see "Error monitoring (Sentry)" below)
+SENTRY_DSN=
 ```
 
 ## Production Deployment Considerations
@@ -248,6 +251,28 @@ Update the OAuth provider configuration in your `.env` file to use your producti
 # OAuth Callback URLs
 LEAGUELEDGER_BASE_URL=https://leagueledger.yourdomain.com
 ```
+
+### 6. Error Monitoring (Sentry)
+
+LeagueLedger can report unhandled exceptions to [Sentry](https://sentry.io)
+(or a self-hosted Sentry/GlitchTip). It is **off by default**: without
+`SENTRY_DSN` the SDK is not initialised and nothing is sent.
+
+| Variable | Default | Meaning |
+|---|---|---|
+| `SENTRY_DSN` | empty (disabled) | Project DSN from Sentry. Setting it enables error reporting. |
+| `SENTRY_ENVIRONMENT` | value of `LEAGUELEDGER_ENV` (`production`) | Environment tag shown in Sentry, e.g. `production` or `staging`. |
+| `SENTRY_TRACES_SAMPLE_RATE` | `0` | Share of requests sent as performance traces (`0.0`-`1.0`). `0` = errors only. |
+
+Privacy: `send_default_pii` is off; request bodies and stack-frame local
+variables are never attached. A
+`before_send` hook (`app/monitoring.py`) additionally removes cookies, form/JSON
+bodies, query strings and credential headers (`Authorization`, `Cookie`,
+API keys) and strips user data down to the internal user id. Sentry's own
+`SENTRY_RELEASE` variable can be set to tag events with a version.
+
+On startup the log shows `Sentry error monitoring enabled (environment=...)`
+when it is active.
 
 ## Container Management
 
