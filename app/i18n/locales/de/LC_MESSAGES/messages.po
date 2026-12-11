@@ -4343,3 +4343,68 @@ msgstr "Ein Foto oder eine Skizze vom Raum, in der die Tische mit den Namen aus 
 
 msgid "Remove picture"
 msgstr "Bild entfernen"
+msgid "League points per place"
+msgstr "Ligapunkte pro Platz"
+
+msgid "League points for place 1, 2, 3 … of a quiz night, separated by commas, e.g. %(example)s. Whole numbers from 0, never more than the place before, at most %(max)s entries. The last value also goes to every lower place. Empty = default (%(example)s)."
+msgstr "Ligapunkte für Platz 1, 2, 3 … eines Quizabends, durch Kommas getrennt, z. B. %(example)s. Ganze Zahlen ab 0, nie mehr als der Platz davor, höchstens %(max)s Einträge. Der letzte Wert gilt auch für alle Plätze dahinter. Leer = Standard (%(example)s)."
+
+msgid "At most %(max)s entries, please."
+msgstr "Bitte höchstens %(max)s Einträge."
+
+msgid "Points must not be negative."
+msgstr "Punkte dürfen nicht negativ sein."
+
+msgid "A lower place must not get more points than the place before."
+msgstr "Ein hinterer Platz darf nicht mehr Punkte bekommen als der Platz davor."
+
+msgid "Please enter whole numbers separated by commas, e.g. %(example)s."
+msgstr "Bitte gib ganze Zahlen durch Kommas getrennt ein, z. B. %(example)s."
+
+msgid "and below"
+msgstr "und dahinter"
+
+msgid "Tie rule"
+msgstr "Gleichstand"
+
+msgid "On a quiz night, equal quiz points are decided by the estimate question (smaller deviation wins). Teams that are still equal share the place and both get the points of the higher place (1, 2, 2, 4)."
+msgstr "Am Quizabend entscheidet bei gleichen Quizpunkten die Schätzfrage (kleinere Abweichung gewinnt). Teams, die dann noch gleichauf sind, teilen sich den Platz und bekommen beide die Punkte des besseren Platzes (1, 2, 2, 4)."
+
+msgid "Equal league points in the table are decided by:"
+msgstr "Bei gleichen Ligapunkten in der Tabelle entscheiden:"
+
+msgid "quiz points, then wins"
+msgstr "Quizpunkte, dann Siege"
+
+msgid "quiz points, then QR-code points, then wins"
+msgstr "Quizpunkte, dann QR-Code-Punkte, dann Siege"
+
+msgid "Changing the scoring affects nights already played"
+msgstr "Eine Änderung der Wertung betrifft schon gespielte Abende"
+
+msgid "This league has %(count)s published quiz nights in the current season (%(season)s)."
+msgstr "Diese Liga hat %(count)s veröffentlichte Quizabende in der laufenden Saison (%(season)s)."
+
+msgid "This league has %(count)s published quiz nights."
+msgstr "Diese Liga hat %(count)s veröffentlichte Quizabende."
+
+msgid "League points are not stored per night: they are recalculated from the placements every time a table is shown. A new points scheme or tie rule therefore applies at once to all nights already played, including earlier seasons and the all-time ranks. Quiz points and placements stay as they are. The change is logged."
+msgstr "Ligapunkte werden nicht pro Abend gespeichert, sondern bei jeder Tabelle neu aus den Platzierungen berechnet. Ein neues Punkteschema oder eine neue Gleichstandsregel gilt deshalb sofort für alle schon gespielten Abende, auch für frühere Saisons und die Ränge über alle Zeiten. Quizpunkte und Platzierungen bleiben, wie sie sind. Die Änderung wird protokolliert."
+
+msgid "Understood: the tables change retroactively. Save anyway."
+msgstr "Verstanden: Die Tabellen ändern sich rückwirkend. Trotzdem speichern."
+
+msgid "You changed the points scheme or tie rule. Please tick the box to confirm."
+msgstr "Du hast das Punkteschema oder die Gleichstandsregel geändert. Bitte setz zur Bestätigung den Haken."
+
+msgid "Scoring changes"
+msgstr "Änderungen an der Wertung"
+
+msgid "unknown"
+msgstr "unbekannt"
+
+msgid "Points per place"
+msgstr "Punkte pro Platz"
+
+msgid "%(count)s published nights affected"
+msgstr "%(count)s veröffentlichte Abende betroffen"

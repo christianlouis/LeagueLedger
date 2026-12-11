@@ -499,3 +499,208 @@ def test_season_routes_need_admin_and_csrf(client, users):
     assert client.post(f"/admin/leagues/{users['default_league']}/seasons",
                        data={"name": "X", "start_date": "2027-01-01", "end_date": "2027-12-31",
                              "csrf_token": "wrong"}).status_code == 403
+
+
+# --- Scoring rules: points per place, tie rule, warning + log (#222) ------------
+
+from app.models import EventResult, LeagueChange, Season  # noqa: E402
+
+
+@pytest.mark.parametrize(
+    "text,expected,error",
+    [
+        ("", None, None),
+        ("10, 8, 6, 5, 4, 3, 2, 1", [10, 8, 6, 5, 4, 3, 2, 1], None),
+        ("12;10 8  8,0", [12, 10, 8, 8, 0], None),
+        ("5", [5], None),
+        ("10, 8.5, 6", None, "not_int"),
+        ("10, abc", None, "not_int"),
+        ("10, -1", None, "negative"),
+        ("8, 10", None, "increasing"),
+        (", ".join(["1"] * 31), None, "too_many"),
+    ],
+)
+def test_parse_points_scheme(text, expected, error):
+    assert admin_leagues.parse_points_scheme(text) == (expected, error)
+
+
+def test_parse_points_scheme_accepts_an_unchanged_decimal_table():
+    """A table set elsewhere with decimals must not block saving other fields."""
+    assert admin_leagues.parse_points_scheme("10, 7.5, 5", current=[10, 7.5, 5]) == ([10, 7.5, 5], None)
+    assert admin_leagues.parse_points_scheme("10, 7.5, 4", current=[10, 7.5, 5]) == (None, "not_int")
+
+
+def _post_edit(client, league_id, token, **extra):
+    data = {"name": "Rover League", "slug": "rover", "csrf_token": token}
+    data.update(extra)
+    return client.post(f"/admin/leagues/{league_id}", data=data, follow_redirects=False)
+
+
+def _published_night(session_factory, league_id, when=None, status="published"):
+    session = session_factory()
+    try:
+        event = Event(name="Quiz Night", league_id=league_id, event_date=when or datetime.now(), status=status)
+        team = session.query(Team).filter_by(league_id=league_id).first()
+        session.add(event)
+        session.commit()
+        session.add(EventResult(event_id=event.id, team_id=team.id, points=42))
+        session.commit()
+    finally:
+        session.close()
+
+
+def _changes(session_factory, league_id):
+    session = session_factory()
+    try:
+        return [(c.field, c.old_value, c.new_value, c.affected_nights, c.user_id)
+                for c in session.query(LeagueChange).filter_by(league_id=league_id).order_by(LeagueChange.id)]
+    finally:
+        session.close()
+
+
+def test_form_shows_scheme_field_preview_and_tie_rule(client, users, session_factory):
+    league_id = _league_with_event(session_factory)
+    token = as_admin(client, users)
+    page = client.get(f"/admin/leagues/{league_id}")
+    assert 'name="placement_points" value="10, 8, 6, 5, 4, 3, 2, 1"' in page.text
+    assert "data-points-preview" in page.text
+    assert 'name="qr_points_tiebreaker" value="1"' in page.text
+    assert "js/league-scoring.js" in page.text
+    # The event of _league_with_event has no results: nothing to warn about.
+    assert "data-scoring-warning" not in page.text
+    assert token
+
+
+def test_create_league_with_scheme_and_tie_rule(client, users, session_factory):
+    token = as_admin(client, users)
+    response = client.post(
+        "/admin/leagues/new",
+        data={"name": "Pub Cup", "placement_points": "5, 3, 1", "qr_points_tiebreaker": "1", "csrf_token": token},
+        follow_redirects=False,
+    )
+    assert response.status_code == 303
+    league = get_league(session_factory, slug="pub-cup")
+    assert league.placement_points == [5, 3, 1]
+    assert league.qr_points_tiebreaker is True
+
+
+def test_create_league_with_default_scheme_stores_null(client, users, session_factory):
+    token = as_admin(client, users)
+    client.post("/admin/leagues/new",
+                data={"name": "Pub Cup", "placement_points": "10, 8, 6, 5, 4, 3, 2, 1", "csrf_token": token})
+    league = get_league(session_factory, slug="pub-cup")
+    assert league.placement_points is None
+    assert league.qr_points_tiebreaker is False
+
+
+@pytest.mark.parametrize(
+    "text,message",
+    [
+        ("8, 10", "Ein hinterer Platz darf nicht mehr Punkte bekommen als der Platz davor."),
+        ("10, -2", "Punkte dürfen nicht negativ sein."),
+        ("ten, eight", "Bitte gib ganze Zahlen durch Kommas getrennt ein"),
+        (", ".join(["1"] * 31), "Bitte höchstens 30 Einträge."),
+    ],
+)
+def test_invalid_scheme_is_rejected_with_message(client, users, session_factory, text, message):
+    league_id = _league_with_event(session_factory)
+    token = as_admin(client, users)
+    response = _post_edit(client, league_id, token, placement_points=text)
+    assert response.status_code == 400
+    error = re.search(r'id="placement_points-error">(.*?)</p>', response.text, re.S)
+    assert error and message in error.group(1)
+    assert get_league(session_factory, id=league_id).placement_points is None
+    assert _changes(session_factory, league_id) == []
+
+
+def test_scheme_change_without_published_nights_needs_no_confirm(client, users, session_factory):
+    league_id = _league_with_event(session_factory)
+    token = as_admin(client, users)
+    response = _post_edit(client, league_id, token, placement_points="12, 9, 7")
+    assert response.status_code == 303
+    assert get_league(session_factory, id=league_id).placement_points == [12, 9, 7]
+    # Still logged, with no nights affected.
+    assert _changes(session_factory, league_id) == [
+        ("placement_points", "[10, 8, 6, 5, 4, 3, 2, 1]", "[12, 9, 7]", 0, users["admin"]),
+    ]
+
+
+def test_scheme_change_with_published_nights_needs_confirm(client, users, session_factory):
+    league_id = _league_with_event(session_factory)
+    _published_night(session_factory, league_id)
+    token = as_admin(client, users)
+
+    page = client.get(f"/admin/leagues/{league_id}")
+    assert "data-scoring-warning" in page.text
+    assert "Diese Liga hat 1 veröffentlichte Quizabende." in page.text  # German is the default
+
+    response = _post_edit(client, league_id, token, placement_points="12, 9, 7")
+    assert response.status_code == 400
+    assert 'id="confirm_scoring_change-error"' in response.text
+    assert "Bitte setz zur Bestätigung den Haken." in response.text
+    assert 'value="12, 9, 7"' in response.text  # input kept
+    assert get_league(session_factory, id=league_id).placement_points is None
+    assert _changes(session_factory, league_id) == []
+
+    response = _post_edit(client, league_id, token, placement_points="12, 9, 7", confirm_scoring_change="1")
+    assert response.status_code == 303
+    assert get_league(session_factory, id=league_id).placement_points == [12, 9, 7]
+    assert _changes(session_factory, league_id) == [
+        ("placement_points", "[10, 8, 6, 5, 4, 3, 2, 1]", "[12, 9, 7]", 1, users["admin"]),
+    ]
+    page = client.get(f"/admin/leagues/{league_id}")
+    assert 'id="scoring-log"' in page.text and "[12, 9, 7]" in page.text
+
+
+def test_tie_rule_change_with_published_nights_needs_confirm_and_is_logged(client, users, session_factory):
+    league_id = _league_with_event(session_factory)
+    _published_night(session_factory, league_id)
+    token = as_admin(client, users)
+    assert _post_edit(client, league_id, token, qr_points_tiebreaker="1").status_code == 400
+    assert get_league(session_factory, id=league_id).qr_points_tiebreaker is False
+    response = _post_edit(client, league_id, token, qr_points_tiebreaker="1", confirm_scoring_change="1")
+    assert response.status_code == 303
+    assert get_league(session_factory, id=league_id).qr_points_tiebreaker is True
+    assert _changes(session_factory, league_id) == [("qr_points_tiebreaker", "false", "true", 1, users["admin"])]
+
+
+def test_unchanged_scheme_saves_other_fields_without_confirm(client, users, session_factory):
+    league_id = _league_with_event(session_factory)
+    _published_night(session_factory, league_id)
+    token = as_admin(client, users)
+    response = _post_edit(client, league_id, token, placement_points="10,8,6,5,4,3,2,1", description="New text")
+    assert response.status_code == 303
+    assert get_league(session_factory, id=league_id).description == "New text"
+    assert _changes(session_factory, league_id) == []
+
+
+def test_only_published_nights_of_the_current_season_trigger_the_warning(client, users, session_factory):
+    league_id = _league_with_event(session_factory)
+    today = datetime.now().date()
+    session = session_factory()
+    session.add(Season(league_id=league_id, name="This year", start_date=today.replace(month=1, day=1),
+                       end_date=today.replace(month=12, day=31)))
+    session.commit()
+    session.close()
+    # A draft this season and a published night of an earlier season do not count.
+    _published_night(session_factory, league_id, status="draft")
+    _published_night(session_factory, league_id, when=datetime(today.year - 1, 6, 1))
+    token = as_admin(client, users)
+    response = _post_edit(client, league_id, token, placement_points="3, 2, 1")
+    assert response.status_code == 303
+    assert _changes(session_factory, league_id)[0][3] == 0
+
+    _published_night(session_factory, league_id)
+    page = client.get(f"/admin/leagues/{league_id}")
+    assert "(This year)" in page.text
+    assert _post_edit(client, league_id, token, placement_points="4, 2, 1").status_code == 400
+
+
+def test_scheme_change_needs_admin(client, users, session_factory):
+    league_id = _league_with_event(session_factory)
+    token = as_admin(client, users)
+    login(client, users["player"])
+    response = _post_edit(client, league_id, token, placement_points="1", confirm_scoring_change="1")
+    assert response.status_code in (302, 303, 401, 403)
+    assert get_league(session_factory, id=league_id).placement_points is None
+    assert _changes(session_factory, league_id) == []
