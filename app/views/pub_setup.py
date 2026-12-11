@@ -9,6 +9,7 @@ Colours and logo post to the venue page's form (``/quizmaster/venue/brand``),
 quizmasters are invited with the shared invitation panel; both come back here.
 Progress is derived from the data (``app.pub_setup.setup_status``), never stored.
 """
+import re
 from datetime import date
 from urllib.parse import urlencode
 
@@ -21,18 +22,21 @@ from sqlalchemy.orm import Session
 from .. import admin_audit
 from ..calendar_feed import public_base_url
 from ..db import SessionLocal
-from ..entitlements import LEAGUE_SUFFIX
 from ..i18n import request_language, translate
-from ..league_context import slugify
 from ..models import Event, League, LeagueChange, Pub, PubPublican, Season
 from ..pub_setup import (
     TrialNightError,
+    can_create_league,
+    can_create_season,
     can_setup_pub,
     create_trial_night,
+    default_league_name,
     delete_trial_night,
     house_league,
+    local_today,
     setup_pubs,
     setup_status,
+    setup_statuses,
 )
 from ..pubs import league_frozen
 from ..quiz_results import DEFAULT_PLACEMENT_POINTS, placement_table, published_only
@@ -54,6 +58,14 @@ SCHEME_ERRORS = {
     "increasing": "A lower place must not get more points than the place before.",
     "not_int": "Please enter whole numbers separated by commas, e.g. %(example)s.",
 }
+
+
+def _name_slug(name: str) -> str:
+    """Slug derived from a name; empty when the name has no ASCII letter or digit.
+
+    (``slugify`` falls back to the default league's slug, which must never be taken over.)
+    """
+    return re.sub(r"[^a-z0-9]+", "-", (name or "").lower()).strip("-")[:120].strip("-")
 
 
 def get_db():
@@ -129,7 +141,7 @@ async def setup_home(request: Request, db: Session = Depends(get_db)):
             return _redirect(_pub_url(pubs[0]))
     return templates.TemplateResponse("quizmaster/setup.html", {
         "request": request, "user": user,
-        "rows": [setup_status(db, pub) for pub in pubs],
+        "rows": setup_statuses(db, pubs),
         "is_admin": bool(user.is_admin),
         "values": {"name": "", "city": "", "website": "", "publican": ""},
         "errors": {}, "csrf_token": csrf_token(request),
@@ -152,7 +164,14 @@ async def create_pub(request: Request, db: Session = Depends(get_db)):
     if not csrf_valid(request, form.get("csrf_token")):
         errors["csrf"] = translate("Your form expired. Please try again.", request_language(request))
     else:
+        if not _name_slug(values["name"]):
+            values["slug"] = ""
         errors = _validate(request, db, Pub, values["name"], values["slug"])
+        if "slug" in errors:
+            # The slug comes from the name here, so the name is what needs fixing.
+            errors.pop("slug")
+            errors.setdefault("name", translate("The name needs at least one letter or digit.",
+                                                request_language(request)))
         if values["website"] and not values["website"].startswith(("https://", "http://")):
             errors["website"] = translate("The website must start with https://", request_language(request))
     target = None
@@ -169,7 +188,7 @@ async def create_pub(request: Request, db: Session = Depends(get_db)):
             target = matches[0]
     if errors:
         return templates.TemplateResponse("quizmaster/setup.html", {
-            "request": request, "user": user, "rows": [setup_status(db, pub) for pub in setup_pubs(db, user)],
+            "request": request, "user": user, "rows": setup_statuses(db, setup_pubs(db, user)),
             "is_admin": True, "values": {**values, "publican": publican}, "errors": errors,
             "csrf_token": csrf_token(request), "flash": None,
         }, status_code=403 if "csrf" in errors else 400)
@@ -222,11 +241,14 @@ def _checklist(request: Request, db: Session, user, pub: Pub, *, league_values=N
         "is_admin": bool(user.is_admin), "csrf_token": csrf_token(request),
         "flash": request.session.pop(FLASH_KEY, None), "errors": errors or {},
         "league_values": league_values or {
-            "name": (league.name if league else (pub.name[:LEAGUE_NAME_MAX - len(LEAGUE_SUFFIX)] + LEAGUE_SUFFIX)),
+            "name": league.name if league else default_league_name(pub, LEAGUE_NAME_MAX),
             "placement_points": scheme_text(placement_table(league)),
         },
+        "default_league_name": default_league_name(pub, LEAGUE_NAME_MAX),
+        "may_create_league": league is None and can_create_league(db, user, pub),
+        "may_create_season": league is not None and (status.season is None or bool(user.is_admin)),
         "published_nights": _published_nights(db, league) if league is not None else 0,
-        "season_values": season_values or _default_season(date.today(), lang),
+        "season_values": season_values or _default_season(local_today(), lang),
         "default_scheme": scheme_text(DEFAULT_PLACEMENT_POINTS), "scheme_max": MAX_SCHEME_ENTRIES,
         "brand": brand,
         "brand_background": (brand and valid_color(brand.background_color)) or DEFAULT_BACKGROUND,
@@ -271,10 +293,17 @@ async def add_publican(request: Request, pub_id: int, db: Session = Depends(get_
         target = matches[0]
         link = PubPublican(pub_id=pub.id, user_id=target.id, created_by=user.id)
         db.add(link)
-        admin_audit.audit(db, user, admin_audit.ROLE_GRANT, link,
-                          {"role": "pub_publican", "pub_id": pub.id, "user_id": target.id},
-                          label=f"{target.username} @ {pub.name}")
-        db.commit()
+        try:
+            admin_audit.audit(db, user, admin_audit.ROLE_GRANT, link,
+                              {"role": "pub_publican", "pub_id": pub.id, "user_id": target.id},
+                              label=f"{target.username} @ {pub.name}")
+            db.commit()
+        except IntegrityError:
+            # Added at the same moment by someone else (unique pub + user).
+            db.rollback()
+            _flash(request, "%(user)s is already a publican of %(pub)s.", "error",
+                   user=target.username, pub=pub.name)
+            return _redirect(_pub_url(pub, "publican"))
         _flash(request, "%(user)s is now a publican of %(pub)s.", user=target.username, pub=pub.name)
     return _redirect(_pub_url(pub, "publican"))
 
@@ -302,11 +331,20 @@ async def save_league(request: Request, pub_id: int, db: Session = Depends(get_d
     new_scheme = scheme if scheme is not None else list(DEFAULT_PLACEMENT_POINTS)
 
     if league is None:
+        if not can_create_league(db, user, pub):
+            _flash(request, "This pub already had a league or is paused. Ask an admin to set up its league.",
+                   "error")
+            return _redirect(_pub_url(pub, "league"))
+        if not user.is_admin:
+            # Publicans get the default name; admins may choose another one.
+            values["name"] = default_league_name(pub, LEAGUE_NAME_MAX)
         name = values["name"]
-        slug = slugify(name)[:120].strip("-")
+        slug = _name_slug(name)
         if len(name) < 2:
             errors["name"] = translate("Please enter a name (at least 2 characters).", lang)
-        elif not slug or db.query(League.id).filter(
+        elif not slug:
+            errors["name"] = translate("The name needs at least one letter or digit.", lang)
+        elif db.query(League.id).filter(
                 or_(func.lower(League.name) == name.casefold(), League.slug == slug)).first() is not None:
             errors["name"] = translate("A league with this name already exists. Please choose another name.", lang)
         if errors:
@@ -362,6 +400,10 @@ async def create_season(request: Request, pub_id: int, db: Session = Depends(get
     if league is None:
         _flash(request, "Create the league first.", "error")
         return _redirect(_pub_url(pub, "league"))
+    if not can_create_season(db, user, league, local_today()):
+        _flash(request, "The league already has a running or upcoming season. Ask an admin for another one.",
+               "error")
+        return _redirect(_pub_url(pub, "season"))
     values = {key: str(form.get(key) or "").strip()[:100] for key in ("name", "start_date", "end_date", "halfway_date")}
     values["name"] = " ".join(values["name"].split())
 
@@ -427,13 +469,18 @@ async def delete_trial(request: Request, pub_id: int, event_id: int, db: Session
         _flash(request, "This trial night no longer exists.", "error")
         return _redirect(_pub_url(pub, "trial"))
     try:
-        removed = delete_trial_night(db, event)
+        removed = delete_trial_night(db, event, user)
+        db.commit()
     except TrialNightError as exc:
         db.rollback()
         message = ("Players checked in or codes are bound to this night, so it cannot be deleted."
                    if str(exc) == "in_use" else "Only an unpublished trial night can be deleted.")
         _flash(request, message, "error")
         return _redirect(_pub_url(pub, "trial"))
-    db.commit()
-    _flash(request, "Trial night deleted (%(teams)s trial teams removed).", teams=removed)
+    except IntegrityError:
+        db.rollback()
+        _flash(request, "The trial night is still in use and could not be deleted. Please try again later.",
+               "error")
+        return _redirect(_pub_url(pub, "trial"))
+    _flash(request, "Trial night deleted (%(teams)s trial teams removed).", teams=len(removed))
     return _redirect(_pub_url(pub, "trial"))

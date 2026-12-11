@@ -4501,3 +4501,18 @@ msgstr "A season can be at most three years long."
 
 msgid "The halfway date must lie within the season."
 msgstr "The halfway date must lie within the season."
+
+msgid "Trial night saved as a draft. Trial nights always stay drafts, even when you press Publish: they never count and never appear on public pages."
+msgstr "Trial night saved as a draft. Trial nights always stay drafts, even when you press Publish: they never count and never appear on public pages."
+
+msgid "The name needs at least one letter or digit."
+msgstr "The name needs at least one letter or digit."
+
+msgid "This pub already had a league or is paused. Ask an admin to set up its league."
+msgstr "This pub already had a league or is paused. Ask an admin to set up its league."
+
+msgid "The league already has a running or upcoming season. Ask an admin for another one."
+msgstr "The league already has a running or upcoming season. Ask an admin for another one."
+
+msgid "The trial night is still in use and could not be deleted. Please try again later."
+msgstr "The trial night is still in use and could not be deleted. Please try again later."

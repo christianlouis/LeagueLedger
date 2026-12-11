@@ -45,6 +45,7 @@
         <span class="text-sm font-semibold text-gray-700">{{ _("Name of the pub") }}</span>
         <input type="text" name="name" value="{{ values.name }}" required maxlength="200" class="mt-1 w-full border {% if errors.name %}border-red-500{% else %}border-gray-300{% endif %} rounded-md px-3 py-2">
         {% if errors.name %}<span class="block text-sm text-red-700 mt-1">{{ errors.name }}</span>{% endif %}
+        {% if errors.slug %}<span class="block text-sm text-red-700 mt-1">{{ errors.slug }}</span>{% endif %}
       </label>
       <label class="block">
         <span class="text-sm font-semibold text-gray-700">{{ _("City") }}</span>

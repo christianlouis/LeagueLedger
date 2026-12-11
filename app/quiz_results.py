@@ -739,13 +739,27 @@ NIGHT_KEY_PREFIX = "night:"
 TRIAL_NIGHT_PREFIX = "trial:"
 
 
+# EventChange action that remembers the teams a trial night created (so deleting
+# the trial removes exactly those teams); never shown in the change log.
+TRIAL_TEAMS_ACTION = "trial_teams"
+
+
 def is_trial_night(event: Optional[Event]) -> bool:
-    return bool(event is not None and (event.external_id or "").startswith(TRIAL_NIGHT_PREFIX))
+    return bool(event is not None and event.source == MANUAL_SOURCE
+                and (event.external_id or "").startswith(TRIAL_NIGHT_PREFIX))
+
+
+def trial_night_filter():
+    """Filter: only setup-wizard trial nights (manual source and the trial marker)."""
+    return (Event.source == MANUAL_SOURCE) & Event.external_id.startswith(TRIAL_NIGHT_PREFIX)
 
 
 def not_trial_night():
-    """Filter: every night except setup-wizard trial nights."""
-    return (Event.external_id == None) | ~Event.external_id.startswith(TRIAL_NIGHT_PREFIX)  # noqa: E711
+    """Filter: every night except setup-wizard trial nights (NULL-safe)."""
+    return (
+        (Event.source == None) | (Event.source != MANUAL_SOURCE)  # noqa: E711
+        | (Event.external_id == None) | ~Event.external_id.startswith(TRIAL_NIGHT_PREFIX)  # noqa: E711
+    )
 
 
 def night_key(league_id: int, venue: str, day) -> str:

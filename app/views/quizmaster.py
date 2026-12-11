@@ -46,6 +46,7 @@ from ..quiz_results import (
     MANUAL_SOURCE,
     STATUS_DRAFT,
     STATUS_PUBLISHED,
+    TRIAL_TEAMS_ACTION,
     ResultRow,
     ResultValidationError,
     can_edit_event,
@@ -292,7 +293,8 @@ def _form_context(request, db, user, scopes, *, event=None, values=None, rows=No
         "event": event,
         "is_trial": is_trial_night(event),
         "changes": (
-            db.query(EventChange).filter(EventChange.event_id == event.id)
+            db.query(EventChange).filter(EventChange.event_id == event.id,
+                                         EventChange.action != TRIAL_TEAMS_ACTION)
             .order_by(EventChange.created_at.desc(), EventChange.id.desc()).limit(20).all()
             if event is not None and event.id else []
         ),
@@ -354,7 +356,8 @@ async def quizmaster_home(request: Request, db: Session = Depends(get_db)):
                             for scope in scopes},
          "frozen_leagues": [scope.league for scope in scopes if league_frozen(scope.league)],
          "setup_pubs": setup_pubs,
-         "saved": request.query_params.get("saved")},
+         "saved": request.query_params.get("saved"),
+         "saved_trial": request.query_params.get("trial") == "1"},
         status_code=200 if scopes or setup_pubs else 403,
     )
 
@@ -423,12 +426,15 @@ def _validate_header(db, user, values) -> List[str]:
 
 
 def _save(db, user, event, values, rows):
-    league = db.get(League, values["league_id"])
+    trial = is_trial_night(event)
+    # A trial night (setup wizard) belongs to its pub: league and venue stay as created.
+    league = db.get(League, event.league_id if trial else values["league_id"])
     is_new = event.id is None or not event.results
     was_status = None if is_new else event.status
     event.league_id = league.id
     event.name = values["name"][:100]
-    event.location = values["venue"][:200]
+    if not trial:
+        event.location = values["venue"][:200]
     # The form only has a day: a planned night (or webhook night) keeps its time.
     if event.event_date is None or event.event_date.date() != values["_date"].date():
         event.event_date = values["_date"]
@@ -445,7 +451,14 @@ def _save(db, user, event, values, rows):
         event.quizmaster_id = user.id
     refresh_night_key(db, event)
     db.flush()
+    known_teams = ({team_id for (team_id,) in db.query(Team.id).filter(Team.league_id == league.id)}
+                   if trial else set())
     booked = replace_results(db, event, league, rows_to_results(rows), entered_by=user.id)
+    if trial:
+        # Remember the teams this trial created: deleting the trial removes exactly those.
+        from ..pub_setup import record_trial_teams
+
+        record_trial_teams(db, event, user, {result.team_id for result in booked} - known_teams)
     summary = f"{len(booked)} teams"
     if was_status is None:
         action = "created" if event.status == STATUS_PUBLISHED else "draft"
@@ -560,6 +573,9 @@ async def update_results(request: Request, event_id: int, db: Session = Depends(
     if not errors:
         try:
             _save(db, user, event, values, rows)
+            if is_trial_night(event):
+                # "Publish" on a trial night: say clearly that it stayed a draft.
+                return RedirectResponse(url=f"/quizmaster/?saved={event.id}&trial=1", status_code=303)
             return RedirectResponse(url=f"/quizmaster/?saved={event.id}", status_code=303)
         except ResultValidationError as exc:
             db.rollback()
@@ -978,12 +994,22 @@ async def save_venue_brand(request: Request, db: Session = Depends(get_db)):
     league = db.get(League, league_id) if league_id else None
     if league is None or not can_manage_venue(db, user, league.id, venue):
         return RedirectResponse(url="/quizmaster/", status_code=303)
+    back = str(form.get("next") or "")
+    wizard = re.fullmatch(r"/quizmaster/setup/(\d+)(#[a-z]+)?", back)
+
+    def failed(key: str, status_code: int):
+        if wizard:
+            # Sent from the setup wizard (#220): show the error there, at the colours step.
+            request.session["pub_setup_flash"] = {"message": VENUE_MESSAGES[key], "kind": "error", "params": {}}
+            return RedirectResponse(url=f"/quizmaster/setup/{wizard.group(1)}#brand", status_code=303)
+        return _venue_page(request, db, user, league, venue, error=VENUE_MESSAGES[key], status_code=status_code)
+
     if not csrf_valid(request, form.get("csrf_token")):
-        return _venue_page(request, db, user, league, venue, error=VENUE_MESSAGES["csrf"], status_code=403)
+        return failed("csrf", 403)
     background = valid_color(form.get("background_color"))
     accent = valid_color(form.get("accent_color"))
     if not background or not accent:
-        return _venue_page(request, db, user, league, venue, error=VENUE_MESSAGES["color_invalid"], status_code=400)
+        return failed("color_invalid", 400)
     logo_png = None
     upload = form.get("logo")
     if upload is not None and getattr(upload, "filename", ""):
@@ -991,8 +1017,7 @@ async def save_venue_brand(request: Request, db: Session = Depends(get_db)):
         try:
             logo_png = normalize_logo(data)
         except ValueError:
-            return _venue_page(request, db, user, league, venue, error=VENUE_MESSAGES["logo_invalid"],
-                               status_code=400)
+            return failed("logo_invalid", 400)
     brand = venue_brand(db, league.id, venue)
     if brand is None:
         brand = VenueBrand(league_id=league.id, venue=venue[:200])
@@ -1005,8 +1030,7 @@ async def save_venue_brand(request: Request, db: Session = Depends(get_db)):
         brand.logo_png = None
     brand.updated_at = datetime.utcnow()
     db.commit()
-    back = str(form.get("next") or "")
-    if re.fullmatch(r"/quizmaster/setup/\d+(#[a-z]+)?", back):
+    if wizard:
         # Saved from the setup wizard (#220): continue there.
         request.session["pub_setup_flash"] = {"message": "Share image look saved.", "kind": "success", "params": {}}
         return RedirectResponse(url=back, status_code=303)

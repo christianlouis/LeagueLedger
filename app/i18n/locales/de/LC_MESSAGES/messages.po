@@ -5071,3 +5071,18 @@ msgstr "Eine Saison darf höchstens drei Jahre lang sein."
 
 msgid "The halfway date must lie within the season."
 msgstr "Das Halbzeitdatum muss in der Saison liegen."
+
+msgid "Trial night saved as a draft. Trial nights always stay drafts, even when you press Publish: they never count and never appear on public pages."
+msgstr "Probeabend als Entwurf gespeichert. Probeabende bleiben immer Entwürfe, auch wenn Du auf Veröffentlichen drückst: Ein Probeabend zählt nie und erscheint nie auf öffentlichen Seiten."
+
+msgid "The name needs at least one letter or digit."
+msgstr "Der Name braucht mindestens einen Buchstaben oder eine Ziffer."
+
+msgid "This pub already had a league or is paused. Ask an admin to set up its league."
+msgstr "Dieser Pub hatte schon eine Liga oder ist pausiert. Bitte einen Admin, die Liga einzurichten."
+
+msgid "The league already has a running or upcoming season. Ask an admin for another one."
+msgstr "Die Liga hat schon eine laufende oder kommende Saison. Für eine weitere wende Dich an einen Admin."
+
+msgid "The trial night is still in use and could not be deleted. Please try again later."
+msgstr "Der Probeabend wird noch verwendet und konnte nicht gelöscht werden. Versuch es bitte später noch einmal."

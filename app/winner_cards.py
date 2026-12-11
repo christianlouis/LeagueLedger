@@ -51,7 +51,7 @@ from .models import (
     User,
 )
 from .players import record_user_attendance
-from .quiz_results import STATUS_CANCELLED, can_edit_event, can_enter_results, event_placements
+from .quiz_results import STATUS_CANCELLED, can_edit_event, can_enter_results, event_placements, is_trial_night
 from .redemptions import code_capacity
 
 # key -> (title msgid, place on the score sheet or None, achievement msgid or None)
@@ -104,6 +104,8 @@ def is_winner_card(qr_code: Optional[QRCode]) -> bool:
 def can_print_winner_cards(db: Session, user: Optional[User], event: Optional[Event]) -> bool:
     """Whoever may enter or correct the night's results (also for webhook nights)."""
     if user is None or event is None or event.status == STATUS_CANCELLED or not event.league_id:
+        return False
+    if is_trial_night(event):  # a setup-wizard trial night never awards anything
         return False
     return can_edit_event(db, user, event) or can_enter_results(db, user, event.league_id, event.location or "")
 
