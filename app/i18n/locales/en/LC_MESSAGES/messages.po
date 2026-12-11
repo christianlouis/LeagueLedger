@@ -3763,3 +3763,21 @@ msgstr "Options: add ?hero=0 to the address to hide the pub header, ?social=1 to
 
 msgid "Preview"
 msgstr "Preview"
+
+msgid "CSV:"
+msgstr "CSV:"
+
+msgid "CSV"
+msgstr "CSV"
+
+msgid "Download results as CSV"
+msgstr "Download results as CSV"
+
+msgid "Download as CSV:"
+msgstr "Download as CSV:"
+
+msgid "Guest"
+msgstr "Guest"
+
+msgid "Average league points"
+msgstr "Average league points"

@@ -55,6 +55,9 @@
       </tbody>
     </table>
   </div>
+  {% if can_export %}
+  <p class="text-sm"><a href="/leaderboard/nights/{{ event.id }}/export.csv" class="text-irish-green hover:underline font-semibold"><i class="fas fa-file-csv mr-1"></i>{{ _("Download results as CSV") }}</a></p>
+  {% endif %}
   {% if not is_draft and movement.season %}
   <p class="text-xs text-gray-500">{{ _("Table: position in %(season)s after this night, arrows show the change.", season=movement.season.name) }}</p>
   {% endif %}

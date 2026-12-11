@@ -10,6 +10,7 @@ from fastapi.responses import HTMLResponse, RedirectResponse, Response
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
+from ..csv_export import can_export_night
 from ..db import SessionLocal
 from ..models import Event, EventChange, EventResult, League, LeagueQuizmaster, Team, User, VenueBrand, VenuePublican
 from ..night_report import night_card, night_rows, venue_brand
@@ -281,6 +282,7 @@ async def quizmaster_home(request: Request, db: Session = Depends(get_db)):
         "quizmaster/index.html",
         {"request": request, "user": user, "scopes": scopes, "events": events,
          "can_edit": {event.id: can_edit_event(db, user, event) for event in events},
+         "can_export": {event.id: can_export_night(db, user, event) for event in events},
          "can_merge": {scope.league.id: can_merge_teams(db, user, scope.league.id) for scope in scopes},
          "social_pubs": {scope.league.id: bool(scope.league.pub and can_post_for_pub(db, user, scope.league.pub))
                          for scope in scopes},

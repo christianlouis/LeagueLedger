@@ -39,6 +39,13 @@
   </form>
   {% endif %}
 
+  {% if can_export %}
+  <p class="text-sm text-gray-600"><i class="fas fa-file-csv mr-1"></i>{{ _("Download as CSV:") }}
+    <a href="/leagues/{{ league.slug }}/export/table.csv{% if window.season %}?season={{ window.season.id }}{% endif %}" class="text-irish-green hover:underline font-semibold">{{ _("League table") }}</a> ·
+    <a href="/leagues/{{ league.slug }}/export/players.csv{% if window.season %}?season={{ window.season.id }}{% endif %}" class="text-irish-green hover:underline font-semibold">{{ _("Player table") }}</a>
+  </p>
+  {% endif %}
+
   <!-- Season table -->
   <section class="bg-kdq-card rounded-lg shadow-sm border border-kdq-rule overflow-x-auto">
     <h2 class="text-xl font-semibold text-irish-green p-4 pb-2">{{ _("League table") }}</h2>

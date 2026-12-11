@@ -15,6 +15,7 @@ from fastapi.responses import HTMLResponse, RedirectResponse, Response
 from sqlalchemy import or_
 from sqlalchemy.orm import Session
 
+from ..csv_export import can_export_league, csv_response, players_csv, season_csv
 from ..db import SessionLocal
 from ..i18n import request_language
 from ..league_tables import build_tables, standings_window
@@ -141,8 +142,35 @@ def league_page(
             "has_logo": brand is not None and brand.logo_png is not None,
             "page_url": f"{base}{league_url(league)}",
             "og_image": og_image,
+            "can_export": can_export_league(db, user, league),
         },
     )
+
+
+def _league_export(request: Request, slug: str, season: Optional[str], db: Session, build):
+    league = league_by_slug(db, slug)
+    if league is None:
+        return Response(status_code=404)
+    user_id = request.session.get("user_id")
+    user = db.get(User, user_id) if user_id else None
+    if not can_export_league(db, user, league):
+        return Response(status_code=403)
+    content, filename = build(db, league, season, request_language(request))
+    return csv_response(content, filename)
+
+
+@router.get("/{slug}/export/table.csv")
+def league_table_csv(request: Request, slug: str, season: Optional[str] = Query(None, max_length=20),
+                     db: Session = Depends(get_db)):
+    """Season table as CSV (#225): quizmasters, publicans of the league and admins."""
+    return _league_export(request, slug, season, db, season_csv)
+
+
+@router.get("/{slug}/export/players.csv")
+def league_players_csv(request: Request, slug: str, season: Optional[str] = Query(None, max_length=20),
+                       db: Session = Depends(get_db)):
+    """Player table as CSV (#225), with the same names and hidden players as the public table."""
+    return _league_export(request, slug, season, db, players_csv)
 
 
 @router.get("/{slug}/logo.png")
