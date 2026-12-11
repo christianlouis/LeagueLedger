@@ -77,6 +77,9 @@
                                         <i class="fas fa-tv"></i><span class="sr-only">{{ _("Open on the pub TV") }}</span>
                                     </a>
                                     {% endif %}
+                                    <a href="/quizmaster/certificates?league_id={{ league.id }}" class="text-irish-green hover:text-opacity-70" title="{{ _("Certificates") }}">
+                                        <i class="fas fa-award"></i><span class="sr-only">{{ _("Certificates") }}</span>
+                                    </a>
                                     {% if league.slug != default_slug %}
                                         {% if league.is_active %}
                                             <form method="post" action="/admin/leagues/{{ league.id }}/archive" class="inline"
