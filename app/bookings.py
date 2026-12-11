@@ -53,7 +53,12 @@ EXPIRED = "expired"
 # Paid, but the table went to someone else meanwhile (should not happen: the hold
 # outlasts the Stripe session). Shown to admins for a refund.
 CONFLICT = "conflict"
+# A paid table that was cancelled (by an admin, or because the night was called
+# off): the money has to go back in Stripe. Listed under payouts until refunded.
+REFUND_DUE = "refund_due"
+REFUNDED = "refunded"
 HOLDING = (RESERVED, PENDING, PAID)
+MONEY = (PAID, CONFLICT, REFUND_DUE, REFUNDED)
 
 # Stripe Checkout sessions live at least 30 minutes; the hold outlasts them a little.
 CHECKOUT_MINUTES = 30
@@ -230,17 +235,14 @@ def slot_key(event_id: int, table_id: int) -> str:
 
 
 def release_expired(db: Session) -> int:
-    """Free tables whose payment hold ran out."""
-    now = utcnow()
-    stale = (db.query(TableBooking)
+    """Free tables whose payment hold ran out (one conditional UPDATE, so a payment
+    confirmed at the same moment is never overwritten)."""
+    count = (db.query(TableBooking)
              .filter(TableBooking.status == PENDING, TableBooking.hold_until != None,  # noqa: E711
-                     TableBooking.hold_until < now)
-             .all())
-    for booking in stale:
-        booking.status, booking.slot = EXPIRED, None
-    if stale:
-        db.commit()
-    return len(stale)
+                     TableBooking.hold_until < utcnow())
+             .update({TableBooking.status: EXPIRED, TableBooking.slot: None}, synchronize_session=False))
+    db.commit()
+    return count
 
 
 def purge_contacts(db: Session) -> int:
@@ -262,6 +264,29 @@ def purge_contacts(db: Session) -> int:
 def housekeeping(db: Session) -> None:
     release_expired(db)
     purge_contacts(db)
+
+
+def run_housekeeping() -> None:
+    """For the hourly background job: own session, never raises."""
+    from .db import SessionLocal
+    db = SessionLocal()
+    try:
+        housekeeping(db)
+    except Exception:  # database down etc.: try again next hour
+        logger.exception("Booking housekeeping failed")
+        db.rollback()
+    finally:
+        db.close()
+
+
+def to_utc(local: datetime) -> datetime:
+    """Naive Berlin time (event dates) -> naive UTC (hold_until, created_at)."""
+    try:
+        from zoneinfo import ZoneInfo
+        zone = ZoneInfo(os.getenv("TZ_LOCAL", "Europe/Berlin"))
+        return local.replace(tzinfo=zone).astimezone(timezone.utc).replace(tzinfo=None)
+    except Exception:  # pragma: no cover
+        return local
 
 
 def night_bookings(db: Session, event_id: int) -> Dict[int, TableBooking]:
@@ -300,6 +325,11 @@ def create_booking(db: Session, pub: Pub, event: Event, table_id: int, *, team_n
         raise BookingError("invalid_email")
     if not 1 <= persons <= table.seats:
         raise BookingError("too_many_persons")
+    # One table per e-mail address and night: nobody blocks the whole seat plan.
+    if db.query(TableBooking.id).filter(TableBooking.event_id == event.id,
+                                        TableBooking.status.in_(HOLDING),
+                                        TableBooking.email == email).first():
+        raise BookingError("already_booked")
     token, token_hash = new_token()
     booking = TableBooking(
         event_id=event.id, pub_table_id=table.id, slot=slot_key(event.id, table.id),
@@ -323,8 +353,27 @@ def create_booking(db: Session, pub: Pub, event: Event, table_id: int, *, team_n
 
 
 def cancel_booking(db: Session, booking: TableBooking) -> None:
-    booking.status, booking.slot, booking.cancelled_at = CANCELLED, None, utcnow()
+    """Free the table. A paid table becomes ``refund_due`` (money goes back via Stripe)."""
+    if booking.status == PENDING and booking.stripe_session_id:
+        expire_checkout(booking.stripe_session_id)  # best effort; the webhook flags late payments
+    booking.status = REFUND_DUE if booking.status == PAID else CANCELLED
+    booking.slot, booking.cancelled_at = None, utcnow()
     db.commit()
+
+
+def cancel_night_bookings(db: Session, event: Event) -> int:
+    """The night is called off: free every table; paid ones become ``refund_due``."""
+    rows = db.query(TableBooking).filter(TableBooking.event_id == event.id,
+                                         TableBooking.status.in_(HOLDING)).all()
+    for booking in rows:
+        booking.status = REFUND_DUE if booking.status == PAID else CANCELLED
+        booking.slot, booking.cancelled_at = None, utcnow()
+    return len(rows)
+
+
+def has_bookings(db: Session, event: Event) -> bool:
+    return db.query(TableBooking.id).filter(TableBooking.event_id == event.id,
+                                            TableBooking.status.in_(HOLDING)).first() is not None
 
 
 def guest_can_cancel(booking: TableBooking) -> bool:
@@ -333,39 +382,68 @@ def guest_can_cancel(booking: TableBooking) -> bool:
     return booking.status == RESERVED and booking.event is not None and bookable(booking.event)
 
 
-def mark_paid(db: Session, booking: TableBooking) -> None:
-    """Payment confirmed. If the hold had run out and the table is gone, flag a conflict."""
-    if booking.status in (PAID, CONFLICT):
-        return
-    booking.paid_at = utcnow()
-    booking.hold_until = None
-    if booking.slot is None:
-        booking.slot = slot_key(booking.event_id, booking.pub_table_id)
-    booking.status = PAID
+def mark_paid(db: Session, booking: TableBooking) -> bool:
+    """Payment confirmed. Returns True only for the delivery that made the change, so
+    replayed or parallel webhooks send no second mail.
+
+    Only ``pending``/``expired`` bookings can become paid; a cancelled one stays
+    cancelled but is flagged ``refund_due``. If the hold had run out and the table
+    went to someone else, the booking becomes ``conflict`` (refund needed).
+    """
+    booking_id = booking.id
+    now = utcnow()
+    query = db.query(TableBooking).filter(TableBooking.id == booking_id)
     try:
+        changed = query.filter(TableBooking.status.in_((PENDING, EXPIRED))).update(
+            {TableBooking.status: PAID, TableBooking.paid_at: now, TableBooking.hold_until: None,
+             TableBooking.slot: slot_key(booking.event_id, booking.pub_table_id)},
+            synchronize_session=False)
         db.commit()
     except IntegrityError:
         db.rollback()
-        booking = db.get(TableBooking, booking.id)
-        booking.status, booking.slot, booking.paid_at, booking.hold_until = CONFLICT, None, utcnow(), None
+        changed = query.filter(TableBooking.status.in_((PENDING, EXPIRED))).update(
+            {TableBooking.status: CONFLICT, TableBooking.paid_at: now, TableBooking.hold_until: None,
+             TableBooking.slot: None}, synchronize_session=False)
         db.commit()
-        logger.warning("Booking %s paid after its table was taken; refund needed", booking.id)
-
-
-def mark_expired(db: Session, booking: TableBooking) -> None:
-    if booking.status == PENDING:
-        booking.status, booking.slot = EXPIRED, None
+        if changed:
+            logger.warning("Booking %s paid after its table was taken; refund needed", booking_id)
+        return False
+    if not changed:
+        flagged = query.filter(TableBooking.status == CANCELLED, TableBooking.paid_at == None).update(  # noqa: E711
+            {TableBooking.status: REFUND_DUE, TableBooking.paid_at: now}, synchronize_session=False)
         db.commit()
+        if flagged:
+            logger.warning("Booking %s paid after it was cancelled; refund needed", booking_id)
+    db.expire_all()
+    return bool(changed)
 
 
-def payout_summary(bookings: List[TableBooking]) -> Dict[str, int]:
-    paid = [b for b in bookings if b.status == PAID]
-    return {
-        "count": len(paid),
-        "gross": sum(b.amount_cents for b in paid),
-        "pub_share": sum(b.pub_share_cents for b in paid),
-        "open": sum(b.pub_share_cents for b in paid if b.paid_out_at is None),
-    }
+def mark_expired(db: Session, booking: TableBooking) -> bool:
+    changed = (db.query(TableBooking)
+               .filter(TableBooking.id == booking.id, TableBooking.status == PENDING)
+               .update({TableBooking.status: EXPIRED, TableBooking.slot: None}, synchronize_session=False))
+    db.commit()
+    db.expire_all()
+    return bool(changed)
+
+
+def payout_summary(db: Session, table_ids: List[int]) -> Dict[str, int]:
+    """Totals over all sold tables of the pub (SQL sums, not limited to the listed rows)."""
+    from sqlalchemy import func
+    summary = {"count": 0, "gross": 0, "pub_share": 0, "open": 0, "refunds": 0}
+    if not table_ids:
+        return summary
+    base = db.query(TableBooking).filter(TableBooking.pub_table_id.in_(table_ids))
+    count, gross, share = (base.filter(TableBooking.status == PAID)
+                           .with_entities(func.count(TableBooking.id), func.coalesce(func.sum(TableBooking.amount_cents), 0),
+                                          func.coalesce(func.sum(TableBooking.pub_share_cents), 0)).one())
+    open_share = (base.filter(TableBooking.status == PAID, TableBooking.paid_out_at == None)  # noqa: E711
+                  .with_entities(func.coalesce(func.sum(TableBooking.pub_share_cents), 0)).scalar())
+    refunds = (base.filter(TableBooking.status.in_((REFUND_DUE, CONFLICT)))
+               .with_entities(func.count(TableBooking.id)).scalar())
+    summary.update(count=int(count), gross=int(gross), pub_share=int(share), open=int(open_share),
+                   refunds=int(refunds))
+    return summary
 
 
 # --------------------------------------------------------------------------- #
@@ -416,8 +494,27 @@ def create_checkout(booking: TableBooking, pub: Pub, event: Event, table: PubTab
         except ValueError:
             pass
         raise StripeError(f"Stripe error {response.status_code}: {message[:200]}")
-    body = response.json()
-    return body["id"], body["url"]
+    try:
+        body = response.json()
+        return body["id"], body["url"]
+    except (ValueError, KeyError, TypeError):
+        raise StripeError("Unexpected answer from Stripe") from None
+
+
+def expire_checkout(session_id: str) -> bool:
+    """Close an open Checkout session so it can no longer be paid. Best effort."""
+    import httpx
+
+    if not session_id or not os.getenv("STRIPE_SECRET_KEY"):
+        return False
+    try:
+        response = httpx.post(f"{STRIPE_API}/checkout/sessions/{session_id}/expire", timeout=10,
+                              auth=(os.environ["STRIPE_SECRET_KEY"], ""))
+    except httpx.HTTPError:
+        logger.warning("Could not expire Stripe session (network)")
+        return False
+    # 400 = already completed or expired: nothing left to close.
+    return response.status_code < 300
 
 
 def verify_signature(payload: bytes, header: Optional[str], secret: str,
@@ -449,15 +546,26 @@ def handle_stripe_event(db: Session, event: dict) -> Optional[TableBooking]:
         return None
     booking = db.query(TableBooking).filter(TableBooking.stripe_session_id == session_id).first()
     if booking is None:
-        return None
+        # The session id may not have been saved (crash right after creating the session):
+        # match by our own reference, but only if amount and currency fit.
+        reference = str(session.get("client_reference_id") or (session.get("metadata") or {}).get("booking_id") or "")
+        candidate = db.get(TableBooking, int(reference)) if reference.isdigit() else None
+        if (candidate is not None and candidate.stripe_session_id is None
+                and session.get("amount_total") == candidate.amount_cents
+                and (session.get("currency") or "").lower() == "eur"):
+            candidate.stripe_session_id = session_id
+            db.commit()
+            booking = candidate
+        else:
+            if session.get("payment_status") == "paid":
+                logger.error("Paid Stripe session matches no table booking (reference %r)", reference[:20])
+            return None
     if kind in ("checkout.session.completed", "checkout.session.async_payment_succeeded"):
         if session.get("payment_status") in ("paid", "no_payment_required"):
-            was_paid = booking.status in (PAID, CONFLICT)
-            mark_paid(db, booking)
-            return None if was_paid else db.get(TableBooking, booking.id)
-        # Delayed payment method (e.g. SEPA): keep the table until the night.
+            return db.get(TableBooking, booking.id) if mark_paid(db, booking) else None
+        # Delayed payment method (e.g. SEPA): keep the table until the night starts.
         if booking.status == PENDING and booking.event is not None:
-            booking.hold_until = booking.event.event_date
+            booking.hold_until = to_utc(booking.event.event_date)
             db.commit()
         return None
     if kind in ("checkout.session.expired", "checkout.session.async_payment_failed"):

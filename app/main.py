@@ -164,6 +164,13 @@ async def initialize_database():
         logger.error(f"Database initialization error: {str(e)}")
         return False
 
+async def _booking_housekeeping_loop():
+    from .bookings import run_housekeeping
+    while True:
+        await asyncio.to_thread(run_housekeeping)
+        await asyncio.sleep(3600)
+
+
 # Initialize database on startup
 @app.on_event("startup")
 async def startup_db_client():
@@ -179,6 +186,8 @@ async def startup_db_client():
         # Ready once startup is through, even after logged init warnings:
         # /healthz then still checks the database on every probe.
         health.mark_ready()
+        # Release expired payment holds and delete booking contacts 28 days after the night.
+        app.state.booking_housekeeping = asyncio.create_task(_booking_housekeeping_loop())
         if success:
             logger.info("Database setup completed successfully")
         else:

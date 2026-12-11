@@ -357,6 +357,8 @@ def test_returning_from_stripe_without_paying_frees_the_table(client, db_session
         return "cs_abort", "https://checkout.stripe.com/x"
 
     monkeypatch.setattr(bk, "create_checkout", fake_checkout)
+    expired = []
+    monkeypatch.setattr(bk, "expire_checkout", lambda session_id: expired.append(session_id) or True)
     form(client, f"/pubs/irish-rover/book/{night.id}", table_id=str(tables[0].id), team_name="T", persons="2",
          contact_name="A", email="a@example.com", privacy="1")
     path = seen["cancel"].split("testserver", 1)[-1] if "testserver" in seen["cancel"] else \
@@ -366,3 +368,68 @@ def test_returning_from_stripe_without_paying_frees_the_table(client, db_session
     db_session.expire_all()
     booking = db_session.query(TableBooking).one()
     assert booking.status == "expired" and booking.slot is None
+    assert expired == ["cs_abort"]
+
+
+def test_replayed_payment_after_cancel_flags_refund_not_revival(db_session, rover, monkeypatch):
+    monkeypatch.setattr(bk, "expire_checkout", lambda session_id: True)
+    tables = seat_plan(db_session, rover["pub"], mode="tickets", price=4990)
+    night = add_night(db_session, rover["league"], NEXT_WEEK, status=STATUS_PLANNED)
+    booking = TableBooking(event_id=night.id, pub_table_id=tables[0].id, slot=f"{night.id}:{tables[0].id}",
+                           status="pending", team_name="T", persons=2, amount_cents=4990, token_hash="c" * 64,
+                           stripe_session_id="cs_1", email="t@example.com")
+    db_session.add(booking)
+    db_session.commit()
+    paid = {"type": "checkout.session.completed", "data": {"object": {
+        "object": "checkout.session", "id": "cs_1", "payment_status": "paid"}}}
+    assert bk.handle_stripe_event(db_session, paid) is not None
+    assert bk.handle_stripe_event(db_session, paid) is None  # replay: no second mail
+    booking = db_session.get(TableBooking, booking.id)
+    bk.cancel_booking(db_session, booking)
+    assert booking.status == "refund_due" and booking.slot is None
+    assert bk.handle_stripe_event(db_session, paid) is None
+    db_session.expire_all()
+    assert db_session.get(TableBooking, booking.id).status == "refund_due"
+    assert bk.payout_summary(db_session, [t.id for t in tables])["refunds"] == 1
+
+
+def test_unsaved_session_id_is_matched_by_reference(db_session, rover):
+    tables = seat_plan(db_session, rover["pub"], mode="tickets", price=4990)
+    night = add_night(db_session, rover["league"], NEXT_WEEK, status=STATUS_PLANNED)
+    booking = TableBooking(event_id=night.id, pub_table_id=tables[0].id, slot=f"{night.id}:{tables[0].id}",
+                           status="pending", team_name="T", persons=2, amount_cents=4990, token_hash="d" * 64)
+    db_session.add(booking)
+    db_session.commit()
+    obj = {"object": "checkout.session", "id": "cs_lost", "payment_status": "paid",
+           "client_reference_id": str(booking.id), "amount_total": 100, "currency": "eur"}
+    assert bk.handle_stripe_event(db_session, {"type": "checkout.session.completed", "data": {"object": obj}}) is None
+    obj["amount_total"] = 4990
+    assert bk.handle_stripe_event(db_session, {"type": "checkout.session.completed", "data": {"object": obj}})
+    assert db_session.get(TableBooking, booking.id).status == "paid"
+
+
+def test_one_table_per_email_and_night(client, db_session, rover, mails):
+    tables = seat_plan(db_session, rover["pub"])
+    night = add_night(db_session, rover["league"], NEXT_WEEK, status=STATUS_PLANNED)
+    path = f"/pubs/irish-rover/book/{night.id}"
+    assert form(client, path, table_id=str(tables[0].id), team_name="A", persons="2", contact_name="A",
+                email="a@example.com", privacy="1").status_code == 303
+    second = form(client, path, table_id=str(tables[1].id), team_name="B", persons="2", contact_name="A",
+                  email="a@example.com", privacy="1")
+    assert second.status_code == 400 and "schon ein Tisch" in second.text
+
+
+def test_booked_nights_cannot_be_cancelled_or_moved(db_session, rover):
+    from datetime import time as dtime
+
+    from app.schedule import ScheduleError, cancel_night, move_night
+    tables = seat_plan(db_session, rover["pub"])
+    night = add_night(db_session, rover["league"], NEXT_WEEK, status=STATUS_PLANNED)
+    db_session.add(TableBooking(event_id=night.id, pub_table_id=tables[0].id, slot=f"{night.id}:{tables[0].id}",
+                                status="reserved", team_name="T", persons=2, token_hash="e" * 64))
+    db_session.commit()
+    with pytest.raises(ScheduleError, match="has_bookings"):
+        cancel_night(db_session, night)
+    with pytest.raises(ScheduleError, match="has_bookings"):
+        move_night(db_session, night, (NEXT_WEEK + timedelta(days=1)).date(), dtime(19))
+    move_night(db_session, night, NEXT_WEEK.date(), dtime(20))  # same day, other time: fine

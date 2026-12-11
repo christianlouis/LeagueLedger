@@ -72,6 +72,7 @@ ERRORS = {
     "not_changeable": "Only planned nights without results can be changed.",
     "date_taken": "There is already a quiz night at this venue on that day.",
     "has_checkins": "Players have already checked in for this night, so it cannot be cancelled.",
+    "has_bookings": "Tables are booked for this night. Cancel the bookings on the table booking page first.",
     "has_checkins_move": "Players have already checked in for this night, so only its time can be changed, not its day.",
     "past_night": "This night is in the past and can no longer be restored.",
 }

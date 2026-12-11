@@ -4197,3 +4197,30 @@ msgstr "Als ausgezahlt markiert."
 
 msgid "Nothing was charged and the table is free again. Start the booking again if you want it."
 msgstr "Es wurde nichts abgebucht und der Tisch ist wieder frei. Starte die Buchung neu, wenn Du ihn willst."
+
+msgid "Please enter how many of you are coming."
+msgstr "Bitte gib an, wie viele ihr seid."
+
+msgid "This e-mail address already has a table for this night."
+msgstr "Mit dieser E-Mail-Adresse ist für diesen Abend schon ein Tisch gebucht."
+
+msgid "Marked as refunded."
+msgstr "Als erstattet markiert."
+
+msgid "Mark as refunded"
+msgstr "Als erstattet markieren"
+
+msgid "refunded"
+msgstr "erstattet"
+
+msgid "no longer in the plan"
+msgstr "nicht mehr im Sitzplan"
+
+msgid "%(count)s paid tables need a refund in Stripe."
+msgstr "%(count)s bezahlte Tische müssen in Stripe erstattet werden."
+
+msgid "The money has been refunded."
+msgstr "Das Geld wurde erstattet."
+
+msgid "Tables are booked for this night. Cancel the bookings on the table booking page first."
+msgstr "Für diesen Abend sind Tische gebucht. Storniere die Buchungen zuerst auf der Seite Tischbuchung."

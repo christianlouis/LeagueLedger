@@ -34,12 +34,26 @@ in the Stripe account.
 
 `pubs.pub_share_percent` (admins only) is applied when the booking is made and
 stored per booking (`pub_share_cents`), so later changes don't touch old
-bookings. The bookings page lists sold tables with the pub's share; admins mark
-each one "paid out" after the transfer. Paid tables can only be cancelled by an
-admin (refund in the Stripe dashboard). A payment that arrives after its table
-was given away is marked `conflict` ("refund needed").
+bookings. The bookings page lists sold tables with the pub's share (totals are
+SQL sums over all bookings); admins mark each one "paid out" after the transfer.
+
+Paid tables can only be cancelled by an admin, and not after the share was paid
+out; they become `refund_due`. A payment that arrives after its table was given
+away is `conflict`; a payment for a booking that was cancelled meanwhile becomes
+`refund_due`. Both show as "refund needed" until an admin refunds in the Stripe
+dashboard and clicks "Mark as refunded".
+
+Webhook deliveries are idempotent: the status changes with a conditional UPDATE
+(only `pending`/`expired` can become `paid`), so replays send no second mail. If
+the session id was not saved, the webhook matches `client_reference_id` when
+amount and currency fit. Leaving Stripe via "back" expires the Checkout session
+before the table is freed.
+
+Nights with booked tables cannot be cancelled or moved to another day in the
+season plan; cancel the bookings first.
 
 ## Privacy
 
 Contact name and e-mail are deleted 28 days after the night (`purge_contacts`,
-run on page views); amount, team name and table stay for the payout.
+run hourly by a background task and on page views); amount, team name and table
+stay for the payout. One table per e-mail address and night.

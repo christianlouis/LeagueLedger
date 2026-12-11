@@ -65,13 +65,13 @@
       <tbody>
       {% for table, booking in night.rows %}
         <tr class="border-t border-kdq-rule">
-          <td class="py-1 pr-2 font-semibold">{{ table.label }} <span class="text-xs text-gray-500">({{ table.seats }})</span></td>
+          <td class="py-1 pr-2 font-semibold">{{ table.label }} <span class="text-xs text-gray-500">({{ table.seats }}){% if not table.is_active %} · {{ _("no longer in the plan") }}{% endif %}</span></td>
           {% if booking %}
           <td class="py-1 pr-2">{{ booking.team_name }} · {{ _("%(count)s people", count=booking.persons) }}</td>
           <td class="py-1 pr-2 text-xs">{% if booking.contact_name %}{{ booking.contact_name }}{% endif %}{% if booking.email %} · <a class="text-irish-green hover:underline" href="mailto:{{ booking.email }}">{{ booking.email }}</a>{% endif %}</td>
           <td class="py-1 pr-2 text-xs">{% if booking.status == "paid" %}<span class="text-green-700 font-semibold">{{ _("paid") }}</span>{% elif booking.status == "pending" %}{{ _("payment pending") }}{% else %}{{ _("reserved") }}{% endif %}</td>
           <td class="py-1 text-right">
-            {% if can_settings and (booking.status != "paid" or user.is_admin) %}
+            {% if can_settings and (booking.status != "paid" or (user.is_admin and not booking.paid_out_at)) %}
             <form method="post" action="/quizmaster/pubs/{{ pub.id }}/bookings/{{ booking.id }}/cancel">
               <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
               <button type="submit" class="text-red-700 hover:underline text-xs">{{ _("Cancel") }}</button>
@@ -92,6 +92,7 @@
   {% if money %}
   <section class="bg-kdq-card rounded-lg shadow-sm p-4 border border-kdq-rule">
     <h2 class="font-bold text-lg mb-1">{{ _("Tickets and payout") }}</h2>
+    {% if summary.refunds %}<p class="text-sm text-red-700 font-semibold mb-1">{{ _("%(count)s paid tables need a refund in Stripe.", count=summary.refunds) }}</p>{% endif %}
     <p class="text-sm mb-2">{{ _("%(count)s tables sold for %(gross)s; share of the pub %(share)s, of which %(open)s still to be paid out.", count=summary.count, gross=money_fmt(summary.gross), share=money_fmt(summary.pub_share), open=money_fmt(summary.open)) }}</p>
     <table class="w-full text-sm">
       <tbody>
@@ -102,7 +103,14 @@
           <td class="py-1 pr-2">{{ money_fmt(booking.amount_cents) }}</td>
           <td class="py-1 pr-2">{{ _("Pub") }}: {{ money_fmt(booking.pub_share_cents) }}</td>
           <td class="py-1 text-right text-xs">
-            {% if booking.status == "conflict" %}<span class="text-red-700 font-semibold">{{ _("refund needed") }}</span>
+            {% if booking.status in ("conflict", "refund_due") %}<span class="text-red-700 font-semibold">{{ _("refund needed") }}</span>
+              {% if user.is_admin %}
+              <form method="post" action="/quizmaster/pubs/{{ pub.id }}/bookings/{{ booking.id }}/refunded" class="inline">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+                <button type="submit" class="text-irish-green hover:underline ml-1">{{ _("Mark as refunded") }}</button>
+              </form>
+              {% endif %}
+            {% elif booking.status == "refunded" %}{{ _("refunded") }}
             {% elif booking.paid_out_at %}{{ _("paid out %(date)s", date=booking.paid_out_at.strftime("%d.%m.%Y")) }}
             {% elif user.is_admin %}
             <form method="post" action="/quizmaster/pubs/{{ pub.id }}/bookings/{{ booking.id }}/paid-out">

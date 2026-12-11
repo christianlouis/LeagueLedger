@@ -55,6 +55,8 @@ ERRORS = {
     "name_required": "Please enter your name.",
     "invalid_email": "Please enter a valid e-mail address.",
     "too_many_persons": "Too many people for this table. Please pick a bigger one.",
+    "invalid_persons": "Please enter how many of you are coming.",
+    "already_booked": "This e-mail address already has a table for this night.",
     "privacy": "Please agree to the processing of your details for the booking.",
     "payment_failed": "The payment could not be started. Please try again later.",
     "invalid_price": "Please enter a price per table like 49 or 49,90.",
@@ -140,9 +142,12 @@ async def submit_booking(request: Request, slug: str, event_id: int, background_
     bk.release_expired(db)
     try:
         table_id = int(values["table_id"] or 0)
-        persons = int(values["persons"] or 0)
     except ValueError:
         return fail("no_table")
+    try:
+        persons = int(values["persons"] or 0)
+    except ValueError:
+        return fail("invalid_persons")
     try:
         booking, token = bk.create_booking(db, pub, event, table_id, team_name=values["team_name"],
                                            contact_name=values["contact_name"], email=values["email"],
@@ -191,14 +196,17 @@ async def send_booking_mail(booking: TableBooking, pub: Pub, event: Event, statu
 # --------------------------------------------------------------------------- #
 
 @guest_router.get("/{token}", response_class=HTMLResponse)
-def booking_status(request: Request, token: str, db: Session = Depends(get_db)):
+async def booking_status(request: Request, token: str, db: Session = Depends(get_db)):
     bk.release_expired(db)
     booking = bk.by_token(db, token)
     if booking is None:
         return Response(status_code=404)
     if request.query_params.get("aborted") == "1" and booking.status == bk.PENDING:
-        # Back from Stripe without paying: free the table right away so the team can start again.
-        bk.mark_expired(db, booking)
+        # Back from Stripe without paying: close the Stripe session, then free the table so
+        # the team can start again. If Stripe can't close it (e.g. just paid), keep the hold.
+        if await run_in_threadpool(bk.expire_checkout, booking.stripe_session_id):
+            bk.mark_expired(db, booking)
+            booking = bk.by_token(db, token)
     event = booking.event
     pub = booking.table.pub
     lang = request_language(request)
@@ -209,7 +217,7 @@ def booking_status(request: Request, token: str, db: Session = Depends(get_db)):
          "can_cancel": bk.guest_can_cancel(booking), "amount": _money(booking.amount_cents),
          "date_label": date_label(event, lang), "time_label": time_label(event, lang),
          "new": request.query_params.get("new") == "1", "paid_return": request.query_params.get("paid") == "1",
-         "aborted": request.query_params.get("aborted") == "1", "page_url": pub_url(request, pub)},
+         "aborted": request.query_params.get("aborted") == "1" and booking.status == bk.EXPIRED, "page_url": pub_url(request, pub)},
         headers={"Cache-Control": "no-store", "Referrer-Policy": "no-referrer"},
     )
 
@@ -260,14 +268,15 @@ def _manage_page(request, db, user, pub, *, values=None, error=None, message=Non
     nights = []
     for event in upcoming_pub_nights(db, pub, limit=12):
         held = bk.night_bookings(db, event.id)
-        nights.append({"event": event, "rows": [(table, held.get(table.id)) for table in bk.active_tables(pub)],
+        # Tables taken out of the plan still show while they hold a booking.
+        tables = [table for table in pub.tables if table.is_active or table.id in held]
+        nights.append({"event": event, "rows": [(table, held.get(table.id)) for table in tables],
                        "count": len(held), "persons": sum(b.persons for b in held.values())})
     table_ids = [table.id for table in pub.tables]
     money = []
     if table_ids:
         money = (db.query(TableBooking)
-                 .filter(TableBooking.pub_table_id.in_(table_ids),
-                         TableBooking.status.in_((bk.PAID, bk.CONFLICT)))
+                 .filter(TableBooking.pub_table_id.in_(table_ids), TableBooking.status.in_(bk.MONEY))
                  .order_by(TableBooking.paid_at.desc()).limit(200).all())
     lang = request_language(request)
     return templates.TemplateResponse(
@@ -275,7 +284,7 @@ def _manage_page(request, db, user, pub, *, values=None, error=None, message=Non
         {"request": request, "user": user, "pub": pub, "values": values, "error": error, "message": message,
          "csrf_token": csrf_token(request), "can_settings": can_settings, "nights": nights,
          "modes": MODE_LABELS, "effective_mode": bk.effective_mode(pub), "stripe_enabled": bk.stripe_enabled(),
-         "money": money, "summary": bk.payout_summary(money), "money_fmt": _money,
+         "money": money, "summary": bk.payout_summary(db, table_ids), "money_fmt": _money,
          "date_label": lambda event: date_label(event, lang), "time_label": lambda event: time_label(event, lang),
          "public_url": pub_url(request, pub)},
         status_code=status_code,
@@ -299,7 +308,7 @@ async def manage_bookings(request: Request, pub_id: int, db: Session = Depends(g
         return redirect
     bk.housekeeping(db)
     messages = {"saved": "Booking settings saved.", "cancelled": "Booking cancelled.",
-                "paid_out": "Marked as paid out."}
+                "paid_out": "Marked as paid out.", "refunded": "Marked as refunded."}
     return _manage_page(request, db, user, pub, message=messages.get(request.query_params.get("msg")))
 
 
@@ -360,11 +369,13 @@ async def manage_cancel(request: Request, pub_id: int, booking_id: int, db: Sess
         return redirect
     form = await request.form()
     booking = _pub_booking(db, pub, booking_id)
-    # Bought tables are only released by an admin (the money has to be refunded in Stripe).
+    # Bought tables are only released by an admin (they become "refund due"), and not
+    # after the pub's share was paid out.
     allowed = booking is not None and booking.status in bk.HOLDING and (
-        booking.status != bk.PAID or user.is_admin) and can_edit_showcase(db, user, pub)
+        booking.status != bk.PAID or (user.is_admin and booking.paid_out_at is None)) and can_edit_showcase(
+        db, user, pub)
     if csrf_valid(request, form.get("csrf_token")) and allowed:
-        bk.cancel_booking(db, booking)
+        await run_in_threadpool(bk.cancel_booking, db, booking)
         return RedirectResponse(url=f"/quizmaster/pubs/{pub.id}/bookings?msg=cancelled", status_code=303)
     return RedirectResponse(url=f"/quizmaster/pubs/{pub.id}/bookings", status_code=303)
 
@@ -381,4 +392,20 @@ async def manage_paid_out(request: Request, pub_id: int, booking_id: int, db: Se
         booking.paid_out_at = bk.utcnow()
         db.commit()
         return RedirectResponse(url=f"/quizmaster/pubs/{pub.id}/bookings?msg=paid_out", status_code=303)
+    return RedirectResponse(url=f"/quizmaster/pubs/{pub.id}/bookings", status_code=303)
+
+
+@manage_router.post("/{pub_id}/bookings/{booking_id}/refunded")
+async def manage_refunded(request: Request, pub_id: int, booking_id: int, db: Session = Depends(get_db)):
+    """Admin: the money of a cancelled or conflicting paid table went back in Stripe."""
+    user, pub, redirect = _manage_access(request, db, pub_id)
+    if redirect:
+        return redirect
+    form = await request.form()
+    booking = _pub_booking(db, pub, booking_id)
+    if (csrf_valid(request, form.get("csrf_token")) and user.is_admin and booking is not None
+            and booking.status in (bk.REFUND_DUE, bk.CONFLICT)):
+        booking.status = bk.REFUNDED
+        db.commit()
+        return RedirectResponse(url=f"/quizmaster/pubs/{pub.id}/bookings?msg=refunded", status_code=303)
     return RedirectResponse(url=f"/quizmaster/pubs/{pub.id}/bookings", status_code=303)

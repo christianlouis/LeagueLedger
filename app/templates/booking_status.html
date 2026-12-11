@@ -10,6 +10,9 @@
     {% elif booking.status == "pending" %}
     <h1 class="text-2xl font-bold text-irish-green">{{ _("We are waiting for the payment") }}</h1>
     <p class="text-sm text-gray-600">{{ _("This takes a moment. Reload the page in a minute; you also get an e-mail once the payment is through.") }}</p>
+    {% elif booking.status in ("refund_due", "refunded") %}
+    <h1 class="text-2xl font-bold text-gray-700">{{ _("Booking cancelled") }}</h1>
+    <p class="text-sm">{% if booking.status == "refunded" %}{{ _("The money has been refunded.") }}{% else %}{{ _("We refund the money. Sorry about that!") }}{% endif %}</p>
     {% elif booking.status == "conflict" %}
     <h1 class="text-2xl font-bold text-red-700">{{ _("Your payment came in after the table was given away") }}</h1>
     <p class="text-sm">{{ _("We refund the money. Sorry about that!") }}</p>
