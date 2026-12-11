@@ -9,6 +9,7 @@ from fastapi.concurrency import run_in_threadpool
 from fastapi.responses import HTMLResponse, Response
 from sqlalchemy.orm import Session, selectinload
 
+from ..csv_export import can_export_night, csv_response, night_csv
 from ..db import SessionLocal
 from ..league_context import get_active_leagues, resolve_selected_league
 from ..league_tables import build_tables, standings_window
@@ -151,8 +152,25 @@ async def show_night(request: Request, event_id: int, db: Session = Depends(get_
          "is_draft": is_draft, "table_url": table_url,
          "share_text": share_text(event, rows, f"{base}/leaderboard/nights/{event.id}",
                                   lang=request_language(request)),
-         "image_lang": request_language(request), "page_url": f"{base}/leaderboard/nights/{event.id}"},
+         "image_lang": request_language(request), "page_url": f"{base}/leaderboard/nights/{event.id}",
+         "can_export": can_export_night(db, user, event)},
     )
+
+
+@router.get("/nights/{event_id}/export.csv")
+async def night_export_csv(request: Request, event_id: int, db: Session = Depends(get_db)):
+    """One night's results as CSV (#225): quizmasters and publicans of the venue, admins."""
+    event = db.get(Event, event_id, options=[selectinload(Event.results).joinedload(EventResult.team)])
+    if event is None or not event.results:
+        return Response(status_code=404)
+    user_id = request.session.get("user_id")
+    user = db.get(User, user_id) if user_id else None
+    if event.status == STATUS_DRAFT and not can_edit_event(db, user, event):
+        return Response(status_code=404)  # like the night page: drafts don't exist for others
+    if not can_export_night(db, user, event):
+        return Response(status_code=403)
+    content, filename = night_csv(event, request_language(request))
+    return csv_response(content, filename)
 
 
 @router.get("/nights/{event_id}/share-{fmt}.png")

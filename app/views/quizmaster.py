@@ -11,6 +11,7 @@ from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session, joinedload, selectinload
 
 from ..calendar_feed import public_base_url
+from ..csv_export import can_export_night
 from ..db import SessionLocal
 from ..i18n import request_language, translate
 from ..models import (
@@ -311,6 +312,7 @@ async def quizmaster_home(request: Request, db: Session = Depends(get_db)):
         "quizmaster/index.html",
         {"request": request, "user": user, "scopes": scopes, "events": events,
          "can_edit": {event.id: can_edit_event(db, user, event) for event in events},
+         "can_export": {event.id: can_export_night(db, user, event) for event in events},
          "can_print_cards": can_print,
          "bound_cards": {event_id: event_cards for event_id, event_cards in cards.items() if can_print.get(event_id)},
          "prize_titles": PRIZE_TITLES,

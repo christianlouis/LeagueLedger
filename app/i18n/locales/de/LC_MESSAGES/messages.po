@@ -4326,6 +4326,23 @@ msgstr "Optionen: ?hero=0 an die Adresse hängen blendet den Pub-Kopf aus, ?soci
 msgid "Preview"
 msgstr "Vorschau"
 
+msgid "CSV:"
+msgstr "CSV:"
+
+msgid "CSV"
+msgstr "CSV"
+
+msgid "Download results as CSV"
+msgstr "Ergebnisse als CSV herunterladen"
+
+msgid "Download as CSV:"
+msgstr "Als CSV herunterladen:"
+
+msgid "Guest"
+msgstr "Gast"
+
+msgid "Average league points"
+msgstr "Ø Ligapunkte"
 msgid "No results in this season yet."
 msgstr "In dieser Saison gibt's noch keine Ergebnisse."
 
