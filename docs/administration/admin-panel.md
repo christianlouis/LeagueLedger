@@ -107,6 +107,35 @@ Back up your system data:
 4. Initiate the backup process
 5. Download the backup file or save to a configured location
 
+### Audit Log
+
+Every administrative action is recorded in the audit log at **/admin/audit**
+(admins only; also linked in the admin menu and on the admin pages). Each entry
+shows who (user id plus a snapshot of the username, kept when the account is
+deleted), when (UTC), the action, the record (type, id, short label) and a
+compact diff of the changed fields.
+
+Logged actions: create/update/delete in the generic admin and in the league,
+pub and pub-group admin, archive/restore of leagues, the one-time setup
+elevation to admin, quizmaster and publican grants and revokes (admin, publican
+venue page and accepted invitations), invitations sent/resent/revoked, and team
+merges. The entry is written in the same database transaction as the action.
+
+Secrets are never stored: fields named like a password, token, secret, key,
+hash or code (QR codes and invitation links are bearer tokens) appear as `***`,
+images as `<binary>`. The page filters by action, record type, user (name or
+id) and date range.
+
+**Retention:** entries older than 365 days are deleted by
+
+```bash
+python -m app.admin_audit prune            # default: older than 365 days
+python -m app.admin_audit prune --days 180 # shorter retention
+```
+
+Run it daily, e.g. as a Kubernetes CronJob with the app image and the same
+database environment as the app.
+
 ## Best Practices
 
 - **Regular Maintenance**: Schedule regular system checks and database optimization

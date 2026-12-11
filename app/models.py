@@ -834,3 +834,25 @@ class InvitationSend(Base):
     invitation = relationship("Invitation")
 
     __table_args__ = (Index("ix_invitation_sends_inviter_sent", "inviter_id", "sent_at"),)
+
+
+class AdminAudit(Base):
+    """Who did which administrative action, when, to what (#64).
+
+    Written by ``app.admin_audit.audit`` in the same transaction as the action.
+    ``user_id`` goes NULL when the account is deleted; ``username`` keeps the
+    name it had at the time. ``changes`` is a compact JSON diff with secrets
+    (passwords, tokens, hashes, keys, QR/invite codes) redacted. Entries older
+    than 365 days are pruned by ``python -m app.admin_audit prune``.
+    """
+    __tablename__ = "admin_audit"
+    id = Column(Integer, primary_key=True)
+    created_at = Column(DateTime, nullable=False, default=lambda: datetime.now(timezone.utc).replace(tzinfo=None),
+                        index=True)  # UTC
+    user_id = Column(Integer, ForeignKey("users.id", ondelete="SET NULL"), nullable=True, index=True)
+    username = Column(String(100), nullable=True)
+    action = Column(String(30), nullable=False, index=True)
+    target_model = Column(String(50), nullable=False, index=True)
+    target_id = Column(Integer, nullable=True)
+    target_label = Column(String(200), nullable=True)
+    changes = Column(JSON, nullable=True)

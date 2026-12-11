@@ -19,6 +19,7 @@ from sqlalchemy import text
 
 from .db import engine, get_db
 from . import models
+from .views import admin_audit as admin_audit_view
 from .views import admin_leagues
 from .views import admin_pubs
 from .views import invitations
@@ -237,6 +238,7 @@ app.include_router(teams.router, prefix="/teams", tags=["teams"])
 app.include_router(admin_leagues.router, prefix="/admin/leagues", tags=["Admin"])  # before admin.router: its /{model_name} would shadow /admin/leagues
 app.include_router(admin_pubs.router, prefix="/admin/pubs", tags=["Admin"])  # multi-pub (before admin.router)
 app.include_router(admin_pubs.groups_router, prefix="/admin/pub-groups", tags=["Admin"])  # PUB_GROUPS_ENABLED
+app.include_router(admin_audit_view.router, prefix="/admin/audit", tags=["Admin"])  # audit log (#64), before admin.router
 app.include_router(admin.router, prefix="/admin", tags=["Admin"])
 app.include_router(admin_pubs.public_router, prefix="/leaderboard", tags=["leaderboard"])  # group tables
 app.include_router(leaderboard.router, prefix="/leaderboard", tags=["leaderboard"])

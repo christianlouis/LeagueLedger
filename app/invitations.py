@@ -27,6 +27,7 @@ from typing import List, Optional, Tuple
 from sqlalchemy import func
 from sqlalchemy.orm import Session
 
+from . import admin_audit
 from .models import Invitation, InvitationSend, League, LeagueQuizmaster, Pub, PubPublican, User, VenuePublican
 from .quiz_results import is_publican, normalize_venue
 
@@ -267,6 +268,7 @@ def invite(db: Session, inviter: User, email: str, role: str, *, league_id: Opti
         invitation.invited_by = inviter.id
         token = _renew(invitation, at, language)
         _log_send(db, invitation, inviter, at)
+        admin_audit.audit(db, inviter, admin_audit.INVITE, invitation, {**_audit_scope(invitation), "resent": True})
         return SentInvitation(invitation, token, resent=True)
     _check_daily_limit(db, inviter, at)
     token = new_token()
@@ -279,6 +281,7 @@ def invite(db: Session, inviter: User, email: str, role: str, *, league_id: Opti
     )
     db.add(invitation)
     _log_send(db, invitation, inviter, at)
+    admin_audit.audit(db, inviter, admin_audit.INVITE, invitation, _audit_scope(invitation))
     return SentInvitation(invitation, token, resent=False)
 
 
@@ -311,7 +314,15 @@ def create_link(db: Session, inviter: User, label: str, role: str, *, league_id:
     )
     db.add(invitation)
     _log_send(db, invitation, inviter, at)
+    admin_audit.audit(db, inviter, admin_audit.INVITE, invitation, {**_audit_scope(invitation), "link": True})
     return SentInvitation(invitation, token, resent=False)
+
+
+def _audit_scope(invitation: Invitation) -> dict:
+    """What an invitation grants, for the admin audit log (never its token)."""
+    return {"role": invitation.role, "league_id": invitation.league_id, "venue": invitation.venue,
+            "pub_id": invitation.pub_id, "can_edit_all_nights": bool(invitation.can_edit_all_nights),
+            "can_merge_teams": bool(invitation.can_merge_teams)}
 
 
 def _renew(invitation: Invitation, at: datetime, language: Optional[str]) -> str:
@@ -339,6 +350,7 @@ def resend(db: Session, user: User, invitation: Invitation) -> str:
     _check_daily_limit(db, user, at)
     token = _renew(invitation, at, None)
     _log_send(db, invitation, user, at)
+    admin_audit.audit(db, user, admin_audit.INVITE, invitation, {**_audit_scope(invitation), "resent": True})
     return token
 
 
@@ -348,6 +360,7 @@ def revoke(db: Session, user: User, invitation: Invitation) -> None:
     if invitation.accepted_at is None and invitation.revoked_at is None:
         invitation.revoked_at = now()
         invitation.revoked_by = user.id
+        admin_audit.audit(db, user, admin_audit.INVITE_REVOKE, invitation, _audit_scope(invitation))
 
 
 # --------------------------------------------------------------------------- #
@@ -356,28 +369,38 @@ def revoke(db: Session, user: User, invitation: Invitation) -> None:
 
 def grant_role(db: Session, invitation: Invitation, user: User) -> bool:
     """Give ``user`` the invited role; False if they already had it."""
+    grant = _new_grant(db, invitation, user)
+    if grant is None:
+        return False
+    db.add(grant)
+    admin_audit.audit(db, user, admin_audit.ROLE_GRANT, grant,
+                      {**_audit_scope(invitation), "user_id": user.id, "invitation_id": invitation.id,
+                       "invited_by": invitation.invited_by},
+                      label=f"{user.username} @ {place_name(invitation)}")
+    return True
+
+
+def _new_grant(db: Session, invitation: Invitation, user: User):
+    """The role row ``invitation`` gives ``user``, or None if they already have it."""
     if invitation.role == ROLE_PUB_PUBLICAN:
         if db.query(PubPublican.id).filter_by(pub_id=invitation.pub_id, user_id=user.id).first():
-            return False
-        db.add(PubPublican(pub_id=invitation.pub_id, user_id=user.id, created_by=invitation.invited_by))
-        return True
+            return None
+        return PubPublican(pub_id=invitation.pub_id, user_id=user.id, created_by=invitation.invited_by)
     venue_key = normalize_venue(invitation.venue)
     if invitation.role == ROLE_VENUE_PUBLICAN:
         rows = db.query(VenuePublican).filter_by(league_id=invitation.league_id, user_id=user.id).all()
         if any(normalize_venue(row.venue) == venue_key for row in rows):
-            return False
-        db.add(VenuePublican(league_id=invitation.league_id, user_id=user.id, venue=invitation.venue))
-        return True
+            return None
+        return VenuePublican(league_id=invitation.league_id, user_id=user.id, venue=invitation.venue)
     rows = db.query(LeagueQuizmaster).filter_by(league_id=invitation.league_id, user_id=user.id).all()
     # A league-wide grant covers every venue; a venue grant does not cover the league.
     if any(not (row.venue or "").strip() or (venue_key and normalize_venue(row.venue) == venue_key) for row in rows):
-        return False
-    db.add(LeagueQuizmaster(
+        return None
+    return LeagueQuizmaster(
         league_id=invitation.league_id, user_id=user.id, venue=invitation.venue or None,
         can_edit_all_nights=bool(invitation.can_edit_all_nights), can_merge_teams=bool(invitation.can_merge_teams),
         created_by=invitation.invited_by,
-    ))
-    return True
+    )
 
 
 def redeem(db: Session, invitation: Invitation, user: User) -> Optional[bool]:

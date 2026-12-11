@@ -27,6 +27,7 @@ from sqlalchemy import func
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
+from .. import admin_audit
 from ..auth.permissions import require_admin
 from ..db import get_db
 from ..league_context import DEFAULT_LEAGUE_SLUG, slugify
@@ -457,6 +458,8 @@ async def create_league(
     )
     db.add(league)
     try:
+        db.flush()
+        admin_audit.audit(db, request.user, admin_audit.CREATE, league, admin_audit.created(league))
         db.commit()
     except IntegrityError:
         db.rollback()
@@ -543,6 +546,7 @@ async def update_league(
     if errors:
         return _form_response(request, db, league=league, values=values, errors=errors, status_code=400)
 
+    before = admin_audit.values(league)
     league.name = name
     league.slug = slug
     league.description = description or None
@@ -557,6 +561,9 @@ async def update_league(
     for field, old_value, new_value in rule_changes:
         db.add(LeagueChange(league_id=league.id, user_id=user_id, field=field, old_value=old_value,
                             new_value=new_value, affected_nights=published_nights))
+    changes = admin_audit.diff(before, admin_audit.values(league))
+    if changes:
+        admin_audit.audit(db, request.user, admin_audit.UPDATE, league, changes)
     try:
         db.commit()
     except IntegrityError:
@@ -584,6 +591,7 @@ async def archive_league(
         return _redirect(LIST_URL)
 
     league.is_active = False
+    admin_audit.audit(db, request.user, admin_audit.ARCHIVE, league, {"is_active": [True, False]})
     db.commit()
     _flash(request, f"League \"{league.name}\" archived. Its teams, events and results are kept.")
     return _redirect(LIST_URL)
@@ -599,6 +607,8 @@ async def restore_league(
 ):
     verify_csrf_token(request, csrf_token)
     league = _get_league_or_404(db, league_id)
+    if not league.is_active:
+        admin_audit.audit(db, request.user, admin_audit.RESTORE, league, {"is_active": [False, True]})
     league.is_active = True
     db.commit()
     _flash(request, f"League \"{league.name}\" restored.")
@@ -631,6 +641,7 @@ async def delete_league(
         return _redirect(LIST_URL)
 
     name = league.name
+    admin_audit.audit(db, request.user, admin_audit.DELETE, league, admin_audit.deleted(league))
     # Share-image looks are settings, not usage: they go with the league.
     db.query(VenueBrand).filter(VenueBrand.league_id == league.id).delete(synchronize_session=False)
     db.query(LeagueChange).filter(LeagueChange.league_id == league.id).delete(synchronize_session=False)
@@ -672,14 +683,22 @@ def _apply_season_form(db: Session, request: Request, league: League, season: Op
     except SeasonValidationError as exc:
         _flash(request, SEASON_ERRORS.get(str(exc), "Invalid season."), kind="error")
         return
+    is_new = season is None
     if season is None:
         season = Season(league_id=league.id)
         db.add(season)
+    before = {} if is_new else admin_audit.values(season)
     season.name = name
     season.start_date = start
     season.end_date = end
     season.halfway_date = half
     try:
+        db.flush()
+        changes = admin_audit.diff(before, admin_audit.values(season))
+        changes.pop("id", None)
+        if changes:
+            admin_audit.audit(db, request.user, admin_audit.CREATE if is_new else admin_audit.UPDATE, season,
+                              changes)
         db.commit()
     except IntegrityError:
         db.rollback()
@@ -742,6 +761,7 @@ async def delete_season(
     league = _get_league_or_404(db, league_id)
     season = db.query(Season).filter(Season.id == season_id, Season.league_id == league.id).first()
     if season is not None:
+        admin_audit.audit(db, request.user, admin_audit.DELETE, season, admin_audit.deleted(season))
         db.delete(season)
         db.commit()
         _flash(request, f"Season \"{season.name}\" deleted. Results are kept.")

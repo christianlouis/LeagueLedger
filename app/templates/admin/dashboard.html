@@ -11,9 +11,14 @@
 <div class="container mx-auto px-4">
     <div class="flex justify-between items-center mb-6">
         <h1 class="text-3xl font-garamond text-irish-green font-bold">{{ _("Admin Dashboard") }}</h1>
-        <a href="/admin/models" class="bg-golden-ale hover:bg-kdq-gold-hover text-black-stout px-4 py-2 rounded-md transition flex items-center">
-            <i class="fas fa-database mr-2"></i> {{ _("Manage All Models") }}
-        </a>
+        <div class="flex items-center space-x-2">
+            <a href="/admin/audit" class="bg-white border border-irish-green text-irish-green hover:bg-irish-green hover:text-white px-4 py-2 rounded-md transition flex items-center">
+                <i class="fas fa-history mr-2"></i> {{ _("Audit log") }}
+            </a>
+            <a href="/admin/models" class="bg-golden-ale hover:bg-kdq-gold-hover text-black-stout px-4 py-2 rounded-md transition flex items-center">
+                <i class="fas fa-database mr-2"></i> {{ _("Manage All Models") }}
+            </a>
+        </div>
     </div>
     
     <!-- Dashboard Overview -->

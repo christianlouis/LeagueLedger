@@ -10,6 +10,7 @@ from fastapi.responses import HTMLResponse, RedirectResponse, Response
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session, joinedload, selectinload
 
+from .. import admin_audit
 from ..calendar_feed import public_base_url
 from ..csv_export import can_export_night
 from ..db import SessionLocal
@@ -666,7 +667,11 @@ async def merge_teams_view(request: Request, db: Session = Depends(get_db)):
     if source is None or target is None:
         return _teams_page(request, db, user, league, error=(MERGE_ERRORS["unknown_team"], {}), status_code=400)
     try:
+        source_id, source_name = source.id, source.name
         merge_teams(db, source, target)
+        admin_audit.audit(db, user, admin_audit.MERGE, target,
+                          {"merged_team_id": source_id, "merged_team_name": source_name, "into_team_id": target.id,
+                           "league_id": league.id})
         db.commit()
     except IntegrityError:
         # Someone booked a result for one of the teams at the same moment.
@@ -798,11 +803,16 @@ async def add_venue_quizmaster(request: Request, db: Session = Depends(get_db)):
         LeagueQuizmaster.league_id == league.id, LeagueQuizmaster.user_id == target.id).all()
     if any(not (g.venue or "").strip() or normalize_venue(g.venue) == normalize_venue(venue) for g in existing):
         return _venue_page(request, db, user, league, venue, error=VENUE_MESSAGES["already"], status_code=400)
-    db.add(LeagueQuizmaster(
+    grant = LeagueQuizmaster(
         league_id=league.id, user_id=target.id, venue=venue, created_by=user.id,
         can_edit_all_nights=form.get("can_edit_all_nights") == "1",
         can_merge_teams=form.get("can_merge_teams") == "1",
-    ))
+    )
+    db.add(grant)
+    admin_audit.audit(db, user, admin_audit.ROLE_GRANT, grant,
+                      {"role": "quizmaster", "league_id": league.id, "venue": venue, "user_id": target.id,
+                       "can_edit_all_nights": grant.can_edit_all_nights, "can_merge_teams": grant.can_merge_teams},
+                      label=f"{target.username} @ {league.name} / {venue}")
     db.commit()
     return _venue_redirect(league.id, venue, "added")
 
@@ -823,12 +833,20 @@ async def update_venue_quizmaster(request: Request, grant_id: int, db: Session =
         return RedirectResponse(url="/quizmaster/", status_code=303)
     if not csrf_valid(request, form.get("csrf_token")):
         return _venue_page(request, db, user, grant.league, venue, error=VENUE_MESSAGES["csrf"], status_code=403)
+    grant_label = f"{grant.user.username if grant.user else grant.user_id} @ {grant.league.name} / {grant.venue}"
     if form.get("action") == "remove":
+        admin_audit.audit(db, user, admin_audit.ROLE_REVOKE, grant,
+                          {"role": "quizmaster", "league_id": grant.league_id, "venue": grant.venue,
+                           "user_id": grant.user_id}, label=grant_label)
         db.delete(grant)
         db.commit()
         return _venue_redirect(league_id, venue, "removed")
+    before = admin_audit.values(grant)
     grant.can_edit_all_nights = form.get("can_edit_all_nights") == "1"
     grant.can_merge_teams = form.get("can_merge_teams") == "1"
+    changes = admin_audit.diff(before, admin_audit.values(grant))
+    if changes:
+        admin_audit.audit(db, user, admin_audit.UPDATE, grant, changes, label=grant_label)
     db.commit()
     return _venue_redirect(league_id, venue, "updated")
 

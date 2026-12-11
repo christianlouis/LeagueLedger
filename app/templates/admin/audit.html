@@ -1,0 +1,115 @@
+{% extends "base.html" %}
+{% block content %}
+{% set action_labels = {
+    "create": _("Created"),
+    "update": _("Changed"),
+    "delete": _("Deleted"),
+    "elevate": _("Became admin"),
+    "role_grant": _("Role granted"),
+    "role_revoke": _("Role revoked"),
+    "merge": _("Teams merged"),
+    "invite": _("Invited"),
+    "invite_revoke": _("Invitation revoked"),
+    "archive": _("Archived"),
+    "restore": _("Restored"),
+} %}
+<div class="max-w-6xl mx-auto">
+    <div class="bg-kdq-card rounded-lg shadow-sm p-6 border border-kdq-rule">
+        <div class="mb-6">
+            <h1 class="text-2xl font-bold text-irish-green">{{ _("Audit log") }}</h1>
+            <p class="text-gray-600">{{ _("Who changed what in the admin area, and when. Entries are kept for %(days)s days.", days=retention_days) }}</p>
+        </div>
+
+        <form method="get" action="/admin/audit" class="grid grid-cols-1 md:grid-cols-3 gap-4 mb-6">
+            <div>
+                <label for="audit-action" class="block text-sm font-medium text-gray-700">{{ _("Action") }}</label>
+                <select id="audit-action" name="action" class="border border-gray-300 rounded-md px-3 py-2 w-full">
+                    <option value="">{{ _("All") }}</option>
+                    {% for key in actions %}
+                        <option value="{{ key }}" {% if filters.action == key %}selected{% endif %}>{{ action_labels.get(key, key) }}</option>
+                    {% endfor %}
+                </select>
+            </div>
+            <div>
+                <label for="audit-model" class="block text-sm font-medium text-gray-700">{{ _("Record type") }}</label>
+                <select id="audit-model" name="model" class="border border-gray-300 rounded-md px-3 py-2 w-full">
+                    <option value="">{{ _("All") }}</option>
+                    {% for key in models %}
+                        <option value="{{ key }}" {% if filters.model == key %}selected{% endif %}>{{ key }}</option>
+                    {% endfor %}
+                </select>
+            </div>
+            <div>
+                <label for="audit-user" class="block text-sm font-medium text-gray-700">{{ _("User") }}</label>
+                <input type="text" id="audit-user" name="user" value="{{ filters.user }}" maxlength="100"
+                       placeholder="{{ _("Username or ID") }}" class="border border-gray-300 rounded-md px-3 py-2 w-full">
+            </div>
+            <div>
+                <label for="audit-from" class="block text-sm font-medium text-gray-700">{{ _("From") }}</label>
+                <input type="date" id="audit-from" name="date_from" value="{{ filters.date_from }}" class="border border-gray-300 rounded-md px-3 py-2 w-full">
+            </div>
+            <div>
+                <label for="audit-to" class="block text-sm font-medium text-gray-700">{{ _("To") }}</label>
+                <input type="date" id="audit-to" name="date_to" value="{{ filters.date_to }}" class="border border-gray-300 rounded-md px-3 py-2 w-full">
+            </div>
+            <div class="flex items-end space-x-2">
+                <button type="submit" class="bg-kdq-gold hover:bg-kdq-gold-hover text-kdq-deep font-medium py-2 px-4 rounded-md transition">{{ _("Filter") }}</button>
+                <a href="/admin/audit" class="text-irish-green hover:underline py-2">{{ _("Reset") }}</a>
+            </div>
+        </form>
+
+        <div class="overflow-x-auto">
+            <table class="w-full border-collapse">
+                <thead>
+                    <tr class="bg-irish-green text-white">
+                        <th class="p-3 text-left">{{ _("When (UTC)") }}</th>
+                        <th class="p-3 text-left">{{ _("User") }}</th>
+                        <th class="p-3 text-left">{{ _("Action") }}</th>
+                        <th class="p-3 text-left">{{ _("Record") }}</th>
+                        <th class="p-3 text-left">{{ _("Changes") }}</th>
+                    </tr>
+                </thead>
+                <tbody class="bg-white divide-y divide-gray-200">
+                    {% for entry, changes in entries %}
+                        <tr class="hover:bg-gray-50 align-top">
+                            <td class="p-3 text-sm">{{ entry.created_at.strftime('%Y-%m-%d %H:%M:%S') }}</td>
+                            <td class="p-3 text-sm">
+                                {{ entry.username or "–" }}
+                                {% if entry.user_id is none %}<span class="text-gray-400 italic">({{ _("account deleted") }})</span>{% endif %}
+                            </td>
+                            <td class="p-3 text-sm">{{ action_labels.get(entry.action, entry.action) }}</td>
+                            <td class="p-3 text-sm">
+                                <span class="bg-gray-100 text-gray-800 px-2 py-1 rounded text-xs">{{ entry.target_model }}{% if entry.target_id is not none %} #{{ entry.target_id }}{% endif %}</span>
+                                {% if entry.target_label %}<div class="mt-1">{{ entry.target_label }}</div>{% endif %}
+                            </td>
+                            <td class="p-3 text-xs">
+                                {% for key, text in changes %}
+                                    <div><span class="font-semibold">{{ key }}:</span> {{ text }}</div>
+                                {% endfor %}
+                            </td>
+                        </tr>
+                    {% else %}
+                        <tr>
+                            <td colspan="5" class="p-4 text-center text-gray-500">{{ _("No entries found") }}</td>
+                        </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+
+        <div class="mt-6 flex justify-between items-center">
+            <div class="text-gray-600 text-sm">{{ _("%(total)s entries · page %(page)s of %(pages)s", total=total, page=page, pages=pages) }}</div>
+            <div class="flex space-x-1">
+                {% if prev_url %}<a href="{{ prev_url }}" class="px-3 py-1 bg-gray-100 hover:bg-gray-200 rounded">{{ _("« Prev") }}</a>{% endif %}
+                {% if next_url %}<a href="{{ next_url }}" class="px-3 py-1 bg-gray-100 hover:bg-gray-200 rounded">{{ _("Next »") }}</a>{% endif %}
+            </div>
+        </div>
+    </div>
+
+    <div class="mt-6 text-center">
+        <a href="/admin/" class="text-irish-green hover:underline">
+            <i class="fas fa-arrow-left mr-1"></i> {{ _("Back to Admin Dashboard") }}
+        </a>
+    </div>
+</div>
+{% endblock %}
