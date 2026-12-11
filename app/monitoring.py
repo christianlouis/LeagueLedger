@@ -20,6 +20,7 @@ from __future__ import annotations
 
 import logging
 import os
+import re
 from typing import Any
 
 logger = logging.getLogger(__name__)
@@ -37,9 +38,24 @@ SENSITIVE_HEADERS = frozenset(
         "x-webhook-secret",
         "x-hub-signature",
         "x-hub-signature-256",
+        "referer",
+        "x-leagueledger-signature",
     }
 )
 REDACTED = "[Filtered]"
+
+# URL paths whose last segment is a bearer token (QR codes, admin links,
+# join approvals, invitations, verification and reset links).
+_TOKEN_PATH = re.compile(
+    r"(/(?:redeem|qr/admin-link|admin-link|teams/approve-request|teams/deny-request|"
+    r"approve-request|deny-request|invitations?|invite|verify-email|reset-password|checkin|apply)/)[^/?#]+"
+)
+# SQLAlchemy appends the bound values to DBAPI error messages.
+_SQL_PARAMS = re.compile(r"\[parameters: .*?\](?=\s*(?:\(Background on this error|$))", re.S)
+
+
+def _redact_url(url: str) -> str:
+    return _TOKEN_PATH.sub(lambda m: m.group(1) + REDACTED, url.split("?", 1)[0])
 
 
 def _traces_sample_rate() -> float:
@@ -68,6 +84,8 @@ def scrub_event(event: dict[str, Any], hint: dict[str, Any] | None = None) -> di
         request.pop("cookies", None)
         request.pop("data", None)
         request.pop("query_string", None)
+        if isinstance(request.get("url"), str):
+            request["url"] = _redact_url(request["url"])
         headers = request.get("headers")
         if isinstance(headers, dict):
             request["headers"] = {
@@ -83,9 +101,21 @@ def scrub_event(event: dict[str, Any], hint: dict[str, Any] | None = None) -> di
         values = container.get("values") if isinstance(container, dict) else None
         for value in values or []:
             frames = ((value or {}).get("stacktrace") or {}).get("frames") or []
+            if isinstance(value, dict) and isinstance(value.get("value"), str):
+                value["value"] = _SQL_PARAMS.sub("[parameters: " + REDACTED + "]", value["value"])
             for frame in frames:
                 if isinstance(frame, dict):
                     frame.pop("vars", None)
+    # Log breadcrumbs can carry e-mails, IPs or tokens from log messages.
+    breadcrumbs = event.get("breadcrumbs")
+    if isinstance(breadcrumbs, dict):
+        breadcrumbs["values"] = [
+            b for b in breadcrumbs.get("values") or [] if (b or {}).get("category") != "logging"
+        ]
+    elif isinstance(breadcrumbs, list):
+        event["breadcrumbs"] = [b for b in breadcrumbs if (b or {}).get("category") != "logging"]
+    if isinstance(event.get("transaction"), str):
+        event["transaction"] = _redact_url(event["transaction"])
     user = event.get("user")
     if isinstance(user, dict):
         # Keep only the opaque id; no e-mail, username or IP address.

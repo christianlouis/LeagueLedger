@@ -134,3 +134,21 @@ def test_scrub_event_drops_frame_variables():
 def test_scrub_event_without_request():
     event = {"message": "boom"}
     assert monitoring.scrub_event(event, None) == {"message": "boom"}
+
+
+def test_scrub_redacts_token_urls_sql_params_and_log_breadcrumbs():
+    from app.monitoring import scrub_event
+
+    event = {
+        "request": {"url": "https://app.leagueledger.net/redeem/SECRETCODE?x=1", "headers": {"Referer": "https://x/reset-password?token=abc"}},
+        "transaction": "/teams/approve-request/TOKEN123",
+        "exception": {"values": [{"value": "(pymysql.err.IntegrityError) dup [SQL: INSERT INTO users (email) VALUES (%s)] [parameters: ('a@b.de',)]\n(Background on this error at: https://sqlalche.me/e/20/gkpj)"}]},
+        "breadcrumbs": {"values": [{"category": "logging", "message": "Login rate limit hit for 'a@b.de'"}, {"category": "http", "message": "GET /"}]},
+    }
+    out = scrub_event(event)
+    assert "SECRETCODE" not in out["request"]["url"] and "x=1" not in out["request"]["url"]
+    assert out["request"]["headers"]["Referer"] == "[Filtered]"
+    assert "TOKEN123" not in out["transaction"]
+    assert "a@b.de" not in out["exception"]["values"][0]["value"]
+    assert "INSERT INTO users" in out["exception"]["values"][0]["value"]
+    assert [b["category"] for b in out["breadcrumbs"]["values"]] == ["http"]
