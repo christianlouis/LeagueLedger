@@ -263,12 +263,17 @@ def test_case_insensitive_revision_refuses_existing_duplicates(pg):
     assert _ci_indexes(pg) == set()
 
 
-def test_copy_reports_sqlstate_and_constraint_on_postgres(source, pg):
+def test_copy_reports_sqlstate_and_constraint_on_postgres(tmp_path, pg):
+    # SQLite source: MySQL itself refuses names that differ only in case.
+    source = create_engine(f"sqlite:///{tmp_path / 'ci-source.db'}")
+    migrate.migrate(source)
+    seed(source)
     migrate.migrate(pg)
     with source.begin() as conn:
         conn.execute(text("INSERT INTO users (id, username, email) VALUES (99, 'CHRISTIAN', 'x@example.org')"))
     with pytest.raises(tool.CopyRefused) as info:
         copy(source, pg)
+    source.dispose()
     message = str(info.value)
     assert "users" in message and "SQLSTATE 23505" in message and "uq_ci_users_username" in message
     assert "x@example.org" not in message
