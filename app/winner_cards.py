@@ -12,11 +12,10 @@ one per player. All cards of a prize carry the same code:
 
 A card is a bearer token, so joining is limited:
 
-* the binding (first scan) works until ``expires_at`` (14 days after the
-  night), so a team can still register later;
-* joining with a later scan only works on the night itself, until 06:00
-  (local time) the morning after (``join_window_end``). After that the
-  scanner is asked to get an invite from the captain;
+* the binding (first scan) and joining with a later scan both work until
+  ``expires_at`` (end of the day one week after the night,
+  ``join_window_end``). After that the scanner is asked to get an invite
+  from the captain;
 * if the card was bound to a team that already had members, a later scan
   sends a join request to the captain instead of joining directly
   (``QRCode.join_by_request``); the player still goes on the night's list,
@@ -71,9 +70,8 @@ PRIZE_PLACES = {key: place for key, _, place, _ in PRIZES if place}
 PRIZE_POINTS: Dict[str, float] = {"first": 0, "second": 0, "third": 0, "estimate": 0}
 
 CARD_MAX_USES = 12       # players per team who can join with one card
-CARD_VALID_DAYS = 14     # days after the night the cards still work
+CARD_VALID_DAYS = 7      # days after the night the cards still work (Christian: one week)
 CARDS_PER_PRIZE = 10     # one A4 sheet (2 x 5 business cards) per prize
-JOIN_UNTIL = time(6, 0)  # later scans join until this time the morning after the night
 
 INSTRUCTION = "Scan, create your team, everyone in the team scans for themselves."
 
@@ -130,8 +128,8 @@ def sync_card_expiry(db: Session, event: Event) -> None:
 
 
 def join_window_end(event: Event) -> datetime:
-    """Later scans join the team until 06:00 the morning after the night (naive local time)."""
-    return datetime.combine(event.event_date.date() + timedelta(days=1), JOIN_UNTIL)
+    """Later scans join the team as long as the card is valid (one week after the night)."""
+    return card_expiry(event)
 
 
 def local_now() -> datetime:
