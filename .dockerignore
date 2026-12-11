@@ -13,5 +13,4 @@ tests
 docs
 site
 app/static/uploads
-debug_session.py
 docker-compose*.yml
