@@ -95,6 +95,46 @@ def html_to_plain_text(html_content):
         plain = re.sub('<.*?>', '', html_content)
         return plain.replace('&nbsp;', ' ').strip()
 
+def build_message(
+    recipients: List[str],
+    subject: str,
+    html_content: str,
+    plain_text_content: Optional[str] = None,
+    headers: Optional[Dict[str, str]] = None,
+) -> MIMEMultipart:
+    """multipart/alternative with a plain text and an HTML part (HTML last = preferred)."""
+    if plain_text_content is None:
+        plain_text_content = html_to_plain_text(html_content)
+    msg = MIMEMultipart('alternative')
+    msg['Subject'] = safe_header(subject)
+    msg['From'] = f"{MAIL_FROM_NAME} <{MAIL_FROM}>"
+    msg['To'] = ", ".join(recipients)
+    msg['Date'] = formatdate(localtime=True)
+    for name, value in (headers or {}).items():
+        msg[safe_header(name)] = safe_header(value)
+    # RFC 2046: the last part is preferred, so plain text first.
+    msg.attach(MIMEText(plain_text_content, 'plain', 'utf-8'))
+    msg.attach(MIMEText(html_content, 'html', 'utf-8'))
+    return msg
+
+
+def send_email_now(
+    email_to: Union[str, List[str]],
+    subject: str,
+    html_content: str,
+    plain_text_content: Optional[str] = None,
+    headers: Optional[Dict[str, str]] = None,
+) -> bool:
+    """Send right away (blocking), for jobs outside a request such as the night mail."""
+    recipients = [email_to] if isinstance(email_to, str) else email_to
+    try:
+        msg = build_message(recipients, subject, html_content, plain_text_content, headers)
+    except Exception as e:
+        logger.error(f"Failed to build email: {str(e)}")
+        return False
+    return _send_smtp_email(msg, recipients)
+
+
 async def _send_email_async(
     email_to: Union[str, List[str]],
     subject: str,
@@ -107,28 +147,8 @@ async def _send_email_async(
     """
     # Convert single email to list if needed
     recipients = [email_to] if isinstance(email_to, str) else email_to
-    
-    # Generate plain text from HTML if not provided
-    if plain_text_content is None:
-        plain_text_content = html_to_plain_text(html_content)
-    
     try:
-        # Create multipart message container
-        msg = MIMEMultipart('alternative')
-        msg['Subject'] = safe_header(subject)
-        msg['From'] = f"{MAIL_FROM_NAME} <{MAIL_FROM}>"
-        msg['To'] = ", ".join(recipients)
-        msg['Date'] = formatdate(localtime=True)
-        
-        # Attach plain text part first (will be displayed if HTML not supported)
-        # RFC 2046 defines that the last part is preferred
-        part1 = MIMEText(plain_text_content, 'plain', 'utf-8')
-        msg.attach(part1)
-        
-        # Attach HTML part last (will be preferred by most email clients)
-        part2 = MIMEText(html_content, 'html', 'utf-8')
-        msg.attach(part2)
-        
+        msg = build_message(recipients, subject, html_content, plain_text_content)
         # Run SMTP connection in a separate thread to avoid blocking
         result = await asyncio.to_thread(_send_smtp_email, msg, recipients)
         return result

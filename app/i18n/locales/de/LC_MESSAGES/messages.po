@@ -4536,6 +4536,89 @@ msgstr "Gewinnerkarte %(prize)s: %(team)s"
 msgid "Reset card"
 msgstr "Karte zurücksetzen"
 
+msgid "Your quiz night"
+msgstr "Dein Quizabend"
+
+msgid "Place %(place)s of %(count)s"
+msgstr "Platz %(place)s von %(count)s"
+
+msgid "%(team)s scored %(points)s quiz points and gets %(league_points)s league points."
+msgstr "%(team)s hat %(points)s Quizpunkte geholt und bekommt %(league_points)s Ligapunkte."
+
+msgid "Table %(season)s"
+msgstr "Tabelle %(season)s"
+
+msgid "Your team is on the guest list for now: it joins the table after a few more nights."
+msgstr "Dein Team steht vorerst auf der Gästeliste: Nach ein paar weiteren Abenden kommt es in die Tabelle."
+
+msgid "Next quiz night"
+msgstr "Nächster Quizabend"
+
+msgid "%(date)s at %(time)s"
+msgstr "%(date)s um %(time)s Uhr"
+
+msgid "The next date is not planned yet."
+msgstr "Der nächste Termin steht noch nicht fest."
+
+msgid "All results of the night"
+msgstr "Alle Ergebnisse des Abends"
+
+msgid "League page"
+msgstr "Ligaseite"
+
+msgid "See you at the next quiz!"
+msgstr "Bis zum nächsten Quiz!"
+
+msgid "You get this e-mail because you switched on \"Mail after every quiz night\" and played this night."
+msgstr "Du bekommst diese Mail, weil du „Mail nach jedem Quizabend“ eingeschaltet und an diesem Abend mitgespielt hast."
+
+msgid "Unsubscribe with one click"
+msgstr "Mit einem Klick abmelden"
+
+msgid "This unsubscribe link is not valid."
+msgstr "Dieser Abmeldelink ist nicht gültig."
+
+msgid "Please use the link from your latest mail, or switch the mail off in your profile."
+msgstr "Nimm den Link aus deiner letzten Mail oder schalte die Mail in deinem Profil aus."
+
+msgid "Go to my profile"
+msgstr "Zu meinem Profil"
+
+msgid "Stop the mail after every quiz night?"
+msgstr "Mail nach jedem Quizabend abbestellen?"
+
+msgid "You will no longer get your team's result and the table the morning after a quiz night."
+msgstr "Du bekommst dann am Morgen nach dem Quizabend nicht mehr das Ergebnis deines Teams und die Tabelle."
+
+msgid "Unsubscribe"
+msgstr "Abmelden"
+
+msgid "You are unsubscribed."
+msgstr "Du bist abgemeldet."
+
+msgid "You won't get a mail after the quiz night anymore. You can switch it back on in your profile at any time."
+msgstr "Du bekommst keine Mail nach dem Quizabend mehr. In deinem Profil kannst du sie jederzeit wieder einschalten."
+
+msgid "Mail after every quiz night"
+msgstr "Mail nach jedem Quizabend"
+
+msgid "The morning after a quiz night you played we send you your team's place, the league table and the next date. You can unsubscribe with one click in every mail."
+msgstr "Am Morgen nach einem Quizabend, bei dem du mitgespielt hast, schicken wir dir den Platz deines Teams, die Ligatabelle und den nächsten Termin. In jeder Mail kannst du dich mit einem Klick abmelden."
+
+msgid "Yes, send me a mail after every quiz night."
+msgstr "Ja, schickt mir nach jedem Quizabend eine Mail."
+
+msgid "%(team)s: place %(place)s – %(night)s"
+msgstr "%(team)s: Platz %(place)s – %(night)s"
+
+msgid "Your quiz night at %(night)s"
+msgstr "Dein Quizabend: %(night)s"
+
+msgid "Saved: you get a mail the morning after every quiz night you played."
+msgstr "Gespeichert: Du bekommst am Morgen nach jedem Quizabend, bei dem du mitgespielt hast, eine Mail."
+
+msgid "Saved: you no longer get a mail after the quiz night."
+msgstr "Gespeichert: Du bekommst keine Mail nach dem Quizabend mehr."
 msgid "Check-in is closed: this pub's league is paused."
 msgstr "Der Check-in ist geschlossen: Die Liga dieses Pubs ist pausiert."
 

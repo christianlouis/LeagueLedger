@@ -1,0 +1,77 @@
+<!DOCTYPE html>
+<html lang="{{ lang }}">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{{ _("Your quiz night") }}</title>
+    <style>
+        body { font-family: Arial, sans-serif; line-height: 1.6; color: #333; max-width: 600px; margin: 0 auto; padding: 20px; background-color: #f9f9f9; }
+        .container { background-color: #ffffff; border-radius: 8px; box-shadow: 0 2px 4px rgba(0,0,0,0.1); overflow: hidden; }
+        .header { background-color: #2D7738; padding: 20px; text-align: center; color: white; }
+        .header p { margin: 0; }
+        .content { padding: 30px; background-color: #ffffff; }
+        .result { text-align: center; padding: 15px; margin: 20px 0; background-color: #f1f8f2; border-radius: 5px; }
+        .result .place { font-size: 32px; font-weight: bold; color: #2D7738; }
+        table.standings { width: 100%; border-collapse: collapse; margin: 10px 0 20px; }
+        table.standings th, table.standings td { padding: 6px 8px; border-bottom: 1px solid #eaeaea; text-align: left; }
+        table.standings td.num, table.standings th.num { text-align: right; }
+        tr.own td { font-weight: bold; background-color: #fff8e1; }
+        .note { padding: 15px; margin: 20px 0; background-color: #fff8e1; border-left: 3px solid #ffd54f; border-radius: 5px; }
+        .button-container { margin: 25px 0; text-align: center; }
+        .button { display: inline-block; background-color: #2D7738; color: white; text-decoration: none; padding: 12px 25px; border-radius: 5px; font-weight: 500; margin: 4px; }
+        .footer { padding: 20px; text-align: center; font-size: 12px; color: #777; border-top: 1px solid #eaeaea; }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>{{ _("Your quiz night") }}</h1>
+            <p>{{ night_title }}{% if venue %} · {{ venue }}{% endif %} · {{ night_date }}</p>
+        </div>
+        <div class="content">
+            <p>{{ _("Hi %(name)s,", name=username) }}</p>
+            {% if placement %}
+            <div class="result">
+                <p class="place">{{ _("Place %(place)s of %(count)s", place=placement, count=teams_count) }}</p>
+                <p>{{ _("%(team)s scored %(points)s quiz points and gets %(league_points)s league points.", team=team_name, points=quiz_points, league_points=league_points) }}</p>
+            </div>
+            {% endif %}
+
+            <h2>{% if season_name %}{{ _("Table %(season)s", season=season_name) }}{% else %}{{ _("League table") }}{% endif %}</h2>
+            <p>{{ league_name }}</p>
+            {% if table %}
+            <table class="standings">
+                <tr><th>#</th><th>{{ _("Team") }}</th><th class="num">{{ _("League points") }}</th></tr>
+                {% for entry in table %}
+                <tr{% if entry.own %} class="own"{% endif %}><td>{{ entry.rank }}</td><td>{{ entry.name }}</td><td class="num">{{ entry.league_points }}</td></tr>
+                {% endfor %}
+                {% if own_below %}
+                <tr><td colspan="3">…</td></tr>
+                <tr class="own"><td>{{ own_below.rank }}</td><td>{{ own_below.name }}</td><td class="num">{{ own_below.league_points }}</td></tr>
+                {% endif %}
+            </table>
+            {% endif %}
+            {% if own_guest %}
+            <p>{{ _("Your team is on the guest list for now: it joins the table after a few more nights.") }}</p>
+            {% endif %}
+
+            <h2>{{ _("Next quiz night") }}</h2>
+            {% if next_night %}
+            <p>{% if next_night.time %}{{ _("%(date)s at %(time)s", date=next_night.date, time=next_night.time) }}{% else %}{{ next_night.date }}{% endif %}{% if next_night.venue %} · {{ next_night.venue }}{% endif %}</p>
+            {% else %}
+            <p>{{ _("The next date is not planned yet.") }}</p>
+            {% endif %}
+
+            <div class="button-container">
+                <a href="{{ night_url }}" class="button">{{ _("All results of the night") }}</a>
+                <a href="{{ league_url }}" class="button">{{ _("League page") }}</a>
+            </div>
+            <p>{{ _("See you at the next quiz!") }}<br>{{ _("The LeagueLedger Team") }}</p>
+        </div>
+        <div class="footer">
+            <p>{{ _('You get this e-mail because you switched on "Mail after every quiz night" and played this night.') }}</p>
+            <p><a href="{{ unsubscribe_url }}">{{ _("Unsubscribe with one click") }}</a> · <a href="{{ profile_url }}">{{ _("Settings") }}</a></p>
+        </div>
+    </div>
+</body>
+</html>
