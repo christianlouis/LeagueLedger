@@ -1,0 +1,250 @@
+{% extends "base.html" %}
+{% macro badge(step) -%}
+  {% if step.done %}<span class="text-xs font-semibold uppercase bg-green-100 text-green-800 px-2 py-1 rounded"><i class="fas fa-check mr-1"></i>{{ _("Done") }}</span>
+  {% elif step.blocked %}<span class="text-xs font-semibold uppercase bg-gray-100 text-gray-600 px-2 py-1 rounded">{{ _("League first") }}</span>
+  {% elif step.optional %}<span class="text-xs font-semibold uppercase bg-gray-100 text-gray-600 px-2 py-1 rounded">{{ _("Optional") }}</span>
+  {% else %}<span class="text-xs font-semibold uppercase bg-yellow-100 text-yellow-800 px-2 py-1 rounded">{{ _("Open") }}</span>{% endif %}
+{%- endmacro %}
+{% macro heading(number, step, title) -%}
+  <div class="flex items-center justify-between gap-2 mb-2">
+    <h2 class="font-bold text-lg"><span class="text-gray-500 mr-1">{{ number }}.</span> {{ title }}</h2>
+    {{ badge(step) }}
+  </div>
+{%- endmacro %}
+{% block content %}
+{% set s = status %}
+<div class="max-w-3xl mx-auto px-4 space-y-4">
+  <div>
+    <a href="/quizmaster/setup" class="text-irish-green hover:underline text-sm"><i class="fas fa-arrow-left mr-1"></i>{{ _("Set up a pub") }}</a>
+    <h1 class="text-2xl md:text-3xl font-garamond font-bold text-irish-green">{{ _("Setup: %(pub)s", pub=pub.name) }}</h1>
+    <p class="text-gray-600 text-sm">{{ _("Your progress is saved with every step. Leave at any time and continue here later.") }}</p>
+  </div>
+
+  {% if flash %}
+  <div role="status" class="px-4 py-3 rounded-md {% if flash.kind == 'error' %}bg-red-100 text-red-800{% else %}bg-green-100 text-green-800{% endif %}">{{ _(flash.message, **flash.params) }}</div>
+  {% endif %}
+  {% if frozen %}
+  <div class="bg-yellow-100 border border-yellow-300 text-yellow-900 px-4 py-3 rounded-md"><i class="fas fa-pause-circle mr-2"></i>{{ _("%(league)s is paused because the pub's KaufDeinQuiz subscription ended. All nights and tables stay visible, but no new nights can be planned or entered. Renew the subscription to continue.", league=league.name) }}</div>
+  {% endif %}
+
+  <div class="bg-kdq-card rounded-lg shadow-sm p-4 border border-kdq-rule flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+    <div>
+      <p class="font-semibold">{% if s.complete %}<i class="fas fa-check-circle text-green-700 mr-1"></i>{{ _("Ready to play") }}{% else %}{{ _("%(done)s of %(total)s steps done", done=s.done_count, total=s.total) }}{% endif %}</p>
+      <ol class="flex flex-wrap gap-2 mt-2 text-xs">
+        {% for step in s.steps %}
+        <li class="px-2 py-1 rounded border border-kdq-rule {% if step.done %}bg-green-100 text-green-800{% else %}bg-kdq-sage{% endif %}"><a href="#{{ step.key }}">{{ loop.index }}</a></li>
+        {% endfor %}
+      </ol>
+    </div>
+    {% if s.next_step %}
+    <a href="#{{ s.next_step }}" class="inline-flex items-center justify-center bg-kdq-gold text-kdq-deep font-bold px-5 py-3 rounded-md hover:bg-kdq-gold-hover">{{ _("Continue") }} <i class="fas fa-arrow-down ml-2"></i></a>
+    {% endif %}
+  </div>
+
+  {# 1. Pub #}
+  <section id="pub" class="bg-kdq-card rounded-lg shadow-sm p-4 border border-kdq-rule">
+    {{ heading(1, s.step("pub"), _("Pub data")) }}
+    <p class="text-sm text-gray-700">{{ pub.name }}{% if pub.city %} · {{ pub.city }}{% endif %}{% if pub.website %} · {{ pub.website }}{% endif %}</p>
+    <p class="text-sm mt-2 flex flex-wrap gap-4">
+      {% if is_admin %}<a class="text-irish-green hover:underline" href="/admin/pubs/{{ pub.id }}"><i class="fas fa-pen mr-1"></i>{{ _("Edit pub data") }}</a>{% endif %}
+      <a class="text-irish-green hover:underline" href="/quizmaster/pubs/{{ pub.id }}/edit"><i class="fas fa-store mr-1"></i>{{ _("Edit showcase") }}</a>
+    </p>
+  </section>
+
+  {# 2. Publican #}
+  <section id="publican" class="bg-kdq-card rounded-lg shadow-sm p-4 border border-kdq-rule">
+    {{ heading(2, s.step("publican"), _("Publican")) }}
+    {% if s.publican_names %}
+    <p class="text-sm text-gray-700">{{ s.publican_names|join(", ") }}</p>
+    {% else %}
+    <p class="text-sm text-gray-600">{{ _("No publican yet. The publican can continue this setup on their own.") }}</p>
+    {% endif %}
+    {% if is_admin %}
+    <form method="post" action="/quizmaster/setup/{{ pub.id }}/publican" class="mt-3 flex flex-col sm:flex-row gap-2">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+      <input type="text" name="identifier" required maxlength="100" autocomplete="off" aria-label="{{ _('Username or e-mail') }}" placeholder="{{ _('Username or e-mail') }}" class="flex-1 border border-gray-300 rounded-md px-3 py-2">
+      <button type="submit" class="bg-kdq-gold text-kdq-deep font-bold px-4 py-2 rounded-md hover:bg-kdq-gold-hover">{{ _("Add publican") }}</button>
+    </form>
+    <p class="text-xs text-gray-500 mt-2">{{ _("No account yet?") }} <a class="text-irish-green hover:underline" href="/admin/pubs/{{ pub.id }}#invitations">{{ _("Invite the publican by e-mail or WhatsApp link") }}</a></p>
+    {% endif %}
+  </section>
+
+  {# 3. League and points #}
+  <section id="league" class="bg-kdq-card rounded-lg shadow-sm p-4 border border-kdq-rule">
+    {{ heading(3, s.step("league"), _("League and points")) }}
+    <p class="text-sm text-gray-600 mb-3">{{ _("The league collects the results of every quiz night at your pub. Per night, each place earns league points.") }}</p>
+    {% if league and published_nights %}
+    <p class="text-sm text-gray-700"><span class="font-semibold">{{ league.name }}</span> · {{ league_values.placement_points }}</p>
+    <p class="text-xs text-gray-500 mt-1">{{ _("The league already has nights, so its points can no longer be changed here. Ask an admin if they need to change.") }}</p>
+    {% elif not league and not may_create_league %}
+    <p class="text-sm text-gray-700" role="status">{{ _("This pub already had a league or is paused. Ask an admin to set up its league.") }}</p>
+    {% else %}
+    <form method="post" action="/quizmaster/setup/{{ pub.id }}/league" class="space-y-3">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+      {% if league %}
+      <p class="text-sm"><span class="font-semibold">{{ league.name }}</span></p>
+      {% elif not is_admin %}
+      <p class="text-sm"><span class="text-gray-700">{{ _("Name of the league") }}:</span> <span class="font-semibold">{{ default_league_name }}</span></p>
+      {% if errors.name %}<p class="text-sm text-red-700">{{ errors.name }}</p>{% endif %}
+      {% else %}
+      <label class="block">
+        <span class="text-sm font-semibold text-gray-700">{{ _("Name of the league") }}</span>
+        <input type="text" name="name" value="{{ league_values.name }}" required maxlength="100" class="mt-1 w-full border {% if errors.name %}border-red-500{% else %}border-gray-300{% endif %} rounded-md px-3 py-2">
+        {% if errors.name %}<span class="block text-sm text-red-700 mt-1">{{ errors.name }}</span>{% endif %}
+      </label>
+      {% endif %}
+      <label class="block" for="placement_points">
+        <span class="text-sm font-semibold text-gray-700">{{ _("League points per place") }}</span>
+      </label>
+      <input type="text" id="placement_points" name="placement_points" value="{{ league_values.placement_points }}"
+             placeholder="{{ default_scheme }}" inputmode="numeric" autocomplete="off" data-points-scheme data-max="{{ scheme_max }}"
+             aria-describedby="placement_points-help placement_points-preview"
+             class="w-full border {% if errors.placement_points %}border-red-500{% else %}border-gray-300{% endif %} rounded-md px-3 py-2 font-mono text-sm">
+      <p class="text-xs text-gray-500" id="placement_points-help">{{ _("League points for place 1, 2, 3 … of a quiz night, separated by commas, e.g. %(example)s. Whole numbers from 0, never more than the place before, at most %(max)s entries. The last value also goes to every lower place. Empty = default (%(example)s).", example=default_scheme, max=scheme_max) }}</p>
+      {% if errors.placement_points %}<p class="text-sm text-red-700">{{ errors.placement_points }}</p>{% endif %}
+      <div id="placement_points-preview" class="text-sm text-gray-700" aria-live="polite"
+           data-points-preview data-default="{{ default_scheme }}"
+           data-label-place="{{ _("Place") }}" data-label-points="{{ _("points") }}" data-label-rest="{{ _("and below") }}"
+           data-msg-invalid="{{ _("Please enter whole numbers separated by commas, e.g. %(example)s.", example=default_scheme) }}"
+           data-msg-negative="{{ _("Points must not be negative.") }}"
+           data-msg-increasing="{{ _("A lower place must not get more points than the place before.") }}"
+           data-msg-too-many="{{ _("At most %(max)s entries, please.", max=scheme_max) }}"></div>
+      <button type="submit" class="bg-kdq-gold text-kdq-deep font-bold px-5 py-3 rounded-md hover:bg-kdq-gold-hover">{% if league %}{{ _("Save points") }}{% else %}{{ _("Create league") }}{% endif %}</button>
+    </form>
+    {% endif %}
+  </section>
+
+  {# 4. Colours and logo #}
+  <section id="brand" class="bg-kdq-card rounded-lg shadow-sm p-4 border border-kdq-rule">
+    {{ heading(4, s.step("brand"), _("Colours and logo")) }}
+    {% if league %}
+    <p class="text-sm text-gray-600 mb-3">{{ _("Your colours and logo appear on the league page and on the winners image every night page offers for Instagram, Facebook and WhatsApp.") }}</p>
+    <form method="post" action="/quizmaster/venue/brand" enctype="multipart/form-data" class="space-y-3">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+      <input type="hidden" name="league_id" value="{{ league.id }}">
+      <input type="hidden" name="venue" value="{{ pub.name }}">
+      <input type="hidden" name="next" value="/quizmaster/setup/{{ pub.id }}#season">
+      <label class="flex items-center gap-3">
+        <input type="color" name="background_color" value="{{ brand_background }}" class="h-10 w-14 border border-gray-300 rounded">
+        <span class="text-sm font-semibold text-gray-700">{{ _("Background colour") }}</span>
+      </label>
+      <label class="flex items-center gap-3">
+        <input type="color" name="accent_color" value="{{ brand_accent }}" class="h-10 w-14 border border-gray-300 rounded">
+        <span class="text-sm font-semibold text-gray-700">{{ _("Accent colour (frame, first place)") }}</span>
+      </label>
+      <label class="block">
+        <span class="text-sm font-semibold text-gray-700">{{ _("Logo (PNG with transparent background works best)") }}</span>
+        <input type="file" name="logo" accept="image/png,image/jpeg,image/webp" class="mt-1 block w-full text-sm">
+      </label>
+      <button type="submit" class="bg-kdq-gold text-kdq-deep font-bold px-5 py-3 rounded-md hover:bg-kdq-gold-hover">{{ _("Save look") }}</button>
+    </form>
+    <p class="text-xs text-gray-500 mt-2"><a class="text-irish-green hover:underline" href="{{ venue_url }}#share-look">{{ _("Preview and more options on the venue page") }}</a></p>
+    {% else %}
+    <p class="text-sm text-gray-600">{{ _("Create the league first; colours and logo belong to your pub in that league.") }}</p>
+    {% endif %}
+  </section>
+
+  {# 5. Season #}
+  <section id="season" class="bg-kdq-card rounded-lg shadow-sm p-4 border border-kdq-rule">
+    {{ heading(5, s.step("season"), _("Season")) }}
+    {% if s.season %}
+    <p class="text-sm text-gray-700"><span class="font-semibold">{{ s.season.name }}</span> · {{ s.season.start_date.strftime("%d.%m.%Y") }} – {{ s.season.end_date.strftime("%d.%m.%Y") }}</p>
+    <p class="text-sm mt-2"><a class="text-irish-green hover:underline" href="/quizmaster/schedule?league_id={{ league.id }}"><i class="fas fa-calendar-alt mr-1"></i>{{ _("Plan the quiz nights of the season") }}</a></p>
+    {% elif league and may_create_season %}
+    <p class="text-sm text-gray-600 mb-3">{{ _("A season sets the period of the league table, e.g. one calendar year, with halfway standings in between.") }}</p>
+    {% if errors.season %}<p class="text-sm text-red-700 mb-2" role="alert">{{ errors.season }}</p>{% endif %}
+    <form method="post" action="/quizmaster/setup/{{ pub.id }}/season" class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+      <label class="block sm:col-span-2">
+        <span class="text-sm font-semibold text-gray-700">{{ _("Name of the season") }}</span>
+        <input type="text" name="name" value="{{ season_values.name }}" required maxlength="100" class="mt-1 w-full border border-gray-300 rounded-md px-3 py-2">
+      </label>
+      <label class="block">
+        <span class="text-sm font-semibold text-gray-700">{{ _("Start") }}</span>
+        <input type="date" name="start_date" value="{{ season_values.start_date }}" required class="mt-1 w-full border border-gray-300 rounded-md px-3 py-2">
+      </label>
+      <label class="block">
+        <span class="text-sm font-semibold text-gray-700">{{ _("End") }}</span>
+        <input type="date" name="end_date" value="{{ season_values.end_date }}" required class="mt-1 w-full border border-gray-300 rounded-md px-3 py-2">
+      </label>
+      <label class="block sm:col-span-2">
+        <span class="text-sm font-semibold text-gray-700">{{ _("Halfway standings until (optional, default: middle of the season)") }}</span>
+        <input type="date" name="halfway_date" value="{{ season_values.halfway_date }}" class="mt-1 w-full border border-gray-300 rounded-md px-3 py-2">
+      </label>
+      <div class="sm:col-span-2"><button type="submit" class="bg-kdq-gold text-kdq-deep font-bold px-5 py-3 rounded-md hover:bg-kdq-gold-hover">{{ _("Create season") }}</button></div>
+    </form>
+    {% else %}
+    <p class="text-sm text-gray-600">{{ _("Create the league first.") }}</p>
+    {% endif %}
+  </section>
+
+  {# 6. Quizmasters #}
+  <section id="quizmasters" class="bg-kdq-card rounded-lg shadow-sm p-4 border border-kdq-rule">
+    {{ heading(6, s.step("quizmasters"), _("Invite quizmasters")) }}
+    {% if league %}
+    <p class="text-sm text-gray-600 mb-2">{{ _("Quizmasters enter the results of their nights. If you host the quiz yourself, you can skip this step.") }}</p>
+    <p class="text-sm text-gray-700 mb-3">{{ _("%(count)s quizmasters, %(invited)s open invitations.", count=s.quizmaster_count, invited=s.invited_count) }}
+      <a class="text-irish-green hover:underline ml-1" href="{{ venue_url }}">{{ _("Add an existing account on the venue page") }}</a></p>
+    {% include "partials/invitations.html" %}
+    {% else %}
+    <p class="text-sm text-gray-600">{{ _("Create the league first.") }}</p>
+    {% endif %}
+  </section>
+
+  {# 7. Poster #}
+  <section id="poster" class="bg-kdq-card rounded-lg shadow-sm p-4 border border-kdq-rule">
+    {{ heading(7, s.step("poster"), _("Print the QR poster")) }}
+    {% if league %}
+    <p class="text-sm text-gray-600 mb-3">{{ _("Players scan the code on the tables to check in for their team. The code is permanent: print it once.") }}</p>
+    <a href="{{ poster_url }}" target="_blank" rel="noopener" class="inline-flex items-center bg-kdq-gold text-kdq-deep font-bold px-5 py-3 rounded-md hover:bg-kdq-gold-hover"><i class="fas fa-qrcode mr-2"></i>{{ _("Open the poster") }}</a>
+    {% else %}
+    <p class="text-sm text-gray-600">{{ _("Create the league first.") }}</p>
+    {% endif %}
+  </section>
+
+  {# 8. Trial night #}
+  <section id="trial" class="bg-kdq-card rounded-lg shadow-sm p-4 border border-kdq-rule">
+    {{ heading(8, s.step("trial"), _("Trial night")) }}
+    {% if league %}
+    <p class="text-sm text-gray-600 mb-3">{{ _("Try entering results before the first real night. The trial night stays an unpublished draft: it never appears in the league table or on public pages. Delete it when you are done; teams you typed only for the trial are deleted with it.") }}</p>
+    {% if s.trial %}
+    <div class="flex flex-col sm:flex-row gap-2">
+      <a href="/quizmaster/events/{{ s.trial.id }}/edit" class="inline-flex items-center justify-center bg-kdq-gold text-kdq-deep font-bold px-5 py-3 rounded-md hover:bg-kdq-gold-hover"><i class="fas fa-flask mr-2"></i>{{ _("Open the trial night") }}</a>
+      <form method="post" action="/quizmaster/setup/{{ pub.id }}/trial/{{ s.trial.id }}/delete" data-confirm="{{ _('Delete the trial night and its trial teams?') }}">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+        <button type="submit" class="px-5 py-3 rounded-md border border-red-300 text-red-700 hover:underline">{{ _("Delete trial night") }}</button>
+      </form>
+    </div>
+    {% elif not frozen %}
+    <form method="post" action="/quizmaster/setup/{{ pub.id }}/trial">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+      <button type="submit" class="bg-kdq-gold text-kdq-deep font-bold px-5 py-3 rounded-md hover:bg-kdq-gold-hover"><i class="fas fa-flask mr-2"></i>{{ _("Start a trial night") }}</button>
+    </form>
+    {% endif %}
+    {% else %}
+    <p class="text-sm text-gray-600">{{ _("Create the league first.") }}</p>
+    {% endif %}
+  </section>
+
+  {# Share #}
+  {% if league_url %}
+  <section id="share" class="bg-kdq-card rounded-lg shadow-sm p-4 border border-kdq-rule">
+    <h2 class="font-bold text-lg mb-2"><i class="fas fa-share-alt mr-1"></i>{{ _("Share your league") }}</h2>
+    <p class="text-sm text-gray-600 mb-2">{{ _("Send this link to your teams or put it on your website: it shows the table, the next nights and the results.") }}</p>
+    <div class="flex flex-col sm:flex-row gap-2">
+      <input type="text" id="league-link" value="{{ league_url }}" readonly data-select-on-click class="flex-1 border border-gray-300 rounded-md px-3 py-2 font-mono text-sm">
+      <button type="button" data-copy-target="#league-link" class="bg-kdq-gold text-kdq-deep font-bold px-4 py-2 rounded-md hover:bg-kdq-gold-hover"><i class="fas fa-copy mr-1"></i>{{ _("Copy") }}</button>
+      <a href="https://wa.me/?text={{ league_url|urlencode }}" target="_blank" rel="noopener" class="inline-flex items-center justify-center px-4 py-2 rounded-md border border-kdq-rule text-irish-green hover:underline"><i class="fab fa-whatsapp mr-1"></i>WhatsApp</a>
+    </div>
+    <p id="league-link-done" class="hidden text-sm text-green-700 mt-1">{{ _("Copied!") }}</p>
+    <p class="text-sm mt-2 flex flex-wrap gap-4">
+      <a class="text-irish-green hover:underline" href="{{ league_url }}" target="_blank" rel="noopener"><i class="fas fa-trophy mr-1"></i>{{ _("Open the league page") }}</a>
+      <a class="text-irish-green hover:underline" href="{{ showcase_url }}" target="_blank" rel="noopener"><i class="fas fa-store mr-1"></i>{{ _("Showcase") }}</a>
+    </p>
+  </section>
+  {% endif %}
+</div>
+{% endblock %}
+{% block extra_scripts %}
+<script src="{{ static_url('js/league-scoring.js') }}"></script>
+{% endblock %}

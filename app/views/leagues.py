@@ -22,7 +22,6 @@ from typing import Optional
 import qrcode
 from fastapi import APIRouter, Depends, Query, Request
 from fastapi.responses import HTMLResponse, JSONResponse, RedirectResponse, Response
-from sqlalchemy import or_
 from sqlalchemy.orm import Session
 
 from ..calendar_feed import public_base_url
@@ -32,7 +31,14 @@ from ..i18n import request_language
 from ..league_tables import build_tables, standings_window
 from ..models import Event, League, User, VenueBrand
 from ..night_report import venue_brand
-from ..quiz_results import event_placements, league_venues, placement_table, recent_result_events
+from ..quiz_results import (
+    STATUS_PLANNED,
+    event_placements,
+    league_venues,
+    not_trial_night,
+    placement_table,
+    recent_result_events,
+)
 from ..ranks import league_tiers
 from ..seasons import STAGE_FULL, STAGE_HALFWAY, halfway_date
 from ..showcase import date_label, local_today, time_label
@@ -91,7 +97,8 @@ def upcoming_nights(db: Session, league: League, limit: int = UPCOMING_NIGHTS):
     return (
         db.query(Event)
         .filter(Event.league_id == league.id, Event.event_date >= today, ~Event.results.any())
-        .filter(or_(Event.status == None, Event.status != "cancelled"))  # noqa: E711
+        # Only nights of the season plan; drafts (e.g. a setup-wizard trial night) stay hidden.
+        .filter(Event.status == STATUS_PLANNED, not_trial_night())
         .order_by(Event.event_date, Event.id)
         .limit(limit)
         .all()

@@ -45,7 +45,7 @@ FLASH_SESSION_KEY = "invite_flash"
 # The token of the invitation being accepted across a login (never in the login URL).
 PENDING_INVITE_KEY = "pending_invite"  # same key as app.views.auth.PENDING_INVITE_KEY
 CONTINUE_URL = "/invite/continue"
-RETURN_PREFIXES = ("/admin/pubs/", "/admin/leagues/", "/quizmaster/venue")
+RETURN_PREFIXES = ("/admin/pubs/", "/admin/leagues/", "/quizmaster/venue", "/quizmaster/setup/")
 USERNAME_PATTERN = re.compile(r"^[a-zA-Z0-9_-]{3,30}$")
 PASSWORD_MAX_LENGTH = 128
 

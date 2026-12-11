@@ -24,8 +24,10 @@ from .quiz_results import (
     STATUS_CANCELLED,
     STATUS_PLANNED,
     STATUS_PUBLISHED,
+    is_trial_night,
     night_key,
     normalize_venue,
+    not_trial_night,
 )
 
 DEFAULT_INTERVAL_DAYS = 14
@@ -97,7 +99,8 @@ def _night_on(db: Session, league_id: int, venue: str, day: date, exclude_id: Op
     start = datetime.combine(day, time.min)
     key = normalize_venue(venue)
     query = db.query(Event).filter(Event.league_id == league_id, Event.event_date >= start,
-                                   Event.event_date < start + timedelta(days=1))
+                                   Event.event_date < start + timedelta(days=1),
+                                   not_trial_night())  # a setup-wizard trial night never blocks a day
     if not include_cancelled:
         query = query.filter((Event.status == None) | (Event.status != STATUS_CANCELLED))  # noqa: E711
     for event in query.order_by(Event.id):
@@ -341,9 +344,12 @@ def rename_venue(db: Session, league_id: int, old: str, new: str) -> int:
         for night in moving:
             night.location = new_name
         return len(moving)
+    # A setup-wizard trial night moves along but never collides (it is not a real night).
     taken = {night.event_date.date() for night in nights
-             if normalize_venue(night.location) == normalize_venue(new_name) and night.event_date}
-    if any(night.event_date and night.event_date.date() in taken for night in moving):
+             if normalize_venue(night.location) == normalize_venue(new_name) and night.event_date
+             and not is_trial_night(night)}
+    if any(night.event_date and night.event_date.date() in taken and not is_trial_night(night)
+           for night in moving):
         raise ScheduleError("venue_collision")
     for night in moving:
         night.location = new_name

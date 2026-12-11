@@ -27,6 +27,7 @@ from .views import pub_pages
 from .views import bookings
 from .views import night_mail as night_mail_views
 from .views import entitlements
+from .views import pub_setup
 from .custom_domains import CustomDomainMiddleware
 from .templates_config import templates
 from .views import qr, redeem, teams, admin, leaderboard, leagues, dashboard, static, pages, auth, convenience, setup, quiz_results, quizmaster, public, checkin, schedule, calendar, health
@@ -262,6 +263,7 @@ app.include_router(checkin.router, prefix="/checkin", tags=["Check-in"])  # play
 app.include_router(quiz_results.router, prefix="/api", tags=["Quiz results"])  # Signed result webhook (#187)
 app.include_router(entitlements.router, prefix="/api", tags=["Entitlements"])  # Pub-Abo from KaufDeinQuiz (#221)
 app.include_router(schedule.router, prefix="/quizmaster/schedule", tags=["Quizmaster"])  # Season plan (#213)
+app.include_router(pub_setup.router, prefix="/quizmaster/setup", tags=["Quizmaster"])  # setup wizard (#220)
 app.include_router(quizmaster.router, prefix="/quizmaster", tags=["Quizmaster"])  # Manual result entry (#187)
 app.include_router(calendar.router, prefix="/leagues", tags=["Calendar"])  # ICS feed per league (#213)
 app.include_router(invitations.router, prefix="/invitations", tags=["Invitations"])  # send/resend/revoke (#214)

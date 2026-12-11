@@ -19,9 +19,23 @@
     </div>
   {% endfor %}
 
-  {% if saved %}
+  {% if saved and saved_trial %}
+    <div class="bg-yellow-100 border border-yellow-300 text-yellow-900 px-4 py-3 rounded-md" role="status">
+      <i class="fas fa-flask mr-2"></i>{{ _("Trial night saved as a draft. Trial nights always stay drafts, even when you press Publish: they never count and never appear on public pages.") }}
+    </div>
+  {% elif saved %}
     <div class="bg-green-100 border border-green-300 text-green-800 px-4 py-3 rounded-md">
       <i class="fas fa-check-circle mr-2"></i>{{ _("Results saved. The leaderboard is up to date.") }}
+    </div>
+  {% endif %}
+
+  {% if setup_pubs %}
+    <div class="bg-kdq-card rounded-lg shadow-sm p-4 border border-kdq-rule flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3" id="setup-wizard">
+      <div>
+        <p class="font-bold"><i class="fas fa-magic mr-1"></i>{{ _("Set up a pub") }}</p>
+        <p class="text-sm text-gray-600">{{ _("League, points, colours, season, quizmasters, QR poster and a trial night, step by step.") }}</p>
+      </div>
+      <a href="/quizmaster/setup" class="inline-flex items-center justify-center bg-kdq-gold text-kdq-deep font-bold px-4 py-2 rounded-md hover:bg-kdq-gold-hover">{{ _("Open setup wizard") }}</a>
     </div>
   {% endif %}
 

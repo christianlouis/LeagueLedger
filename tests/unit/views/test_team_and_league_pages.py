@@ -98,7 +98,7 @@ def test_hidden_player_is_not_listed_on_team_page(db_session, rover):
 
 def test_league_page_shows_tables_nights_and_dates(client, db_session, rover):
     played = night(db_session, rover, this_year(1, 7), [("Quizzly Bears", [9, 9]), ("Pub Fiction", [8, 7])])
-    upcoming = Event(name="Pub Quiz", league_id=rover.id, location="Irish Rover",
+    upcoming = Event(name="Pub Quiz", league_id=rover.id, location="Irish Rover", status="planned",
                      event_date=datetime.combine(date.today() + timedelta(days=10), datetime.min.time()) + timedelta(hours=19))
     db_session.add(upcoming)
     db_session.commit()

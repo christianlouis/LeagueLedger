@@ -24,7 +24,7 @@ from ..db import SessionLocal
 from ..pubs import league_frozen
 from ..models import QRCode, QRSet, Event, User
 from ..league_context import get_active_leagues, parse_league_id, resolve_selected_league
-from ..quiz_results import STATUS_CANCELLED
+from ..quiz_results import STATUS_CANCELLED, is_trial_night, not_trial_night
 from ..templates_config import templates
 from ..auth.permissions import get_admin_user
 from .admin_leagues import get_csrf_token, verify_csrf_token
@@ -106,9 +106,9 @@ async def qr_dashboard(request: Request, db: Session = Depends(get_db)):
     # Get QR sets and events for the selected league
     qr_sets = db.query(QRSet).filter(QRSet.league_id == selected_league.id).all()
     
-    # Cancelled nights cannot get QR codes.
+    # Cancelled nights and setup-wizard trial nights cannot get QR codes.
     events = db.query(Event).filter(Event.league_id == selected_league.id,
-                                    Event.status != STATUS_CANCELLED).all()
+                                    Event.status != STATUS_CANCELLED, not_trial_night()).all()
     
     return templates.TemplateResponse("qr/dashboard.html", {
         "request": request,
@@ -297,7 +297,7 @@ async def admin_link_page(request: Request, admin_code: str, db: Session = Depen
     # Fetch available events
     # Fetch available events (cancelled nights cannot get QR codes)
     events = db.query(Event).filter(Event.league_id == qr_set.league_id,
-                                    Event.status != STATUS_CANCELLED).all()
+                                    Event.status != STATUS_CANCELLED, not_trial_night()).all()
     
     return templates.TemplateResponse("qr/admin_link.html", {
         "request": request,
@@ -356,6 +356,8 @@ async def process_admin_link(
         raise HTTPException(status_code=400, detail="Event does not belong to this QR set's league")
     if event.status == STATUS_CANCELLED:
         raise HTTPException(status_code=400, detail="Event is cancelled")
+    if is_trial_night(event):
+        raise HTTPException(status_code=400, detail="Trial nights cannot get QR codes")
     
     # Update all QR codes in the set
     qr_codes = db.query(QRCode).filter(QRCode.qr_set_id == set_id).all()
