@@ -4598,3 +4598,45 @@ msgstr "Die Saison hat noch nicht begonnen."
 
 msgid "No results in this period yet."
 msgstr "In diesem Zeitraum gibt es noch keine Ergebnisse."
+
+msgid "Check-in is closed: this pub's league is paused."
+msgstr "Der Check-in ist geschlossen: Die Liga dieses Pubs ist pausiert."
+
+msgid "This pub's league is paused because its subscription ended. Existing nights stay visible, but no new nights can be entered."
+msgstr "Die Liga dieses Pubs ist pausiert, weil sein Abo beendet ist. Bisherige Abende bleiben sichtbar, neue Abende kannst Du aber nicht eintragen."
+
+msgid "This pub's league is paused because its subscription ended. Existing nights stay visible, but no new nights can be planned."
+msgstr "Die Liga dieses Pubs ist pausiert, weil sein Abo beendet ist. Bisherige Abende bleiben sichtbar, neue Abende kannst Du aber nicht planen."
+
+msgid "Subscription link removed. The pub is no longer paused by a subscription."
+msgstr "Abo-Verknüpfung entfernt. Das Pub ist nicht mehr durch ein Abo pausiert."
+
+msgid "The subscription reference looks wrong (8 to 64 letters, digits, - _ . :)."
+msgstr "Die Abo-Referenz sieht falsch aus (8 bis 64 Buchstaben, Ziffern, - _ . :)."
+
+msgid "This subscription reference already belongs to another pub."
+msgstr "Diese Abo-Referenz gehört schon zu einem anderen Pub."
+
+msgid "Subscription saved."
+msgstr "Abo gespeichert."
+
+msgid "KaufDeinQuiz subscription"
+msgstr "KaufDeinQuiz-Abo"
+
+msgid "A Pub-Abo from the shop creates or updates this pub automatically. If the shop reported the name as taken, enter its subscription reference here to link this pub. When the subscription ends the pub is paused: everything stays visible, but no new quiz nights can be created."
+msgstr "Ein Pub-Abo aus dem Shop legt dieses Pub automatisch an oder aktualisiert es. Meldet der Shop den Namen als vergeben, trag hier seine Abo-Referenz ein, um dieses Pub zu verknüpfen. Endet das Abo, wird das Pub pausiert: Alles bleibt sichtbar, aber es können keine neuen Quizabende angelegt werden."
+
+msgid "Paused"
+msgstr "Pausiert"
+
+msgid "Last update from the shop"
+msgstr "Letzte Meldung aus dem Shop"
+
+msgid "Subscription reference"
+msgstr "Abo-Referenz"
+
+msgid "Save subscription"
+msgstr "Abo speichern"
+
+msgid "%(league)s is paused because the pub's KaufDeinQuiz subscription ended. All nights and tables stay visible, but no new nights can be planned or entered. Renew the subscription to continue."
+msgstr "%(league)s ist pausiert, weil das KaufDeinQuiz-Abo des Pubs beendet ist. Alle Abende und Tabellen bleiben sichtbar, neue Abende kannst Du aber weder planen noch eintragen. Verlängere das Abo, um weiterzumachen."

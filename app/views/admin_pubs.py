@@ -4,6 +4,7 @@ Every admin route requires the ``admin`` scope and a CSRF token on POST (the
 same session token as the league admin). Pub groups are hidden (404) until
 ``PUB_GROUPS_ENABLED`` is set.
 """
+import re
 from typing import Dict, List, Optional
 
 from fastapi import APIRouter, Depends, Form, HTTPException, Request, status
@@ -14,10 +15,11 @@ from sqlalchemy.orm import Session
 
 from ..auth.permissions import require_admin
 from ..db import get_db
+from ..entitlements import PLAN_SUBSCRIPTION
 from ..i18n import request_language, translate
 from ..league_context import slugify
 from ..models import League, Pub, PubGroup, PubGroupMember, PubPublican, User
-from ..pubs import group_members, group_standings, pub_groups_enabled
+from ..pubs import PLAN_ACTIVE, PLAN_FROZEN, group_members, group_standings, pub_groups_enabled
 from ..seasons import current_season, league_seasons, resolve_season, season_window
 from ..templates_config import templates
 from .admin_leagues import SLUG_PATTERN, get_csrf_token, verify_csrf_token
@@ -196,6 +198,46 @@ async def update_pub(request: Request, pub_id: int, name: str = Form(""), slug: 
     pub.is_active = values["is_active"]
     db.commit()
     _flash(request, "Pub saved.")
+    return _redirect(f"{PUBS_URL}/{pub.id}")
+
+
+SUBSCRIPTION_REF_PATTERN = re.compile(r"^[A-Za-z0-9_.:-]{8,64}$")
+
+
+@router.post("/{pub_id:int}/subscription")
+@require_admin()
+async def update_subscription(request: Request, pub_id: int, subscription_ref: str = Form(""),
+                              plan_status: str = Form(PLAN_ACTIVE), csrf_token: str = Form(""),
+                              db: Session = Depends(get_db)):
+    """Link a pub to a KaufDeinQuiz Pub-Abo (or unlink it), e.g. after a 409 pub_name_taken."""
+    verify_csrf_token(request, csrf_token)
+    pub = _get_pub(db, pub_id)
+    ref = (subscription_ref or "").strip()
+    if not ref:
+        pub.subscription_ref = None
+        pub.plan = None
+        pub.plan_status = PLAN_ACTIVE
+        pub.entitlement_issued_at = None
+        pub.entitlement_event_id = None
+        db.commit()
+        _flash(request, "Subscription link removed. The pub is no longer paused by a subscription.")
+        return _redirect(f"{PUBS_URL}/{pub.id}")
+    if not SUBSCRIPTION_REF_PATTERN.match(ref):
+        _flash(request, "The subscription reference looks wrong (8 to 64 letters, digits, - _ . :).", "error")
+        return _redirect(f"{PUBS_URL}/{pub.id}")
+    taken = db.query(Pub.id).filter(Pub.subscription_ref == ref, Pub.id != pub.id).first()
+    if taken is not None:
+        _flash(request, "This subscription reference already belongs to another pub.", "error")
+        return _redirect(f"{PUBS_URL}/{pub.id}")
+    if pub.subscription_ref != ref:
+        # A new link: the next delivery from the shop is applied in full.
+        pub.entitlement_issued_at = None
+        pub.entitlement_event_id = None
+    pub.subscription_ref = ref
+    pub.plan = PLAN_SUBSCRIPTION
+    pub.plan_status = PLAN_FROZEN if plan_status == PLAN_FROZEN else PLAN_ACTIVE
+    db.commit()
+    _flash(request, "Subscription saved.")
     return _redirect(f"{PUBS_URL}/{pub.id}")
 
 

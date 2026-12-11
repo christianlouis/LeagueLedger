@@ -13,6 +13,12 @@
     {% endif %}
   </div>
 
+  {% for league in frozen_leagues %}
+    <div class="bg-yellow-100 border border-yellow-300 text-yellow-900 px-4 py-3 rounded-md">
+      <i class="fas fa-pause-circle mr-2"></i>{{ _("%(league)s is paused because the pub's KaufDeinQuiz subscription ended. All nights and tables stay visible, but no new nights can be planned or entered. Renew the subscription to continue.", league=league.name) }}
+    </div>
+  {% endfor %}
+
   {% if saved %}
     <div class="bg-green-100 border border-green-300 text-green-800 px-4 py-3 rounded-md">
       <i class="fas fa-check-circle mr-2"></i>{{ _("Results saved. The leaderboard is up to date.") }}

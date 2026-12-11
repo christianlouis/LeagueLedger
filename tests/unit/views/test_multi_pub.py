@@ -349,3 +349,33 @@ def test_group_table_keeps_past_seasons_and_group_leagues_stay_private(client, u
     page = client.get("/leaderboard/groups/hamburg?year=2025")
     assert "Season 25/26" in page.text
     assert all(league.pub_group_id is None for league in get_active_leagues(db))
+
+
+def test_admin_links_and_unlinks_a_subscription(client, users, session_factory):
+    db = session_factory()
+    crown = Pub(name="The Crown", slug="crown")
+    other = Pub(name="Other", slug="other", subscription_ref="kdq-taken-000000000000000000")
+    db.add_all([crown, other])
+    db.commit()
+    login(client, users["admin"])
+    csrf = token(client, f"/admin/pubs/{crown.id}")
+    url = f"/admin/pubs/{crown.id}/subscription"
+    assert client.post(url, data={"subscription_ref": "kdq-taken-000000000000000000", "csrf_token": csrf}).status_code == 303
+    db.expire_all()
+    assert db.get(Pub, crown.id).subscription_ref is None  # already belongs to another pub
+    assert client.post(url, data={"subscription_ref": "bad ref!", "csrf_token": csrf}).status_code == 303
+    db.expire_all()
+    assert db.get(Pub, crown.id).subscription_ref is None
+    client.post(url, data={"subscription_ref": "kdq-0123456789abcdef01234567", "plan_status": "frozen",
+                           "csrf_token": csrf})
+    db.expire_all()
+    pub = db.get(Pub, crown.id)
+    assert (pub.subscription_ref, pub.plan, pub.plan_status) == ("kdq-0123456789abcdef01234567", "subscription", "frozen")
+    assert "kdq-0123456789abcdef01234567" in client.get(f"/admin/pubs/{crown.id}").text
+    client.post(url, data={"subscription_ref": "", "csrf_token": csrf})
+    db.expire_all()
+    pub = db.get(Pub, crown.id)
+    assert (pub.subscription_ref, pub.plan, pub.plan_status) == (None, None, "active")
+    login(client, users["ralf"])
+    assert client.post(url, data={"subscription_ref": "kdq-0123456789abcdef01234567", "csrf_token": csrf}).status_code == 403
+    db.close()

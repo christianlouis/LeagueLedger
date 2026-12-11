@@ -16,6 +16,7 @@ from sqlalchemy.orm import Session
 
 from ..db import SessionLocal
 from ..models import Event, League, User
+from ..pubs import league_frozen
 from ..quiz_results import (
     SIGNATURE_HEADER,
     STATUS_PUBLISHED,
@@ -179,6 +180,10 @@ async def receive_quiz_results(request: Request, db: Session = Depends(get_db)):
         quizmaster_user = db.query(User).filter(User.email == quizmaster.email.strip().lower()).first()
 
     created = event is None
+    if created and league_frozen(league):
+        # The pub's subscription ended: its league stays readable, no new nights.
+        return JSONResponse(status_code=403, content={"status": "frozen", "error": "league_frozen",
+                                                      "league": league.slug})
     if created:
         # Players may have checked in before the results arrived: take over
         # that night so attendance and results share one event.
