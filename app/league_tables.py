@@ -29,6 +29,43 @@ def standings_window(db: Session, league: League, timeframe: str = "season", sea
     return season_window(selected, stage)
 
 
+def guest_list_on(league: Optional[League]) -> bool:
+    minimum = getattr(league, "guest_min_nights", None)
+    return bool(minimum and minimum >= 2)
+
+
+def all_time_record(db: Session, league: League) -> dict:
+    """team id -> (nights, wins) over the whole league history, for the guest list."""
+    return {entry["id"]: (entry["quiz_nights"], entry["wins"]) for entry in league_standings(db, league.id)}
+
+
+def split_guests(league: Optional[League], teams: list, record: Optional[dict] = None) -> tuple:
+    """``(regulars, guests)``: with the league's guest list on, teams with fewer
+    nights than ``guest_min_nights`` and no win move to the guests, without a
+    rank. Regulars are ranked again from 1 (ties share a rank, as before).
+
+    ``record`` (from ``all_time_record``) decides by the team's whole history, so
+    regulars don't become guests at the start of every season; without it the
+    nights of ``teams`` count. Teams that only have QR points (no night) count as
+    guests too.
+    """
+    if not guest_list_on(league):
+        return teams, []
+    minimum = league.guest_min_nights
+    regulars, guests = [], []
+    for entry in teams:
+        nights, wins = (record or {}).get(entry["id"], (entry["quiz_nights"], entry["wins"]))
+        (guests if nights < minimum and not wins else regulars).append(entry)
+    previous_rank, previous_old = 0, None
+    for index, entry in enumerate(regulars, start=1):
+        if entry["rank"] != previous_old:
+            previous_rank, previous_old = index, entry["rank"]
+        entry["rank"] = previous_rank
+    for entry in guests:
+        entry["rank"] = None
+    return regulars, guests
+
+
 def build_tables(db: Session, league: League, window: StandingsWindow, venue: Optional[str] = None,
                  include_teams: bool = True, include_players: bool = True) -> dict:
     venues = league_venues(db, league.id)
@@ -37,12 +74,15 @@ def build_tables(db: Session, league: League, window: StandingsWindow, venue: Op
         league_standings(db, league.id, cutoff=window.cutoff, until=window.until, venue=selected_venue)
         if include_teams else []
     )
+    record = all_time_record(db, league) if include_teams and guest_list_on(league) else None
+    teams, guests = split_guests(league, teams, record)
     players = (
         player_standings(db, league.id, cutoff=window.cutoff, until=window.until, venue=selected_venue)
         if include_players else []
     )
     return {
         "teams": teams,
+        "guests": guests,
         "players": players,
         "venues": venues,
         "selected_venue": selected_venue,
@@ -85,5 +125,6 @@ def tables_json(league: League, tables: dict) -> dict:
         "placement_points": tables["placement_table"],
         "generated_at": datetime.now().replace(microsecond=0).isoformat(),
         "teams": [team_row(entry) for entry in tables["teams"]],
+        "guests": [team_row(entry) for entry in tables.get("guests", [])],
         "players": [player_row(entry) for entry in tables["players"]],
     }

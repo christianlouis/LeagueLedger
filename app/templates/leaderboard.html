@@ -135,6 +135,8 @@
             <td class="py-3 px-3 font-bold">{{ team.rank }}</td>
             <td class="py-3 px-3">
               <a href="/teams/{{ team.id }}" class="text-irish-green hover:underline">{{ team.name }}</a>
+              {% set team_rank = ranks.get(team.id) %}
+              {% if team_rank %}<span class="ml-1 inline-block text-xs px-2 py-0.5 rounded-full bg-kdq-gold bg-opacity-20 text-kdq-deep whitespace-nowrap" title="{{ _('Rank %(level)s of %(levels)s', level=team_rank.level, levels=team_rank.levels) }}">{{ _(team_rank.name) if team_rank.default else team_rank.name }}</span>{% endif %}
             </td>
             <td class="py-3 px-3 text-right font-bold">{{ team.league_points }}</td>
             <td class="py-3 px-3 text-right text-gray-700">{{ team.quiz_points }}</td>
@@ -150,6 +152,24 @@
         {% endif %}
       </tbody>
     </table>
+    {% if guests %}
+    <details class="border-t border-gray-200">
+      <summary class="px-4 py-3 cursor-pointer text-sm font-semibold text-irish-green">{{ _("Guests (%(count)s): teams with fewer than %(nights)s nights and no win", count=guests|length, nights=selected_league.guest_min_nights) }}</summary>
+      <table class="min-w-full text-sm">
+        <tbody class="divide-y divide-gray-100">
+          {% for team in guests %}
+          <tr>
+            <td class="py-2 px-3 text-gray-400">–</td>
+            <td class="py-2 px-3"><a href="/teams/{{ team.id }}" class="text-irish-green hover:underline">{{ team.name }}</a></td>
+            <td class="py-2 px-3 text-right">{{ team.league_points }}</td>
+            <td class="py-2 px-3 text-right text-gray-600">{{ team.quiz_points }}</td>
+            <td class="py-2 px-3 text-right text-gray-600 hidden sm:table-cell">{{ team.quiz_nights }}</td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </details>
+    {% endif %}
     <p class="px-4 py-3 text-xs text-gray-500 border-t border-gray-100">
       {{ _("League points per quiz night by placement: %(table)s (every lower placement: %(last)s).", table=placement_summary, last=placement_table[-1]) }}
       {% if qr_points_tiebreaker %}

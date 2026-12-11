@@ -82,6 +82,7 @@
           <li><i class="fas fa-map-marker-alt w-5 text-kdq-rust"></i>{{ next.location or pub.name }}{% if pub.address %}, {{ pub.address }}{% elif pub.city %}, {{ pub.city }}{% endif %}
             {% if pub.address %}<a class="text-irish-green hover:underline text-sm ml-1" target="_blank" rel="noopener" href="https://www.openstreetmap.org/search?query={{ (pub.name ~ ', ' ~ pub.address)|urlencode }}">{{ _("Map") }}</a>{% endif %}</li>
           {% if next.quizmaster_name %}<li><i class="fas fa-microphone w-5 text-kdq-rust"></i>{{ _("Quizmaster: %(name)s", name=next.quizmaster_name) }}</li>{% endif %}
+          {% if next.quiz_set %}<li><i class="fas fa-layer-group w-5 text-kdq-rust"></i>{{ _("Question set #%(set)s", set=next.quiz_set) }} <span class="text-xs text-gray-500">{{ _("(your team page shows the sets you already know)") }}</span></li>{% endif %}
         </ul>
         <p class="mt-4 text-sm">
           <a href="https://wa.me/?text={{ (_('Pub quiz at %(pub)s', pub=pub.name) ~ ': ' ~ date_label(next) ~ ((', ' ~ time_label(next)) if time_label(next) else '') ~ ' ' ~ page_url)|urlencode }}" target="_blank" rel="noopener" class="text-irish-green hover:underline font-semibold"><i class="fab fa-whatsapp mr-1"></i>{{ _("Tell your team") }}</a>
@@ -90,7 +91,7 @@
         <h3 class="font-semibold mt-5 mb-2">{{ _("Further dates") }}</h3>
         <ul class="text-sm space-y-1">
           {% for event in upcoming[1:] %}
-          <li>{{ date_label(event) }}{% if time_label(event) %} · {{ time_label(event) }}{% endif %}{% if event.quizmaster_name %} · {{ _("Quizmaster: %(name)s", name=event.quizmaster_name) }}{% endif %}</li>
+          <li>{{ date_label(event) }}{% if time_label(event) %} · {{ time_label(event) }}{% endif %}{% if event.quizmaster_name %} · {{ _("Quizmaster: %(name)s", name=event.quizmaster_name) }}{% endif %}{% if event.quiz_set %} · {{ _("Set #%(set)s", set=event.quiz_set) }}{% endif %}</li>
           {% endfor %}
         </ul>
         {% endif %}

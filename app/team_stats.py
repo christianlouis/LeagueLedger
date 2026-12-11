@@ -12,10 +12,13 @@ from typing import List, Optional
 
 from sqlalchemy.orm import Session, selectinload
 
+from .badges import team_badges
+from .league_tables import split_guests
 from .models import Event, EventResult, Team
 from .night_report import night_rows
 from .players import _player_hidden, public_player_name
 from .quiz_results import league_standings, published_only
+from .ranks import league_tiers, rank_for
 from .seasons import current_season, season_window
 
 
@@ -65,6 +68,8 @@ def team_nights(db: Session, team: Team) -> List[dict]:
             "league_points": row["league_points"],
             "rounds": row["rounds"],
             "players": _night_players(event, team.id),
+            "quiz_set": event.quiz_set,
+            "field": rows,
         })
     return nights
 
@@ -75,10 +80,18 @@ def team_overview(db: Session, team: Team) -> dict:
     window = season_window(season)
     standing = None
     table_size = 0
+    is_guest = False
+    rank = None
     if team.league_id:
         table = league_standings(db, team.league_id, cutoff=window.cutoff, until=window.until)
-        table_size = len(table)
-        standing = next((entry for entry in table if entry["id"] == team.id), None)
+        history = league_standings(db, team.league_id)
+        record = {entry["id"]: (entry["quiz_nights"], entry["wins"]) for entry in history}
+        regulars, guests = split_guests(team.league, table, record)
+        table_size = len(regulars)
+        standing = next((entry for entry in regulars if entry["id"] == team.id), None)
+        is_guest = any(entry["id"] == team.id for entry in guests)
+        all_time = next((entry for entry in history if entry["id"] == team.id), None)
+        rank = rank_for(all_time["league_points"] if all_time else 0, league_tiers(team.league))
 
     nights = team_nights(db, team)
     season_nights = [
@@ -110,4 +123,14 @@ def team_overview(db: Session, team: Team) -> dict:
         "last_night": nights[0] if nights else None,
         "average_quiz_points": average,
         "wins": sum(1 for night in nights if night["placement"] == 1),
+        "is_guest": is_guest,
+        "rank": rank,
+        "tiers": league_tiers(team.league) if team.league_id else [],
+        "badges": team_badges(nights, team.id),
+        "quiz_sets": sorted({night["quiz_set"] for night in nights if night["quiz_set"]}, key=_set_sort_key),
     }
+
+
+def _set_sort_key(value: str):
+    """Numeric sets in number order ("9" before "117"), named sets after them."""
+    return (0, int(value), "") if value.isdigit() else (1, 0, value.casefold())

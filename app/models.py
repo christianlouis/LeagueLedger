@@ -146,6 +146,12 @@ class League(Base):
     pub_group_id = Column(Integer, ForeignKey("pub_groups.id", ondelete="SET NULL"), nullable=True, index=True)
     created_at = Column(DateTime, server_default=func.now())
     updated_at = Column(DateTime, server_default=func.now(), onupdate=func.now())
+    # Named ranks teams climb with their all-time league points, e.g.
+    # [{"min": 0, "name": "Rookies"}, {"min": 50, "name": "Regulars"}]; NULL = default ranks.
+    rank_tiers = Column(JSON, nullable=True)
+    # Guest list: teams with fewer nights than this and no win are listed below
+    # the table as guests, without a rank. NULL = off (everyone is ranked).
+    guest_min_nights = Column(Integer, nullable=True)
 
     pub = relationship("Pub", back_populates="leagues", foreign_keys=[pub_id])
     pub_group = relationship("PubGroup", back_populates="leagues", foreign_keys=[pub_group_id])
@@ -390,6 +396,9 @@ class Event(Base):
     # API and the embed count "published" nights only. Webhook deliveries and
     # nights from before this column existed are published.
     status = Column(String(20), nullable=False, default="published", server_default="published")
+    # Number/name of the question set played this night, e.g. "117" or "Xmas 3".
+    # The same set can run on several nights; teams see which sets they know.
+    quiz_set = Column(String(40), nullable=True)
 
     # Relationships
     league = relationship("League", back_populates="events")

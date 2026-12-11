@@ -34,6 +34,7 @@ from ..quiz_results import (
     replace_results,
     visible_events_query,
 )
+from ..schedule import clean_quiz_set
 from ..share_image import (
     DEFAULT_ACCENT,
     DEFAULT_BACKGROUND,
@@ -292,7 +293,8 @@ async def quizmaster_home(request: Request, db: Session = Depends(get_db)):
 
 @router.get("/results/new", response_class=HTMLResponse)
 async def new_results_form(request: Request, league_id: Optional[int] = None, venue: Optional[str] = None,
-                           event_date: Optional[str] = None, db: Session = Depends(get_db)):
+                           event_date: Optional[str] = None, quiz_set: Optional[str] = None,
+                           db: Session = Depends(get_db)):
     user = current_user(request, db)
     if not user:
         return login_redirect(request)
@@ -308,6 +310,7 @@ async def new_results_form(request: Request, league_id: Optional[int] = None, ve
         values["event_date"] = date.fromisoformat((event_date or "")[:10]).isoformat()
     except ValueError:
         pass
+    values["quiz_set"] = clean_quiz_set(quiz_set) or ""
     return templates.TemplateResponse(
         "quizmaster/results_form.html", _form_context(request, db, user, scopes, values=values)
     )
@@ -324,6 +327,7 @@ async def _read_submission(request: Request, db: Session, event: Optional[Event]
         "name": (form.get("name") or "").strip(),
         "event_date": (form.get("event_date") or "").strip(),
         "quizmaster_name": (form.get("quizmaster_name") or "").strip()[:100],
+        "quiz_set": clean_quiz_set(form.get("quiz_set")) or "",
     }
     try:
         values["league_id"] = int(form.get("league_id") or 0) or None
@@ -361,6 +365,8 @@ def _save(db, user, event, values, rows):
     if event.event_date is None or event.event_date.date() != values["_date"].date():
         event.event_date = values["_date"]
     event.quizmaster_name = values["quizmaster_name"] or user.username
+    # A planned night keeps the set from the season plan unless the form names one.
+    event.quiz_set = values.get("quiz_set") or (event.quiz_set if is_new else None)
     event.source = MANUAL_SOURCE
     event.status = STATUS_PUBLISHED if values.get("publish", True) else STATUS_DRAFT
     if event.quizmaster_id is None:
@@ -422,6 +428,7 @@ def _event_values(event: Event) -> dict:
         "name": event.name,
         "event_date": event.event_date.date().isoformat() if event.event_date else "",
         "quizmaster_name": event.quizmaster_name or "",
+        "quiz_set": event.quiz_set or "",
     }
 
 

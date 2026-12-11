@@ -29,6 +29,7 @@ from ..auth.permissions import require_admin
 from ..db import get_db
 from ..league_context import DEFAULT_LEAGUE_SLUG, slugify
 from ..models import Event, League, QRCode, QRSet, Season, Team, VenueBrand
+from ..ranks import RankTierError, default_tiers, parse_rank_tiers, tiers_as_text
 from ..seasons import SeasonValidationError, halfway_date, validate_season
 from ..templates_config import templates
 
@@ -183,6 +184,35 @@ def parse_result_rounds(value: Optional[str]):
     return rounds, None
 
 
+MAX_GUEST_NIGHTS = 20
+
+
+def parse_guest_min_nights(value: Optional[str]):
+    """``(nights or None, error or None)``: empty, 0 or 1 = guest list off."""
+    text = _clean(value)
+    if not text or text in ("0", "1"):
+        return None, None
+    try:
+        nights = int(text)
+    except ValueError:
+        return None, f"Enter a whole number from 0 to {MAX_GUEST_NIGHTS}."
+    if nights < 0 or nights > MAX_GUEST_NIGHTS:
+        return None, f"Enter a whole number from 0 to {MAX_GUEST_NIGHTS}."
+    return nights, None
+
+
+def _parse_extras(rank_tiers: str, guest_min_nights: str, errors: Dict[str, str]):
+    tiers = None
+    try:
+        tiers = parse_rank_tiers(rank_tiers)
+    except RankTierError as exc:
+        errors["rank_tiers"] = str(exc)
+    guests, guests_error = parse_guest_min_nights(guest_min_nights)
+    if guests_error:
+        errors["guest_min_nights"] = guests_error
+    return tiers, guests
+
+
 def _form_response(
     request: Request,
     db: Session,
@@ -208,6 +238,7 @@ def _form_response(
             "halfway_of": halfway_date,
             "base_url": str(request.base_url).rstrip("/"),
             "invite_panel": _invite_panel(request, db, league),
+            "default_tiers": default_tiers(league),
             "limits": {
                 "name_min": NAME_MIN_LENGTH,
                 "name_max": NAME_MAX_LENGTH,
@@ -264,7 +295,8 @@ async def list_leagues(request: Request, show: str = "all", db: Session = Depend
 @router.get("/new", response_class=HTMLResponse)
 @require_admin()
 async def new_league_form(request: Request, db: Session = Depends(get_db)):
-    values = {"name": "", "slug": "", "description": "", "publisher_name": "", "result_rounds": ""}
+    values = {"name": "", "slug": "", "description": "", "publisher_name": "", "result_rounds": "",
+              "rank_tiers": "", "guest_min_nights": ""}
     return _form_response(request, db, league=None, values=values)
 
 
@@ -277,6 +309,8 @@ async def create_league(
     description: str = Form(""),
     publisher_name: str = Form(""),
     result_rounds: str = Form(""),
+    rank_tiers: str = Form(""),
+    guest_min_nights: str = Form(""),
     csrf_token: str = Form(""),
     db: Session = Depends(get_db),
 ):
@@ -287,12 +321,14 @@ async def create_league(
     description = _clean(description)
     publisher_name = _clean(publisher_name)
     values = {"name": name, "slug": slug, "description": description, "publisher_name": publisher_name,
-              "result_rounds": _clean(result_rounds)}
+              "result_rounds": _clean(result_rounds), "rank_tiers": (rank_tiers or "").strip(),
+              "guest_min_nights": _clean(guest_min_nights)}
 
     errors = validate_league_form(db, name, slug, description, publisher_name)
     rounds, rounds_error = parse_result_rounds(result_rounds)
     if rounds_error:
         errors["result_rounds"] = rounds_error
+    tiers, guests = _parse_extras(rank_tiers, guest_min_nights, errors)
     if errors:
         return _form_response(request, db, league=None, values=values, errors=errors, status_code=400)
 
@@ -302,6 +338,8 @@ async def create_league(
         description=description or None,
         publisher_name=publisher_name or None,
         result_rounds=rounds,
+        rank_tiers=tiers,
+        guest_min_nights=guests,
         is_active=True,
     )
     db.add(league)
@@ -326,6 +364,8 @@ async def edit_league_form(request: Request, league_id: int, db: Session = Depen
         "description": league.description or "",
         "publisher_name": league.publisher_name or "",
         "result_rounds": str(league.result_rounds) if league.result_rounds else "",
+        "rank_tiers": tiers_as_text(league),
+        "guest_min_nights": str(league.guest_min_nights) if league.guest_min_nights else "",
     }
     return _form_response(request, db, league=league, values=values)
 
@@ -340,6 +380,8 @@ async def update_league(
     description: str = Form(""),
     publisher_name: str = Form(""),
     result_rounds: str = Form(""),
+    rank_tiers: str = Form(""),
+    guest_min_nights: str = Form(""),
     csrf_token: str = Form(""),
     db: Session = Depends(get_db),
 ):
@@ -351,12 +393,14 @@ async def update_league(
     description = _clean(description)
     publisher_name = _clean(publisher_name)
     values = {"name": name, "slug": slug, "description": description, "publisher_name": publisher_name,
-              "result_rounds": _clean(result_rounds)}
+              "result_rounds": _clean(result_rounds), "rank_tiers": (rank_tiers or "").strip(),
+              "guest_min_nights": _clean(guest_min_nights)}
 
     errors = validate_league_form(db, name, slug, description, publisher_name, league=league)
     rounds, rounds_error = parse_result_rounds(result_rounds)
     if rounds_error:
         errors["result_rounds"] = rounds_error
+    tiers, guests = _parse_extras(rank_tiers, guest_min_nights, errors)
     if errors:
         return _form_response(request, db, league=league, values=values, errors=errors, status_code=400)
 
@@ -365,6 +409,8 @@ async def update_league(
     league.description = description or None
     league.publisher_name = publisher_name or None
     league.result_rounds = rounds
+    league.rank_tiers = tiers
+    league.guest_min_nights = guests
     try:
         db.commit()
     except IntegrityError:
