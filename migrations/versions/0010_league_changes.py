@@ -1,7 +1,7 @@
 """league_changes: log of changes to a league's scoring rules (#222).
 
 Revision ID: 0010_league_changes
-Revises: 0008_table_booking
+Revises: 0009_pub_seat_plan_image
 Create Date: 2026-12-11
 
 Additive: one new table, no change to existing columns, so league scoring
