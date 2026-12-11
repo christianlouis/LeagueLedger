@@ -3,6 +3,8 @@
 Admin accounts are never linked by e-mail (see app.auth.linking), so the owner
 signs in with the existing method once and connects the new provider here.
 """
+import re
+
 import pytest
 from test_security_endpoints import ORIGIN, client, data, db_factory, login  # noqa: F401  (fixtures)
 
@@ -47,8 +49,12 @@ def fake_provider(monkeypatch):
     return state
 
 
-def connect(client, provider="google"):
-    return client.post(f"/auth/connect/{provider}", headers={"Origin": ORIGIN})
+def connect(client, provider="google", token=None):
+    if token is None:
+        page = client.get("/auth/profile").text
+        match = re.search(r'/auth/connect/[a-z]+\?token=([^"&]+)', page)
+        token = match.group(1) if match else ""
+    return client.get(f"/auth/connect/{provider}?token={token}")
 
 
 def callback(client, state, provider="google"):
@@ -146,11 +152,21 @@ def test_connect_flow_binds_google_to_signed_in_admin(client, data, db_factory, 
     assert profile.status_code == 200 and "connected-logins" in profile.text
 
 
-def test_connect_requires_login_and_known_provider(client, data, fake_provider):
-    assert connect(client).headers["location"] == "/auth/login"
+def test_connect_requires_login_token_and_known_provider(client, data, fake_provider):
+    assert connect(client, token="x").headers["location"] == "/auth/login"
     login(client, data["admin"])
     resp = connect(client, provider="myspace")
     assert "error=" in resp.headers["location"]
+    forged = connect(client, token="forged")  # e.g. a link on another site
+    assert "expired" in forged.headers["location"]
+
+
+def test_connect_is_a_link_not_a_form(client, data, fake_provider):
+    """CSP form-action 'self' blocks a form whose response redirects to the IdP."""
+    login(client, data["admin"])
+    page = client.get("/auth/profile").text
+    assert 'action="/auth/connect/' not in page and 'href="/auth/connect/google?token=' in page
+    assert "form-action 'self'" in client.get("/auth/profile").headers["content-security-policy"]
 
 
 def test_connect_with_wrong_state_or_expired_intent_binds_nothing(client, data, db_factory, fake_provider, monkeypatch):
