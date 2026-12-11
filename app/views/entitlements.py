@@ -123,14 +123,14 @@ async def receive_entitlement(request: Request, db: Session = Depends(get_db)):
             db.rollback()
             return JSONResponse(status_code=409, content={"status": "conflict", "reason": exc.reason})
 
-    logger.info("Entitlement %s for pub %s: %s (%s)", payload.event_id, result.pub.slug, result.state,
-                payload.status)
+    logger.info("Entitlement %s for pub %s: %s (%s)", payload.event_id,
+                result.pub.slug if result.pub else "-", result.state, payload.status)
     return JSONResponse(
         status_code=201 if result.state == "created" else 200,
         content={
             "status": result.state,
-            "plan_status": result.pub.plan_status,
-            "pub": {"slug": result.pub.slug},
+            "plan_status": result.pub.plan_status if result.pub else payload.status,
+            "pub": {"slug": result.pub.slug} if result.pub else None,
             "league": {"slug": result.league.slug} if result.league else None,
         },
     )

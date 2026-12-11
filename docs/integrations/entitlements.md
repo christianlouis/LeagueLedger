@@ -38,6 +38,7 @@ no personal data). `status` is `active` or `frozen`.
 | --- | --- |
 | Unknown ref, pub name free | `201 created`: pub + house league "<Pub> Quiz-Liga" (slug/name get `-2`, ` 2` … on a clash) |
 | Known ref | `200 updated`: status, city and website updated; name and slug stay (the name is the venue of existing nights) |
+| Unknown ref with `status: frozen` | `200 stale`, nothing is created (`pub`/`league` are `null`) |
 | Same `event_id` again | `200 duplicate` |
 | `issued_at` older than the last applied one | `200 stale`, nothing changes |
 | Unknown ref, name taken by another pub | `409 {"status":"conflict","reason":"pub_name_taken"}` |

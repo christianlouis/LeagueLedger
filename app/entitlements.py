@@ -50,7 +50,7 @@ class EntitlementConflict(ValueError):
 @dataclass
 class EntitlementResult:
     state: str  # created | updated | duplicate | stale
-    pub: Pub
+    pub: Optional[Pub]
     league: Optional[League]
 
 
@@ -114,6 +114,9 @@ def apply_entitlement(db: Session, *, event_id: str, subscription_ref: str, stat
             league = _create_house_league(db, pub)
         return EntitlementResult("updated", pub, league)
 
+    if status == PLAN_FROZEN:
+        # Nothing to pause: the subscription never reached LeagueLedger.
+        return EntitlementResult("stale", None, None)
     name = _clean(pub_name, 200)
     if not name or len(name) < 2:
         raise ValueError("pub name missing")

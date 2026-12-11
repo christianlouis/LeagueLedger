@@ -109,6 +109,13 @@ def test_frozen_keeps_everything_and_reactivation_unfreezes(api, db_session):
     assert pub.city == "Hamburg"
 
 
+def test_frozen_for_an_unknown_subscription_creates_nothing(api, db_session):
+    response = send(api, body(status="frozen"))
+    assert response.status_code == 200
+    assert response.json() == {"status": "stale", "plan_status": "frozen", "pub": None, "league": None}
+    assert db_session.query(Pub).count() == 0
+
+
 def test_name_taken_without_ref_is_a_conflict(api, db_session):
     db_session.add(Pub(name="The Crown", slug="crown"))
     db_session.commit()
