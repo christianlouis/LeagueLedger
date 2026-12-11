@@ -10,7 +10,7 @@ from fastapi.responses import HTMLResponse, RedirectResponse, Response
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session, joinedload, selectinload
 
-from .. import admin_audit
+from .. import admin_audit, score_sheet_scan
 from ..calendar_feed import public_base_url
 from ..certificates import KINDS as CERT_KINDS
 from ..certificates import PLACE_TITLES as CERT_PLACE_TITLES
@@ -76,6 +76,7 @@ from ..share_image import (
 from ..showcase import can_post_for_pub
 from ..team_merge import SIMILARITY_THRESHOLD, TeamMergeError, find_by_alias, merge_teams, similar_teams, similarity
 from ..templates_config import templates
+from ..utils.uploads import declared_body_size
 from ..winner_cards import (
     PRIZE_TITLES,
     bound_cards,
@@ -176,6 +177,7 @@ def parse_rows(form, rounds: int = 0) -> List[dict]:
     points = form.getlist("points")
     players = form.getlist("players")
     tiebreaks = form.getlist("tiebreak")
+    scan_flags = form.getlist("scan_flags")
     round_columns = [form.getlist(f"round_{number}") for number in range(1, rounds + 1)]
 
     def pick(values, index):
@@ -189,6 +191,8 @@ def parse_rows(form, rounds: int = 0) -> List[dict]:
             "players": pick(players, index).strip(),
             "tiebreak": pick(tiebreaks, index).strip(),
             "rounds": [pick(column, index).strip() for column in round_columns],
+            # Fields a score sheet photo could not read reliably (issue #223).
+            "flags": score_sheet_scan.flags_from_form(pick(scan_flags, index)),
         })
     return rows
 
@@ -256,7 +260,7 @@ def lookalike_warnings(db: Session, league_id: Optional[int], rows: List[dict]) 
 
 
 def _form_context(request, db, user, scopes, *, event=None, values=None, rows=None, errors=None,
-                  warnings=None):
+                  warnings=None, scan=None, scan_error=None):
     values = values or {}
     league_id = values.get("league_id") or (scopes[0].league.id if scopes else None)
     selected_scope = next((s for s in scopes if s.league.id == league_id), scopes[0] if scopes else None)
@@ -294,6 +298,11 @@ def _form_context(request, db, user, scopes, *, event=None, values=None, rows=No
             if event is not None and event.id else []
         ),
         "csrf_token": csrf_token(request),
+        "scan_enabled": score_sheet_scan.scan_enabled(),
+        "scan_action": (f"/quizmaster/events/{event.id}/scan" if event is not None and event.id
+                        else "/quizmaster/results/scan"),
+        "scan": scan,
+        "scan_error": scan_error,
     }
 
 
@@ -555,6 +564,104 @@ async def update_results(request: Request, event_id: int, db: Session = Depends(
                       errors=[error_message(code) for code in errors]),
         status_code=403 if errors in (["csrf"], ["not_allowed"]) else 400,
     )
+
+
+# --------------------------------------------------------------------------- #
+# Score sheet photo -> form rows (issue #223)                                  #
+# --------------------------------------------------------------------------- #
+
+SCAN_STATUS = {"no_photo": 400, "bad_type": 400, "unreadable": 400, "too_large": 413, "csrf": 403,
+               "not_allowed": 403, "frozen": 403, "rate_limited": 429, "length_required": 411}
+# Multipart overhead on top of the photo (boundaries, the header fields of the form).
+SCAN_BODY_ALLOWANCE = 256 * 1024
+
+
+async def _scan(request: Request, db: Session, event: Optional[Event] = None):
+    """Read a photographed score sheet into the result form. Saves nothing:
+    the quizmaster reviews the prefilled rows and saves or publishes as usual."""
+    user = current_user(request, db)
+    if not user:
+        return login_redirect(request)
+    if event is not None and not can_edit_event(db, user, event):
+        return RedirectResponse(url="/quizmaster/", status_code=303)
+    scopes = quizmaster_scopes(db, user)
+    if not scopes and event is None:
+        return RedirectResponse(url="/quizmaster/", status_code=303)
+
+    def page(values, rows=None, *, scan=None, code=None, warnings=None):
+        error = None
+        if code:
+            error = (score_sheet_scan.SCAN_ERRORS[code], {})
+        values = {key: value for key, value in values.items() if not key.startswith("_")}
+        return templates.TemplateResponse(
+            "quizmaster/results_form.html",
+            _form_context(request, db, user, scopes, event=event, values=values, rows=rows,
+                          warnings=warnings, scan=scan, scan_error=error),
+            status_code=SCAN_STATUS.get(code, 200),
+        )
+
+    fallback = _event_values(event) if event is not None else _default_values(user, scopes, None)
+    if not score_sheet_scan.scan_enabled():
+        return page(fallback, code="disabled")
+    # Before the form is parsed: Starlette would spool a chunked upload of any size.
+    problem = declared_body_size(request.headers, score_sheet_scan.MAX_UPLOAD_BYTES + SCAN_BODY_ALLOWANCE)
+    if problem:
+        return page(fallback, code=problem)
+
+    values, _ = await _read_submission(request, db, event)
+    form = await request.form()  # cached by Starlette
+    if not values.pop("_csrf_ok", False):
+        return page(fallback, code="csrf")
+    league_id = event.league_id if event is not None else values["league_id"]
+    if event is None:
+        if league_id is None or not can_enter_results(db, user, league_id, values["venue"]):
+            return page(fallback, code="not_allowed")
+    league = event.league if event is not None else db.get(League, league_id)
+    if league_frozen(league):
+        return page(values, code="frozen")
+    rounds = event_rounds(event, league)
+
+    upload = form.get("sheet_photo")
+    if upload is None or isinstance(upload, str) or not getattr(upload, "filename", None):
+        return page(values, code="no_photo")
+    limiter_key = f"user:{user.id}"
+    # Memory/CPU cap, checked before the photo is decoded.
+    if not score_sheet_scan.decode_limiter.allow(limiter_key):
+        await upload.close()
+        return page(values, code="rate_limited")
+    data = await upload.read(score_sheet_scan.MAX_UPLOAD_BYTES + 1)
+    content_type = getattr(upload, "content_type", "") or ""
+    await upload.close()
+    try:
+        jpeg = await run_in_threadpool(score_sheet_scan.prepare_image, data, content_type)
+        del data
+        # Count only photos that really go to the API (cost cap per user).
+        if not score_sheet_scan.scan_limiter.allow(limiter_key):
+            raise score_sheet_scan.ScanError("rate_limited")
+        # Give the DB connection back to the pool while waiting for the API (up to
+        # a minute). Nothing was written; loaded objects are expired and reload
+        # lazily on the next access, which checks out a fresh connection.
+        db.rollback()
+        answer = await run_in_threadpool(score_sheet_scan.read_sheet, jpeg, rounds)
+        result = score_sheet_scan.build_rows(db, league_id, answer, rounds)
+    except score_sheet_scan.ScanError as exc:
+        return page(values, code=exc.code)
+    # Look-alike check only for names that are not a known team yet.
+    new_rows = [row for row in result.rows if "new" in row["flags"]]
+    return page(values, result.rows, scan=result, warnings=lookalike_warnings(db, league_id, new_rows))
+
+
+@router.post("/results/scan", response_class=HTMLResponse)
+async def scan_new_results(request: Request, db: Session = Depends(get_db)):
+    return await _scan(request, db)
+
+
+@router.post("/events/{event_id}/scan", response_class=HTMLResponse)
+async def scan_event_results(request: Request, event_id: int, db: Session = Depends(get_db)):
+    event = db.get(Event, event_id)
+    if event is None:
+        return RedirectResponse(url="/quizmaster/", status_code=303)
+    return await _scan(request, db, event)
 
 
 # --------------------------------------------------------------------------- #

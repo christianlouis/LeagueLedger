@@ -4819,3 +4819,72 @@ msgstr "Admin-Link erstellt"
 
 msgid "Codes linked to night"
 msgstr "Codes einem Abend zugeordnet"
+
+msgid "%(count)s teams read from the photo. Please check every row against the paper sheet."
+msgstr "%(count)s Teams aus dem Foto gelesen. Bitte prüfe jede Zeile mit dem Bewertungsbogen."
+
+msgid "Fields with a yellow frame were hard to read or do not add up. Correct them before you save."
+msgstr "Gelb umrandete Felder waren schwer lesbar oder gehen in der Summe nicht auf. Korrigiere sie vor dem Speichern."
+
+msgid "Teams marked “new team” are not in the league yet and will be created when you save."
+msgstr "Als „neues Team“ markierte Teams gibt es in der Liga noch nicht; sie werden beim Speichern angelegt."
+
+msgid "Nothing is saved yet: save as draft or publish once the table is correct."
+msgstr "Noch ist nichts gespeichert: Speichere als Entwurf oder veröffentliche, sobald die Tabelle stimmt."
+
+msgid "Photograph the score sheet"
+msgstr "Bewertungsbogen fotografieren"
+
+msgid "Take a photo of the paper score sheet and the table below is filled in for you. Check every row afterwards: nothing is saved or published until you press the buttons at the bottom."
+msgstr "Fotografiere den ausgefüllten Bewertungsbogen, dann wird die Tabelle unten für Dich ausgefüllt. Prüfe danach jede Zeile: Gespeichert oder veröffentlicht wird erst, wenn Du unten auf einen der Buttons drückst."
+
+msgid "Photo of the score sheet"
+msgstr "Foto des Bewertungsbogens"
+
+msgid "Reading photo…"
+msgstr "Foto wird gelesen …"
+
+msgid "Read photo"
+msgstr "Foto auslesen"
+
+msgid "The photo is sent to Anthropic (Claude API) to read the scores and is not stored by LeagueLedger. The rows read from it replace the rows below."
+msgstr "Das Foto wird zum Auslesen der Punkte an Anthropic (Claude-API) geschickt und von LeagueLedger nicht gespeichert. Die gelesenen Zeilen ersetzen die Zeilen unten."
+
+msgid "Please check: hard to read on the photo"
+msgstr "Bitte prüfen: auf dem Foto schwer lesbar"
+
+msgid "new team"
+msgstr "neues Team"
+
+msgid "Reading score sheet photos is not available on this server. Please type the results."
+msgstr "Das Auslesen von Bewertungsbogen-Fotos ist hier nicht verfügbar. Bitte tippe die Ergebnisse ein."
+
+msgid "Please choose or take a photo of the score sheet first."
+msgstr "Bitte wähle zuerst ein Foto des Bewertungsbogens aus oder mach eins."
+
+msgid "The photo is too large (maximum 10 MB)."
+msgstr "Das Foto ist zu groß (höchstens 10 MB)."
+
+msgid "Please upload a photo (JPEG, PNG, WebP or HEIC)."
+msgstr "Bitte lade ein Foto hoch (JPEG, PNG, WebP oder HEIC)."
+
+msgid "The photo could not be opened. Please take it again."
+msgstr "Das Foto ließ sich nicht öffnen. Bitte mach es noch einmal."
+
+msgid "You have read many photos in the last hour. Please wait a little or type the results."
+msgstr "Du hast in der letzten Stunde schon viele Fotos auslesen lassen. Warte bitte etwas oder tippe die Ergebnisse ein."
+
+msgid "Reading the photo took too long. Please try again or type the results."
+msgstr "Das Auslesen hat zu lange gedauert. Versuch es noch einmal oder tippe die Ergebnisse ein."
+
+msgid "The photo could not be read right now. Please try again later or type the results."
+msgstr "Das Foto konnte gerade nicht ausgelesen werden. Versuch es später noch einmal oder tippe die Ergebnisse ein."
+
+msgid "No teams could be read from the photo. Take a sharper, brighter photo of the whole sheet or type the results."
+msgstr "Auf dem Foto waren keine Teams lesbar. Mach ein schärferes, helleres Foto vom ganzen Bogen oder tippe die Ergebnisse ein."
+
+msgid "The photo could not be uploaded. Please try again or use another browser."
+msgstr "Das Foto konnte nicht hochgeladen werden. Versuch es noch einmal oder nimm einen anderen Browser."
+
+msgid "The upload could not be read. Please try again or use another browser."
+msgstr "Der Upload konnte nicht gelesen werden. Versuch es noch einmal oder nimm einen anderen Browser."
