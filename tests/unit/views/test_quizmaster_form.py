@@ -347,3 +347,25 @@ def test_new_results_form_remembers_league_and_venue(client, db_session, setup):
     assert 'name="venue" value="The Other Pub"' in page.text
     _, page = form_token(client, f"/quizmaster/results/new?league_id={setup['rover'].id}")
     assert 'value="Irish Rover" readonly' in page.text
+
+
+def test_sending_the_same_results_twice_keeps_one_night(client, db_session, setup):
+    """Double tap / retry on "Publish": the second post lands on the first night (UX guide, principle 7)."""
+    login(client, setup["qm"])
+    token, page = form_token(client)
+    assert "onchange=" not in page.text  # inline handlers are blocked by the CSP
+    assert "js/results-form.js" in page.text and "data-busy-label" in page.text
+    first = client.post("/quizmaster/results/new", data=submission(token, setup["rover"]), follow_redirects=False)
+    again = client.post("/quizmaster/results/new", data=submission(token, setup["rover"], confirm_new="1"),
+                        follow_redirects=False)
+    assert first.status_code == again.status_code == 303
+    assert first.headers["location"] == again.headers["location"]
+    assert db_session.query(Event).count() == 1
+    assert db_session.query(EventResult).count() == 2
+
+    # Different points on the same day and venue are a second quiz, not a repeat.
+    other = client.post("/quizmaster/results/new",
+                        data=submission(token, setup["rover"], points=["3", "4", ""], confirm_new="1"),
+                        follow_redirects=False)
+    assert other.status_code == 303 and other.headers["location"] != first.headers["location"]
+    assert db_session.query(Event).count() == 2

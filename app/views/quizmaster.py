@@ -2,7 +2,7 @@
 """Manual quiz result entry for quizmasters who do not use Quizarium (issue #187)."""
 import re
 import secrets
-from datetime import date, datetime
+from datetime import date, datetime, timedelta
 from typing import List, Optional
 
 from fastapi import APIRouter, Depends, Request
@@ -59,6 +59,7 @@ from ..quiz_results import (
     is_trial_night,
     league_venues,
     normalize_venue,
+    not_trial_night,
     quizmaster_scopes,
     record_change,
     refresh_night_key,
@@ -512,6 +513,35 @@ def _save(db, user, event, values, rows):
     db.commit()
 
 
+def _already_saved_night(db: Session, values: dict, rows: List[dict]) -> Optional[Event]:
+    """The night a repeated submission of the new-results form already created.
+
+    A double tap, a retry on slow pub Wi-Fi or "back and send again" posts the
+    same form twice. Same league, venue, day and the same teams with the same
+    points is that night again, not a second one; anything else (a second quiz
+    on the same day) still becomes its own night.
+    """
+    try:
+        typed = sorted((row.team_name.casefold(), row.points) for row in rows_to_results(rows))
+    except ResultValidationError:
+        return None
+    if not typed:
+        return None
+    start = datetime.combine(values["_date"].date(), datetime.min.time())
+    nights = (
+        db.query(Event).options(selectinload(Event.results).joinedload(EventResult.team))
+        .filter(Event.league_id == values["league_id"], Event.source == MANUAL_SOURCE,
+                Event.event_date >= start, Event.event_date < start + timedelta(days=1))
+        .filter(not_trial_night()).order_by(Event.id).all()
+    )
+    for night in nights:
+        if normalize_venue(night.location) != normalize_venue(values["venue"]) or not night.results:
+            continue
+        if sorted((result.team.name.casefold(), result.points) for result in night.results) == typed:
+            return night
+    return None
+
+
 @router.post("/results/new", response_class=HTMLResponse)
 async def create_results(request: Request, db: Session = Depends(get_db)):
     user = current_user(request, db)
@@ -527,6 +557,12 @@ async def create_results(request: Request, db: Session = Depends(get_db)):
             _form_context(request, db, user, scopes, values=values, rows=rows, warnings=warnings),
         )
     if not errors:
+        # One new night at a time per league: a second tap on "Publish" waits here
+        # until the first one is saved and then finds its night below.
+        db.query(League.id).filter(League.id == values["league_id"]).with_for_update().first()
+        twin = _already_saved_night(db, values, rows)
+        if twin is not None:
+            return RedirectResponse(url=f"/quizmaster/?saved={twin.id}", status_code=303)
         # Reuse the night that player check-ins already opened, if any.
         event = find_quiz_night(db, values["league_id"], values["venue"], values["_date"].date(),
                                 only_without_results=True)
