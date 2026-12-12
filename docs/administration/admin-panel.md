@@ -42,6 +42,11 @@ Each has *Manage* (paginated list, `/admin/<model>`) and *Add New*
 | League Quizmasters, Venue Publicans | `league_quizmaster`, `venue_publican` | Grant or revoke roles directly; see [Roles and Permissions](roles-and-permissions.md). |
 | OAuth Accounts, Event Attendees, User Points | `oauth_account`, `event_attendee`, `user_points` | Older tables, rarely needed. Check-ins are stored as players of a night, not as event attendees. |
 
+The lists are sorted by ID. A column that points to another table (league,
+team, user …) shows that row's name as a link to it instead of the bare ID,
+empty values show as a dash, and password hashes, tokens and secrets are
+hidden in the list (open the record to change them).
+
 Things to know about the generic forms:
 
 - Deleting is a `POST` with the admin CSRF token. Deleting a **team** also

@@ -439,3 +439,28 @@ def test_dead_files_are_gone():
     for dead in ("MAIL_USE_CREDENTIALS", "MAIL_VALIDATE_CERTS", "MH_STORAGE", "MH_UI_WEB_PATH"):
         assert dead not in compose
     assert not compose.lstrip().startswith("version:")
+
+
+# --- admin lists read like a list, not like a table dump ----------------------
+
+def test_admin_lists_show_names_instead_of_raw_ids_and_null(client, db, world):
+    login(client, world["boss"])
+    page = client.get("/admin/team_membership")
+    assert page.status_code == 200
+    # The foreign keys are links with the name of the row they point to.
+    assert f'href="/admin/user/{world["anna"]}"' in page.text and ">anna</a>" in page.text
+    assert f'href="/admin/team/{world["bears"]}"' in page.text and ">Quizzly Bears</a>" in page.text
+    assert "FK:" not in page.text and "NULL" not in page.text
+    users = client.get("/admin/user")
+    assert users.status_code == 200 and "•••" in users.text  # password hashes stay out of the list
+    assert "NULL" not in users.text
+
+
+def test_admin_list_pages_are_in_a_fixed_order(client, db, world):
+    db.add_all([User(username=f"player{n:02d}", email=f"p{n}@example.com", hashed_password="x") for n in range(12)])
+    db.commit()
+    login(client, world["boss"])
+    first = client.get("/admin/user?page=1&per_page=5").text
+    second = client.get("/admin/user?page=2&per_page=5").text
+    assert "boss@example.com" in first and "player00" in first and "player01" in first
+    assert "boss@example.com" not in second and "player02" in second and "player01" not in second

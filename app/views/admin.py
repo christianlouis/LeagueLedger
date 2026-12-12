@@ -266,6 +266,43 @@ def get_model_info(model_class: Type[Base]) -> Dict[str, Dict[str, Any]]:
 
     return columns
 
+LABEL_ATTRS = ("name", "username", "title", "code", "slug")
+HIDDEN_PARTS = ("password", "secret", "token", "hash")
+
+
+def record_label(record: Any) -> str:
+    """A name a person recognises for a row: its name, username, title or code."""
+    for attr in LABEL_ATTRS:
+        value = getattr(record, attr, None)
+        if isinstance(value, str) and value.strip():
+            return value.strip()
+    return f"#{getattr(record, 'id', '?')}"
+
+
+def foreign_key_labels(db: Session, columns_info: Dict[str, Dict[str, Any]],
+                       records: List[Dict[str, Any]]) -> Dict[str, Dict[str, Any]]:
+    """For every foreign key column: the admin list it points to and a label per id on this page.
+
+    One query per foreign key column, only for the ids that are shown.
+    """
+    result: Dict[str, Dict[str, Any]] = {}
+    for col_name, info in columns_info.items():
+        if not (info["foreign_key"] and info["foreign_key_target"]):
+            continue
+        target_table, _, target_col = info["foreign_key_target"].partition(".")
+        target = next(((key, cls) for key, (cls, _name) in MODELS.items()
+                       if cls.__tablename__ == target_table), None)
+        if target is None or target_col != "id":
+            continue
+        model_key, model_cls = target
+        ids = {row[col_name] for row in records if row.get(col_name) is not None}
+        labels = {}
+        if ids:
+            labels = {row.id: record_label(row) for row in db.query(model_cls).filter(model_cls.id.in_(ids)).all()}
+        result[col_name] = {"model": model_key, "labels": labels}
+    return result
+
+
 def get_relationships(model_class: Type[Base]) -> Dict[str, str]:
     """Get relationship information for a model."""
     relationships = {}
@@ -327,7 +364,9 @@ async def list_records(
     total_pages = (total_records + per_page - 1) // per_page
     
     # Get records with pagination
-    records = db.query(model_class).offset((page - 1) * per_page).limit(per_page).all()
+    # A fixed order, otherwise Postgres may repeat or skip rows between pages.
+    primary_key = inspect(model_class).primary_key[0]
+    records = db.query(model_class).order_by(primary_key).offset((page - 1) * per_page).limit(per_page).all()
     
     # Get column information
     columns_info = get_model_info(model_class)
@@ -352,6 +391,8 @@ async def list_records(
             "records": records_data,
             "columns": column_names,
             "columns_info": columns_info,
+            "fk_labels": foreign_key_labels(db, columns_info, records_data),
+            "hidden_columns": {col for col in column_names if any(part in col.lower() for part in HIDDEN_PARTS)},
             "page": page,
             "per_page": per_page,
             "total_pages": total_pages,
