@@ -57,6 +57,11 @@ Responses carry `X-RateLimit-Limit` and `X-RateLimit-Remaining`; a `429`
 carries `Retry-After` (seconds). The limits are counted per app instance, so
 with several replicas the effective limit can be a little higher.
 
+Caching: anonymous responses are `Cache-Control: public, max-age=60` with
+`Access-Control-Allow-Origin: *`; responses to a key are
+`private, no-store`. Successful responses send `Vary: Authorization`. A `401`
+carries `WWW-Authenticate: Bearer realm="leagueledger"`.
+
 ## Errors
 
 Always JSON `{"error": "<code>"}`:
@@ -65,7 +70,7 @@ Always JSON `{"error": "<code>"}`:
 | --- | --- |
 | 400 | `missing_venue`, `missing_name`, `in_past`, `too_long` |
 | 401 | `key_required`, `invalid_key` |
-| 403 | `missing_scope`, `not_allowed`, `key_league_mismatch`, `frozen` |
+| 403 | `missing_scope`, `not_allowed`, `key_league_mismatch`, `frozen` (the pub's subscription ended; no new nights) |
 | 404 | `unknown_league`, `unknown_night`, `no_cards` |
 | 409 | `night_exists` (body also has `night`) |
 | 422 | invalid parameters or body (FastAPI's `detail` format) |
@@ -77,7 +82,8 @@ Always JSON `{"error": "<code>"}`:
 Index with links. `authenticated` says whether a valid key was sent.
 
 ### `GET /api/v1/me` (key)
-The key's name, prefix, scopes, expiry and league.
+The key's `name`, `prefix`, `scopes`, `created_at`, `expires_at`, its
+`league` (`name`, `slug`) and `rate_limit_per_minute`.
 
 ### `GET /api/v1/leagues`
 Active leagues: `name`, `slug`, `publisher`, `pub` (`name`, `slug`, `city`,
@@ -111,8 +117,16 @@ a night of another league.
 ### `POST /api/v1/leagues/{slug}/nights` (`nights:write`)
 
 ```json
-{"date": "2027-01-14", "time": "19:30", "name": "Pub Quiz", "venue": "Irish Rover", "quizmaster": "Christian"}
+{"date": "2027-01-14", "time": "19:30", "name": "Pub Quiz", "venue": "Irish Rover", "quizmaster": "Alex"}
 ```
+
+| Field | Required | Notes |
+| --- | --- | --- |
+| `date` | yes | `YYYY-MM-DD`, today or later, at most about three years ahead (`400 in_past` / `400 too_long`). |
+| `time` | no | `HH:MM`; without it the night has no start time. |
+| `name` | yes | 1–200 characters. |
+| `venue` | in a league without pub | Max 200 characters. Ignored in a pub's own league (the pub's name is used). |
+| `quizmaster` | no | Public quizmaster name, max 100 characters. |
 
 Plans one night (status `planned`, like the season plan). `time` and
 `quizmaster` are optional. In a pub's own league the venue is always the
@@ -132,12 +146,29 @@ rights as printing the cards on the quizmaster page; not for trial nights.
 The existing cards as printable business cards (A4). `lang=de|en`.
 `404 no_cards` until the cards were created.
 
-## Example
+## Examples
+
+Replace `app.leagueledger.net` with your own instance when you self-host.
 
 ```bash
-curl -s https://app.leagueledger.net/api/v1/leagues/irish-rover/standings?limit=10
+API=https://app.leagueledger.net/api/v1
 
-curl -s -X POST https://app.leagueledger.net/api/v1/leagues/irish-rover/nights \
+# Read without a key
+curl -s "$API/leagues"
+curl -s "$API/leagues/irish-rover/standings?timeframe=season&limit=10"
+curl -s "$API/leagues/irish-rover/nights?when=past&limit=5"
+
+# Check a key
+curl -s "$API/me" -H "Authorization: Bearer $LEAGUELEDGER_KEY"
+
+# Plan a night (nights:write)
+curl -s -X POST "$API/leagues/irish-rover/nights" \
   -H "Authorization: Bearer $LEAGUELEDGER_KEY" -H "Content-Type: application/json" \
   -d '{"date": "2027-01-14", "time": "19:30", "name": "Pub Quiz"}'
+
+# Create the winner cards of night 412 and download them as PDF (cards:write)
+curl -s -X POST "$API/leagues/irish-rover/nights/412/winner-cards" \
+  -H "Authorization: Bearer $LEAGUELEDGER_KEY"
+curl -s -o cards.pdf "$API/leagues/irish-rover/nights/412/winner-cards.pdf?lang=en" \
+  -H "Authorization: Bearer $LEAGUELEDGER_KEY"
 ```

@@ -78,6 +78,7 @@ Some tests protect rules that are easy to break by accident:
 * `test_migrate.py`: the Alembic path on SQLite files, a single head, models
   and migrations agree.
 * `test_module_imports.py`: every module imports cleanly (import order).
+* `test_docker_workflow_policy.py`: pull requests never publish an image.
 * `test_rbac_matrix.py`: who may call which page, across leagues and roles.
 * `test_security_headers.py`, `test_security_endpoints.py`: CSP, origin check
   and access control.
@@ -119,6 +120,14 @@ requests against `main` and on demand. Its jobs:
 
 A few view tests are deselected in the PostgreSQL run because they write data
 that PostgreSQL's constraints reject on purpose; the list is in the workflow.
+
+The other workflows in `.github/workflows/`:
+
+| Workflow | When | What it does |
+| --- | --- | --- |
+| `docs.yml` (*Docs*) | Pushes and pull requests that touch `docs/`, `mkdocs.yml` or `.readthedocs.yaml` | `mkdocs build --strict` |
+| `docker-build.yml` | Pushes to `main` and `develop`, `v*` tags, pull requests against `main` | Builds the image; publishes it only for pushes and tags, never for a pull request (`tests/unit/test_docker_workflow_policy.py` guards this) |
+| `deploy-on-main.yml` | Manual only | Triggers the production deployment |
 
 ## Writing tests
 

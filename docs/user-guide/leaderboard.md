@@ -13,15 +13,17 @@ It shows:
 
 - the **season table** of the current season (choose another season with
   `?season=<id>`),
-- the **halfway table**, once the season's halfway date has passed,
-- the **player table** (see [Seasons & Player Table](seasons-and-players.md)),
+- the **halfway table**, once the season's halfway date has passed (until the
+  season ends),
+- the **player table**, top 30 (see
+  [Seasons & Player Table](seasons-and-players.md)),
 - the latest five quiz nights with their winners,
 - the next five planned dates (see [Quiz nights & schedule](events.md)),
 - all named ranks and the points they need,
 - the guest list below the table, if the league uses one.
 
-Quizmasters, publicans of the league and admins also see CSV download links
-(see below).
+The team page links here with *All ranks and their points*. Quizmasters,
+publicans of the league and admins also see CSV download links (see below).
 
 ## Leaderboard page
 
@@ -55,8 +57,11 @@ Every night has its own page, `/leaderboard/nights/<id>`:
   the change (*new* for teams entering the table);
 - a ready-made result text to copy or open in WhatsApp;
 - the **winners image** for social media, see [Winners Image](share-images.md);
-- for nights played with Quizarium, a link to the questions and answers for
-  checked-in players (see [Night Answers](../integrations/night-answers.md)).
+- for nights whose questions come from Quizarium (if your operator switched
+  this on), **Questions and answers**: players who were on that night's
+  player list with their own account (check-in, QR code or winner card) can
+  open them for 14 days after the night. Everyone else sees a hint instead.
+  Details for operators: [Night Answers](../integrations/night-answers.md).
 
 ## Pub TV
 
@@ -72,9 +77,12 @@ Each slide stays 20 seconds; change it with `?interval=<seconds>` (8–120).
 The page checks for changes in the background and reloads itself when a new
 result is published, so it can run unattended all evening. It shows team
 names and points only, never players, and asks search engines not to index it.
-The quizmaster page (`/quizmaster/`) has a **Pub TV** button on every league card.
+The quizmaster page has a **Pub TV** button on every league card; the league
+admin page has an **Open on the pub TV** link.
 
 ## CSV exports
+
+These downloads are for the people who run the league, not for players.
 
 | File | Address | Who may download |
 |---|---|---|

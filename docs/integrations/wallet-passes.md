@@ -45,7 +45,7 @@ Nothing shows up until a wallet is configured.
 
 | Env | Value |
 |---|---|
-| `APPLE_WALLET_PASS_TYPE_ID` | e.g. `pass.net.leagueledger.team` |
+| `APPLE_WALLET_PASS_TYPE_ID` | your Pass Type ID, e.g. `pass.org.example.team` |
 | `APPLE_WALLET_TEAM_ID` | Apple team id (falls back to `APPLE_TEAM_ID`) |
 | `APPLE_WALLET_CERT` | Pass Type ID certificate, PEM |
 | `APPLE_WALLET_KEY` | its private key, PEM |
@@ -56,7 +56,7 @@ Each PEM can also be given as a file via `<NAME>_FILE`. Literal `\n` in env
 values are accepted.
 
 Getting them: developer.apple.com → Certificates, IDs & Profiles → Identifiers →
-**Pass Type IDs** → `+` (`pass.net.leagueledger.team`) → Create Certificate with a
+**Pass Type IDs** → `+` (e.g. `pass.org.example.team`) → Create Certificate with a
 CSR → download `pass.cer`. Convert:
 
 ```bash
@@ -70,12 +70,21 @@ openssl x509 -inform DER -in AppleWWDRCAG4.cer -out wwdr-g4.pem
 The certificate expires after a year; renew it before (existing passes keep
 working, updates stop while it is expired).
 
+The pass tells the iPhone to fetch updates from
+`<LEAGUELEDGER_BASE_URL>/wallet/apple`, so the base URL must be a public
+`https` address with a valid certificate. Pushes go to `api.push.apple.com`
+over HTTP/2; allow that outbound connection.
+
 ### Google Wallet
 
 | Env | Value |
 |---|---|
 | `GOOGLE_WALLET_ISSUER_ID` | issuer id from pay.google.com/business/console → Google Wallet API |
 | `GOOGLE_WALLET_SERVICE_ACCOUNT` | service account key JSON (or `GOOGLE_WALLET_SERVICE_ACCOUNT_FILE`) |
+
+The service account JSON needs `client_email` and `private_key`
+(`private_key_id` and `token_uri` are optional). The app connects to
+`oauth2.googleapis.com` and `walletobjects.googleapis.com`.
 
 Setup: enable the *Google Wallet API* in the GCP project, create a service
 account with a JSON key, add the service account e-mail as a user of the issuer

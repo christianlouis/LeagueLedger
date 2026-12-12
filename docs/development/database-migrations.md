@@ -54,11 +54,20 @@ yet is migrated at startup, through the same locked code path.
    python -m app.migrate
    ```
 
-3. Generate the revision:
+3. Generate the revision. Revisions are numbered `NNNN_short_name`, and the
+   revision id is the same string as the file name. Pass the next free
+   number with `--rev-id` (at most 32 characters, the width of
+   `alembic_version.version_num`) and rename the file, because
+   `alembic.ini`'s `file_template` puts the date in front:
 
    ```bash
-   alembic revision --autogenerate -m "add foo to teams"
+   alembic revision --autogenerate --rev-id 0022_team_foo -m "add foo to teams"
+   mv migrations/versions/*_0022_team_foo_*.py migrations/versions/0022_team_foo.py
    ```
+
+   Write a docstring like the existing revisions: what changes, that it is
+   additive, and how it behaves on a database where the change already
+   exists.
 
 4. **Review the generated file.** Autogenerate is a draft, not the truth:
    - Additive only: no `drop_table`, `drop_column`, or renames of columns or
@@ -68,7 +77,11 @@ yet is migrated at startup, through the same locked code path.
      (existing rows), or add them nullable and backfill.
    - Data backfills go into the same revision (`op.execute(...)`), written so
      they are safe to run once.
+   - Skip what already exists (look columns, tables and indexes up with
+     `sa.inspect(op.get_bind())` first, as every revision since `0002`
+     does): a database built by `create_all` in the tests already has them.
    - Check that it also works on SQLite (unit tests): the env uses batch mode.
+   - PostgreSQL and MySQL both have to work; CI runs every revision on both.
 5. Apply and check:
 
    ```bash

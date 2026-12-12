@@ -17,10 +17,10 @@ For the player's view see [Teams](../user-guide/teams.md).
 | Field | Meaning |
 | --- | --- |
 | `teams.owner_id` | The owner. Cannot leave the team. |
-| `team_membership.is_admin` | Team admin: may rename the team on the team page. Other fields (description, logo, open/closed) are set by an admin in the generic admin. |
+| `team_membership.is_admin` | Team admin: may rename the team on the team page. The team page has no form for description, logo or open/closed; an admin sets those in the generic admin. |
 | `team_membership.is_captain` | Captain: receives join requests by e-mail and may approve or deny them. |
 | `teams.is_open` | Open teams can be joined directly; closed teams need an approved join request. |
-| `teams.is_public` | Stored flag, set automatically when a team is registered at the table. It currently has no visible effect; joining is controlled by `is_open`. |
+| `teams.is_public` | Stored flag, set automatically when a team is registered at the table. It currently has no visible effect; joining is controlled by `is_open`. Note: the checkbox "Anyone can join the team (no invitation needed)" next to the team name on the team page sets this flag, not `is_open`, so it does not open the team. |
 
 Whoever creates a team becomes its owner, team admin and captain.
 
@@ -107,6 +107,6 @@ results, so merge such a team instead.
 ## Related pages
 
 - [Teams](../user-guide/teams.md)
-- [Quizmaster Results](../user-guide/quizmaster.md#same-team-different-spelling)
+- [Quizmaster Guide](../user-guide/quizmaster.md#same-team-different-spelling)
 - [Seasons & Player Table](../user-guide/seasons-and-players.md)
 - [Roles and Permissions](roles-and-permissions.md)

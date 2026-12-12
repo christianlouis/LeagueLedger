@@ -60,7 +60,7 @@ X-LeagueLedger-Signature: sha256=<hex HMAC>
     "timezone": "Europe/Berlin",
     "venue": "Irish Rover",
     "quiz_set": "2026-50",
-    "quizmaster": "Christian",
+    "quizmaster": "Alex",
     "url": "https://app.leagueledger.net/leaderboard/nights/412",
     "teams": 2
   },
@@ -71,13 +71,29 @@ X-LeagueLedger-Signature: sha256=<hex HMAC>
 }
 ```
 
-`date` is local time of the pub (`timezone`). Only data that the public night
+`date` is the local wall-clock time of the night as stored, without offset;
+`timezone` is currently always `Europe/Berlin`. `league` can be `null`;
+`quiz_set` and `quizmaster` can be `null`. Only data that the public night
 page shows is sent: team names, places and points. No player names, no e-mail
-addresses.
+addresses. The JSON body is compact with sorted keys; always verify the
+signature over the raw bytes.
+
+The test message (`ping`) has no `league`, `night` or `results`:
+
+```json
+{
+  "id": "0d6f…",
+  "type": "ping",
+  "created_at": "2026-12-12T21:40:00Z",
+  "pub": {"name": "Irish Rover", "slug": "irish-rover", "url": "https://app.leagueledger.net/pubs/irish-rover"},
+  "message": "Test message from LeagueLedger. Your receiver works."
+}
+```
 
 ## Answer and retries
 
-Answer with any `2xx` status within 10 seconds. Everything else (other
+Answer with any `2xx` status within 10 seconds. The response body is ignored;
+the delivery list shows the status code or the error. Everything else (other
 status, timeout, network error) is retried after 1 min, 5 min, 30 min, 2 h,
 6 h and 24 h; after 7 attempts the delivery is marked as failed and can be
 sent again by hand from the webhooks page.
@@ -124,7 +140,24 @@ secret URL itself is the protection. Don't share it.
 
 ## Operation
 
-The web app sends due deliveries every 30 seconds in the background; several
-replicas are safe (a sender leases a delivery before sending). Delivered and
-failed deliveries are deleted after 30 days. For a manual run:
-`python -m app.outbound_webhooks [--prune]`.
+The web app sends due deliveries every 30 seconds in the background (up to
+50 per round); several replicas are safe (a sender leases a delivery for two
+minutes before sending). Delivered and failed deliveries are deleted after 30
+days. For a manual run, e.g. to drain the queue while debugging:
+`python -m app.outbound_webhooks [--prune]` (prints a JSON summary).
+
+Messages are only queued for receivers that are active when the night is
+saved; a receiver added later does not get older nights. Pausing a receiver
+stops new messages for it, and deliveries still queued for it are marked as
+failed at their next attempt (send them again by hand after resuming).
+
+To try a receiver by hand, a signed request looks like this:
+
+```bash
+BODY='{"id":"test-1","type":"ping"}'
+TS=$(date +%s)
+SIG="sha256=$(printf '%s.%s' "$TS" "$BODY" | openssl dgst -sha256 -hmac "$WEBHOOK_SECRET" | sed 's/^.*= //')"
+curl -sS -X POST "https://receiver.example.org/hook" -H 'Content-Type: application/json; charset=utf-8' \
+  -H "X-LeagueLedger-Event: ping" -H "X-LeagueLedger-Delivery: test-1" \
+  -H "X-LeagueLedger-Timestamp: $TS" -H "X-LeagueLedger-Signature: $SIG" --data "$BODY"
+```

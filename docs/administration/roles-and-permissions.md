@@ -19,6 +19,9 @@ The checks live in a few helpers, which every view uses:
 | `can_invite`, `can_manage` | `app/invitations.py` | Who may invite, resend and revoke |
 | `can_export_league`, `can_export_night` | `app/csv_export.py` | CSV exports |
 | `can_print_winner_cards`, `can_manage_winner_cards` | `app/winner_cards.py` | Winner cards |
+| `can_download_certificates` | `app/certificates.py` | Certificates (same rule as the league CSV) |
+| `can_manage_keys`, `can_revoke` | `app/api_keys.py` | API keys |
+| `can_setup_pub`, `can_create_league`, `can_create_season` | `app/pub_setup.py` | Setup wizard |
 
 Venue names are compared case- and whitespace-insensitively
 (`normalize_venue`), always together with the league: a venue called
@@ -58,7 +61,7 @@ page, `403` or `404`; visitors are sent to the login).
 | Enter results | `POST /quizmaster/results/new` | ✓ | own venue | own league | own venue | own pub | – | – | – |
 | Correct a night | `/quizmaster/events/{id}/edit` | ✓ | own nights¹ | own nights¹ | own venue | own pub | – | – | – |
 | Winner cards: print, reset | `/quizmaster/events/{id}/winner-cards…` | ✓ | own venue | own league | own venue | own pub | – | – | – |
-| Merge teams | `/quizmaster/teams…` | ✓ | with right² | with right² | own league | own league | – | – | – |
+| Merge teams | `/quizmaster/teams…` | ✓ | with right² | with right² | own league | own pub's leagues | – | – | – |
 | Plan nights, move, cancel | `/quizmaster/schedule…` | ✓ | own venue | own league | own venue | own pub | – | – | – |
 | Rename a venue | `POST /quizmaster/schedule/rename-venue` | ✓ | – | own league | – | – | – | – | – |
 | Venue page: quizmasters, rights | `/quizmaster/venue…` | ✓ | – | – | own venue | own pub | – | – | – |
@@ -71,9 +74,14 @@ page, `403` or `404`; visitors are sent to the login).
 | Bookings: list | `/quizmaster/pubs/{id}/bookings` | ✓ | own pub⁴ | own pub⁴ | own pub⁴ | own pub | – | – | – |
 | Bookings: settings, cancel a table | `POST …/bookings`, `…/cancel` | ✓ | – | – | own pub⁴⁷ | own pub⁷ | – | – | – |
 | Bookings: paid out, refunded, pub share | `…/paid-out`, `…/refunded` | ✓ | – | – | – | – | – | – | – |
+| Pub webhooks | `/quizmaster/pubs/{id}/webhooks…` | ✓ | – | – | own pub⁴ | own pub | – | – | – |
 | Custom domain of a pub | `POST /quizmaster/pubs/{id}/edit` | ✓ | – | – | – | – | – | – | – |
+| Setup wizard | `/quizmaster/setup…` | ✓ (also create pubs, add publicans) | – | – | – | own active pub⁸ | – | – | – |
 | CSV: one night | `/leaderboard/nights/{id}/export.csv` | ✓ | own venue | own league | own venue | own pub | – | – | – |
 | CSV: season table, players | `/leagues/{slug}/export/…` | ✓ | own league | own league | own league | own pub's leagues | – | – | – |
+| Certificates | `/quizmaster/certificates…` | ✓ | own league | own league | own league | own pub's leagues | – | – | – |
+| API keys: create | `/quizmaster/api-keys` | ✓ | own league | own league | own league | own pub's leagues | – | – | – |
+| API keys: list, revoke | `/quizmaster/api-keys…` | every key | own keys | own keys | own keys | own keys | – | – | – |
 | Draft nights (page, image, CSV) | `/leaderboard/nights/{id}…` | ✓ | own nights¹ | own nights¹ | own venue | own pub | – | – | – |
 | Check-in poster | `/checkin/poster` | ✓ | own venue | own league | own venue | own pub | – | – | – |
 | QR sets and codes, PDF, admin link | `/qr/…` (except `/qr/code/…`) | ✓ | – | – | – | – | – | – | – |
@@ -94,6 +102,10 @@ and quizmasters of that venue count for the pub.
 owner, admin and captain); approving join requests is also open to captains.
 ⁷ Not a table that was already paid for: only an admin releases it (it
 becomes "refund due"), and only before the pub's share was paid out.
+⁸ A publican creates the house league only for a pub that never had one and
+is not paused, changes its points only before the first published night, and
+adds a season only while none is running or upcoming. Everything else in the
+wizard (colours, invitations, poster, trial night) follows the rows above.
 
 Public and read-only for everyone: league pages and tables, published nights
 and their share images, the TV page (`/leagues/{slug}/tv`, `tv.json`), the
@@ -101,10 +113,9 @@ calendar feed, the public JSON API (`/api/public/…`), embeds, pub pages and
 table booking. The result webhook (`POST /api/v1/results`) needs an HMAC
 signature instead of a login.
 
-API keys (`/quizmaster/api-keys`, see [Public API v1](../integrations/public-api.md)):
-whoever is admin, quizmaster or publican in a league may create keys for it.
-A key acts with its creator's current rights in that one league; it dies
-when the role is taken away. Admins see and revoke every key of a league.
+API keys (see [Public API v1](../integrations/public-api.md)): a key acts
+with its creator's current rights in that one league; it stops working when
+the role is taken away.
 
 ## Form fields are checked too
 
@@ -134,3 +145,8 @@ and every non-public read route with B's ids. It asserts a refusal, that no
 page shows B's data, and that the database is unchanged row by row. Positive
 controls check that the same requests work in league A. Add a route to
 `b_requests()` there when you add a protected route.
+
+Not in the matrix yet: pub webhooks, API keys, certificates and the setup
+wizard. Their league and pub checks are tested in their own files
+(`test_pub_webhooks.py`, `test_public_api_v1.py`, `test_certificates.py`,
+`test_setup_wizard.py`).
