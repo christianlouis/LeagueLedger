@@ -36,6 +36,7 @@ from sqlalchemy import update
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
+from . import localtime
 from .i18n import DEFAULT_LANGUAGE, translate, user_language
 from .league_tables import all_time_record, guest_list_on, split_guests
 from .models import Event, EventPlayer, League, NightMailDelivery, User
@@ -77,12 +78,8 @@ def max_age_days() -> int:
 
 
 def localnow() -> datetime:
-    """Quiz nights are stored as naive local time (Europe/Berlin)."""
-    try:
-        from zoneinfo import ZoneInfo
-        return datetime.now(ZoneInfo(os.getenv("TZ_LOCAL", "Europe/Berlin"))).replace(tzinfo=None)
-    except Exception:  # pragma: no cover - zoneinfo data missing
-        return datetime.now()
+    """Quiz nights are stored as naive local time (app/localtime.py)."""
+    return localtime.local_now()
 
 
 def base_url() -> str:

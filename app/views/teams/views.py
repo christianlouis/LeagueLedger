@@ -168,6 +168,8 @@ def team_detail_view(request: Request, team_id: int, db: Session):
     is_open = getattr(team, 'is_open', False)
     wallet_ctx = _wallet_context(request, db, user, team)
 
+    error = request.query_params.get("error")
+
     return templates.TemplateResponse(
         "team_detail.html",
         {
@@ -183,5 +185,6 @@ def team_detail_view(request: Request, team_id: int, db: Session):
             "user": user,
             "is_open": is_open,
             "wallet": wallet_ctx,
+            "error": error if error in utils.TEAM_NAME_ERRORS else None,
         }
     )
