@@ -88,6 +88,18 @@ def _pub_url(pub: Pub, anchor: str = "") -> str:
     return f"{BASE_URL}/{pub.id}" + (f"#{anchor}" if anchor else "")
 
 
+def _to(request: Request, pub: Pub, anchor: str) -> RedirectResponse:
+    """Back to one step of the checklist; a waiting message is shown inside that step.
+
+    The browser jumps to the anchor, so a message at the top of the page would
+    be out of sight.
+    """
+    flash = request.session.get(FLASH_KEY)
+    if flash:
+        request.session[FLASH_KEY] = {**flash, "anchor": anchor}
+    return _redirect(_pub_url(pub, anchor))
+
+
 def _forbidden(request: Request, user) -> HTMLResponse:
     return templates.TemplateResponse(
         "error.html",
@@ -207,7 +219,7 @@ async def create_pub(request: Request, db: Session = Depends(get_db)):
         db.commit()
     except IntegrityError:
         db.rollback()
-        _flash(request, "This name or slug is already taken.", "error")
+        _flash(request, "A pub with this name already exists. Please choose another name.", "error")
         return _redirect(BASE_URL)
     _flash(request, "Pub \"%(pub)s\" created. Next: its league.", pub=pub.name)
     return _redirect(_pub_url(pub))
@@ -281,7 +293,7 @@ async def add_publican(request: Request, pub_id: int, db: Session = Depends(get_
     form = await request.form()
     if not csrf_valid(request, form.get("csrf_token")):
         _flash(request, "Your form expired. Please try again.", "error")
-        return _redirect(_pub_url(pub, "publican"))
+        return _to(request, pub, "publican")
     matches = _find_users(db, str(form.get("identifier") or ""))
     if len(matches) > 1:
         _flash(request, "This matches more than one account. Use the exact e-mail address instead.", "error")
@@ -303,9 +315,9 @@ async def add_publican(request: Request, pub_id: int, db: Session = Depends(get_
             db.rollback()
             _flash(request, "%(user)s is already a publican of %(pub)s.", "error",
                    user=target.username, pub=pub.name)
-            return _redirect(_pub_url(pub, "publican"))
+            return _to(request, pub, "publican")
         _flash(request, "%(user)s is now a publican of %(pub)s.", user=target.username, pub=pub.name)
-    return _redirect(_pub_url(pub, "publican"))
+    return _to(request, pub, "publican")
 
 
 @router.post("/{pub_id:int}/league", response_class=HTMLResponse)
@@ -317,7 +329,7 @@ async def save_league(request: Request, pub_id: int, db: Session = Depends(get_d
     form = await request.form()
     if not csrf_valid(request, form.get("csrf_token")):
         _flash(request, "Your form expired. Please try again.", "error")
-        return _redirect(_pub_url(pub, "league"))
+        return _to(request, pub, "league")
     lang = request_language(request)
     league = house_league(db, pub)
     values = {"name": " ".join(str(form.get("name") or "").split())[:LEAGUE_NAME_MAX],
@@ -334,7 +346,7 @@ async def save_league(request: Request, pub_id: int, db: Session = Depends(get_d
         if not can_create_league(db, user, pub):
             _flash(request, "This pub already had a league or is paused. Ask an admin to set up its league.",
                    "error")
-            return _redirect(_pub_url(pub, "league"))
+            return _to(request, pub, "league")
         if not user.is_admin:
             # Publicans get the default name; admins may choose another one.
             values["name"] = default_league_name(pub, LEAGUE_NAME_MAX)
@@ -361,7 +373,7 @@ async def save_league(request: Request, pub_id: int, db: Session = Depends(get_d
             errors["name"] = translate("A league with this name already exists. Please choose another name.", lang)
             return _checklist(request, db, user, pub, league_values=values, errors=errors, status_code=400)
         _flash(request, "League \"%(league)s\" created. Next: colours and logo.", league=league.name)
-        return _redirect(_pub_url(pub, "brand"))
+        return _to(request, pub, "brand")
 
     # Existing league: only the points scheme, and only before the first published
     # night (later changes rewrite past tables; that stays on the admin league page).
@@ -369,10 +381,10 @@ async def save_league(request: Request, pub_id: int, db: Session = Depends(get_d
         return _checklist(request, db, user, pub, league_values=values, errors=errors, status_code=400)
     if new_scheme == old_scheme:
         _flash(request, "Nothing changed.")
-        return _redirect(_pub_url(pub, "league"))
+        return _to(request, pub, "league")
     if _published_nights(db, league):
         _flash(request, "The league already has nights. Ask an admin to change its points.", "error")
-        return _redirect(_pub_url(pub, "league"))
+        return _to(request, pub, "league")
     import json
 
     before = admin_audit.values(league)
@@ -384,7 +396,7 @@ async def save_league(request: Request, pub_id: int, db: Session = Depends(get_d
         admin_audit.audit(db, user, admin_audit.UPDATE, league, changes)
     db.commit()
     _flash(request, "Points saved.")
-    return _redirect(_pub_url(pub, "league"))
+    return _to(request, pub, "league")
 
 
 @router.post("/{pub_id:int}/season", response_class=HTMLResponse)
@@ -395,15 +407,15 @@ async def create_season(request: Request, pub_id: int, db: Session = Depends(get
     form = await request.form()
     if not csrf_valid(request, form.get("csrf_token")):
         _flash(request, "Your form expired. Please try again.", "error")
-        return _redirect(_pub_url(pub, "season"))
+        return _to(request, pub, "season")
     league = house_league(db, pub)
     if league is None:
         _flash(request, "Create the league first.", "error")
-        return _redirect(_pub_url(pub, "league"))
+        return _to(request, pub, "league")
     if not can_create_season(db, user, league, local_today()):
         _flash(request, "The league already has a running or upcoming season. Ask an admin for another one.",
                "error")
-        return _redirect(_pub_url(pub, "season"))
+        return _to(request, pub, "season")
     values = {key: str(form.get(key) or "").strip()[:100] for key in ("name", "start_date", "end_date", "halfway_date")}
     values["name"] = " ".join(values["name"].split())
 
@@ -430,7 +442,7 @@ async def create_season(request: Request, pub_id: int, db: Session = Depends(get
         message = translate("This league already has a season with that name.", request_language(request))
         return _checklist(request, db, user, pub, season_values=values, errors={"season": message}, status_code=400)
     _flash(request, "Season \"%(season)s\" saved.", season=season.name)
-    return _redirect(_pub_url(pub, "quizmasters"))
+    return _to(request, pub, "quizmasters")
 
 
 @router.post("/{pub_id:int}/trial", response_class=HTMLResponse)
@@ -441,14 +453,14 @@ async def create_trial(request: Request, pub_id: int, db: Session = Depends(get_
     form = await request.form()
     if not csrf_valid(request, form.get("csrf_token")):
         _flash(request, "Your form expired. Please try again.", "error")
-        return _redirect(_pub_url(pub, "trial"))
+        return _to(request, pub, "trial")
     league = house_league(db, pub)
     if league is None:
         _flash(request, "Create the league first.", "error")
-        return _redirect(_pub_url(pub, "league"))
+        return _to(request, pub, "league")
     if league_frozen(league):
         _flash(request, "This pub's league is paused, so no nights can be created.", "error")
-        return _redirect(_pub_url(pub, "trial"))
+        return _to(request, pub, "trial")
     event = create_trial_night(db, league, pub.name, user, translate("Trial night", request_language(request)))
     db.commit()
     return _redirect(f"/quizmaster/events/{event.id}/edit")
@@ -462,12 +474,12 @@ async def delete_trial(request: Request, pub_id: int, event_id: int, db: Session
     form = await request.form()
     if not csrf_valid(request, form.get("csrf_token")):
         _flash(request, "Your form expired. Please try again.", "error")
-        return _redirect(_pub_url(pub, "trial"))
+        return _to(request, pub, "trial")
     league = house_league(db, pub)
     event = db.get(Event, event_id)
     if event is None or league is None or event.league_id != league.id:
         _flash(request, "This trial night no longer exists.", "error")
-        return _redirect(_pub_url(pub, "trial"))
+        return _to(request, pub, "trial")
     try:
         removed = delete_trial_night(db, event, user)
         db.commit()
@@ -476,11 +488,11 @@ async def delete_trial(request: Request, pub_id: int, event_id: int, db: Session
         message = ("Players checked in or codes are bound to this night, so it cannot be deleted."
                    if str(exc) == "in_use" else "Only an unpublished trial night can be deleted.")
         _flash(request, message, "error")
-        return _redirect(_pub_url(pub, "trial"))
+        return _to(request, pub, "trial")
     except IntegrityError:
         db.rollback()
         _flash(request, "The trial night is still in use and could not be deleted. Please try again later.",
                "error")
-        return _redirect(_pub_url(pub, "trial"))
+        return _to(request, pub, "trial")
     _flash(request, "Trial night deleted (%(teams)s trial teams removed).", teams=len(removed))
-    return _redirect(_pub_url(pub, "trial"))
+    return _to(request, pub, "trial")

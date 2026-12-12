@@ -51,6 +51,8 @@ The **setup wizard** (`/quizmaster/setup`, **Open setup wizard** on the
 quizmaster page) walks through everything a new pub needs. Admins create the
 pub in its first step; a pub publican lands directly on their pub's
 checklist. Progress is saved with every step, so you can leave and come back.
+After each step the page jumps to the step you were working on and shows the
+result or the problem right there.
 
 | Step | What happens | Notes |
 | --- | --- | --- |

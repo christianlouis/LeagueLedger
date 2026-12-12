@@ -5778,3 +5778,12 @@ msgstr "Liga und Saison einrichten"
 
 msgid "Webhooks"
 msgstr "Webhooks"
+
+msgid "Not set"
+msgstr "Nicht gesetzt"
+
+msgid "Hidden for safety. Open the record to change it."
+msgstr "Zur Sicherheit ausgeblendet. Öffne den Datensatz, um den Wert zu ändern."
+
+msgid "A pub with this name already exists. Please choose another name."
+msgstr "Einen Pub mit diesem Namen gibt es schon. Bitte wähle einen anderen Namen."

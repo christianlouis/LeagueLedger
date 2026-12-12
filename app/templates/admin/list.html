@@ -23,7 +23,7 @@
                         <th class="p-3 text-left">ID</th>
                         {% for column in columns %}
                             {% if column != 'id' %}
-                                <th class="p-3 text-left">{{ column|replace('_', ' ')|title }}</th>
+                                <th class="p-3 text-left">{{ (column[:-3] if column in fk_labels and column.endswith('_id') else column)|replace('_', ' ')|title }}</th>
                             {% endif %}
                         {% endfor %}
                         <th class="p-3 text-center">{{ _("Actions") }}</th>
@@ -36,10 +36,14 @@
                             {% for column in columns %}
                                 {% if column != 'id' %}
                                     <td class="p-3">
-                                        {% if columns_info[column].foreign_key %}
-                                            <span class="bg-gray-100 text-gray-800 px-2 py-1 rounded text-xs">FK: {{ record[column] }}</span>
-                                        {% elif record[column] is none %}
-                                            <span class="text-gray-400 italic">NULL</span>
+                                        {% if record[column] is none or record[column] == '' %}
+                                            <span class="text-gray-400" title="{{ _("Not set") }}">–</span>
+                                        {% elif column in hidden_columns %}
+                                            <span class="text-gray-400" title="{{ _("Hidden for safety. Open the record to change it.") }}">•••</span>
+                                        {% elif column in fk_labels %}
+                                            <a href="/admin/{{ fk_labels[column].model }}/{{ record[column] }}" class="text-irish-green hover:underline">{{ fk_labels[column].labels.get(record[column], '#' ~ record[column])|truncate(40) }}</a>
+                                        {% elif columns_info[column].foreign_key %}
+                                            <span class="text-gray-600">#{{ record[column] }}</span>
                                         {% elif columns_info[column].type.startswith('BOOLEAN') %}
                                             {% if record[column] %}
                                                 <span class="bg-green-100 text-green-800 px-2 py-1 rounded-full text-xs">{{ _("Yes") }}</span>

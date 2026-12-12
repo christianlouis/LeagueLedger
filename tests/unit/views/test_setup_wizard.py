@@ -770,3 +770,18 @@ def test_overview_needs_the_same_queries_for_many_pubs(db, world):
     many, statuses = count(pubs[-6:])
     assert many == few and len(statuses) == 6
     assert all(status.league is not None and status.step(STEP_LEAGUE).done for status in statuses)
+
+
+def test_messages_appear_in_the_step_the_page_jumps_to(client, db, world):
+    login(client, world["admin"])
+    url = f"/quizmaster/setup/{world['rover']}"
+    token = csrf(client, url)
+    response = client.post(f"{url}/publican", data={"csrf_token": token, "identifier": "nobody-here"},
+                           follow_redirects=False)
+    assert response.status_code == 303 and response.headers["location"].endswith("#publican")
+    page = client.get(url + "?lang=en").text
+    section = page[page.index('<section id="publican"'):]
+    section = section[:section.index("</section>")]
+    assert "data-flash" in section and "No active account" in section
+    assert page.count("data-flash") == 1  # shown once, in that step, not at the top as well
+    assert "data-flash" not in client.get(url).text  # and gone after the next load

@@ -20,9 +20,11 @@
     <p class="text-gray-600 text-sm">{{ _("Your progress is saved with every step. Leave at any time and continue here later.") }}</p>
   </div>
 
-  {% if flash %}
-  <div role="status" class="px-4 py-3 rounded-md {% if flash.kind == 'error' %}bg-red-100 text-red-800{% else %}bg-green-100 text-green-800{% endif %}">{{ _(flash.message, **flash.params) }}</div>
-  {% endif %}
+  {# A message belongs to the step the page jumps to; without a step it stays up here. #}
+  {% set shown = namespace(done=false) %}
+  {% macro flash_box() %}<div role="{% if flash.kind == 'error' %}alert{% else %}status{% endif %}" data-flash class="mb-3 px-4 py-3 rounded-md {% if flash.kind == 'error' %}bg-red-100 text-red-800{% else %}bg-green-100 text-green-800{% endif %}">{{ _(flash.message, **flash.params) }}</div>{% endmacro %}
+  {% macro flash_here(step) %}{% if flash and flash.anchor == step and not shown.done %}{% set shown.done = true %}{{ flash_box() }}{% endif %}{% endmacro %}
+  {% if flash and not flash.anchor %}{% set shown.done = true %}{{ flash_box() }}{% endif %}
   {% if frozen %}
   <div class="bg-yellow-100 border border-yellow-300 text-yellow-900 px-4 py-3 rounded-md"><i class="fas fa-pause-circle mr-2"></i>{{ _("%(league)s is paused because the pub's KaufDeinQuiz subscription ended. All nights and tables stay visible, but no new nights can be planned or entered. Renew the subscription to continue.", league=league.name) }}</div>
   {% endif %}
@@ -43,6 +45,7 @@
 
   {# 1. Pub #}
   <section id="pub" class="bg-kdq-card rounded-lg shadow-sm p-4 border border-kdq-rule">
+    {{ flash_here("pub") }}
     {{ heading(1, s.step("pub"), _("Pub data")) }}
     <p class="text-sm text-gray-700">{{ pub.name }}{% if pub.city %} · {{ pub.city }}{% endif %}{% if pub.website %} · {{ pub.website }}{% endif %}</p>
     <p class="text-sm mt-2 flex flex-wrap gap-4">
@@ -53,6 +56,7 @@
 
   {# 2. Publican #}
   <section id="publican" class="bg-kdq-card rounded-lg shadow-sm p-4 border border-kdq-rule">
+    {{ flash_here("publican") }}
     {{ heading(2, s.step("publican"), _("Publican")) }}
     {% if s.publican_names %}
     <p class="text-sm text-gray-700">{{ s.publican_names|join(", ") }}</p>
@@ -71,6 +75,7 @@
 
   {# 3. League and points #}
   <section id="league" class="bg-kdq-card rounded-lg shadow-sm p-4 border border-kdq-rule">
+    {{ flash_here("league") }}
     {{ heading(3, s.step("league"), _("League and points")) }}
     <p class="text-sm text-gray-600 mb-3">{{ _("The league collects the results of every quiz night at your pub. Per night, each place earns league points.") }}</p>
     {% if league and published_nights %}
@@ -116,6 +121,7 @@
 
   {# 4. Colours and logo #}
   <section id="brand" class="bg-kdq-card rounded-lg shadow-sm p-4 border border-kdq-rule">
+    {{ flash_here("brand") }}
     {{ heading(4, s.step("brand"), _("Colours and logo")) }}
     {% if league %}
     <p class="text-sm text-gray-600 mb-3">{{ _("Your colours and logo appear on the league page and on the winners image every night page offers for Instagram, Facebook and WhatsApp.") }}</p>
@@ -146,6 +152,7 @@
 
   {# 5. Season #}
   <section id="season" class="bg-kdq-card rounded-lg shadow-sm p-4 border border-kdq-rule">
+    {{ flash_here("season") }}
     {{ heading(5, s.step("season"), _("Season")) }}
     {% if s.season %}
     <p class="text-sm text-gray-700"><span class="font-semibold">{{ s.season.name }}</span> · {{ s.season.start_date.strftime("%d.%m.%Y") }} – {{ s.season.end_date.strftime("%d.%m.%Y") }}</p>
@@ -180,6 +187,7 @@
 
   {# 6. Quizmasters #}
   <section id="quizmasters" class="bg-kdq-card rounded-lg shadow-sm p-4 border border-kdq-rule">
+    {{ flash_here("quizmasters") }}
     {{ heading(6, s.step("quizmasters"), _("Invite quizmasters")) }}
     {% if league %}
     <p class="text-sm text-gray-600 mb-2">{{ _("Quizmasters enter the results of their nights. If you host the quiz yourself, you can skip this step.") }}</p>
@@ -193,6 +201,7 @@
 
   {# 7. Poster #}
   <section id="poster" class="bg-kdq-card rounded-lg shadow-sm p-4 border border-kdq-rule">
+    {{ flash_here("poster") }}
     {{ heading(7, s.step("poster"), _("Print the QR poster")) }}
     {% if league %}
     <p class="text-sm text-gray-600 mb-3">{{ _("Players scan the code on the tables to check in for their team. The code is permanent: print it once.") }}</p>
@@ -204,6 +213,7 @@
 
   {# 8. Trial night #}
   <section id="trial" class="bg-kdq-card rounded-lg shadow-sm p-4 border border-kdq-rule">
+    {{ flash_here("trial") }}
     {{ heading(8, s.step("trial"), _("Trial night")) }}
     {% if league %}
     <p class="text-sm text-gray-600 mb-3">{{ _("Try entering results before the first real night. The trial night stays an unpublished draft: it never appears in the league table or on public pages. Delete it when you are done; teams you typed only for the trial are deleted with it.") }}</p>
@@ -229,6 +239,7 @@
   {# Share #}
   {% if league_url %}
   <section id="share" class="bg-kdq-card rounded-lg shadow-sm p-4 border border-kdq-rule">
+    {{ flash_here("share") }}
     <h2 class="font-bold text-lg mb-2"><i class="fas fa-share-alt mr-1"></i>{{ _("Share your league") }}</h2>
     <p class="text-sm text-gray-600 mb-2">{{ _("Send this link to your teams or put it on your website: it shows the table, the next nights and the results.") }}</p>
     <div class="flex flex-col sm:flex-row gap-2">
@@ -244,6 +255,7 @@
   </section>
   {% endif %}
 </div>
+{% if flash and not shown.done %}<div class="max-w-3xl mx-auto px-4 mt-4">{{ flash_box() }}</div>{% endif %}
 {% endblock %}
 {% block extra_scripts %}
 <script src="{{ static_url('js/league-scoring.js') }}"></script>
