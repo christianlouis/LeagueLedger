@@ -12,6 +12,10 @@ with `--reload` and demo data):
 docker compose up
 ```
 
+The app is then on <http://localhost:8000>, Mailpit (which catches every
+outgoing mail) on <http://localhost:8025>. The MySQL container keeps its data
+in `tmpfs`, so the database starts empty after every `docker compose down`.
+
 Without Docker, point the app at any supported database and run the two steps
 the container runs:
 
@@ -41,6 +45,7 @@ users and teams. See [Installation](../getting-started/installation.md).
 | `app/auth/` | Session auth backend, OAuth providers, account linking, permission decorators |
 | `app/utils/` | Mail, rate limiter, upload handling, auth helpers |
 | `app/mcp_server/` | MCP server and its OAuth server |
+| `app/i18n/`, `app/templates_config.py` | Translations and language selection; the shared `templates` instance |
 | `app/security_config.py`, `app/security_headers.py`, `app/csrf.py` | Security settings, CSP, origin check |
 | `app/tools/` | Operator tools (`mysql_to_postgres`) |
 
@@ -133,10 +138,14 @@ and [Docker Deployment](../deployment/docker.md).
 
 ## Adding a database change
 
-Change `app/models.py`, then create and review an Alembic revision:
+Change `app/models.py`, then create and review an Alembic revision. Revisions
+are numbered: pass the next number as the revision id and rename the
+generated file to match (`alembic.ini` would otherwise prefix it with the
+date):
 
 ```bash
-alembic revision --autogenerate -m "add foo to teams"
+alembic revision --autogenerate --rev-id 0022_team_foo -m "add foo to teams"
+mv migrations/versions/*_0022_team_foo_*.py migrations/versions/0022_team_foo.py
 python -m app.migrate
 alembic check
 ```
@@ -150,8 +159,15 @@ The web process runs three loops, started in the startup hook of
 `app/main.py`: booking housekeeping (every 5 minutes), outbound webhook
 delivery (every 30 seconds) and wallet pass refresh (every 10 minutes). They
 are written so that several replicas can run them at the same time. Jobs that
-must run once on a schedule (the night mail) are separate commands for a
-cron job, see [Night Mail](../deployment/night-mail.md).
+must run once on a schedule (the night mail, pruning the audit log) are
+separate commands for a cron job, see
+[Architecture](architecture.md#background-work) and
+[Night Mail](../deployment/night-mail.md).
+
+A new loop belongs in the startup hook only if it is safe to run in every
+process at once (claim rows with a conditional `UPDATE`, as
+`outbound_webhooks.claim` does). Anything that must run exactly once per
+schedule should be a `python -m app.<module>` command instead.
 
 ## Linting
 

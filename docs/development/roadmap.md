@@ -1,175 +1,152 @@
-# LeagueLedger Roadmap
+# Roadmap
 
-This roadmap is based on a senior-developer inspection of the current FastAPI, Jinja, and SQLAlchemy codebase.
+This page shows where LeagueLedger stands against its original roadmap and
+what is still open. The status of each item is taken from the code in the
+repository, not from plans. Open work, priorities and dates are tracked on
+GitHub:
 
-## Roadmap Execution (GitHub)
+- Umbrella roadmap issue:
+  <https://github.com/christianlouis/LeagueLedger/issues/144>
+- [Milestones](https://github.com/christianlouis/LeagueLedger/milestones) and
+  [open issues](https://github.com/christianlouis/LeagueLedger/issues)
 
-This document describes outcomes and acceptance criteria. Execution is tracked in GitHub:
+What already exists is summarised by area in the [Changelog](../changelog.md).
 
-- Umbrella roadmap issue: https://github.com/christianlouis/LeagueLedger/issues/144
-- GitHub milestones track versions (`v0.3.0` → `v1.0.0`).
-- Each version has a release epic (label: `roadmap`) with sub-issues for the scoped work.
+## Earlier findings, now resolved
 
-## Current Findings
+The roadmap started from a code review. Its findings have been dealt with:
 
-- LeagueLedger currently treats teams, QR sets, events, redemptions, and leaderboards as global records. That blocks multiple pubs or organizers from sharing one installation cleanly.
-- Database migrations are split between `app/db.py` and `app/db_migrations.py`. This increases drift risk because schema changes can land in one path and not the other.
-- Tests are thin and some existing tests mock SQLAlchemy chains in ways that do not match the current query implementation.
-- Several workflows still include compatibility branches for removed model names, which makes behavior harder to reason about.
-- QR redemption did not consistently record the redeeming user on the QR code record, weakening auditability.
+| Finding | Now |
+| --- | --- |
+| Teams, QR sets, nights and leaderboards were global records | Everything belongs to a league; pubs run leagues; role grants are per league, venue or pub |
+| Schema changes were split between `app/db.py` and `app/db_migrations.py` | Alembic is the only path for schema changes; `app/db_migrations.py` is frozen and only used once for pre-Alembic databases ([Database Migrations](database-migrations.md)) |
+| Thin tests that mocked SQLAlchemy chains | View tests run against a real (SQLite) database, with PostgreSQL and MySQL jobs in CI ([Testing](testing.md)) |
+| QR redemptions did not reliably record who redeemed | Every redemption is a row in `qr_redemptions` (user, team, points, time) |
 
-## Feature Landscape (Themes)
+## Status by milestone
 
-These themes reflect what a modern, operator-friendly loyalty + league product typically needs beyond the foundational multi-league work.
+Legend: **Done** = in the code and documented; **Partly** = the core is
+there, some acceptance criteria are open; **Open** = not started in the code.
 
-### Foundation & Governance (P0)
+| # | Milestone | Status |
+| --- | --- | --- |
+| 1 | Multi-league foundation | Done |
+| 2 | League administration | Done |
+| 3 | Data isolation and permissions | Done |
+| 4 | Migration cleanup | Done |
+| 5 | Release hardening | Done |
+| 6 | QR trust and security | Partly |
+| 7 | Engagement layer | Partly |
+| 8 | Integrations and automation | Partly |
+| 9 | Analytics and reporting | Partly |
+| 10 | Platform, MCP and AI operator | Partly |
 
-- Multi-league operations: league creation, archival, and delegation.
-- Role-based access control (RBAC) and strict data isolation by league.
-- Migration safety and release hygiene (CI, smoke tests, release checklist).
+### 1. Multi-league foundation: done
 
-### QR Trust, Fraud Prevention & Auditability (P0/P1)
+`League` model with a default league created by the baseline revision;
+teams, QR sets, QR codes and nights belong to a league; lists, tables and
+redemption choices are filtered by league.
 
-- Rotating/expiring QR codes, replay protection, and rate limits.
-- Clear redemption audit trails and admin review tooling.
+### 2. League administration: done
 
-### Engagement, Rewards & Retention (P1)
+Admins create, edit, archive, restore and delete leagues and their seasons
+(`/admin/leagues`, [League Management](../administration/league-management.md)).
+Pub publicans set up their own pub and league with the setup wizard
+(`/quizmaster/setup`).
 
-- Rewards catalog and redemption flow (points → rewards).
-- Seasons (timeboxed leaderboards) and historical archives.
-- Notifications, announcements, and team communication.
-- Optional Apple/Google Wallet passes for “always-on” engagement.
+### 3. Data isolation and permissions: done
 
-### Integrations & Automation (P1/P2)
+Roles per league, venue and pub (quizmaster, venue publican, pub publican)
+with extra rights for quizmasters; every check goes through helpers that read
+these grants. `tests/unit/views/test_rbac_matrix.py` tests cross-league access
+route by route. See [Architecture](architecture.md#authentication-and-permissions)
+and [Roles and Permissions](../administration/roles-and-permissions.md).
 
-- Webhooks + exports as the baseline “integration surface”.
-- Slack/Discord notifications and calendar feeds (ICS).
-- PWA + offline QR scanning to make the mobile experience resilient.
+### 4. Migration cleanup: done
 
-### Analytics, Insights & Reporting (P2)
+One approach (Alembic), run as its own step before the app starts, serialised
+by a database lock. CI migrates empty, pre-Alembic and drifted databases on
+MySQL 8 and PostgreSQL 16 and runs `alembic check`.
 
-- Admin reports, retention/cohort analytics, and operational dashboards.
+### 5. Release hardening: done
 
-### Platform Extensibility + MCP/AI (P2/P3)
+CI runs Ruff, pytest with a coverage floor, the Tailwind check, the migration
+jobs, the strict docs build and the Docker build; pull requests never publish
+an image. Health probes (`/livez`, `/healthz`), optional Sentry, and a
+production checklist in [Production Setup](../deployment/production.md).
 
-- Public API (read-first) with rate limits and scoped auth.
-- MCP server for safe “tools” (create event, generate QR sets, query stats).
-- Guardrailed AI operator UX built on top of MCP tools.
+### 6. QR trust and security: partly
 
-## Release Plan (GitHub Milestones)
+Done: unguessable codes (256 bits), expiry, multi-use codes with a hard
+limit, one redemption per team and per user, rate limits on scanning,
+`qr_redemptions` as the audit trail (visible in the admin area), winner cards
+bound to a night and a team, and the admin audit log.
 
-| Version | Focus | Tracking Epic | Target (UTC) |
-| --- | --- | --- | --- |
-| v0.2.0 | Multi-league foundation (shipped) | Release notes: https://github.com/christianlouis/LeagueLedger/releases/tag/v0.2.0 | 2026-05-22 |
-| v0.3.0 | League administration | https://github.com/christianlouis/LeagueLedger/issues/145 | 2026-06-30 |
-| v0.4.0 | Data isolation + RBAC | https://github.com/christianlouis/LeagueLedger/issues/151 | 2026-07-31 |
-| v0.5.0 | Migrations + release hardening | https://github.com/christianlouis/LeagueLedger/issues/156 | 2026-08-31 |
-| v0.6.0 | QR trust + security | https://github.com/christianlouis/LeagueLedger/issues/162 | 2026-09-30 |
-| v0.7.0 | Engagement layer | https://github.com/christianlouis/LeagueLedger/issues/165 | 2026-10-31 |
-| v0.8.0 | Integrations + automation | https://github.com/christianlouis/LeagueLedger/issues/168 | 2026-11-30 |
-| v0.9.0 | Analytics + reporting | https://github.com/christianlouis/LeagueLedger/issues/173 | 2026-12-31 |
-| v1.0.0 | Platform + MCP + AI operator | https://github.com/christianlouis/LeagueLedger/issues/176 | 2027-03-31 |
+Open:
 
-## Milestones
+- Rotating or dynamic QR codes (issue #96).
+- QR usage statistics as a report (issue #98).
+- A review workflow for suspicious redemptions.
 
-### 1. Multi-League Foundation
+### 7. Engagement layer: partly
 
-Status: implemented in this branch.
-Release: `v0.2.0` (shipped).
+Done: seasons with halfway standings, a player table, rank
+tiers, the mail after the quiz night, Web Push "results are out", and Wallet
+passes for teams (#180).
 
-Acceptance criteria:
-- Add a `League` model with a default league for existing data.
-- Attach teams, QR sets, QR codes, and events to a league.
-- Filter team lists, QR dashboards, leaderboards, and redemption team choices by league.
-- Keep existing URLs and seeded data working.
-- Backfill existing records into the default league during startup migrations.
+Open:
 
-### 2. League Administration
+- Rewards catalog and a redemption flow from points to rewards (issue #166).
+- Team communication and announcements beyond the pub news (issues #75, #92).
 
-Release: `v0.3.0` (tracking: https://github.com/christianlouis/LeagueLedger/issues/145).
+### 8. Integrations and automation: partly
 
-Acceptance criteria:
-- Add a dedicated admin workflow for creating, editing, activating, and archiving leagues.
-- Allow league managers to administer only their own league.
-- Replace generic admin CRUD for league-sensitive records with validated forms where needed.
-- Add tests for league creation, activation, and manager permissions.
+Done: outbound webhooks per pub with signed deliveries and retries (#231),
+ICS calendar feed per league, CSV exports, the public API v1, an embeddable
+league table and WordPress plugin, and the installable PWA with an offline
+scan queue (#181).
 
-### 3. Data Isolation and Permissions
+Open:
 
-Release: `v0.4.0` (tracking: https://github.com/christianlouis/LeagueLedger/issues/151).
+- Built-in Slack or Discord notifications (issue #170). Until then, pubs can
+  point an outbound webhook at an automation service.
 
-Acceptance criteria:
-- Introduce league-level roles for owners, quiz masters, and staff.
-- Enforce league boundaries in every query that reads or mutates teams, events, QR sets, QR codes, achievements, and leaderboards.
-- Add authorization tests covering cross-league access attempts.
+### 9. Analytics and reporting: partly
 
-### 4. Migration Cleanup
+Done: the admin dashboard with user, team and night statistics, health
+endpoints and optional Sentry monitoring.
 
-Release: `v0.5.0` (tracking: https://github.com/christianlouis/LeagueLedger/issues/156).
+Open:
 
-Acceptance criteria:
-- Consolidate schema migrations into one approach.
-- Add repeatable migration tests against a fresh database and a simulated legacy database.
-- Remove stale compatibility code after migration coverage is in place.
+- Admin reports for operational views (issue #23).
+- Cohort and retention analytics and report templates (issues #174, #175).
 
-### 5. Release Hardening
+### 10. Platform, MCP and AI operator: partly
 
-Release: `v0.5.0` (tracking: https://github.com/christianlouis/LeagueLedger/issues/156).
+Done: public API v1 with scoped keys and rate limits (#177), the MCP server
+with its own OAuth server and read/write tools (#178), the admin audit log
+(#64), backup and restore instructions
+([Backup & Recovery](../deployment/backup-recovery.md)), and the API
+documentation ([API Reference](api-reference.md)).
 
-Acceptance criteria:
-- Add CI checks for syntax, tests, and a lightweight app smoke test.
-- Document local development with 1Password-injected environment secrets.
-- Add a release checklist with migration, rollback, and verification steps.
+Open:
 
-### 6. QR Trust + Security
+- An in-app AI operator experience built on the MCP tools, with explicit
+  guardrails (issue #179). Today, MCP clients such as Claude act through the
+  same permission checks as the user who connected them.
 
-Release: `v0.6.0` (tracking: https://github.com/christianlouis/LeagueLedger/issues/162).
+## Known technical debt
 
-Acceptance criteria:
-- Support rotating/dynamic QR codes where appropriate (see https://github.com/christianlouis/LeagueLedger/issues/96).
-- Support expiration and scheduling for QR codes (see https://github.com/christianlouis/LeagueLedger/issues/102).
-- Provide QR usage statistics (see https://github.com/christianlouis/LeagueLedger/issues/98).
-- Add a redemption audit trail + admin review workflow.
-- Add anti-fraud controls (rate limits, replay protection, optional constraints) with tests.
+Smaller items found while documenting the code, not tracked as milestones:
 
-### 7. Engagement Layer
-
-Release: `v0.7.0` (tracking: https://github.com/christianlouis/LeagueLedger/issues/165).
-
-Acceptance criteria:
-- Rewards catalog primitives and a redemption flow (see https://github.com/christianlouis/LeagueLedger/issues/166).
-- Seasons and controlled leaderboard resets with archives (see https://github.com/christianlouis/LeagueLedger/issues/167).
-- Notifications and team comms are usable and league-scoped (see https://github.com/christianlouis/LeagueLedger/issues/75 and https://github.com/christianlouis/LeagueLedger/issues/92).
-- Wallet passes are available as an opt-in enhancement (see https://github.com/christianlouis/LeagueLedger/issues/180).
-
-### 8. Integrations + Automation
-
-Release: `v0.8.0` (tracking: https://github.com/christianlouis/LeagueLedger/issues/168).
-
-Acceptance criteria:
-- Webhook framework exists for core events (see https://github.com/christianlouis/LeagueLedger/issues/169).
-- Slack/Discord notifications are available (see https://github.com/christianlouis/LeagueLedger/issues/170).
-- Calendar feeds (ICS) are available (see https://github.com/christianlouis/LeagueLedger/issues/171).
-- Exports v1 exist for core objects (see https://github.com/christianlouis/LeagueLedger/issues/172).
-- PWA can be installed and supports offline scan queue + sync (see https://github.com/christianlouis/LeagueLedger/issues/181).
-
-### 9. Analytics + Reporting
-
-Release: `v0.9.0` (tracking: https://github.com/christianlouis/LeagueLedger/issues/173).
-
-Acceptance criteria:
-- Admin reports exist for key operational views (see https://github.com/christianlouis/LeagueLedger/issues/23).
-- Basic performance/health metrics are tracked (see https://github.com/christianlouis/LeagueLedger/issues/85).
-- Cohort/retention analytics and report templates exist (see https://github.com/christianlouis/LeagueLedger/issues/174 and https://github.com/christianlouis/LeagueLedger/issues/175).
-
-### 10. Platform + MCP + AI Operator
-
-Release: `v1.0.0` (tracking: https://github.com/christianlouis/LeagueLedger/issues/176).
-
-Acceptance criteria:
-- Public API v1 exists with scoped auth + rate limits (see https://github.com/christianlouis/LeagueLedger/issues/177).
-- MCP server exists for safe operator tooling (see https://github.com/christianlouis/LeagueLedger/issues/178).
-- AI operator UX uses MCP tools with explicit guardrails (see https://github.com/christianlouis/LeagueLedger/issues/179).
-- Security baseline is in place (see https://github.com/christianlouis/LeagueLedger/issues/64, https://github.com/christianlouis/LeagueLedger/issues/66, https://github.com/christianlouis/LeagueLedger/issues/68).
-- Backup/restore is available (see https://github.com/christianlouis/LeagueLedger/issues/82).
-- API documentation is up to date (see https://github.com/christianlouis/LeagueLedger/issues/104).
+- `app/schemas.py` (Pydantic models) and the dependencies `requires_login` /
+  `requires_admin` in `app/utils/auth.py` are not used by any route.
+- `user_points` and `event_attendees` are no longer written; they only take
+  part in the data export and account deletion.
+- `pyproject.toml` still has per-file Ruff ignores for older files that are
+  meant to be removed.
+- `scripts/compile_translations.py` refers to a `babel.cfg` that does not
+  exist; translations are maintained by hand (see
+  [Frontend Development](frontend-dev.md#translations-i18n)).
+- Rate limits are counted per process, not across replicas
+  ([Scaling](../deployment/scaling.md)).

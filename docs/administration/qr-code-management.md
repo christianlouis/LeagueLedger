@@ -6,7 +6,7 @@ managed in different places:
 | Kind | Who manages it | Where | What a scan does |
 | --- | --- | --- | --- |
 | **Point codes** in QR sets | Admins | `/qr/` | Books points and/or an achievement for the scanning player's team. |
-| **Winner cards** per quiz night | Whoever may enter or correct the night | Quizmaster page | Registers the placed team, then lets its players join it. |
+| **Winner cards** per quiz night | Whoever may enter or correct the night | Quizmaster page, season plan | Registers the placed team, then lets its players join it. |
 | **Check-in code** per venue | Quizmasters, publicans | **Quizmaster → Player check-in poster** | Puts the player on tonight's player list for their team. |
 
 The check-in code is described in
@@ -99,10 +99,12 @@ the **1st, 2nd and 3rd place** and the **estimate question** of one quiz
 night. All cards of one prize carry the same code; the team hands one to each
 player.
 
-**Printing.** On the quizmaster page, every night you may enter or correct
-has a winner-card button (`POST /quizmaster/events/<id>/winner-cards`). The
-first click creates the night's four codes, later clicks print the same codes
-again. The cards use the venue's share-image colours and logo. Not available
+**Printing.** On the quizmaster page and, for planned nights, in the season
+plan, every night you may enter or correct has a **Print winner cards** button
+(`POST /quizmaster/events/<id>/winner-cards`), so the cards can be printed
+before the quiz. The first click creates the night's four codes, later clicks
+print the same codes again. An API key with the *Create winner cards* right
+can create them too (see [Public API v1](../integrations/public-api.md)). The cards use the venue's share-image colours and logo. Not available
 for cancelled nights and setup-wizard trial nights.
 
 **Scanning.**

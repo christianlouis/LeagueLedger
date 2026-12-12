@@ -50,13 +50,27 @@ await fetch(`${base}/api/v1/results`, {
 });
 ```
 
-Example (shell):
+Example (shell; signs the file byte for byte, including a trailing newline):
 
 ```bash
+BASE=https://leagueledger.example.org
 TS=$(date +%s)
-SIG="sha256=$(printf '%s.%s' "$TS" "$(cat body.json)" | openssl dgst -sha256 -hmac "$SECRET" -hex | cut -d' ' -f2)"
-curl -X POST "$BASE/api/v1/results" -H 'Content-Type: application/json' \
+SIG="sha256=$( { printf '%s.' "$TS"; cat body.json; } | openssl dgst -sha256 -hmac "$SECRET" | sed 's/^.*= //')"
+curl -sS -X POST "$BASE/api/v1/results" -H 'Content-Type: application/json' \
   -H "X-LeagueLedger-Timestamp: $TS" -H "X-LeagueLedger-Signature: $SIG" --data-binary @body.json
+```
+
+Example (Python):
+
+```python
+import hashlib, hmac, json, time, urllib.request
+
+body = json.dumps(payload).encode()
+ts = str(int(time.time()))
+sig = "sha256=" + hmac.new(secret.encode(), ts.encode() + b"." + body, hashlib.sha256).hexdigest()
+request = urllib.request.Request(f"{base}/api/v1/results", data=body, method="POST", headers={
+    "Content-Type": "application/json", "X-LeagueLedger-Timestamp": ts, "X-LeagueLedger-Signature": sig})
+print(urllib.request.urlopen(request).read())
 ```
 
 ## Payload (contract v1)
@@ -71,7 +85,7 @@ Machine-readable: [`quiz-results.schema.json`](quiz-results.schema.json) (JSON S
   "venue": "Irish Rover",
   "name": "Pub Quiz #12",
   "date": "2026-11-27T20:00:00+01:00",
-  "quizmaster": {"name": "Christian", "email": "christian@example.com"},
+  "quizmaster": {"name": "Alex", "email": "alex@example.com"},
   "results": [
     {"team_name": "Quizzly Bears", "points": 48.5, "players": ["Anna", "Ben", "Chris"]},
     {"team_name": "Trivia Newton John", "points": 45},
@@ -84,14 +98,22 @@ Machine-readable: [`quiz-results.schema.json`](quiz-results.schema.json) (JSON S
 |---|---|---|
 | `event_id` | yes | Stable sender-side ID of the quiz night (max 120 chars). |
 | `source` | no | Sender name, default `quizarium`. `manual` is reserved. |
-| `league` | yes | Slug of an **active** league. Unknown → `422 unknown_league`. Leagues are created by an admin; they are never created by the webhook. |
+| `league` | yes | Slug of an **active** league (matched in lower case). Unknown, inactive or a pub group's joint league → `422 unknown_league`. Leagues are created by an admin; they are never created by the webhook. |
 | `venue` | yes | Venue name. A "venue league" (e.g. *Irish Rover*) collects all quizmasters hosting there; the leaderboard can filter by venue. |
 | `name`, `date` | yes | Title and start (ISO 8601). Stored as venue-local time. |
 | `quizmaster` | no | Shown on the leaderboard; `email` links a LeagueLedger user if one exists. |
 | `quiz_set` | no | Question set played that night, e.g. `"117"` (max 40 chars, a leading `#` is dropped). The same set may run on several nights; teams see on their page which sets they already know, and the season plan warns when a planned set was already played. Omitted: a planned night keeps the set from the season plan. |
 | `results[]` | yes | 1–200 entries. `team_id` (must be in the league) or `team_name` (case-insensitive match in the league, created if new). `points` ≥ 0 are the **quiz points** the team scored that night. `rank` is accepted but **ignored**: the placement is always derived from `points` (competition ranking 1, 2, 2, 4). `score` is optional and informational only. `players` (optional, up to 20 names of at most 100 characters) feeds the individual player table: each listed player gets the team's league points for that night; omit it to leave the night's players untouched, send `[]` to clear them. `rounds` (optional, up to 20 non-negative numbers) are the points per round; when sent they must add up to `points` (otherwise `422 invalid_results` with `sum_mismatch`). `tiebreak` (optional, ≥ 0) is the deviation in the estimate question: on equal `points` the smaller deviation takes the better placement, a team with a deviation beats one without. A team may appear only once. |
 
-Unknown extra fields are ignored (forward compatible).
+Unknown extra fields are ignored (forward compatible). `description`
+(optional, max 2,000 characters) is stored as the night's description.
+
+If players already checked in at the venue that day (which opens a night
+before the results exist), the first delivery fills that night instead of
+creating a second one, so attendance and results stay together. Every
+delivery that creates, changes or re-publishes a night also triggers the
+pub's [outbound webhooks](outbound-webhooks.md). Webhook nights are always
+published.
 
 The public night page (`/leaderboard/nights/<id>`) shows `rounds` per team,
 the average of all teams per round and each team's difference to it. The
@@ -108,6 +130,7 @@ The key is `(source, event_id)`.
 | Same key, identical payload (retry) | `200 {"status": "duplicate", ...}`; nothing changes |
 | Same key, changed payload (correction) | `200 {"status": "updated", ...}`; all results of the event are **replaced** |
 | Same key, different league | `409 event_id_bound_to_other_league` |
+| New key, but the league is paused (pub subscription ended) | `403 {"status": "frozen", "error": "league_frozen", "league": "<slug>"}`; corrections of existing nights still work |
 
 Senders should therefore retry on network errors and `5xx` with backoff, and
 send the **complete** result list every time (not deltas).
@@ -167,9 +190,10 @@ All errors are JSON: `{"status": "error", "error": "<code>", "detail": ...}`.
 | HTTP | `error` | Retry? |
 |---|---|---|
 | 401 | `missing_signature`, `invalid_timestamp`, `stale_timestamp`, `invalid_signature` | no (fix clock/secret) |
+| 403 | `league_frozen` (body `status` is `frozen`) | no, until the subscription is active again |
 | 409 | `event_id_bound_to_other_league` | no |
 | 413 | `payload_too_large` (> 256 KiB) | no |
-| 422 | `invalid_payload` (schema, with `detail`), `unknown_league`, `invalid_results` (e.g. duplicate team, foreign `team_id`) | no |
+| 422 | `invalid_payload` (schema; `detail` is the list of validation errors), `unknown_league`, `invalid_results` (`detail` is a string such as `duplicate_team:<name>`, `unknown_team_id:<id>`, `sum_mismatch:<name>`, `negative_points:<name>`) | no |
 | 503 | `webhook_disabled` | yes, after configuration |
 
 ## Security notes

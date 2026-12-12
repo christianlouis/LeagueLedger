@@ -4,9 +4,9 @@ LeagueLedger is mostly a server-rendered web app, but it also has a number of
 machine-facing endpoints. This page maps the whole HTTP surface. The routers
 are wired up in `app/main.py`; the handlers live in `app/views/`.
 
-FastAPI's generated schema is served at `/openapi.json`. It lists every route
-that is not hidden with `include_in_schema=False`, so treat it as the exact,
-current list; the tables below group the routes by purpose.
+FastAPI's generated schema is served at `/openapi.json`. It lists every route that is not hidden with
+`include_in_schema=False`; the health, PWA, push and a few alias routes are
+hidden, so the tables below are the complete map, grouped by purpose.
 
 ## Machine-facing APIs
 
@@ -34,8 +34,13 @@ Keys are managed in the UI at `/quizmaster/api-keys` (`app/views/api_keys.py`).
 
 ### Inbound webhooks
 
-All inbound webhooks are signed with an HMAC secret from the environment and
-carry no session cookie, so the CSRF origin check does not apply to them.
+Inbound webhooks carry no session cookie, so the CSRF origin check does not
+apply to them. Each one authenticates the sender itself: the results and
+entitlement webhooks with an HMAC-SHA256 signature over timestamp and body
+(secrets from the environment, several comma-separated secrets allowed for
+rotation), the Stripe webhook with Stripe's signature
+(`STRIPE_WEBHOOK_SECRET`), and the PassKit web service with the pass's own
+`ApplePass` token.
 
 | Method | Path | Purpose | Docs |
 | --- | --- | --- | --- |

@@ -90,14 +90,17 @@ nav:
     - Points & Achievements: user-guide/points-and-achievements.md
     - Leaderboard: user-guide/leaderboard.md
     - Quiz Nights & Schedule: user-guide/events.md
-    - Quizmaster Results: user-guide/quizmaster.md
+    - Quizmaster Guide: user-guide/quizmaster.md
+    - Publican Guide: user-guide/publican.md
     - Seasons & Player Table: user-guide/seasons-and-players.md
+    - App, Notifications & Wallet: user-guide/phone-app.md
     - Winners Image: user-guide/share-images.md
   - Administration:
     - Admin Panel: administration/admin-panel.md
     - Roles and Permissions: administration/roles-and-permissions.md
     - User Management: administration/user-management.md
     - League Management: administration/league-management.md
+    - Pubs & Pub Groups: administration/pubs.md
     - Team Management: administration/team-management.md
     - QR Codes & Winner Cards: administration/qr-code-management.md
     - Quiz Night Management: administration/event-management.md
@@ -113,11 +116,13 @@ nav:
   - Deployment:
     - Docker Deployment: deployment/docker.md
     - Production Setup: deployment/production.md
+    - Optional Features: deployment/optional-features.md
     - Scaling: deployment/scaling.md
     - Backup & Recovery: deployment/backup-recovery.md
     - PostgreSQL & Replicas: deployment/postgresql.md
     - Night Mail (CronJob): deployment/night-mail.md
   - Integrations:
+    - Overview: integrations/overview.md
     - Social Login: integrations/social-login.md
     - Email Service: integrations/email-service.md
     - Quiz Results Webhook: integrations/quiz-results-webhook.md

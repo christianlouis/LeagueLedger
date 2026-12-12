@@ -64,12 +64,13 @@ themselves through **Forgot password** on the login page
 | Admin | `is_admin` on the account (see above). |
 | Quizmaster (venue or league-wide) | **League Quizmasters** (`/admin/league_quizmaster`), or an e-mail invitation from the league page `/admin/leagues/<id>`. |
 | Venue publican | **Venue Publicans** (`/admin/venue_publican`), or an invitation from the league page. |
-| Pub publican | The pub page `/admin/pubs/<id>` (by username or e-mail of an active account), or an invitation from there. |
+| Pub publican | The pub page `/admin/pubs/<id>` (by username or e-mail of an active account), or an invitation from there; also the publican step of the setup wizard (`/quizmaster/setup/<pub id>`). See [Pubs & Pub Groups](pubs.md#publicans). |
 
 Publicans can add and remove quizmasters of their own venue themselves on
-`/quizmaster/venue`. Invitations work for people who do not have an account
+`/quizmaster/venue` and invite new ones; they cannot grant league-wide
+quizmaster rights or make anyone a publican. Invitations work for people who do not have an account
 yet: the link creates the account and grants the role in one step. Details on
-invitations are in [Quizmaster Results](../user-guide/quizmaster.md#invitations-by-e-mail).
+invitations are in [Publican Guide](../user-guide/publican.md#invitations).
 
 Every grant and revoke is written to the audit log (`role_grant`,
 `role_revoke`).
@@ -114,3 +115,4 @@ or addresses. See the audit section of the [Admin Panel](admin-panel.md#audit-lo
 - [User Accounts](../user-guide/user-accounts.md)
 - [Social Login](../integrations/social-login.md)
 - [Team Management](team-management.md)
+- [Pubs & Pub Groups](pubs.md)

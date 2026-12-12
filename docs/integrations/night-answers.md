@@ -4,7 +4,7 @@ After a quiz night, players who **checked in** at that night (QR code on the
 table, or a claimed QR code) can look up the night's questions and the right
 answers for **14 days**. Everyone else sees a short hint instead.
 
-The questions belong to Quizarium: Rover question sets are sold as kits, so
+The questions belong to Quizarium (question sets are sold as kits), so
 LeagueLedger **never stores them**. LeagueLedger asks Quizarium server-side
 when a checked-in player opens the page, keeps the answer in process memory
 for at most 10 minutes (failures 30 seconds) and nothing in the database.
@@ -26,7 +26,7 @@ secret are present.
 
 ## Who sees what (enforced by LeagueLedger)
 
-On `/leaderboard/nights/<id>` (box "Fragen und Antworten") and on
+On `/leaderboard/nights/<id>` (box "Questions and answers") and on
 `/leaderboard/nights/<id>/answers`:
 
 | Situation | Shown |
@@ -42,7 +42,7 @@ Only the last case causes a request to Quizarium. The night page itself never
 calls Quizarium. The answers page is sent with `Cache-Control: private,
 no-store` and `X-Robots-Tag: noindex, nofollow`.
 
-## Endpoint contract (to build in Quizarium)
+## Endpoint contract (provided by Quizarium)
 
 ```
 GET <NIGHT_ANSWERS_URL>/<event_id>
@@ -53,33 +53,31 @@ X-LeagueLedger-Signature: sha256=<hex HMAC_SHA256(secret, timestamp + "." + "nig
 ```
 
 * `event_id` is exactly the `event_id` Quizarium sent in the results webhook
-  (`quizarium-kit-<32 hex>`, from `eventIdForKit(kitSession)`), URL-encoded as
-  one path segment. LeagueLedger stores it as `events.external_id` for nights
+  (for kit nights `quizarium-kit-<32 hex>`), URL-encoded as one path segment. LeagueLedger stores it as `events.external_id` for nights
   with `source = "quizarium"`.
 * There is **no request body**. The signed message is the timestamp, a dot,
   the fixed prefix `night-answers:` and the `event_id`, all UTF-8. The prefix
   keeps these signatures from ever matching a results webhook body.
 * Verify like LeagueLedger verifies the results webhook: reject timestamps more
-  than **300 seconds** off, compare with `crypto.timingSafeEqual`, accept every
-  entry of the comma-separated `LEAGUELEDGER_RESULTS_WEBHOOK_SECRET` (rotation)
-  or, if Quizarium introduces one, an own `LEAGUELEDGER_NIGHT_ANSWERS_SECRET`
-  that must match LeagueLedger's `NIGHT_ANSWERS_SECRET`.
+  than **300 seconds** off, compare in constant time, and accept every secret
+  that is currently valid (rotation). The secret must equal LeagueLedger's
+  `NIGHT_ANSWERS_SECRET`, or the first entry of
+  `LEAGUELEDGER_RESULTS_WEBHOOK_SECRET` when that is not set.
+* LeagueLedger does not follow redirects.
 * LeagueLedger sends **no user data** (no name, e-mail or user ID). Who may see
   the answers is decided by LeagueLedger; Quizarium only checks that the caller
   is LeagueLedger and that the night is over and recent.
 
-### What Quizarium looks up
+### What the endpoint should check
 
-1. `SELECT kit_session, state, delivered FROM kit_league_deliveries WHERE event_id = ?`
-   * no row → `404 {"error": "unknown_event"}`
-   * `state` is not `delivered` → `404 {"error": "not_delivered"}` (results not
-     in LeagueLedger yet, the quiz may still be running)
-   * `delivered` older than **15 days** → `410 {"error": "expired"}`
-     (defence in depth; LeagueLedger stops at 14 days after the night's day)
-2. Load the kit's rounds as the presenter does (`kit.rounds()` →
-   `buildDeck(session, rounds)` in `server/kits/presenter.js`) and map them as
-   below. Do **not** include images, Spotify/Deezer links or picture credits;
-   the page shows text only.
+1. Look up the night by `event_id`.
+   * unknown → `404 {"error": "unknown_event"}`
+   * results not delivered to LeagueLedger yet (the quiz may still be
+     running) → `404 {"error": "not_delivered"}`
+   * results delivered more than **15 days** ago → `410 {"error": "expired"}`
+     (defence in depth; LeagueLedger itself stops 14 days after the night's day)
+2. Return the rounds in the order played, text only: no images, no
+   streaming links, no picture credits.
 
 ### Response `200 application/json`
 
@@ -115,17 +113,17 @@ X-LeagueLedger-Signature: sha256=<hex HMAC_SHA256(secret, timestamp + "." + "nig
 
 | Field | Required | Notes |
 |---|---|---|
-| `version` | yes | `1`. |
+| `version` | yes | `1`. Not checked by LeagueLedger yet; send it for future changes. |
 | `event_id` | no | Echo of the requested ID. |
 | `title` | no | Kit/quiz title: string or `{"de", "en"}`. |
 | `rounds[]` | yes | In the order played, including the estimate and ranking rounds. Up to 30 rounds are shown. Rounds without questions are skipped. |
 | `rounds[].kind` | no | `general`, `picture`, `music`, `ranking`, `estimate` … (informational). |
-| `rounds[].title` | no | String or `{"de", "en"}` (from `titlePair(round)`). |
+| `rounds[].title` | no | String or `{"de", "en"}`. |
 | `rounds[].questions[]` | yes | Up to 60 per round. |
 | `questions[].n` | no | Number shown; default = position. |
 | `questions[].question` | yes* | String or `{"de", "en"}`. Music: `Titel N` / `Track N`. Picture rounds: the question text (or the round prompt), never the image. |
-| `questions[].answer` | yes* | The correct answer as one string. Music: `artist — title` (or the artist only when only the artist scores, as in `buildDeck`). Ranking: the correct options in order, e.g. `"1. Nil, 2. Amazonas, 3. Jangtse"`. Estimate: the answer with unit. |
-| `questions[].accepted` | no | Other accepted spellings (strings), shown as "Auch richtig". |
+| `questions[].answer` | yes* | The correct answer as one string (or `{"de", "en"}`). Music: `artist — title` (or the artist only when only the artist scores). Ranking: the correct options in order, e.g. `"1. Nil, 2. Amazonas, 3. Jangtse"`. Estimate: the answer with unit. |
+| `questions[].accepted` | no | Other accepted spellings (strings), shown as "also correct". Up to 10; entries equal to `answer` are dropped. |
 | `questions[].bonus` | no | Bonus points (> 0) for a bonus question. |
 
 \* A question needs at least `question` or `answer`, otherwise it is skipped.
@@ -142,18 +140,27 @@ Recommended response headers: `Cache-Control: no-store`.
 | `401` | `{"error": "missing_signature" \| "invalid_timestamp" \| "stale_timestamp" \| "invalid_signature"}` | Signature check failed. |
 | `404` | `{"error": "unknown_event" \| "not_delivered"}` | See lookup above. |
 | `410` | `{"error": "expired"}` | Results delivered more than 15 days ago. |
-| `503` | `{"error": "disabled"}` | Integration off in Quizarium (no `LEAGUELEDGER_URL`/secret). |
+| `503` | `{"error": "disabled"}` | The integration is switched off on the Quizarium side. |
 
 LeagueLedger treats every non-`200` answer, a timeout (5 seconds) and invalid
 JSON the same way: the player sees "could not be loaded right now", and the
 failure is cached for 30 seconds. Nothing is retried in the background.
 
-### Quizarium checklist
+### Checklist for the endpoint
 
-* Route outside the kit cookie/session middleware, e.g. mounted at
-  `/api/leagueledger/v1/night-answers/:eventId`, JSON only, small rate limit.
-* Reuse `signature()` from `server/kits/leagueLedger.js` for the HMAC.
-* Only reachable in-cluster if possible (LeagueLedger calls the service URL).
-* Tests: valid signature → 200 with the mapped deck; wrong secret / stale
-  timestamp → 401; unknown and undelivered `event_id` → 404; old delivery → 410;
+* JSON only, outside any cookie/session handling, with a small rate limit.
+* Verify the signature with the same code that signs the results webhook.
+* If possible, make it reachable only from the LeagueLedger servers.
+* Tests: valid signature → 200 with the mapped rounds; wrong secret or stale
+  timestamp → 401; unknown or undelivered `event_id` → 404; old delivery → 410;
   no images or streaming links in the body.
+
+### Testing the endpoint with curl
+
+```bash
+EVENT_ID=quizarium-kit-0123456789abcdef0123456789abcdef
+TS=$(date +%s)
+SIG="sha256=$(printf '%s.night-answers:%s' "$TS" "$EVENT_ID" | openssl dgst -sha256 -hmac "$SECRET" | sed 's/^.*= //')"
+curl -sS "$NIGHT_ANSWERS_URL/$EVENT_ID" -H 'Accept: application/json' \
+  -H "X-LeagueLedger-Timestamp: $TS" -H "X-LeagueLedger-Signature: $SIG"
+```

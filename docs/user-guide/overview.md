@@ -9,21 +9,26 @@ publicans also read [Quizmaster Results](quizmaster.md).
 ## What you can do without an account
 
 - Read league pages, league tables and the leaderboard, including past
-  seasons and halfway standings.
+  seasons, halfway standings and the player table.
 - Open the page of every published quiz night and every team.
-- Look at pub pages and, where the pub offers it, book a table.
+- Look at pub pages and, where the pub offers it, book a table for the next
+  quiz night (only a name and an e-mail address are needed).
+- Subscribe to a league's calendar of quiz nights.
 
 ## What you need an account for
 
-Register or log in from the **Sign In** button; see
+Register or log in with the **Sign In** button; see
 [User Accounts](user-accounts.md). With an account you can
 
+- check in at a quiz night with the check-in code on your table
+  ([QR Codes](qr-codes.md#checking-in-at-the-table)),
 - create a team, join one, or claim a team the quizmaster created from the
   score sheet ([Teams](teams.md)),
-- check in at a quiz night with the venue's check-in poster
-  ([Seasons & Player Table](seasons-and-players.md)),
-- redeem QR codes and winner cards ([QR Codes](qr-codes.md)),
-- appear in the player table and get the optional mail after every quiz night.
+- redeem point codes and winner cards ([QR Codes](qr-codes.md)),
+- see the questions and answers of a night you checked in to, where the quiz
+  provider offers this ([Leaderboard](leaderboard.md#quiz-night-page)),
+- get a mail or a push notification when the results are out, and add a team
+  pass to your phone's wallet ([App, Notifications & Wallet](phone-app.md)).
 
 ## How points work
 
@@ -42,19 +47,36 @@ tiebreaker. Details: [Points & Achievements](points-and-achievements.md).
 
 ## Finding your way
 
-The top bar has **Home**, **Teams**, **Leaderboard** and **Scan QR Code**, a
-language switch, and, once you are logged in, a user menu with:
+The top bar has **Home**, **Teams**, **Leaderboard** and **Scan QR Code**,
+an **Install app** button where your browser supports it, the language switch
+**DE | EN**, and either **Sign In** or, once you are logged in, a menu under
+your username:
 
 | Entry | What it is |
 | --- | --- |
-| **Profile** | Picture, username, display name, language, privacy, night mail, push notifications, connected logins, password, account deletion. |
+| **Profile** | Picture, username, display name, language, player table, mail after the quiz night, push notifications, your data, connected logins, password, privacy settings, account deletion. |
 | **Dashboard** | Your teams, your QR-code points and a box to scan or type a code. |
 | **Quizmaster** | Only for quizmasters, publicans and admins: results, season plan, venue and pub pages. |
 | **Admin**, **Pubs**, **Audit log** | Only for admins; see [Admin Panel](../administration/admin-panel.md). |
+| **Log out** | Ends your session on this device. |
 
-On a phone the menu sits behind the menu icon in the top corner. LeagueLedger
-can be installed as an app from the browser; QR codes scanned while offline
-are kept and offered again once the phone is back online.
+On a phone the same links sit behind the menu icon in the top corner. The
+footer repeats the main links and has the language switch, **Contact**,
+**Privacy Policy** and **Imprint**.
+
+!!! note "Dashboard numbers are QR-code points"
+    The points and the "rank" shown on the Dashboard only count QR-code
+    points. Your team's real place and league points are on the team page,
+    the league page and the leaderboard.
+
+Short addresses work too: `/scan`, `/login`, `/register` and `/profile`.
+
+## Language
+
+LeagueLedger speaks German and English. Without a choice it follows your
+browser's language and falls back to German. Click **DE** or **EN** in the
+top bar or the footer to switch; logged in, the choice is also saved in your
+profile and used for the e-mails you get.
 
 ## Getting help
 
@@ -66,8 +88,9 @@ LeagueLedger site through its **Contact** page.
 
 - [User Accounts](user-accounts.md): registering, logging in, profile, privacy, deleting your account
 - [Teams](teams.md): creating, joining, claiming and managing a team
-- [QR Codes](qr-codes.md): point codes, winner cards and how to scan them
+- [QR Codes](qr-codes.md): checking in, point codes, winner cards and how to scan them
 - [Points & Achievements](points-and-achievements.md): league points, ranks, badges
-- [Leaderboard](leaderboard.md): league pages, tables, night pages, TV view
-- [Quiz Nights & Schedule](events.md): planned nights, calendar feed, table bookings
-- [Seasons & Player Table](seasons-and-players.md): seasons, halfway standings, check-in
+- [Leaderboard](leaderboard.md): league pages, tables, night pages, pub TV
+- [Quiz Nights & Schedule](events.md): upcoming nights, calendar feed, table bookings
+- [Seasons & Player Table](seasons-and-players.md): seasons, halfway standings, the player table
+- [App, Notifications & Wallet](phone-app.md): installing the app, offline scans, night mail, push, wallet passes

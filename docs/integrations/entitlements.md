@@ -29,8 +29,28 @@ used. Without any secret the endpoint answers `503 webhook_disabled`.
 }
 ```
 
-`subscription_ref` is an opaque, stable id per shop customer (8–64 characters,
-no personal data). `status` is `active` or `frozen`.
+| Field | Required | Notes |
+| --- | --- | --- |
+| `event_id` | yes | Unique id of this message (1–120 characters). Sending the same id again for the same subscription answers `duplicate`. |
+| `source` | no | Sender name, default `quizarium` (`[a-z0-9_.-]`, max 30). |
+| `subscription_ref` | yes | Opaque, stable id per shop customer, 8–64 characters of `A-Z a-z 0-9 _ . : -`, no personal data. |
+| `plan` | no | Only `subscription`. |
+| `status` | yes | `active` or `frozen`. |
+| `pub.name` | yes | 2–200 characters. Used only when the pub is created. |
+| `pub.city`, `pub.website` | no | Max 100 / 255 characters; `website` must start with `http://` or `https://`, otherwise it is ignored. |
+| `issued_at` | yes | ISO 8601 time the shop issued the state. Older messages than the last applied one are ignored (`stale`). |
+
+The body may be at most 16 KiB (`413 payload_too_large`).
+
+Example:
+
+```bash
+BASE=https://leagueledger.example.org
+TS=$(date +%s)
+SIG="sha256=$( { printf '%s.' "$TS"; cat entitlement.json; } | openssl dgst -sha256 -hmac "$SECRET" | sed 's/^.*= //')"
+curl -sS -X POST "$BASE/api/v1/entitlements" -H 'Content-Type: application/json' \
+  -H "X-LeagueLedger-Timestamp: $TS" -H "X-LeagueLedger-Signature: $SIG" --data-binary @entitlement.json
+```
 
 ## Behaviour
 
@@ -42,9 +62,17 @@ no personal data). `status` is `active` or `frozen`.
 | Same `event_id` again | `200 duplicate` |
 | `issued_at` older than the last applied one | `200 stale`, nothing changes |
 | Unknown ref, name taken by another pub | `409 {"status":"conflict","reason":"pub_name_taken"}` |
-| Bad signature / payload | `401` / `422` |
+| Bad signature / payload | `401` / `422` (same error codes as the [results webhook](quiz-results-webhook.md#errors)) |
+| No secret configured | `503 webhook_disabled` |
 
-Success body: `{"status", "plan_status", "pub": {"slug"}, "league": {"slug"} | null}`.
+Success body:
+
+```json
+{"status": "created", "plan_status": "active", "pub": {"slug": "the-crown"}, "league": {"slug": "the-crown"}}
+```
+
+`pub` and `league` are `null` when nothing was created. A known ref without a
+house league gets one when an `active` entitlement arrives.
 
 Nothing is ever deleted. A **frozen** pub keeps its pub page, league, tables
 and past nights. What is blocked while frozen:
@@ -60,5 +88,5 @@ Quizmasters and publicans see a notice on `/quizmaster/`.
 
 LeagueLedger logs the conflict with the pub id and the subscription ref.
 An admin opens `/admin/pubs/<id>`, enters the ref in **KaufDeinQuiz
-subscription** and saves. The shop offers the entitlement again within a day;
-it then updates the linked pub. Clearing the field removes the link and any pause.
+subscription** and saves. The next entitlement the shop sends for that ref
+then updates the linked pub. Clearing the field removes the link and any pause.
