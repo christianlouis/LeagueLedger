@@ -134,7 +134,7 @@
       <table class="w-full text-sm" id="score-sheet">
         <thead>
           <tr class="text-xs font-semibold text-gray-600 uppercase">
-            <th class="text-left pb-2 pr-2 min-w-[10rem]">{{ _("Team") }}</th>
+            <th class="text-left pb-2 pr-2 min-w-[10rem] sticky left-0 z-10 bg-kdq-card">{{ _("Team") }}</th>
             {% for number in range(1, rounds + 1) %}<th class="pb-2 px-1 w-14">{{ _("R%(number)s", number=number) }}</th>{% endfor %}
             <th class="pb-2 px-1 w-16">{{ _("Total") }}</th>
             <th class="pb-2 px-1 w-20" title="{{ _('Deviation in the estimate question (tie-break)') }}">{{ _("Estimate ±") }}</th>
@@ -144,7 +144,7 @@
           {% for row in rows %}
           {% set flags = row.flags or [] %}
           <tr class="result-row border-b border-gray-100 align-top">
-            <td class="py-1 pr-2">
+            <td class="py-1 pr-2 sticky left-0 z-10 bg-kdq-card">
               <input type="hidden" name="scan_flags" value="{{ flags|sort|join(',') }}" class="scan-flags">
               <input type="text" name="team_name" value="{{ row.team_name }}" list="team-options" maxlength="100" autocomplete="off"
                      data-scan-flag="name"{% if 'name' in flags %} title="{{ _('Please check: hard to read on the photo') }}"{% endif %}

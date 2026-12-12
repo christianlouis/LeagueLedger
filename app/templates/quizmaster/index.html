@@ -162,9 +162,10 @@
       {% endif %}
     </div>
 
-    {% if setup_pubs and events %}
-      <p class="text-sm text-center"><a href="/quizmaster/setup" class="text-irish-green underline" id="setup-wizard"><i class="fas fa-magic mr-1"></i>{{ _("Set up or change a pub") }}</a></p>
-    {% endif %}
+    <p class="text-sm text-center space-x-4">
+      {% if social_pubs.values()|select|list %}<a href="/quizmaster/pubs" class="text-irish-green underline" id="my-pub"><i class="fas fa-store mr-1"></i>{{ _("My pub") }}</a>{% endif %}
+      {% if setup_pubs and events %}<a href="/quizmaster/setup" class="text-irish-green underline" id="setup-wizard"><i class="fas fa-magic mr-1"></i>{{ _("Set up or change a pub") }}</a>{% endif %}
+    </p>
   {% endif %}
 </div>
 {% endblock %}

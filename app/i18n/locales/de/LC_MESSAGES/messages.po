@@ -5739,3 +5739,42 @@ msgstr "Bitte gib einen Teamnamen ein"
 
 msgid "Team names have at most 100 characters"
 msgstr "Teamnamen haben höchstens 100 Zeichen"
+
+msgid "This page was open for too long"
+msgstr "Diese Seite war zu lange offen"
+
+msgid "For safety the form has expired. Go back, reload the page and try again. Nothing was changed."
+msgstr "Zur Sicherheit ist das Formular abgelaufen. Geh zurück, lade die Seite neu und versuch es noch einmal. Es wurde nichts geändert."
+
+msgid "We couldn't find that"
+msgstr "Das haben wir nicht gefunden"
+
+msgid "The link may be out of date, or there is nothing to download yet."
+msgstr "Der Link ist vielleicht veraltet, oder es gibt noch nichts zum Herunterladen."
+
+msgid "This belongs to another league"
+msgstr "Das gehört zu einer anderen Liga"
+
+msgid "Your account has no rights for this league or quiz night. Ask the pub's quizmaster or publican to add you."
+msgstr "Dein Konto hat keine Rechte für diese Liga oder diesen Quiz-Abend. Bitte den Quizmaster oder Wirt des Pubs, Dich hinzuzufügen."
+
+msgid "Back to the quizmaster page"
+msgstr "Zurück zur Quizmaster-Seite"
+
+msgid "My pub"
+msgstr "Mein Pub"
+
+msgid "Everything around your pub's quiz in one place: the public page, posts for social media and table booking."
+msgstr "Alles rund um das Quiz in Deinem Pub an einem Ort: die öffentliche Seite, Beiträge für Social Media und die Tischreservierung."
+
+msgid "View the public page"
+msgstr "Öffentliche Seite ansehen"
+
+msgid "More: setup and interfaces"
+msgstr "Mehr: Einrichtung und Schnittstellen"
+
+msgid "Set up league and season"
+msgstr "Liga und Saison einrichten"
+
+msgid "Webhooks"
+msgstr "Webhooks"

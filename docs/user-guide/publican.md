@@ -32,6 +32,19 @@ Only admins can grant league-wide quizmaster rights, make someone a
 publican, change the league's scoring after the first night, set up an own
 domain or mark table payments as paid out.
 
+## My pub
+
+**My pub** (`/quizmaster/pubs`, in the account menu and at the bottom of the
+quizmaster page) is the starting point for everything around your pub. Each
+pub you work for has a card with buttons for the social media posts, table
+booking, the showcase editor and the public page. **More** holds the setup
+checklist and the webhooks. Quizmasters of the pub see the same page without
+the buttons that are reserved for publicans.
+
+When an action is not allowed for your account, a link is out of date or a
+form has expired, LeagueLedger shows a short explanation with a button back
+to the quizmaster page.
+
 ## Setting up a new pub
 
 The **setup wizard** (`/quizmaster/setup`, **Open setup wizard** on the

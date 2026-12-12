@@ -391,16 +391,18 @@ def _load(db: Session, pub_id: int) -> Optional[Pub]:
 
 @manage_router.get("", response_class=HTMLResponse)
 async def my_pubs(request: Request, db: Session = Depends(get_db)):
+    """"My pub": every pub the user works for, with its tools one tap away."""
     user = current_user(request, db)
     if not user:
         return login_redirect(request)
+    from ..pub_setup import setup_pubs
+
     pubs = manageable_pubs(db, user)
-    if len(pubs) == 1:
-        return RedirectResponse(url=f"/quizmaster/pubs/{pubs[0].id}/social", status_code=303)
     return templates.TemplateResponse(
         "quizmaster/pubs.html",
         {"request": request, "user": user, "pubs": pubs,
-         "editable": {pub.id for pub in pubs if can_edit_showcase(db, user, pub)}},
+         "editable": {pub.id for pub in pubs if can_edit_showcase(db, user, pub)},
+         "setup_ids": {pub.id for pub in setup_pubs(db, user)}},
     )
 
 

@@ -456,10 +456,15 @@ def test_quizmaster_gets_ready_made_posts(client, db_session, rover):
     assert "Congratulations, Quizzly Bears!" in english
 
 
-def test_my_pubs_redirects_to_the_only_pub(client, db_session, rover):
+def test_my_pub_page_offers_every_tool_of_the_pub(client, db_session, rover):
     login(client, rover["ralf"])
-    response = client.get("/quizmaster/pubs", follow_redirects=False)
-    assert response.status_code == 303 and response.headers["location"].endswith("/social")
+    page = client.get("/quizmaster/pubs", follow_redirects=False)
+    pub_id = rover["pub"].id
+    assert page.status_code == 200 and "Mein Pub" in page.text
+    for path in ("social", "bookings", "edit", "webhooks"):
+        assert f'href="/quizmaster/pubs/{pub_id}/{path}"' in page.text
+    assert f'href="/quizmaster/setup/{pub_id}"' in page.text
+    assert 'href="/pubs/irish-rover"' in page.text
     login(client, rover["admin"])
     page = client.get("/quizmaster/pubs")
     assert page.status_code == 200 and "Irish Rover" in page.text and "Other Pub" in page.text

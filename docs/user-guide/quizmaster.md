@@ -128,7 +128,8 @@ the quiz.
 The form is safe to use in a hurry: **Enter** jumps to the same field of the
 next team instead of sending the form, the buttons lock after the first tap,
 and sending the same results twice (double tap, weak Wi-Fi, back and send
-again) keeps one night instead of booking a second one.
+again) keeps one night instead of booking a second one. On a phone the team
+names stay in place while you swipe through the rounds.
 
 1. **League** and **Venue** are pre-filled: from your role or, if you may
    enter results for every venue, with the league and venue of the last night
