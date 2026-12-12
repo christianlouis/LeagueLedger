@@ -18,7 +18,7 @@ from typing import Callable, Optional
 
 from mcp.server.auth.middleware.auth_context import AuthContextMiddleware
 from mcp.server.auth.middleware.bearer_auth import BearerAuthBackend, RequireAuthMiddleware
-from mcp.server.auth.provider import ProviderTokenVerifier
+from mcp.server.auth.provider import AccessToken
 from mcp.server.auth.routes import build_resource_metadata_url, create_auth_routes, create_protected_resource_routes
 from mcp.server.auth.settings import ClientRegistrationOptions, RevocationOptions
 from mcp.server.streamable_http_manager import StreamableHTTPSessionManager
@@ -31,6 +31,7 @@ from starlette.responses import JSONResponse
 from starlette.routing import Mount, Route
 from starlette.types import ASGIApp, Receive, Scope, Send
 
+from .. import api_keys
 from ..utils.rate_limit import RateLimiter
 from .oauth import SCOPES, LeagueLedgerOAuthProvider
 from .tools import build_server
@@ -45,6 +46,9 @@ WELL_KNOWN_PR = "/.well-known/oauth-protected-resource"
 # Per client IP: registration is rare, token calls happen hourly per connection.
 REGISTER_LIMIT = RateLimiter(max_requests=10, window_seconds=3600)
 TOKEN_LIMIT = RateLimiter(max_requests=60, window_seconds=300)
+# Per user on /mcp (same budget as an API key on /api/v1). Counted per app
+# instance, like the other in-process limiters.
+CALL_LIMIT = RateLimiter(max_requests=600, window_seconds=60)
 
 
 def is_mcp_path(path: str) -> bool:
@@ -76,6 +80,35 @@ class _RateLimited:
         await self.app(scope, receive, send)
 
 
+class TokenVerifier:
+    """Accepts OAuth access tokens of this server and API keys ``ll_...`` (#177).
+
+    An API key becomes an ``AccessToken`` with its scopes and its league in
+    ``claims["league_id"]``; ``app.api_keys.authenticate`` already refuses
+    revoked/expired keys and keys whose creator lost the rights.
+    """
+
+    def __init__(self, provider: LeagueLedgerOAuthProvider, session_factory: Callable):
+        self.provider = provider
+        self.session_factory = session_factory
+
+    def _api_key(self, token: str) -> Optional[AccessToken]:
+        with self.session_factory() as db:
+            key = api_keys.authenticate(db, token)
+            if key is None:
+                return None
+            db.commit()  # last_used_at
+            return AccessToken(token=token, client_id=f"api-key:{key.prefix}", scopes=list(key.scopes or []),
+                               subject=str(key.user_id), claims={"league_id": key.league_id})
+
+    async def verify_token(self, token: str) -> Optional[AccessToken]:
+        if token.startswith(api_keys.KEY_PREFIX):
+            access = await asyncio.to_thread(self._api_key, token)
+        else:
+            access = await self.provider.load_access_token(token)
+        return access
+
+
 class McpApp:
     """The MCP Starlette app plus the session manager it needs running."""
 
@@ -84,7 +117,7 @@ class McpApp:
         base_url = base_url.rstrip("/")
         self.provider = LeagueLedgerOAuthProvider(session_factory, secret_key, base_url,
                                                   trusted_origins=trusted_origins)
-        self.server = build_server(session_factory)
+        self.server = build_server(session_factory, base_url)
         self.session_manager = StreamableHTTPSessionManager(
             app=self.server._lowlevel_server,
             json_response=True,
@@ -126,12 +159,18 @@ class McpApp:
         ))
 
         async def handle_mcp(scope: Scope, receive: Receive, send: Send) -> None:
+            user = scope.get("user")
+            subject = getattr(getattr(user, "access_token", None), "subject", None)
+            if not CALL_LIMIT.allow(f"user:{subject}"):
+                await JSONResponse({"error": "rate_limited"}, status_code=429,
+                                   headers={"Retry-After": "60"})(scope, receive, send)
+                return
             await self.session_manager.handle_request(scope, receive, send)
 
         routes.append(Route(MCP_PATH, endpoint=RequireAuthMiddleware(
             handle_mcp, [], build_resource_metadata_url(resource)), methods=["GET", "POST", "DELETE"]))
         self.asgi = Starlette(routes=routes, middleware=[
-            Middleware(AuthenticationMiddleware, backend=BearerAuthBackend(ProviderTokenVerifier(self.provider))),
+            Middleware(AuthenticationMiddleware, backend=BearerAuthBackend(TokenVerifier(self.provider, session_factory))),
             Middleware(AuthContextMiddleware),
         ])
         self._runner: Optional[asyncio.Task] = None

@@ -46,14 +46,32 @@ Every user sees and disconnects their apps at **/mcp/connections**.
 * The server runs stateless (JSON responses, no MCP sessions), so every app
   replica answers every call.
 
+## API keys work too
+
+Scripts and Claude Code can also use an API key from the public API (#177,
+`/quizmaster/api-keys`) as bearer token: `Authorization: Bearer ll_...`.
+Such a key stays in its one league and uses the key scopes (`read`,
+`nights:write`, `cards:write`) instead of `read`/`write`.
+
+```sh
+claude mcp add --transport http leagueledger https://app.leagueledger.net/mcp \
+  --header "Authorization: Bearer ll_xxxxxxxx_..."
+```
+
 ## Tools
 
-| Tool | Scope | What it does |
-| --- | --- | --- |
-| `whoami` | read | Signed-in user, permissions of the connection, leagues/venues the user manages. |
-| `list_leagues` | read | Public leagues with slug; `managed` marks the user's own. |
-| `league_table` | read | Public standings (teams, players) and next nights, like `/api/public/leagues/<slug>/standings`. |
+All tools use the service layer of the public API (`app/public_api.py`), so
+they show exactly what `/api/v1` shows: public leagues, published and planned
+nights, no drafts of others, no e-mail addresses. Calls are limited to 600 per
+minute and user (per app instance, 429 above that).
 
-More read tools (#282) and the write tools (#283: create quiz nights, enter
-results, winner cards/QR sets) follow; they only act inside leagues and venues
-where the user is admin, quizmaster or publican.
+| Tool | Needs | What it does |
+| --- | --- | --- |
+| `whoami` | read | User, kind of connection, permissions, leagues/venues the user manages. |
+| `list_leagues` | read | Public leagues; `managed` marks the user's own. |
+| `league` | read | One league with pub and seasons. |
+| `league_table` | read | Standings (teams, guests, players), like the league page. |
+| `list_quiz_nights` | read | Upcoming (planned) or past (published) nights. |
+| `quiz_night` | read | One night with all results and round scores. |
+| `create_quiz_night` | write / `nights:write` + quizmaster, publican or admin of the league/venue | Plans a night in the season plan; a second call for the same venue and day returns the existing night. Logged in the admin audit with the MCP client. |
+| `generate_winner_cards` | write / `cards:write` + right to run the night | The night's four winner cards with QR codes (created once). |

@@ -5,6 +5,7 @@ import hashlib
 import json
 import secrets
 from contextlib import asynccontextmanager
+from datetime import date, timedelta
 from pathlib import Path
 from urllib.parse import parse_qs, urlsplit
 
@@ -14,7 +15,7 @@ from fastapi.staticfiles import StaticFiles
 from fastapi.testclient import TestClient
 from starlette.middleware.sessions import SessionMiddleware
 
-from app.mcp_server.app import REGISTER_LIMIT, TOKEN_LIMIT, McpApp, McpDispatchMiddleware
+from app.mcp_server.app import CALL_LIMIT, REGISTER_LIMIT, TOKEN_LIMIT, McpApp, McpDispatchMiddleware
 from app.mcp_server.oauth import forget_user
 from app.models import League, LeagueQuizmaster, McpOAuthGrant, User
 from app.security_headers import SecurityHeadersMiddleware
@@ -32,6 +33,7 @@ def env(session_factory, monkeypatch):
     monkeypatch.setitem(templates.env.globals, "is_quizmaster", lambda user_id: False)
     REGISTER_LIMIT.reset()
     TOKEN_LIMIT.reset()
+    CALL_LIMIT.reset()
     mcp = McpApp(session_factory, SECRET, "https://testserver")
 
     @asynccontextmanager
@@ -63,7 +65,7 @@ def env(session_factory, monkeypatch):
         db.flush()
         db.add(LeagueQuizmaster(league_id=rover.id, user_id=alice.id))
         db.commit()
-        ids = {"alice": alice.id, "bob": bob.id}
+        ids = {"alice": alice.id, "bob": bob.id, "rover": rover.id, "andere": other.id}
 
     with TestClient(app, base_url="https://testserver", follow_redirects=False) as client:
         yield client, ids, session_factory
@@ -175,7 +177,8 @@ def test_full_flow_and_tools(env):
     reg, tokens = connect(client, ids["alice"])
     assert tokens["scope"] == "read write"
     names = {tool["name"] for tool in rpc(client, tokens["access_token"], "tools/list").json()["result"]["tools"]}
-    assert {"whoami", "list_leagues", "league_table"} <= names
+    assert {"whoami", "list_leagues", "league", "league_table", "list_quiz_nights", "quiz_night",
+            "create_quiz_night", "generate_winner_cards"} <= names
     me = call_tool(client, tokens["access_token"], "whoami")["data"]
     assert me["username"] == "alice"
     assert [lg["slug"] for lg in me["managed_leagues"]] == ["rover"]
@@ -346,3 +349,83 @@ def test_other_paths_are_not_taken_over(env):
     client, _, _ = env
     # /mcp/consent and /mcp/connections belong to LeagueLedger, not to the MCP app.
     assert client.get("/mcp/connections").status_code == 303
+
+
+FUTURE = (date.today() + timedelta(days=7)).isoformat()
+
+
+def test_oauth_write_tools_follow_the_role(env):
+    client, ids, _ = env
+    _, alice = connect(client, ids["alice"])
+    created = call_tool(client, alice["access_token"], "create_quiz_night",
+                        {"slug": "rover", "date": FUTURE, "time": "19:00", "name": "Quiz", "venue": "Irish Rover"})
+    assert created["data"]["created"] is True
+    night_id = created["data"]["night"]["id"]
+    again = call_tool(client, alice["access_token"], "create_quiz_night",
+                      {"slug": "rover", "date": FUTURE, "time": "19:00", "name": "Quiz", "venue": "Irish Rover"})
+    assert again["data"] == {"created": False, "night": created["data"]["night"]}
+    upcoming = call_tool(client, alice["access_token"], "list_quiz_nights", {"slug": "rover"})["data"]
+    assert [night["id"] for night in upcoming["nights"]] == [night_id]
+    cards = call_tool(client, alice["access_token"], "generate_winner_cards", {"slug": "rover", "night_id": night_id})
+    assert len(cards["data"]["cards"]) == 4 and "print_url" in cards["data"]
+    # alice is quizmaster of rover only
+    other = call_tool(client, alice["access_token"], "create_quiz_night",
+                      {"slug": "andere", "date": FUTURE, "name": "Quiz", "venue": "Somewhere"})
+    assert other["isError"]
+    # the night belongs to rover: not reachable through another league
+    assert call_tool(client, alice["access_token"], "quiz_night", {"slug": "andere", "night_id": night_id})["isError"]
+
+
+def test_no_writes_without_role_or_permission(env):
+    client, ids, _ = env
+    _, bob = connect(client, ids["bob"])
+    result = call_tool(client, bob["access_token"], "create_quiz_night",
+                       {"slug": "rover", "date": FUTURE, "name": "Quiz", "venue": "Irish Rover"})
+    assert result["isError"] and "not quizmaster" in result["content"][0]["text"]
+    _, read_only = connect(client, ids["alice"], allow_write=False)
+    result = call_tool(client, read_only["access_token"], "create_quiz_night",
+                       {"slug": "rover", "date": FUTURE, "name": "Quiz", "venue": "Irish Rover"})
+    assert result["isError"] and "'write'" in result["content"][0]["text"]
+
+
+def _api_key(factory, ids, scopes):
+    from app import api_keys
+
+    with factory() as db:
+        created = api_keys.create_key(db, db.get(User, ids["alice"]), db.get(League, ids["rover"]), "MCP", scopes)
+        db.commit()
+        return created.raw
+
+
+def test_api_key_works_and_stays_in_its_league(env):
+    client, ids, factory = env
+    key = _api_key(factory, ids, ["read", "nights:write"])
+    me = call_tool(client, key, "whoami")["data"]
+    assert me["connection"] == "api_key" and [lg["slug"] for lg in me["managed_leagues"]] == ["rover"]
+    assert [lg["slug"] for lg in call_tool(client, key, "list_leagues")["data"]["leagues"]] == ["rover"]
+    assert call_tool(client, key, "league_table", {"slug": "andere"})["isError"]
+    created = call_tool(client, key, "create_quiz_night",
+                        {"slug": "rover", "date": FUTURE, "name": "Quiz", "venue": "Irish Rover"})
+    assert created["data"]["created"] is True
+    cards = call_tool(client, key, "generate_winner_cards",
+                      {"slug": "rover", "night_id": created["data"]["night"]["id"]})
+    assert cards["isError"] and "cards:write" in cards["content"][0]["text"]
+
+
+def test_api_key_dies_with_the_role(env):
+    client, ids, factory = env
+    key = _api_key(factory, ids, ["read"])
+    assert rpc(client, key, "tools/list").status_code == 200
+    with factory() as db:
+        db.query(LeagueQuizmaster).filter_by(user_id=ids["alice"]).delete()
+        db.commit()
+    assert rpc(client, key, "tools/list").status_code == 401
+
+
+def test_calls_are_rate_limited_per_user(env, monkeypatch):
+    client, ids, _ = env
+    _, tokens = connect(client, ids["alice"])
+    monkeypatch.setattr(CALL_LIMIT, "max_requests", 2)
+    assert rpc(client, tokens["access_token"], "tools/list").status_code == 200
+    assert rpc(client, tokens["access_token"], "tools/list").status_code == 200
+    assert rpc(client, tokens["access_token"], "tools/list").status_code == 429
