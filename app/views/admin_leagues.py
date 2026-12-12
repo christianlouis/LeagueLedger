@@ -325,7 +325,7 @@ def _form_response(
     return templates.TemplateResponse(
         "admin/leagues/form.html",
         {
-            "request": request,
+            "request": request, "user": request.user,
             "league": league,
             "is_new": league is None,
             "is_default": bool(league and is_default_league(league)),
@@ -386,7 +386,7 @@ async def list_leagues(request: Request, show: str = "all", db: Session = Depend
     return templates.TemplateResponse(
         "admin/leagues/list.html",
         {
-            "request": request,
+            "request": request, "user": request.user,
             "leagues": leagues,
             "usage": {league.id: usage.get(league.id, empty) for league in leagues},
             "show": show,

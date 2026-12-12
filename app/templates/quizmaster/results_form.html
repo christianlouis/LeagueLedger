@@ -88,7 +88,7 @@
     <div class="bg-kdq-card rounded-lg shadow-sm p-4 grid grid-cols-1 sm:grid-cols-2 gap-4 border border-kdq-rule">
       <label class="block">
         <span class="text-sm font-semibold text-gray-700">{{ _("League") }}</span>
-        <select name="league_id" {% if not event and scopes|length > 1 %}onchange="window.location='/quizmaster/results/new?league_id=' + this.value"{% endif %} class="mt-1 w-full border border-gray-300 rounded-md px-3 py-3 bg-white focus:outline-none focus:ring-2 focus:ring-kdq-focus">
+        <select name="league_id" {% if not event and scopes|length > 1 %}data-league-switch{% endif %} class="mt-1 w-full border border-gray-300 rounded-md px-3 py-3 bg-white focus:outline-none focus:ring-2 focus:ring-kdq-focus">
           {% for scope in scopes %}
             <option value="{{ scope.league.id }}" {% if values.league_id == scope.league.id %}selected{% endif %}>{{ scope.league.name }}</option>
           {% endfor %}
@@ -100,7 +100,7 @@
           <input type="text" name="venue" value="{{ selected_scope.venues[0] }}" readonly class="mt-1 w-full border border-gray-200 bg-gray-50 rounded-md px-3 py-3">
         {% else %}
           <input type="text" name="venue" value="{{ values.venue or '' }}" required list="venue-options" maxlength="200"
-                 class="mt-1 w-full border border-gray-300 rounded-md px-3 py-3 focus:outline-none focus:ring-2 focus:ring-kdq-focus" placeholder="Irish Rover">
+                 class="mt-1 w-full border border-gray-300 rounded-md px-3 py-3 focus:outline-none focus:ring-2 focus:ring-kdq-focus" placeholder="{{ _('Name of the pub') }}">
           <datalist id="venue-options">
             {% if selected_scope %}{% for venue in selected_scope.venues %}<option value="{{ venue }}">{% endfor %}{% endif %}
           </datalist>
@@ -215,10 +215,10 @@
     </label>
     {% endif %}
     <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
-      <button type="submit" name="action" value="draft" class="w-full border-2 border-kdq-gold text-kdq-deep font-bold py-4 rounded-md hover:bg-yellow-50 transition">
+      <button type="submit" name="action" value="draft" data-busy-label="{{ _('Saving…') }}" class="w-full border-2 border-kdq-gold text-kdq-deep font-bold py-4 rounded-md hover:bg-yellow-50 transition">
         <i class="fas fa-pen mr-2"></i>{{ _("Save as draft") }}
       </button>
-      <button type="submit" name="action" value="publish" class="sm:col-span-2 w-full bg-kdq-gold text-kdq-deep font-bold text-lg py-4 rounded-md hover:bg-kdq-gold-hover transition">
+      <button type="submit" name="action" value="publish" data-busy-label="{{ _('Publishing…') }}" class="sm:col-span-2 w-full bg-kdq-gold text-kdq-deep font-bold text-lg py-4 rounded-md hover:bg-kdq-gold-hover transition">
         <i class="fas fa-check mr-2"></i>{{ _("Publish results") }}
       </button>
     </div>
@@ -259,5 +259,6 @@
     row.querySelector('.total-input').value = any ? String(Math.round(sum * 1e6) / 1e6) : '';
   });
 </script>
+<script src="{{ static_url('js/results-form.js') }}" defer></script>
 <script src="{{ static_url('js/score-sheet-scan.js') }}" defer></script>
 {% endblock %}
