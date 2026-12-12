@@ -25,6 +25,7 @@ from .views import admin_pubs
 from .views import invitations
 from .views import pub_pages
 from .views import bookings
+from .views import pub_webhooks
 from .views import night_mail as night_mail_views
 from .views import entitlements
 from .views import pub_setup
@@ -206,6 +207,19 @@ async def _booking_housekeeping_loop():
         await asyncio.sleep(300)
 
 
+async def _outbound_webhook_loop():
+    """Every 30 seconds: send due pub webhooks (#231). Safe with several replicas."""
+    from . import outbound_webhooks
+    while True:
+        try:
+            stats = await asyncio.to_thread(outbound_webhooks.run_once)
+            if stats.get("sent") or stats.get("failed"):
+                logger.info("Pub webhooks: %s", stats)
+        except Exception:
+            logger.exception("Pub webhook round failed")
+        await asyncio.sleep(outbound_webhooks.POLL_SECONDS)
+
+
 async def _wallet_refresh_loop():
     """Every 10 minutes: refresh Apple/Google Wallet passes whose content changed (#180).
     Does nothing while neither wallet is configured."""
@@ -236,6 +250,8 @@ async def startup_db_client():
         health.mark_ready()
         # Release expired payment holds and delete booking contacts 28 days after the night.
         app.state.booking_housekeeping = asyncio.create_task(_booking_housekeeping_loop())
+        # Outbound webhooks of the pubs (published/corrected nights).
+        app.state.outbound_webhooks = asyncio.create_task(_outbound_webhook_loop())
         # Wallet passes follow the league table (push to iPhones, PATCH to Google).
         app.state.wallet_refresh = asyncio.create_task(_wallet_refresh_loop())
         if success:
@@ -297,6 +313,7 @@ app.include_router(bookings.router, prefix="/pubs", tags=["pubs"])  # table book
 app.include_router(bookings.guest_router, prefix="/bookings", tags=["pubs"])  # guest's own booking
 app.include_router(bookings.webhook_router, prefix="/api/stripe", tags=["Payments"])  # Stripe webhook (signed)
 app.include_router(bookings.manage_router, prefix="/quizmaster/pubs", tags=["Quizmaster"])  # seat plan, bookings, payout
+app.include_router(pub_webhooks.manage_router, prefix="/quizmaster/pubs", tags=["Quizmaster"])  # outbound webhooks (#231)
 app.include_router(dashboard.router, prefix="/dashboard", tags=["Dashboard"])
 app.include_router(public.api_router, prefix="/api/public", tags=["Public API"])  # read-only league tables (JSON)
 app.include_router(public.embed_router, tags=["Embed"])  # iframe widget for pub websites
