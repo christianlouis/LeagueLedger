@@ -5358,6 +5358,14 @@ msgstr "Neuer Platz: %@"
 
 msgid "Rank title"
 msgstr "Rang"
+<<<<<<< HEAD
+
+msgid "Lead language of the quiz"
+msgstr "Leitsprache des Quiz"
+
+msgid "Your pub page and announcement images use this language unless a visitor picks another one."
+msgstr "Deine Pub-Seite und die Ankündigungsbilder erscheinen in dieser Sprache, solange Besucher keine andere wählen."
+=======
 # Public API v1 / API keys (#177)
 msgid "API keys"
 msgstr "API-Schlüssel"
@@ -5488,3 +5496,4 @@ msgstr "Keine App verbunden."
 
 msgid "This connection request is invalid or has expired. Start connecting again in your app."
 msgstr "Diese Verbindungsanfrage ist ungültig oder abgelaufen. Starte das Verbinden in Deiner App neu."
+>>>>>>> origin/main
