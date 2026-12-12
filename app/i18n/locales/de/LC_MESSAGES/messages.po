@@ -5558,3 +5558,42 @@ msgstr "Keine App verbunden."
 
 msgid "This connection request is invalid or has expired. Start connecting again in your app."
 msgstr "Diese Verbindungsanfrage ist ungültig oder abgelaufen. Starte das Verbinden in Deiner App neu."
+
+msgid "Switch on push notifications"
+msgstr "Push-Nachrichten einschalten"
+
+msgid "Switch off push notifications"
+msgstr "Push-Nachrichten ausschalten"
+
+msgid "Push notifications are on for this device."
+msgstr "Push-Nachrichten sind auf diesem Gerät an."
+
+msgid "Push notifications are off for this device."
+msgstr "Push-Nachrichten sind auf diesem Gerät aus."
+
+msgid "Notifications are blocked in this browser. Allow them in the browser or phone settings first."
+msgstr "Mitteilungen sind in diesem Browser blockiert. Erlaube sie zuerst in den Browser- oder Handy-Einstellungen."
+
+msgid "This browser cannot receive push notifications."
+msgstr "Dieser Browser kann keine Push-Nachrichten empfangen."
+
+msgid "Push notifications"
+msgstr "Push-Nachrichten"
+
+msgid "Get a message on this device when the results of a quiz night you played are out, and as captain when somebody wants to join your team. No ads, no newsletter."
+msgstr "Bekomm eine Nachricht auf dieses Gerät, sobald die Ergebnisse eines Quizabends da sind, bei dem Du mitgespielt hast, und als Captain, wenn jemand in Dein Team will. Keine Werbung, kein Newsletter."
+
+msgid "On iPhone and iPad push only works in the installed app: tap Share and then \"Add to Home Screen\", then open LeagueLedger from the home screen."
+msgstr "Auf iPhone und iPad klappt Push nur in der installierten App: Tippe auf Teilen und dann auf „Zum Home-Bildschirm“ und öffne LeagueLedger danach vom Home-Bildschirm."
+
+msgid "Join request for %(team)s"
+msgstr "Beitrittsanfrage für %(team)s"
+
+msgid "%(name)s wants to join your team. Open the team page to accept or decline."
+msgstr "%(name)s will in Dein Team. Öffne die Teamseite, um anzunehmen oder abzulehnen."
+
+msgid "%(league)s: results are out"
+msgstr "%(league)s: Die Ergebnisse sind da"
+
+msgid "%(team)s finished in place %(place)s with %(points)s points."
+msgstr "%(team)s ist auf Platz %(place)s gelandet, mit %(points)s Punkten."

@@ -80,3 +80,35 @@ self.addEventListener('fetch', (event) => {
 self.addEventListener('message', (event) => {
   if (event.data === 'skipWaiting') self.skipWaiting();
 });
+
+/* Web Push (#279): the server sends {title, body, url, tag}. Only our own
+ * paths are opened on click. */
+self.addEventListener('push', (event) => {
+  let data = {};
+  try { data = event.data ? event.data.json() : {}; } catch (e) { data = {}; }
+  const url = typeof data.url === 'string' && data.url.startsWith('/') && !data.url.startsWith('//') ? data.url : '/';
+  event.waitUntil(self.registration.showNotification(data.title || 'LeagueLedger', {
+    body: data.body || '',
+    tag: data.tag || undefined,
+    icon: '/static/images/favicon/android-chrome-192x192.png',
+    badge: '/static/images/favicon/android-chrome-192x192.png',
+    data: { url },
+  }));
+});
+
+self.addEventListener('notificationclick', (event) => {
+  event.notification.close();
+  const target = new URL((event.notification.data && event.notification.data.url) || '/', self.location.origin);
+  if (target.origin !== self.location.origin) return;
+  event.waitUntil((async () => {
+    const windows = await self.clients.matchAll({ type: 'window', includeUncontrolled: true });
+    for (const client of windows) {
+      if (new URL(client.url).origin === self.location.origin && 'focus' in client) {
+        await client.focus();
+        if ('navigate' in client) return client.navigate(target.href);
+        return undefined;
+      }
+    }
+    return self.clients.openWindow(target.href);
+  })());
+});

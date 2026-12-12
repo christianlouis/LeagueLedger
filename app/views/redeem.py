@@ -429,6 +429,9 @@ async def notify_captains(request: Request, db: Session, join_request_id: int, b
     captains = db.query(User).join(TeamMembership, TeamMembership.user_id == User.id).filter(
         TeamMembership.team_id == join_request.team_id, TeamMembership.is_captain == True  # noqa: E712
     ).all()
+    from ..push import notify_join_request_later
+    background_tasks.add_task(notify_join_request_later, [captain.id for captain in captains],
+                              join_request.user.username, join_request.team.name, join_request.team_id)
     for captain in captains:
         if not captain.email:
             continue

@@ -10,6 +10,7 @@ opentelemetry-api<1.46
 # 3.x replaced send_default_pii with data_collection; stay on 2.x until migrated.
 sentry-sdk[fastapi]>=2.20,<3
 httpx[http2]>=0.25.0  # HTTP client; http2 (h2) for APNs pushes to Apple Wallet (#180)
+pywebpush>=2.0,<3  # Web Push (VAPID) for opt-in notifications (#279)
 idna>=3.4  # IDNA2008/UTS46 for pub domains (also pulled in by httpx)
 
 # Database

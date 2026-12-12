@@ -145,12 +145,106 @@
     hint.classList.toggle('hidden', !(isIos() && !isStandalone() && !dismissed));
   }
 
+  /* ---------- push notifications (#279) ---------- */
+  function urlBase64ToUint8Array(value) {
+    const padding = '='.repeat((4 - (value.length % 4)) % 4);
+    const raw = atob((value + padding).replace(/-/g, '+').replace(/_/g, '/'));
+    return Uint8Array.from(raw, (c) => c.charCodeAt(0));
+  }
+
+  async function postJson(url, body) {
+    const response = await fetch(url, {
+      method: 'POST',
+      credentials: 'same-origin',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(body || {}),
+    });
+    if (!response.ok) throw new Error('HTTP ' + response.status);
+    return response.json();
+  }
+
+  async function initPush() {
+    const box = document.getElementById('push-settings');
+    if (!box) return;
+    const status = document.getElementById('push-status');
+    const button = box.querySelector('[data-push-toggle]');
+    const iosHint = document.getElementById('push-ios-hint');
+    const say = (key) => { if (status) status.textContent = box.dataset[key] || ''; };
+    let config;
+    try {
+      config = await (await fetch('/push/config', { credentials: 'same-origin' })).json();
+    } catch (e) {
+      return;
+    }
+    if (!config.enabled || !config.signedIn) return;
+    box.classList.remove('hidden');
+    const supported = 'serviceWorker' in navigator && 'PushManager' in window && 'Notification' in window;
+    if (!supported) {
+      if (isIos() && !isStandalone() && iosHint) iosHint.classList.remove('hidden');
+      say('unsupported');
+      if (button) button.classList.add('hidden');
+      return;
+    }
+    const registration = await navigator.serviceWorker.ready;
+    let subscription = await registration.pushManager.getSubscription();
+
+    function render() {
+      const on = !!subscription;
+      if (button) button.textContent = on ? box.dataset.labelOff : box.dataset.labelOn;
+      if (Notification.permission === 'denied') {
+        say('blocked');
+        if (button) button.disabled = true;
+      } else {
+        say(on ? 'on' : 'off');
+      }
+    }
+
+    // The browser still has a subscription the server forgot (or vice versa): resync.
+    if (subscription && !config.subscribed) {
+      try { await postJson('/push/subscribe', subscription.toJSON()); } catch (e) { /* shown as on anyway */ }
+    }
+    render();
+
+    if (button) {
+      button.addEventListener('click', async () => {
+        button.disabled = true;
+        try {
+          if (subscription) {
+            const endpoint = subscription.endpoint;
+            await subscription.unsubscribe();
+            subscription = null;
+            await postJson('/push/unsubscribe', { endpoint: endpoint });
+          } else {
+            const permission = await Notification.requestPermission();
+            if (permission !== 'granted') {
+              render();
+              return;
+            }
+            subscription = await registration.pushManager.subscribe({
+              userVisibleOnly: true,
+              applicationServerKey: urlBase64ToUint8Array(config.publicKey),
+            });
+            await postJson('/push/subscribe', subscription.toJSON());
+          }
+        } catch (error) {
+          console.warn('Push settings failed', error);
+          say('error');
+          button.disabled = false;
+          return;
+        }
+        button.disabled = false;
+        render();
+      });
+    }
+  }
+
   /* ---------- start ---------- */
   document.addEventListener('DOMContentLoaded', () => {
     // Opening a remembered code's page settles it.
     LLScanQueue.remove(currentPath());
     renderOnline();
     renderIosHint();
+    initPush();
   });
   window.addEventListener('online', renderOnline);
   window.addEventListener('offline', renderOnline);
