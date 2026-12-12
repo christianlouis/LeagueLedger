@@ -477,6 +477,9 @@ def _save(db, user, event, values, rows):
     else:
         action = "updated"
     record_change(db, event, user, action, summary)
+    from ..outbound_webhooks import notify_night_change
+
+    notify_night_change(db, event, was_status)
     db.commit()
 
 

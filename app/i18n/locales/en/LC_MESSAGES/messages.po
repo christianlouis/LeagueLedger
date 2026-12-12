@@ -4584,3 +4584,117 @@ msgstr "The photo could not be uploaded. Please try again or use another browser
 
 msgid "The upload could not be read. Please try again or use another browser."
 msgstr "The upload could not be read. Please try again or use another browser."
+
+msgid "Webhooks of %(pub)s"
+msgstr "Webhooks of %(pub)s"
+
+msgid "As soon as a quiz night at your pub is published, corrected or taken back, LeagueLedger sends the results to these addresses, e.g. to Zapier, Make, n8n or your own website."
+msgstr "As soon as a quiz night at your pub is published, corrected or taken back, LeagueLedger sends the results to these addresses, e.g. to Zapier, Make, n8n or your own website."
+
+msgid "Every message is signed with the receiver's secret. Only team names, places and points are sent, never player names or e-mail addresses."
+msgstr "Every message is signed with the receiver's secret. Only team names, places and points are sent, never player names or e-mail addresses."
+
+msgid "How to check the signature"
+msgstr "How to check the signature"
+
+msgid "paused"
+msgstr "paused"
+
+msgid "Signing secret"
+msgstr "Signing secret"
+
+msgid "Last delivered: %(time)s"
+msgstr "Last delivered: %(time)s"
+
+msgid "Nothing delivered yet."
+msgstr "Nothing delivered yet."
+
+msgid "Last error: %(time)s, %(error)s"
+msgstr "Last error: %(time)s, %(error)s"
+
+msgid "Send test message"
+msgstr "Send test message"
+
+msgid "Pause"
+msgstr "Pause"
+
+msgid "Resume"
+msgstr "Resume"
+
+msgid "New secret"
+msgstr "New secret"
+
+msgid "Delete receiver"
+msgstr "Delete receiver"
+
+msgid "Add receiver"
+msgstr "Add receiver"
+
+msgid "Receiver address (https)"
+msgstr "Receiver address (https)"
+
+msgid "Latest deliveries"
+msgstr "Latest deliveries"
+
+msgid "delivered"
+msgstr "delivered"
+
+msgid "failed"
+msgstr "failed"
+
+msgid "waiting (attempt %(n)s)"
+msgstr "waiting (attempt %(n)s)"
+
+msgid "Send again"
+msgstr "Send again"
+
+msgid "Webhooks (Zapier, website)"
+msgstr "Webhooks (Zapier, website)"
+
+msgid "Please enter the address of the receiver."
+msgstr "Please enter the address of the receiver."
+
+msgid "The address is too long."
+msgstr "The address is too long."
+
+msgid "This is not a valid web address."
+msgstr "This is not a valid web address."
+
+msgid "Only https addresses are allowed."
+msgstr "Only https addresses are allowed."
+
+msgid "This address points to a private network. Use a public https address."
+msgstr "This address points to a private network. Use a public https address."
+
+msgid "The host name of this address could not be found."
+msgstr "The host name of this address could not be found."
+
+msgid "A pub can have at most %(max)s receivers."
+msgstr "A pub can have at most %(max)s receivers."
+
+msgid "This address is already a receiver."
+msgstr "This address is already a receiver."
+
+msgid "Receiver added. Copy the signing secret into the receiving system."
+msgstr "Receiver added. Copy the signing secret into the receiving system."
+
+msgid "New signing secret created. The old one no longer works."
+msgstr "New signing secret created. The old one no longer works."
+
+msgid "Receiver paused."
+msgstr "Receiver paused."
+
+msgid "Receiver active again."
+msgstr "Receiver active again."
+
+msgid "Receiver deleted."
+msgstr "Receiver deleted."
+
+msgid "Test message delivered."
+msgstr "Test message delivered."
+
+msgid "The test message was not accepted. See the list of deliveries below."
+msgstr "The test message was not accepted. See the list of deliveries below."
+
+msgid "The delivery will be sent again in a moment."
+msgstr "The delivery will be sent again in a moment."
