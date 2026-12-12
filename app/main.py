@@ -28,6 +28,7 @@ from .views import bookings
 from .views import night_mail as night_mail_views
 from .views import entitlements
 from .views import pub_setup
+from .views import wallet as wallet_views
 from .custom_domains import CustomDomainMiddleware
 from .templates_config import templates
 from .views import qr, redeem, teams, admin, leaderboard, leagues, dashboard, static, pages, auth, convenience, setup, quiz_results, quizmaster, public, checkin, schedule, calendar, health
@@ -270,5 +271,8 @@ app.include_router(calendar.router, prefix="/leagues", tags=["Calendar"])  # ICS
 app.include_router(invitations.router, prefix="/invitations", tags=["Invitations"])  # send/resend/revoke (#214)
 app.include_router(invitations.accept_router, prefix="/invite", tags=["Invitations"])  # link from the mail
 app.include_router(night_mail_views.router, prefix="/mail", tags=["Night mail"])  # unsubscribe link (#229)
+app.include_router(wallet_views.apple_router, prefix="/wallet/apple", tags=["Wallet"])  # PassKit web service (#180)
+app.include_router(wallet_views.router, prefix="/wallet", tags=["Wallet"])  # opt-in wallet passes (#180)
+app.include_router(wallet_views.public_router, tags=["Wallet"])  # /w/<serial>: QR target of a pass
 app.include_router(static.router, tags=["Static"])  # Include the static router
 app.include_router(convenience.router, tags=["Convenience"])  # Include convenience routes

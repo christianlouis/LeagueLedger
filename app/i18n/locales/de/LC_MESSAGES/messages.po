@@ -5154,3 +5154,124 @@ msgstr "Das Foto konnte nicht hochgeladen werden. Versuch es noch einmal oder ni
 
 msgid "The upload could not be read. Please try again or use another browser."
 msgstr "Der Upload konnte nicht gelesen werden. Versuch es noch einmal oder nimm einen anderen Browser."
+
+# Wallet passes (#180)
+msgid "Wallet passes"
+msgstr "Wallet-Pässe"
+
+msgid "Put your player or team pass into Apple Wallet or Google Wallet: your team, your league and your current points, always at hand. The points update by themselves after every published quiz night."
+msgstr "Steck deinen Spieler- oder Teampass in Apple Wallet oder Google Wallet: dein Team, deine Liga und deine aktuellen Punkte, immer griffbereit. Die Punkte aktualisieren sich nach jedem veröffentlichten Quizabend von selbst."
+
+msgid "Your pass is ready. Add it to your wallet below."
+msgstr "Dein Pass ist fertig. Füg ihn unten zu deiner Wallet hinzu."
+
+msgid "The pass was revoked. Its QR code no longer works."
+msgstr "Der Pass wurde widerrufen. Sein QR-Code funktioniert nicht mehr."
+
+msgid "Please tick the box to confirm what the pass shows."
+msgstr "Bitte setz das Häkchen, um zu bestätigen, was der Pass zeigt."
+
+msgid "What the pass shows"
+msgstr "Was der Pass zeigt"
+
+msgid "Player pass: your display name, your team, the league and the points."
+msgstr "Spielerpass: dein Anzeigename, dein Team, die Liga und die Punkte."
+
+msgid "Team pass: the team name, the league and the team's points."
+msgstr "Teampass: der Teamname, die Liga und die Punkte des Teams."
+
+msgid "The QR code only contains a random link to the pass's public page. It never contains your e-mail address, your login or your account number."
+msgstr "Der QR-Code enthält nur einen zufälligen Link auf die öffentliche Seite des Passes. Er enthält nie deine E-Mail-Adresse, deinen Login oder deine Kontonummer."
+
+msgid "You are listed in the player table, so your player pass shows your own points and place."
+msgstr "Du stehst in der Spielertabelle, deshalb zeigt dein Spielerpass deine eigenen Punkte und deinen Platz."
+
+msgid "You are hidden from the player table, so your player pass only shows your team's points."
+msgstr "Du bist in der Spielertabelle ausgeblendet, deshalb zeigt dein Spielerpass nur die Punkte deines Teams."
+
+msgid "Change setting"
+msgstr "Einstellung ändern"
+
+msgid "Revoking a pass makes its QR code invalid at once; the wallet app marks it as void."
+msgstr "Wenn du einen Pass widerrufst, ist sein QR-Code sofort ungültig; die Wallet-App markiert ihn als ungültig."
+
+msgid "Join a team first: passes are made for a team you play in."
+msgstr "Tritt zuerst einem Team bei: Pässe gibt es für ein Team, in dem du spielst."
+
+msgid "Find a team"
+msgstr "Team finden"
+
+msgid "Player pass"
+msgstr "Spielerpass"
+
+msgid "Team pass"
+msgstr "Teampass"
+
+msgid "Add to Apple Wallet"
+msgstr "Zu Apple Wallet hinzufügen"
+
+msgid "Save to Google Wallet"
+msgstr "In Google Wallet speichern"
+
+msgid "Revoke this pass? Its QR code stops working at once."
+msgstr "Diesen Pass widerrufen? Sein QR-Code funktioniert dann sofort nicht mehr."
+
+msgid "Revoke pass"
+msgstr "Pass widerrufen"
+
+msgid "I want a player pass. Anyone who scans its QR code sees my display name, my team and my points."
+msgstr "Ich möchte einen Spielerpass. Wer den QR-Code scannt, sieht meinen Anzeigenamen, mein Team und meine Punkte."
+
+msgid "I want a team pass. Anyone who scans its QR code sees the public team page."
+msgstr "Ich möchte einen Teampass. Wer den QR-Code scannt, sieht die öffentliche Teamseite."
+
+msgid "Create pass"
+msgstr "Pass erstellen"
+
+msgid "Wallet pass"
+msgstr "Wallet-Pass"
+
+msgid "Your team, league and current points in Apple Wallet or Google Wallet. Only if you want it: you choose what goes on the pass and can revoke it at any time."
+msgstr "Dein Team, deine Liga und deine aktuellen Punkte in Apple Wallet oder Google Wallet. Nur wenn du willst: Du entscheidest, was auf den Pass kommt, und kannst ihn jederzeit widerrufen."
+
+msgid "Add to wallet"
+msgstr "Zur Wallet hinzufügen"
+
+msgid "LeagueLedger pass (revoked)"
+msgstr "LeagueLedger-Pass (widerrufen)"
+
+msgid "Revoked"
+msgstr "Widerrufen"
+
+msgid "This pass was revoked. Its QR code no longer works."
+msgstr "Dieser Pass wurde widerrufen. Sein QR-Code funktioniert nicht mehr."
+
+msgid "League points: %@"
+msgstr "Ligapunkte: %@"
+
+msgid "Place: %@"
+msgstr "Platz: %@"
+
+msgid "LeagueLedger team pass"
+msgstr "LeagueLedger-Teampass"
+
+msgid "LeagueLedger player pass"
+msgstr "LeagueLedger-Spielerpass"
+
+msgid "Your league points"
+msgstr "Deine Ligapunkte"
+
+msgid "Team league points"
+msgstr "Ligapunkte des Teams"
+
+msgid "Team place"
+msgstr "Platz des Teams"
+
+msgid "Public page"
+msgstr "Öffentliche Seite"
+
+msgid "The QR code only contains a random link to this pass's public page, never your e-mail or account. You can revoke the pass at any time under %(url)s."
+msgstr "Der QR-Code enthält nur einen zufälligen Link auf die öffentliche Seite dieses Passes, nie deine E-Mail-Adresse oder dein Konto. Du kannst den Pass jederzeit unter %(url)s widerrufen."
+
+msgid "Points update automatically after every published quiz night."
+msgstr "Die Punkte aktualisieren sich nach jedem veröffentlichten Quizabend automatisch."

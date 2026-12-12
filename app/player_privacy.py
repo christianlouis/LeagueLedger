@@ -30,6 +30,7 @@ from .models import (
     User,
     UserPoints,
     VenuePublican,
+    WalletPass,
 )
 from .players import clean_name, deleted_name_key, name_key
 
@@ -251,6 +252,12 @@ def export_user_data(db: Session, user: User) -> dict:
                 "placement": outcome[(r.event_id, r.team_id)][1],
             }
             for r in sorted(results, key=lambda r: (r.event.event_date if r.event else datetime.min))
+        ],
+        "wallet_passes": [
+            {"kind": w.kind, "team_id": w.team_id, "team": w.team.name if w.team else None,
+             "created_at": _iso(w.created_at), "revoked_at": _iso(w.revoked_at),
+             "registered_devices": len(w.registrations)}
+            for w in db.query(WalletPass).filter(WalletPass.user_id == user.id).all()
         ],
         "events_attended": [
             {"event_id": a.event_id, "check_in_time": _iso(a.check_in_time)}

@@ -1295,6 +1295,10 @@ async def delete_account(
         from .. import admin_audit
         admin_audit.forget_user(db, user_id, anonymous_username, old_username=user.username)
 
+        # Wallet passes (#180): every serial stops working, the wallets get a voided pass
+        from ..wallet.service import revoke_user_passes
+        revoked_passes = [wallet_pass.id for wallet_pass in revoke_user_passes(db, user_id)]
+
         user.chosen_display_name = None
         from ..night_mail import delete_user_deliveries, set_opt_in
         set_opt_in(user, False)
@@ -1325,6 +1329,8 @@ async def delete_account(
         
         # Mark account as deactivated
         db.commit()
+        from ..wallet.service import notify_in_background
+        notify_in_background(revoked_passes)
         
         # Clear session
         request.session.clear()

@@ -1,0 +1,10 @@
+{# Wallet pass offer (#180); shown only once Apple or Google Wallet is configured. #}
+{% if wallet_enabled() %}
+<div class="border-b border-gray-200 pb-4" id="wallet">
+  <h3 class="text-gray-700 font-medium mb-2">{{ _("Wallet pass") }}</h3>
+  <p class="text-sm text-gray-600 mb-3">{{ _("Your team, league and current points in Apple Wallet or Google Wallet. Only if you want it: you choose what goes on the pass and can revoke it at any time.") }}</p>
+  <a href="/wallet{% if wallet_team_id %}?team_id={{ wallet_team_id }}#team-{{ wallet_team_id }}{% endif %}" class="inline-block bg-kdq-gold text-kdq-deep py-2 px-4 rounded-md hover:bg-kdq-gold-hover transition font-semibold">
+    <i class="fas fa-wallet mr-1" aria-hidden="true"></i> {{ _("Add to wallet") }}
+  </a>
+</div>
+{% endif %}

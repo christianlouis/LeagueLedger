@@ -94,3 +94,8 @@ def _static_url(context, path: str) -> str:
 
 
 templates.env.globals["static_url"] = _static_url
+
+# Wallet buttons (#180) only once credentials are configured.
+from .wallet.config import wallet_enabled  # noqa: E402
+
+templates.env.globals["wallet_enabled"] = wallet_enabled

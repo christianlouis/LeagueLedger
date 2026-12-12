@@ -25,6 +25,10 @@ passlib>=1.7.4
 itsdangerous>=2.1.2
 bcrypt>=4.0.1
 PyJWT>=2.15.1  # NetID token validation; includes current security fixes
+# Wallet passes (#180): PKCS#7 signature of Apple .pkpass, RS256 for Google Wallet
+cryptography>=42
+# HTTP/2 for Apple Wallet update pushes (APNs speaks HTTP/2 only)
+h2>=4.1
 
 # OAuth client
 httpx-oauth>=0.10.0

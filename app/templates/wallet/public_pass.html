@@ -1,0 +1,16 @@
+{% extends "base.html" %}
+{% block content %}
+<div class="max-w-md mx-auto my-12">
+  <div class="bg-irish-green text-cream-white p-8 rounded-lg shadow-sm space-y-3">
+    <p class="text-sm text-golden-ale">{{ content.header_label }}</p>
+    <h1 class="text-2xl font-bold">{{ content.header }}</h1>
+    {% for item in content.secondary + content.auxiliary %}
+    <p><span class="text-golden-ale">{{ item.label }}:</span> {{ item.value }}</p>
+    {% endfor %}
+  </div>
+  <div class="mt-4 flex flex-wrap gap-3 justify-center">
+    <a href="/teams/{{ team.id }}" class="bg-kdq-gold text-kdq-deep py-2 px-4 rounded-md hover:bg-kdq-gold-hover transition font-semibold">{{ _("Team page") }}</a>
+    {% if league %}<a href="/leagues/{{ league.slug }}" class="border border-irish-green text-irish-green py-2 px-4 rounded-md">{{ _("League table") }}</a>{% endif %}
+  </div>
+</div>
+{% endblock %}

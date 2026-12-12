@@ -478,6 +478,10 @@ def _save(db, user, event, values, rows):
         action = "updated"
     record_change(db, event, user, action, summary)
     db.commit()
+    # Wallet passes of the league show the new points (#180); no-op without wallet credentials.
+    from ..wallet.service import schedule_league_refresh
+
+    schedule_league_refresh(league.id)
 
 
 @router.post("/results/new", response_class=HTMLResponse)

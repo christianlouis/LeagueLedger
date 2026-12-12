@@ -260,6 +260,14 @@
   </div>
   {% endif %}
   
+  {% if is_team_member and wallet_enabled() %}
+  <!-- Wallet pass (#180): opt-in, members only -->
+  <div class="bg-kdq-card rounded-lg shadow-sm p-6 mt-6 border border-kdq-rule">
+    {% set wallet_team_id = team.id %}
+    {% include "partials/wallet_offer.html" %}
+  </div>
+  {% endif %}
+
   <!-- Leave team option - only for members -->
   {% if is_team_member and not is_user_owner %}
   <div class="bg-kdq-card rounded-lg shadow-sm p-6 mt-6 border border-kdq-rule">

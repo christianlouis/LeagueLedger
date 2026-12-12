@@ -239,6 +239,10 @@ async def receive_quiz_results(request: Request, db: Session = Depends(get_db)):
         raise
 
     db.refresh(event)
+    # Wallet passes of the league show the new points (#180); no-op without wallet credentials.
+    from ..wallet.service import schedule_league_refresh
+
+    schedule_league_refresh(event.league_id)
     logger.info("Booked %s results for %s:%s (%s)", len(rows), payload.source, payload.event_id,
                 "created" if created else "updated")
     return _ok(201 if created else 200, "created" if created else "updated", event)

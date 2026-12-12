@@ -459,7 +459,8 @@ def test_0003_restores_dropped_indexes_on_sqlite_and_is_a_noop_on_a_fresh_databa
         after[table]["columns"] = [column for column in after[table]["columns"] if column[0] not in added]
     # 0004 (link invitations), 0005 (pub showcase), 0006 (pub news), 0008 (table booking)
     # and 0009 (league change log) change their tables on top; checked in own tests.
-    later = {"invitations", "pubs", "pub_news", "pub_tables", "table_bookings", "league_changes", "admin_audit"}
+    later = {"invitations", "pubs", "pub_news", "pub_tables", "table_bookings", "league_changes", "admin_audit",
+             *WALLET_TABLES}
     strip_winner_cards(after)
     strip_night_mail(after)
     assert {k: v for k, v in after.items() if k not in later} == \
@@ -573,9 +574,18 @@ def without_later_tables(drift, tables):
     return [d for d in drift if not later(d)]
 
 
+# Tables of 0018_wallet_passes (#180).
+WALLET_TABLES = {"wallet_passes", "wallet_pass_registrations"}
+
+
+def without_wallet_passes(drift):
+    """Drift minus the wallet tables of 0018."""
+    return without_later_tables(drift, WALLET_TABLES)
+
+
 def without_admin_audit(drift):
-    """Drift minus the admin_audit table of 0014."""
-    return without_later_tables(drift, {"admin_audit"})
+    """Drift minus the admin_audit table of 0014 (and the tables of later revisions)."""
+    return without_later_tables(drift, {"admin_audit", *WALLET_TABLES})
 
 
 def test_0008_adds_booking_columns_and_tables_and_downgrades(engine):
@@ -609,7 +619,7 @@ def test_0009_adds_seat_plan_picture_and_downgrades(engine):
     columns = {c["name"] for c in inspect(engine).get_columns("pubs")}
     assert {"seat_plan_image", "seat_plan_image_type", "seat_plan_image_updated"} <= columns
     assert without_night_mail(without_pub_plan(without_winner_cards(
-        without_later_tables(migrate.schema_drift(engine), {"league_changes", "admin_audit"})))) == []
+        without_later_tables(migrate.schema_drift(engine), {"league_changes", "admin_audit", *WALLET_TABLES})))) == []
     migrate._run(engine, config, command.downgrade, "0008_table_booking")
     assert "seat_plan_image" not in {c["name"] for c in inspect(engine).get_columns("pubs")}
 
@@ -787,7 +797,7 @@ def test_0014_adds_admin_audit_and_downgrades(engine):
     with engine.begin() as conn:
         conn.execute(text("INSERT INTO admin_audit (created_at, user_id, username, action, target_model) "
                           "VALUES ('2026-12-11', 1, 'admin', 'create', 'leagues')"))
-    assert migrate.schema_drift(engine) == []
+    assert without_wallet_passes(migrate.schema_drift(engine)) == []
     migrate._run(engine, config, command.downgrade, previous)
     assert "admin_audit" not in inspect(engine).get_table_names()
     with engine.connect() as conn:
@@ -806,3 +816,62 @@ def test_0014_on_a_create_all_database_is_a_noop(engine):
     before = schema_snapshot(engine)
     migrate._run(engine, config, command.upgrade, ADMIN_AUDIT)
     assert schema_snapshot(engine) == before
+
+
+# --- 0018_wallet_passes (#180) ---------------------------------------------------
+
+WALLET_PASSES = "0018_wallet_passes"
+
+
+def wallet_previous_revision(config):
+    """The revision 0018 builds on (looked up: it is rechained when parallel revisions merge)."""
+    from alembic.script import ScriptDirectory
+
+    return ScriptDirectory.from_config(config).get_revision(WALLET_PASSES).down_revision
+
+
+def test_0018_adds_wallet_tables_and_downgrades(engine):
+    from alembic import command
+
+    config = migrate.alembic_config()
+    previous = wallet_previous_revision(config)
+    migrate._run(engine, config, command.upgrade, previous)
+    assert not WALLET_TABLES & set(inspect(engine).get_table_names())
+    with engine.begin() as conn:
+        conn.execute(text("INSERT INTO users (id, username, email) VALUES (1, 'anna', 'anna@example.com')"))
+        conn.execute(text("INSERT INTO teams (id, name) VALUES (1, 'Quizzly Bears')"))
+    migrate._run(engine, config, command.upgrade, WALLET_PASSES)
+    insp = inspect(engine)
+    assert WALLET_TABLES <= set(insp.get_table_names())
+    columns = {c["name"] for c in insp.get_columns("wallet_passes")}
+    assert {"serial", "auth_token", "kind", "user_id", "team_id", "content_hash", "created_at", "updated_at",
+            "revoked_at"} <= columns
+    assert any(ix["unique"] and ix["column_names"] == ["serial"] for ix in insp.get_indexes("wallet_passes"))
+    fks = {fk["referred_table"]: fk for fk in insp.get_foreign_keys("wallet_passes")}
+    assert fks["users"]["options"].get("ondelete") == "CASCADE"
+    assert fks["teams"]["options"].get("ondelete") == "CASCADE"
+    with engine.begin() as conn:
+        conn.execute(text("INSERT INTO wallet_passes (serial, auth_token, kind, user_id, team_id, created_at, "
+                          "updated_at) VALUES ('ab', 'tok', 'team', 1, 1, '2026-12-12', '2026-12-12')"))
+        conn.execute(text("INSERT INTO wallet_pass_registrations (pass_id, device_library_id, push_token, "
+                          "created_at) VALUES (1, 'dev', 'push', '2026-12-12')"))
+    assert migrate.schema_drift(engine) == []
+    migrate._run(engine, config, command.downgrade, previous)
+    assert not WALLET_TABLES & set(inspect(engine).get_table_names())
+    with engine.connect() as conn:
+        assert conn.execute(text("SELECT username FROM users")).scalar() == "anna"
+    migrate._run(engine, config, command.upgrade, WALLET_PASSES)
+    assert WALLET_TABLES <= set(inspect(engine).get_table_names())
+
+
+def test_0018_on_a_create_all_database_is_a_noop(engine):
+    from alembic import command
+
+    config = migrate.alembic_config()
+    previous = wallet_previous_revision(config)
+    Base.metadata.create_all(bind=engine)
+    migrate._run(engine, config, command.stamp, previous)
+    before = schema_snapshot(engine)
+    migrate._run(engine, config, command.upgrade, WALLET_PASSES)
+    assert schema_snapshot(engine) == before
+    assert migrate.schema_drift(engine) == []

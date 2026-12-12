@@ -888,3 +888,46 @@ class AdminAudit(Base):
     target_id = Column(Integer, nullable=True)
     target_label = Column(String(200), nullable=True)
     changes = Column(JSON, nullable=True)
+
+
+class WalletPass(Base):
+    """An opt-in Apple/Google Wallet pass (#180) for a player or a team.
+
+    ``serial`` is a random, opaque identifier: it is the pass's serial number,
+    the Google object id suffix and the only thing in the QR code
+    (``/w/<serial>``). It never contains a user id, e-mail or name. Revoking
+    sets ``revoked_at``: the QR link stops working and the wallet apps get a
+    voided pass on their next update. ``auth_token`` is the per-pass secret the
+    Apple PassKit web service checks; ``content_hash`` detects when points or
+    names changed (``updated_at`` is then bumped for the devices).
+    """
+    __tablename__ = "wallet_passes"
+    id = Column(Integer, primary_key=True)
+    serial = Column(String(64), nullable=False, unique=True, index=True)
+    auth_token = Column(String(64), nullable=False)
+    kind = Column(String(10), nullable=False)  # "player" | "team"
+    user_id = Column(Integer, ForeignKey("users.id", ondelete="CASCADE"), nullable=False, index=True)
+    team_id = Column(Integer, ForeignKey("teams.id", ondelete="CASCADE"), nullable=False, index=True)
+    content_hash = Column(String(64), nullable=True)
+    created_at = Column(DateTime, nullable=False, default=lambda: datetime.now(timezone.utc).replace(tzinfo=None))
+    updated_at = Column(DateTime, nullable=False, default=lambda: datetime.now(timezone.utc).replace(tzinfo=None))
+    revoked_at = Column(DateTime, nullable=True)
+
+    user = relationship("User")
+    team = relationship("Team")
+    registrations = relationship("WalletPassRegistration", back_populates="wallet_pass",
+                                 cascade="all, delete-orphan")
+
+
+class WalletPassRegistration(Base):
+    """A device that added an Apple Wallet pass (PassKit web service)."""
+    __tablename__ = "wallet_pass_registrations"
+    id = Column(Integer, primary_key=True)
+    pass_id = Column(Integer, ForeignKey("wallet_passes.id", ondelete="CASCADE"), nullable=False, index=True)
+    device_library_id = Column(String(128), nullable=False, index=True)
+    push_token = Column(String(255), nullable=False)
+    created_at = Column(DateTime, nullable=False, default=lambda: datetime.now(timezone.utc).replace(tzinfo=None))
+
+    wallet_pass = relationship("WalletPass", back_populates="registrations")
+
+    __table_args__ = (UniqueConstraint("pass_id", "device_library_id", name="_wallet_pass_device_uc"),)
