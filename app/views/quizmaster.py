@@ -312,9 +312,33 @@ def _form_context(request, db, user, scopes, *, event=None, values=None, rows=No
     }
 
 
-def _default_values(user: User, scopes, league_id: Optional[int]) -> dict:
-    scope = next((s for s in scopes if s.league.id == league_id), scopes[0] if scopes else None)
+def _default_values(user: User, scopes, league_id: Optional[int], db: Optional[Session] = None) -> dict:
+    """Start values of an empty results form: straight to typing points.
+
+    Without an explicit league the form opens on the league of the user's last
+    night. The venue is the user's only/first venue; with rights for every venue
+    it is the venue of the league's last night, else the name of the league's pub.
+    """
+    scope = next((s for s in scopes if s.league.id == league_id), None)
+    if scope is None and db is not None and len(scopes) > 1:
+        last_night = (
+            db.query(Event.league_id).filter(Event.league_id.in_([s.league.id for s in scopes]))
+            .order_by(Event.event_date.desc(), Event.id.desc())
+        )
+        # The user's own last night first; without one, the last night of any of their leagues.
+        last_league_id = (last_night.filter(Event.quizmaster_id == user.id).limit(1).scalar()
+                          or last_night.limit(1).scalar())
+        scope = next((s for s in scopes if s.league.id == last_league_id), None)
+    if scope is None:
+        scope = scopes[0] if scopes else None
     venue = scope.venues[0] if scope and scope.venues else ""
+    if scope and not venue and db is not None:
+        last_venue = (
+            db.query(Event.location)
+            .filter(Event.league_id == scope.league.id, Event.location.isnot(None), Event.location != "")
+            .order_by(Event.event_date.desc(), Event.id.desc()).limit(1).scalar()
+        )
+        venue = last_venue or (scope.league.pub.name if scope.league.pub else "")
     return {
         "league_id": scope.league.id if scope else None,
         "venue": venue,
@@ -345,6 +369,9 @@ async def quizmaster_home(request: Request, db: Session = Depends(get_db)):
             .order_by(Event.event_date.desc(), Event.id.desc()).limit(20).all()
         )
     cards = bound_cards(db, events)
+    # One next step at a time: the newest unfinished draft the user may publish.
+    next_draft = next((event for event in events if event.status == STATUS_DRAFT and not is_trial_night(event)
+                       and can_edit_event(db, user, event)), None)
     setup_pubs = bool(user.is_admin) or bool(_setup_pubs(db, user))
     can_print = {event.id: can_print_winner_cards(db, user, event) for event in events}
     return templates.TemplateResponse(
@@ -366,6 +393,8 @@ async def quizmaster_home(request: Request, db: Session = Depends(get_db)):
                             for scope in scopes},
          "frozen_leagues": [scope.league for scope in scopes if league_frozen(scope.league)],
          "setup_pubs": setup_pubs,
+         "next_draft": next_draft,
+         "saved_event": next((event for event in events if str(event.id) == request.query_params.get("saved")), None),
          "saved": request.query_params.get("saved"),
          "saved_trial": request.query_params.get("trial") == "1"},
         status_code=200 if scopes or setup_pubs else 403,
@@ -382,7 +411,7 @@ async def new_results_form(request: Request, league_id: Optional[int] = None, ve
     scopes = quizmaster_scopes(db, user)
     if not scopes:
         return RedirectResponse(url="/quizmaster/", status_code=303)
-    values = _default_values(user, scopes, league_id)
+    values = _default_values(user, scopes, league_id, db)
     # Prefill from the season plan ("Enter results" on a planned night).
     venue = " ".join((venue or "").split())[:200]
     if venue and values["league_id"] and can_enter_results(db, user, values["league_id"], venue):
@@ -635,7 +664,7 @@ async def _scan(request: Request, db: Session, event: Optional[Event] = None):
             status_code=SCAN_STATUS.get(code, 200),
         )
 
-    fallback = _event_values(event) if event is not None else _default_values(user, scopes, None)
+    fallback = _event_values(event) if event is not None else _default_values(user, scopes, None, db)
     if not score_sheet_scan.scan_enabled():
         return page(fallback, code="disabled")
     # Before the form is parsed: Starlette would spool a chunked upload of any size.

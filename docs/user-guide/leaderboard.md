@@ -77,8 +77,8 @@ Each slide stays 20 seconds; change it with `?interval=<seconds>` (8–120).
 The page checks for changes in the background and reloads itself when a new
 result is published, so it can run unattended all evening. It shows team
 names and points only, never players, and asks search engines not to index it.
-The quizmaster page and the league admin page have an **Open on the pub TV**
-link.
+The quizmaster page has a **Pub TV** button on every league card; the league
+admin page has an **Open on the pub TV** link.
 
 ## CSV exports
 

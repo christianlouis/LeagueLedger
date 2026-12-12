@@ -100,7 +100,7 @@
           <input type="text" name="venue" value="{{ selected_scope.venues[0] }}" readonly class="mt-1 w-full border border-gray-200 bg-gray-50 rounded-md px-3 py-3">
         {% else %}
           <input type="text" name="venue" value="{{ values.venue or '' }}" required list="venue-options" maxlength="200"
-                 class="mt-1 w-full border border-gray-300 rounded-md px-3 py-3 focus:outline-none focus:ring-2 focus:ring-kdq-focus" placeholder="Irish Rover">
+                 class="mt-1 w-full border border-gray-300 rounded-md px-3 py-3 focus:outline-none focus:ring-2 focus:ring-kdq-focus" placeholder="{{ _('Name of the pub') }}">
           <datalist id="venue-options">
             {% if selected_scope %}{% for venue in selected_scope.venues %}<option value="{{ venue }}">{% endfor %}{% endif %}
           </datalist>

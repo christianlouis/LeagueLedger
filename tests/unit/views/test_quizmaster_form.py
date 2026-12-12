@@ -236,8 +236,8 @@ def test_draft_stays_out_of_standings_until_published(client, db_session, setup)
     event = db_session.query(Event).one()
     assert event.status == "draft"
     assert all(entry["league_points"] == 0 for entry in league_standings(db_session, setup["rover"].id))
-    home = client.get("/quizmaster/?lang=en")
-    assert "Draft" in home.text
+    home = client.get("/quizmaster/")
+    assert "Entwurf" in home.text and f"/quizmaster/events/{event.id}/edit" in home.text
 
     token, _ = form_token(client, f"/quizmaster/events/{event.id}/edit")
     response = client.post(f"/quizmaster/events/{event.id}/edit",
@@ -312,3 +312,38 @@ def test_quizmaster_without_admin_cannot_merge(client, db_session, setup):
     login(client, setup["qm"])
     response = client.get(f"/quizmaster/teams?league_id={setup['rover'].id}", follow_redirects=False)
     assert response.status_code == 303
+
+
+def test_home_leads_with_the_next_step(client, db_session, setup):
+    """Quizmaster home (UX guide): empty state explains the first night, a draft asks to be finished."""
+    login(client, setup["qm"])
+    empty = client.get("/quizmaster/")
+    assert 'id="first-night"' in empty.text and "Erste Ergebnisse eintragen" in empty.text
+    assert 'id="next-step"' not in empty.text
+
+    token, _ = form_token(client)
+    saved = client.post("/quizmaster/results/new", data=submission(token, setup["rover"], action="draft"))
+    assert "Entwurf gespeichert, noch nicht öffentlich." in saved.text
+    assert "Die Tabelle ist aktuell" not in saved.text
+    event = db_session.query(Event).one()
+    assert 'id="next-step"' in saved.text and f"/quizmaster/events/{event.id}/edit" in saved.text
+
+    token, _ = form_token(client, f"/quizmaster/events/{event.id}/edit")
+    published = client.post(f"/quizmaster/events/{event.id}/edit", data=submission(token, setup["rover"]))
+    assert "Ergebnisse sind veröffentlicht." in published.text and "Abend teilen" in published.text
+    assert 'id="next-step"' not in published.text
+
+
+def test_new_results_form_remembers_league_and_venue(client, db_session, setup):
+    """With rights for every venue the form opens on the last league and venue (UX guide, principle 9)."""
+    qm = setup["qm"]
+    db_session.add(LeagueQuizmaster(league_id=setup["other"].id, user_id=qm.id, venue=None))
+    db_session.add(Event(name="Pub Quiz", league_id=setup["other"].id, location="The Other Pub",
+                         event_date=date(2026, 1, 8), quizmaster_id=qm.id, source="manual", status="published"))
+    db_session.commit()
+    login(client, qm)
+    _, page = form_token(client)
+    assert re.search(rf'<option value="{setup["other"].id}"\s+selected', page.text)
+    assert 'name="venue" value="The Other Pub"' in page.text
+    _, page = form_token(client, f"/quizmaster/results/new?league_id={setup['rover'].id}")
+    assert 'value="Irish Rover" readonly' in page.text
