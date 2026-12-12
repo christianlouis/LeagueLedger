@@ -28,6 +28,7 @@ from .views import bookings
 from .views import night_mail as night_mail_views
 from .views import entitlements
 from .views import pub_setup
+from .views import wallet as wallet_views
 from .views import api_v1
 from .views import api_keys as api_keys_view
 from .custom_domains import CustomDomainMiddleware
@@ -190,6 +191,18 @@ async def _booking_housekeeping_loop():
         await asyncio.sleep(300)
 
 
+async def _wallet_refresh_loop():
+    """Every 10 minutes: refresh Apple/Google Wallet passes whose content changed (#180).
+    Does nothing while neither wallet is configured."""
+    from .wallet import run_refresh
+    while True:
+        try:
+            await asyncio.to_thread(run_refresh)
+        except Exception:
+            logger.exception("Wallet refresh round failed")
+        await asyncio.sleep(600)
+
+
 # Initialize database on startup
 @app.on_event("startup")
 async def startup_db_client():
@@ -208,6 +221,8 @@ async def startup_db_client():
         health.mark_ready()
         # Release expired payment holds and delete booking contacts 28 days after the night.
         app.state.booking_housekeeping = asyncio.create_task(_booking_housekeeping_loop())
+        # Wallet passes follow the league table (push to iPhones, PATCH to Google).
+        app.state.wallet_refresh = asyncio.create_task(_wallet_refresh_loop())
         if success:
             logger.info("Database setup completed successfully")
         else:
@@ -274,5 +289,7 @@ app.include_router(calendar.router, prefix="/leagues", tags=["Calendar"])  # ICS
 app.include_router(invitations.router, prefix="/invitations", tags=["Invitations"])  # send/resend/revoke (#214)
 app.include_router(invitations.accept_router, prefix="/invite", tags=["Invitations"])  # link from the mail
 app.include_router(night_mail_views.router, prefix="/mail", tags=["Night mail"])  # unsubscribe link (#229)
+app.include_router(wallet_views.router, prefix="/wallet", tags=["Wallet"])  # add/remove team passes (#180)
+app.include_router(wallet_views.apple_router, prefix="/wallet/apple", tags=["Wallet"])  # PassKit web service
 app.include_router(static.router, tags=["Static"])  # Include the static router
 app.include_router(convenience.router, tags=["Convenience"])  # Include convenience routes

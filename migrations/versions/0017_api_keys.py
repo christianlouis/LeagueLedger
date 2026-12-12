@@ -1,7 +1,7 @@
 """api_keys: keys for the public API v1 (#177).
 
-Revision ID: 0016_api_keys
-Revises: 0015_pg_case_insensitive_unique
+Revision ID: 0017_api_keys
+Revises: 0016_wallet_passes
 Create Date: 2026-12-12
 
 Additive: one new table. Only a SHA-256 hash of each key is stored. Skipped
@@ -12,8 +12,8 @@ from collections.abc import Sequence
 import sqlalchemy as sa
 from alembic import op
 
-revision: str = '0016_api_keys'
-down_revision: str | Sequence[str] | None = '0015_pg_case_insensitive_unique'
+revision: str = '0017_api_keys'
+down_revision: str | Sequence[str] | None = '0016_wallet_passes'
 branch_labels: str | Sequence[str] | None = None
 depends_on: str | Sequence[str] | None = None
 

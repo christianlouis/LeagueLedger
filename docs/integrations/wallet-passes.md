@@ -1,0 +1,84 @@
+# Wallet passes (Apple Wallet, Google Wallet)
+
+Issue #180. Players add a **team pass** from their team page (`/teams/<id>`,
+box "Team-Pass fürs Handy"). Only team members see the box, and only for the
+wallets that are configured. The pass shows:
+
+- team name, league, place in the current season (`3/12`), league points, rank title
+- next planned quiz night (Apple also shows the pass on the lock screen around it)
+- back side: season, venue, nights this season, wins, link to the team page, privacy note
+- QR code: the public team page URL. **No personal data on the pass or in the QR code.**
+
+## How updates work
+
+`app.wallet.refresh_passes` runs every 10 minutes in the app (background loop in
+`app/main.py`). It recomputes every pass and compares a content hash. When the
+content changed (result published, night planned, team renamed) it
+
+- pushes every registered iPhone via APNs (empty payload, topic = pass type id);
+  the phone then fetches the new pass from the PassKit web service, and
+- PATCHes the Google Wallet object (404 = never saved, ignored).
+
+Two replicas are safe: the hash is swapped with a compare-and-set UPDATE, only
+the winner pushes. Passes of players who left the team or deleted their account
+are **voided** (Apple `voided`, Google `INACTIVE`) and deleted 7 days later.
+Players can remove their pass on the team page (same effect).
+
+## Routes
+
+| Route | Who |
+|---|---|
+| `POST /wallet/teams/{id}/apple` → `GET /wallet/passes/{serial}.pkpass` | member, session + CSRF |
+| `POST /wallet/teams/{id}/google` → redirect to `pay.google.com/gp/v/save/<jwt>` | member, session + CSRF |
+| `POST /wallet/passes/{serial}/remove` | owner of the pass |
+| `/wallet/apple/v1/...` (devices, registrations, passes, log) | iPhones, `Authorization: ApplePass <token>` |
+
+The PassKit `authenticationToken` is an HMAC of the serial with `SECRET_KEY`
+(nothing secret stored). Rotating `SECRET_KEY` breaks updates of existing passes
+(players re-add them).
+
+## Configuration
+
+Nothing shows up until a wallet is configured.
+
+### Apple Wallet
+
+| Env | Value |
+|---|---|
+| `APPLE_WALLET_PASS_TYPE_ID` | e.g. `pass.net.leagueledger.team` |
+| `APPLE_WALLET_TEAM_ID` | Apple team id (falls back to `APPLE_TEAM_ID`) |
+| `APPLE_WALLET_CERT` | Pass Type ID certificate, PEM |
+| `APPLE_WALLET_KEY` | its private key, PEM |
+| `APPLE_WALLET_KEY_PASSWORD` | optional |
+| `APPLE_WALLET_WWDR_CERT` | Apple WWDR intermediate **G4**, PEM |
+
+Each PEM can also be given as a file via `<NAME>_FILE`. Literal `\n` in env
+values are accepted.
+
+Getting them: developer.apple.com → Certificates, IDs & Profiles → Identifiers →
+**Pass Type IDs** → `+` (`pass.net.leagueledger.team`) → Create Certificate with a
+CSR → download `pass.cer`. Convert:
+
+```bash
+openssl req -new -newkey rsa:2048 -nodes -keyout wallet.key -out wallet.csr -subj "/CN=LeagueLedger Wallet"
+# upload wallet.csr, download pass.cer
+openssl x509 -inform DER -in pass.cer -out wallet-cert.pem
+curl -sO https://www.apple.com/certificateauthority/AppleWWDRCAG4.cer
+openssl x509 -inform DER -in AppleWWDRCAG4.cer -out wwdr-g4.pem
+```
+
+The certificate expires after a year; renew it before (existing passes keep
+working, updates stop while it is expired).
+
+### Google Wallet
+
+| Env | Value |
+|---|---|
+| `GOOGLE_WALLET_ISSUER_ID` | issuer id from pay.google.com/business/console → Google Wallet API |
+| `GOOGLE_WALLET_SERVICE_ACCOUNT` | service account key JSON (or `GOOGLE_WALLET_SERVICE_ACCOUNT_FILE`) |
+
+Setup: enable the *Google Wallet API* in the GCP project, create a service
+account with a JSON key, add the service account e-mail as a user of the issuer
+account in the Pay & Wallet Console. The Generic class
+`<issuer>.leagueledger_team` is created by the first save link. Until Google
+approves the issuer for production, only test users of the issuer can save passes.

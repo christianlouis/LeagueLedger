@@ -1295,6 +1295,10 @@ async def delete_account(
         from .. import admin_audit
         admin_audit.forget_user(db, user_id, anonymous_username, old_username=user.username)
 
+        # Wallet passes (#180): voided on the phones, deleted a few days later
+        from ..wallet import revoke_user
+        revoke_user(db, user_id)
+
         user.chosen_display_name = None
         from ..night_mail import delete_user_deliveries, set_opt_in
         set_opt_in(user, False)

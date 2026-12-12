@@ -130,6 +130,7 @@ nav:
     - Public API v1 & API Keys: integrations/public-api.md
     - Website Embed, JSON & WordPress: integrations/embed-and-wordpress.md
     - Pub Showcase, Social Posts & Own Domains: integrations/pub-showcase.md
+    - Wallet Passes (Apple/Google): integrations/wallet-passes.md
   - FAQ: faq.md
   - Changelog: changelog.md
   - Contributing: contributing.md
