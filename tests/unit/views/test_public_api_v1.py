@@ -23,6 +23,7 @@ from starlette.middleware.sessions import SessionMiddleware
 from app import api_tokens
 from app.auth.middleware import SessionAuthBackend
 from app.csrf import OriginCheckMiddleware
+from app.mcp_server import endpoint as mcp_endpoint
 from app.models import (
     ApiRateLimit,
     ApiToken,
@@ -70,10 +71,11 @@ def build_app(session_factory) -> FastAPI:
     app.add_middleware(SessionMiddleware, secret_key="test-secret")
     app.mount("/static", StaticFiles(directory=str(APP_DIR / "static")), name="static")
     app.add_middleware(OriginCheckMiddleware, trusted_origins=["http://testserver"],
-                       exempt_prefixes=("/api/v1/",))
+                       exempt_paths=("/mcp",), exempt_prefixes=("/api/v1/", "/mcp/"))
     app.include_router(api_v1.router, prefix="/api/v1")
     app.include_router(api_token_views.router, prefix="/settings/api-tokens")
     app.include_router(quizmaster.router, prefix="/quizmaster")
+    app.router.add_route("/mcp", mcp_endpoint, methods=["GET", "POST", "DELETE"])
 
     @app.get("/_test/login/{user_id}")
     async def _login(request: Request, user_id: int):

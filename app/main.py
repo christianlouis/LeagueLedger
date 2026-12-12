@@ -30,6 +30,7 @@ from .views import entitlements
 from .views import pub_setup
 from .views import api_v1
 from .views import api_tokens as api_tokens_views
+from .mcp_server import endpoint as mcp_endpoint
 from .custom_domains import CustomDomainMiddleware
 from .templates_config import templates
 from .views import qr, redeem, teams, admin, leaderboard, leagues, dashboard, static, pages, auth, convenience, setup, quiz_results, quizmaster, public, checkin, schedule, calendar, health
@@ -97,10 +98,10 @@ app.add_middleware(
     # /mail/unsubscribe (#229): authorised by the signed token alone and touches no
     # session state; its confirm page sends Referrer-Policy: no-referrer, so the
     # browser posts Origin: null, which the check would reject for signed-in users.
-    exempt_paths=("/auth/oauth-callback/apple", "/mail/unsubscribe"),
-    # Bearer-token API (#177): these handlers never read the session, so a
-    # cookie sent along grants nothing (app/csrf.py).
-    exempt_prefixes=("/api/v1/",),
+    exempt_paths=("/auth/oauth-callback/apple", "/mail/unsubscribe", "/mcp"),
+    # Bearer-token API (#177) and MCP (#178): these handlers never read the
+    # session, so a cookie sent along grants nothing (app/csrf.py).
+    exempt_prefixes=("/api/v1/", "/mcp/"),
 )
 
 # CORS: only explicitly configured origins, never "*" together with credentials.
@@ -270,6 +271,7 @@ app.include_router(quiz_results.router, prefix="/api", tags=["Quiz results"])  #
 app.include_router(entitlements.router, prefix="/api", tags=["Entitlements"])  # Pub-Abo from KaufDeinQuiz (#221)
 app.include_router(api_v1.router, prefix="/api/v1", tags=["Public API v1"])  # Bearer tokens, rate limits (#177)
 app.include_router(api_tokens_views.router, prefix="/settings/api-tokens", tags=["API tokens"])  # personal tokens
+app.router.add_route("/mcp", mcp_endpoint, methods=["GET", "POST", "DELETE"], include_in_schema=False)  # MCP (#178)
 app.include_router(schedule.router, prefix="/quizmaster/schedule", tags=["Quizmaster"])  # Season plan (#213)
 app.include_router(pub_setup.router, prefix="/quizmaster/setup", tags=["Quizmaster"])  # setup wizard (#220)
 app.include_router(quizmaster.router, prefix="/quizmaster", tags=["Quizmaster"])  # Manual result entry (#187)
