@@ -4585,13 +4585,11 @@ msgstr "The photo could not be uploaded. Please try again or use another browser
 msgid "The upload could not be read. Please try again or use another browser."
 msgstr "The upload could not be read. Please try again or use another browser."
 
-<<<<<<< HEAD
 msgid "Lead language of the quiz"
 msgstr "Lead language of the quiz"
 
 msgid "Your pub page and announcement images use this language unless a visitor picks another one."
 msgstr "Your pub page and announcement images use this language unless a visitor picks another one."
-=======
 msgid "Webhooks of %(pub)s"
 msgstr "Webhooks of %(pub)s"
 
@@ -4705,4 +4703,3 @@ msgstr "The test message was not accepted. See the list of deliveries below."
 
 msgid "The delivery will be sent again in a moment."
 msgstr "The delivery will be sent again in a moment."
->>>>>>> origin/main
