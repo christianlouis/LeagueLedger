@@ -229,8 +229,10 @@ def _scalar_default(column):
     return None
 
 
-def active_admin_count(db: Session) -> int:
-    return db.query(User).filter(User.is_admin == True, User.is_active == True).count()  # noqa: E712
+def other_active_admins(db: Session, user_id: int) -> int:
+    """Active admins besides ``user_id`` (stored state; the session does not autoflush)."""
+    return db.query(User).filter(User.is_admin == True, User.is_active == True,  # noqa: E712
+                                 User.id != user_id).count()
 
 
 def get_model_info(model_class: Type[Base]) -> Dict[str, Dict[str, Any]]:
@@ -563,8 +565,8 @@ async def update_record(
     
     if was_active_admin and not (record.is_admin and record.is_active):
         # Unticking now really switches a flag off: never lock everybody out.
-        db.flush()
-        if active_admin_count(db) == 0:
+        # (No flush here: it would stamp updated_at and show up in the audit diff.)
+        if other_active_admins(db, record.id) == 0:
             db.rollback()
             raise HTTPException(status_code=400, detail="The last active admin cannot be demoted or deactivated")
 
