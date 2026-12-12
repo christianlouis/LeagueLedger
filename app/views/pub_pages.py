@@ -148,7 +148,16 @@ def _lang(request: Request) -> str:
 # Public showcase
 # --------------------------------------------------------------------------- #
 
+LEAD_LANGUAGES = ("de", "en")
+
+
+def use_lead_language(request: Request, pub: Pub) -> None:
+    """The pub's pages speak its lead language unless the visitor chose one (quizarium#184)."""
+    request.state.lead_language = pub.lead_language if pub.lead_language in LEAD_LANGUAGES else "de"
+
+
 def _showcase_context(request: Request, db: Session, pub: Pub, *, user, on_own_domain: bool) -> dict:
+    use_lead_language(request, pub)
     league = house_league(pub)
     brand = pub_brand(db, pub)
     teams, season = [], None
@@ -276,6 +285,7 @@ async def pub_announcement_image(request: Request, slug: str, fmt: str, download
     event = _planned_night(db, pub, request.query_params.get("event"))
     if event is None:
         return Response(status_code=404)
+    use_lead_language(request, pub)
     lang = _lang(request)
     card = announcement_card(request, pub, event, lang)
     png = await run_in_threadpool(render_announcement, card, Brand.from_venue(pub_brand(db, pub)), fmt, lang)
@@ -323,6 +333,7 @@ def _edit_page(request, db, user, pub, *, values=None, error=None, error_params=
             "show_instagram_profile": bool(pub.show_instagram_profile),
             "hashtags": pub.hashtags or "", "custom_domain": pub.custom_domain or "",
             "custom_domain_verified": bool(pub.custom_domain_verified),
+            "lead_language": pub.lead_language or "de",
         }
     return templates.TemplateResponse(
         "quizmaster/pub_edit.html",
@@ -379,6 +390,8 @@ async def save_showcase(request: Request, pub_id: int, db: Session = Depends(get
         "hashtags": _text(form, "hashtags", HASHTAGS_MAX),
         "custom_domain": (form.get("custom_domain") or "").strip()[:253],
         "custom_domain_verified": form.get("custom_domain_verified") == "1",
+        "lead_language": form.get("lead_language") if form.get("lead_language") in LEAD_LANGUAGES
+        else (pub.lead_language or "de"),
     }
 
     def fail(code: str, status_code: int = 400):
@@ -412,6 +425,7 @@ async def save_showcase(request: Request, pub_id: int, db: Session = Depends(get
     pub.show_facebook_page = bool(values["show_facebook_page"] and facebook)
     pub.show_instagram_profile = bool(values["show_instagram_profile"] and instagram)
     pub.hashtags = values["hashtags"] or None
+    pub.lead_language = values["lead_language"]
     domain_before = {"custom_domain": pub.custom_domain, "custom_domain_verified": bool(pub.custom_domain_verified)}
     if user.is_admin:
         # A new or changed domain starts unverified (links keep using /pubs/<slug>);

@@ -5154,3 +5154,9 @@ msgstr "Das Foto konnte nicht hochgeladen werden. Versuch es noch einmal oder ni
 
 msgid "The upload could not be read. Please try again or use another browser."
 msgstr "Der Upload konnte nicht gelesen werden. Versuch es noch einmal oder nimm einen anderen Browser."
+
+msgid "Lead language of the quiz"
+msgstr "Leitsprache des Quiz"
+
+msgid "Your pub page and announcement images use this language unless a visitor picks another one."
+msgstr "Deine Pub-Seite und die Ankündigungsbilder erscheinen in dieser Sprache, solange Besucher keine andere wählen."

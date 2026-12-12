@@ -574,8 +574,13 @@ def without_later_tables(drift, tables):
 
 
 def without_admin_audit(drift):
-    """Drift minus the admin_audit table of 0014."""
-    return without_later_tables(drift, {"admin_audit"})
+    """Drift minus the admin_audit table of 0014 and the pub lead language of 0016."""
+    return without_lead_language(without_later_tables(drift, {"admin_audit"}))
+
+
+def without_lead_language(drift):
+    """Drift minus the pubs.lead_language column of 0016."""
+    return [d for d in drift if not (d[0] == "add_column" and d[2] == "pubs" and d[3].name == "lead_language")]
 
 
 def test_0008_adds_booking_columns_and_tables_and_downgrades(engine):
@@ -608,8 +613,8 @@ def test_0009_adds_seat_plan_picture_and_downgrades(engine):
     migrate._run(engine, config, command.upgrade, "0009_pub_seat_plan_image")
     columns = {c["name"] for c in inspect(engine).get_columns("pubs")}
     assert {"seat_plan_image", "seat_plan_image_type", "seat_plan_image_updated"} <= columns
-    assert without_night_mail(without_pub_plan(without_winner_cards(
-        without_later_tables(migrate.schema_drift(engine), {"league_changes", "admin_audit"})))) == []
+    assert without_lead_language(without_night_mail(without_pub_plan(without_winner_cards(
+        without_later_tables(migrate.schema_drift(engine), {"league_changes", "admin_audit"}))))) == []
     migrate._run(engine, config, command.downgrade, "0008_table_booking")
     assert "seat_plan_image" not in {c["name"] for c in inspect(engine).get_columns("pubs")}
 
@@ -787,7 +792,7 @@ def test_0014_adds_admin_audit_and_downgrades(engine):
     with engine.begin() as conn:
         conn.execute(text("INSERT INTO admin_audit (created_at, user_id, username, action, target_model) "
                           "VALUES ('2026-12-11', 1, 'admin', 'create', 'leagues')"))
-    assert migrate.schema_drift(engine) == []
+    assert without_lead_language(migrate.schema_drift(engine)) == []
     migrate._run(engine, config, command.downgrade, previous)
     assert "admin_audit" not in inspect(engine).get_table_names()
     with engine.connect() as conn:
@@ -806,3 +811,24 @@ def test_0014_on_a_create_all_database_is_a_noop(engine):
     before = schema_snapshot(engine)
     migrate._run(engine, config, command.upgrade, ADMIN_AUDIT)
     assert schema_snapshot(engine) == before
+
+
+# --- 0016_pub_lead_language -----------------------------------------------------
+
+def test_0016_adds_lead_language_rover_plays_in_english_and_downgrades(engine):
+    from alembic import command
+
+    config = migrate.alembic_config()
+    migrate._run(engine, config, command.upgrade, "0015_pg_case_insensitive_unique")
+    with engine.begin() as conn:
+        conn.execute(text("INSERT INTO pubs (name, slug, is_active) VALUES ('Irish Rover', 'irish-rover', 1)"))
+        conn.execute(text("INSERT INTO pubs (name, slug, is_active) VALUES ('Other Pub', 'other-pub', 1)"))
+    migrate._run(engine, config, command.upgrade, "0016_pub_lead_language")
+    with engine.connect() as conn:
+        assert dict(conn.execute(text("SELECT slug, lead_language FROM pubs")).all()) == {
+            "irish-rover": "en", "other-pub": "de"}
+    assert migrate.schema_drift(engine) == []
+    migrate._run(engine, config, command.downgrade, "0015_pg_case_insensitive_unique")
+    assert "lead_language" not in {c["name"] for c in inspect(engine).get_columns("pubs")}
+    migrate._run(engine, config, command.upgrade, "0016_pub_lead_language")
+    assert migrate.schema_drift(engine) == []

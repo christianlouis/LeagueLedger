@@ -595,6 +595,10 @@ class Pub(Base):
     subscription_ref = Column(String(64), unique=True, index=True, nullable=True)
     entitlement_issued_at = Column(DateTime, nullable=True)
     entitlement_event_id = Column(String(120), nullable=True)
+    # Lead language of the pub's quiz ("de" or "en"; quizarium#184): English is the
+    # master content language, the Irish Rover plays in English. Pub pages render in
+    # it unless the visitor chose a language (app.i18n.get_locale_from_request).
+    lead_language = Column(String(5), nullable=False, default="de", server_default="de")
 
     leagues = relationship("League", back_populates="pub", foreign_keys="League.pub_id")
     publicans = relationship("PubPublican", back_populates="pub", cascade="all, delete-orphan")

@@ -4584,3 +4584,9 @@ msgstr "The photo could not be uploaded. Please try again or use another browser
 
 msgid "The upload could not be read. Please try again or use another browser."
 msgstr "The upload could not be read. Please try again or use another browser."
+
+msgid "Lead language of the quiz"
+msgstr "Lead language of the quiz"
+
+msgid "Your pub page and announcement images use this language unless a visitor picks another one."
+msgstr "Your pub page and announcement images use this language unless a visitor picks another one."

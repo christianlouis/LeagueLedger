@@ -70,6 +70,14 @@
       <input type="text" name="hashtags" value="{{ values.hashtags }}" maxlength="{{ hashtags_max }}" placeholder="#pubquiz #hamburg #irishrover" class="mt-1 w-full border border-gray-300 rounded-md px-3 py-2">
       <span class="text-xs text-gray-500">{{ _("Empty: #pubquiz #quiz, the pub's name and city.") }}</span>
     </label>
+    <label class="block">
+      <span class="text-sm font-semibold text-gray-700">{{ _("Lead language of the quiz") }}</span>
+      <select name="lead_language" class="mt-1 w-full border border-gray-300 rounded-md px-3 py-2">
+        <option value="en" {% if values.lead_language == "en" %}selected{% endif %}>English</option>
+        <option value="de" {% if values.lead_language != "en" %}selected{% endif %}>Deutsch</option>
+      </select>
+      <span class="text-xs text-gray-500">{{ _("Your pub page and announcement images use this language unless a visitor picks another one.") }}</span>
+    </label>
 
     <h2 class="font-bold text-lg pt-2">{{ _("Own domain") }}</h2>
     {% if user.is_admin %}
