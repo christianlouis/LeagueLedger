@@ -17,6 +17,7 @@ from sqlalchemy.orm import Session
 
 from ..db import SessionLocal
 from ..models import Event, League, User
+from ..outgoing_webhooks import after_commit_task, enqueue_night
 from ..pubs import league_frozen
 from ..quiz_results import (
     SIGNATURE_HEADER,
@@ -204,6 +205,7 @@ async def receive_quiz_results(request: Request, db: Session = Depends(get_db)):
     event.quizmaster_name = quizmaster.name or (quizmaster_user.username if quizmaster_user else None)
     event.quizmaster_id = quizmaster_user.id if quizmaster_user else None
     event.payload_hash = fingerprint
+    previous_status = None if created else event.status
     event.status = STATUS_PUBLISHED
 
     rows = [
@@ -222,6 +224,8 @@ async def receive_quiz_results(request: Request, db: Session = Depends(get_db)):
     try:
         db.flush()
         replace_results(db, event, league, rows)
+        # Outgoing webhook of the venue's pub (#231): queued here, sent after the commit.
+        enqueue_night(db, event, previous_status)
         db.commit()
     except ResultValidationError as exc:
         db.rollback()
@@ -241,7 +245,9 @@ async def receive_quiz_results(request: Request, db: Session = Depends(get_db)):
     db.refresh(event)
     logger.info("Booked %s results for %s:%s (%s)", len(rows), payload.source, payload.event_id,
                 "created" if created else "updated")
-    return _ok(201 if created else 200, "created" if created else "updated", event)
+    response = _ok(201 if created else 200, "created" if created else "updated", event)
+    response.background = after_commit_task(db)
+    return response
 
 
 def _ok(status: int, state: str, event: Event) -> JSONResponse:

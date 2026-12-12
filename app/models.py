@@ -931,3 +931,53 @@ class ApiRateLimit(Base):
     count = Column(Integer, nullable=False, default=0, server_default="0")
 
     __table_args__ = (UniqueConstraint("bucket", "window_start", name="uq_api_rate_limit_bucket_window"),)
+
+
+class PubWebhook(Base):
+    """Where a pub wants its published quiz nights sent (#231): one HTTPS receiver per pub.
+
+    The signing secret is never stored: it is derived from the app's
+    ``SECRET_KEY`` and ``secret_salt`` (``app.outgoing_webhooks.webhook_secret``),
+    so a copy of the database alone cannot forge deliveries. "Regenerate"
+    draws a new salt.
+    """
+    __tablename__ = "pub_webhooks"
+    id = Column(Integer, primary_key=True, index=True)
+    pub_id = Column(Integer, ForeignKey("pubs.id", ondelete="CASCADE"), nullable=False, unique=True)
+    url = Column(String(500), nullable=False)
+    secret_salt = Column(String(64), nullable=False)
+    is_active = Column(Boolean, nullable=False, default=True, server_default="1")
+    created_by = Column(Integer, ForeignKey("users.id", ondelete="SET NULL"), nullable=True)
+    created_at = Column(DateTime, nullable=False, default=lambda: datetime.now(timezone.utc).replace(tzinfo=None))
+    secret_rotated_at = Column(DateTime, nullable=True)
+
+    pub = relationship("Pub")
+
+
+class WebhookDelivery(Base):
+    """Outbox and delivery log of outgoing webhooks (#231).
+
+    Written in the same transaction as the published night, sent after the
+    commit and retried with backoff (``python -m app.outgoing_webhooks``).
+    ``payload`` holds the exact JSON bytes that are signed and sent, so every
+    retry sends the same body. ``locked_until`` lets one replica claim a row.
+    """
+    __tablename__ = "webhook_deliveries"
+    id = Column(Integer, primary_key=True, index=True)
+    webhook_id = Column(Integer, ForeignKey("pub_webhooks.id", ondelete="CASCADE"), nullable=False, index=True)
+    event_id = Column(Integer, ForeignKey("events.id", ondelete="SET NULL"), nullable=True, index=True)
+    event_type = Column(String(40), nullable=False)
+    delivery_id = Column(String(36), nullable=False, unique=True)
+    payload = Column(Text, nullable=False)
+    status = Column(String(20), nullable=False, default="pending", server_default="pending")  # pending|delivered|failed
+    attempts = Column(Integer, nullable=False, default=0, server_default="0")
+    next_attempt_at = Column(DateTime, nullable=True, index=True)
+    locked_until = Column(DateTime, nullable=True)
+    last_attempt_at = Column(DateTime, nullable=True)
+    response_status = Column(Integer, nullable=True)
+    last_error = Column(String(255), nullable=True)
+    created_at = Column(DateTime, nullable=False, default=lambda: datetime.now(timezone.utc).replace(tzinfo=None))
+    delivered_at = Column(DateTime, nullable=True)
+
+    webhook = relationship("PubWebhook")
+    event = relationship("Event")

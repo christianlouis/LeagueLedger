@@ -5264,3 +5264,101 @@ msgstr "Bitte wähle eine Gültigkeit aus der Liste."
 
 msgid "You have reached the maximum number of active tokens. Revoke one first."
 msgstr "Du hast die Höchstzahl aktiver Tokens erreicht. Widerrufe zuerst einen."
+
+# Outgoing results webhook (#231)
+
+msgid "Results webhook"
+msgstr "Ergebnis-Webhook"
+
+msgid "When a quiz night at your pub is published, LeagueLedger sends the results as signed JSON to your own system, e.g. your website, a display or a chat bot."
+msgstr "Sobald ein Quizabend in deinem Pub veröffentlicht ist, schickt LeagueLedger die Ergebnisse als signiertes JSON an dein eigenes System, z. B. deine Website, einen Bildschirm oder einen Chat-Bot."
+
+msgid "Saved."
+msgstr "Gespeichert."
+
+msgid "Your new signing secret"
+msgstr "Dein neues Signatur-Geheimnis"
+
+msgid "Your signing secret"
+msgstr "Dein Signatur-Geheimnis"
+
+msgid "Copy it into your receiver now: it is shown only this once. If you lose it, create a new one."
+msgstr "Trag es jetzt in deinem Empfänger ein: Es wird nur dieses eine Mal angezeigt. Wenn du es verlierst, erstelle ein neues."
+
+msgid "Test event delivered (HTTP %(status)s)."
+msgstr "Test-Event zugestellt (HTTP %(status)s)."
+
+msgid "Test event failed: %(error)s"
+msgstr "Test-Event fehlgeschlagen: %(error)s"
+
+msgid "Receiver address (HTTPS)"
+msgstr "Adresse des Empfängers (HTTPS)"
+
+msgid "Only public HTTPS addresses. LeagueLedger does not follow redirects."
+msgstr "Nur öffentliche HTTPS-Adressen. LeagueLedger folgt keinen Weiterleitungen."
+
+msgid "secret from %(date)s"
+msgstr "Geheimnis vom %(date)s"
+
+msgid "Check every delivery: compute HMAC-SHA256 over the timestamp, a dot and the raw body with your secret and compare it with the signature header."
+msgstr "Prüfe jede Zustellung: Berechne mit deinem Geheimnis HMAC-SHA256 über den Zeitstempel, einen Punkt und den unveränderten Body und vergleiche das Ergebnis mit dem Signatur-Header."
+
+msgid "Send test event"
+msgstr "Test-Event senden"
+
+msgid "New secret"
+msgstr "Neues Geheimnis"
+
+msgid "Pause"
+msgstr "Pausieren"
+
+msgid "Resume"
+msgstr "Fortsetzen"
+
+msgid "Delivery log"
+msgstr "Zustellprotokoll"
+
+msgid "Time"
+msgstr "Zeit"
+
+msgid "Attempts"
+msgstr "Versuche"
+
+msgid "Delivered"
+msgstr "Zugestellt"
+
+msgid "Failed"
+msgstr "Fehlgeschlagen"
+
+msgid "Pending"
+msgstr "Ausstehend"
+
+msgid "next try %(time)s UTC"
+msgstr "nächster Versuch %(time)s UTC"
+
+msgid "No deliveries yet."
+msgstr "Noch keine Zustellungen."
+
+msgid "How the webhook works (payload, signature, retries)"
+msgstr "So funktioniert der Webhook (Inhalt, Signatur, Wiederholungen)"
+
+msgid "Please enter the address of your receiver."
+msgstr "Bitte gib die Adresse deines Empfängers ein."
+
+msgid "The address is too long."
+msgstr "Die Adresse ist zu lang."
+
+msgid "The address must start with https://."
+msgstr "Die Adresse muss mit https:// beginnen."
+
+msgid "Please do not put a user name or password into the address."
+msgstr "Bitte schreib keinen Benutzernamen und kein Passwort in die Adresse."
+
+msgid "This is not a valid web address."
+msgstr "Das ist keine gültige Webadresse."
+
+msgid "This address points into a private or internal network. Please use a public HTTPS address."
+msgstr "Diese Adresse zeigt in ein privates oder internes Netz. Bitte nimm eine öffentliche HTTPS-Adresse."
+
+msgid "This host name could not be found."
+msgstr "Dieser Hostname wurde nicht gefunden."

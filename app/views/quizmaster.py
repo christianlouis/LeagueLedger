@@ -12,7 +12,7 @@ from sqlalchemy import func
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session, joinedload, selectinload
 
-from .. import admin_audit, score_sheet_scan
+from .. import admin_audit, outgoing_webhooks, score_sheet_scan
 from ..calendar_feed import public_base_url
 from ..certificates import KINDS as CERT_KINDS
 from ..certificates import PLACE_TITLES as CERT_PLACE_TITLES
@@ -477,7 +477,18 @@ def _save(db, user, event, values, rows):
     else:
         action = "updated"
     record_change(db, event, user, action, summary)
+    if event.status == STATUS_PUBLISHED:
+        # Outgoing webhook of the pub (#231): queued in this transaction, sent after the commit.
+        outgoing_webhooks.enqueue_night(db, event, was_status)
     db.commit()
+
+
+def _with_webhooks(db, response):
+    """Send the deliveries queued by ``_save`` after the response (and the commit)."""
+    task = outgoing_webhooks.after_commit_task(db)
+    if task is not None:
+        response.background = task
+    return response
 
 
 @router.post("/results/new", response_class=HTMLResponse)
@@ -507,7 +518,7 @@ async def create_results(request: Request, db: Session = Depends(get_db)):
             db.add(event)
         try:
             _save(db, user, event, values, rows)
-            return RedirectResponse(url=f"/quizmaster/?saved={event.id}", status_code=303)
+            return _with_webhooks(db, RedirectResponse(url=f"/quizmaster/?saved={event.id}", status_code=303))
         except ResultValidationError as exc:
             db.rollback()
             errors.append(str(exc))
@@ -586,7 +597,7 @@ async def update_results(request: Request, event_id: int, db: Session = Depends(
             if is_trial_night(event):
                 # "Publish" on a trial night: say clearly that it stayed a draft.
                 return RedirectResponse(url=f"/quizmaster/?saved={event.id}&trial=1", status_code=303)
-            return RedirectResponse(url=f"/quizmaster/?saved={event.id}", status_code=303)
+            return _with_webhooks(db, RedirectResponse(url=f"/quizmaster/?saved={event.id}", status_code=303))
         except ResultValidationError as exc:
             db.rollback()
             errors.append(str(exc))

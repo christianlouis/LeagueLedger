@@ -29,6 +29,7 @@ from .views import night_mail as night_mail_views
 from .views import entitlements
 from .views import pub_setup
 from .views import api_v1
+from .views import pub_webhooks
 from .views import api_tokens as api_tokens_views
 from .mcp_server import endpoint as mcp_endpoint
 from .custom_domains import CustomDomainMiddleware
@@ -263,6 +264,7 @@ app.include_router(bookings.router, prefix="/pubs", tags=["pubs"])  # table book
 app.include_router(bookings.guest_router, prefix="/bookings", tags=["pubs"])  # guest's own booking
 app.include_router(bookings.webhook_router, prefix="/api/stripe", tags=["Payments"])  # Stripe webhook (signed)
 app.include_router(bookings.manage_router, prefix="/quizmaster/pubs", tags=["Quizmaster"])  # seat plan, bookings, payout
+app.include_router(pub_webhooks.router, prefix="/quizmaster/pubs", tags=["Quizmaster"])  # results webhook (#231)
 app.include_router(dashboard.router, prefix="/dashboard", tags=["Dashboard"])
 app.include_router(public.api_router, prefix="/api/public", tags=["Public API"])  # read-only league tables (JSON)
 app.include_router(public.embed_router, tags=["Embed"])  # iframe widget for pub websites

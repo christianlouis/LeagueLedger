@@ -15,6 +15,7 @@
         <a href="/pubs/{{ pub.slug }}" class="text-irish-green hover:underline"><i class="fas fa-store mr-1"></i>{{ _("Showcase") }}</a>
         <a href="/quizmaster/pubs/{{ pub.id }}/social" class="text-irish-green hover:underline"><i class="fas fa-share-alt mr-1"></i>{{ _("Social media posts") }}</a>
         <a href="/quizmaster/pubs/{{ pub.id }}/bookings" class="text-irish-green hover:underline"><i class="fas fa-chair mr-1"></i>{{ _("Table booking") }}</a>
+        <a href="/quizmaster/pubs/{{ pub.id }}/webhook" class="text-irish-green hover:underline"><i class="fas fa-plug mr-1"></i>{{ _("Results webhook") }}</a>
         {% if pub.id in editable %}<a href="/quizmaster/pubs/{{ pub.id }}/edit" class="text-irish-green hover:underline"><i class="fas fa-pen mr-1"></i>{{ _("Edit showcase") }}</a>{% endif %}
       </span>
     </li>
