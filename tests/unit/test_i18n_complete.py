@@ -121,3 +121,14 @@ def test_mails_render_in_german_by_default_and_english_on_request(template, cont
 def test_mail_subjects_are_translated():
     assert translate("Welcome to LeagueLedger!", "de") == "Willkommen bei LeagueLedger!"
     assert translate("Welcome to LeagueLedger!", "en") == "Welcome to LeagueLedger!"
+
+
+@pytest.mark.parametrize("lang", ["de", "en"])
+def test_catalogs_have_no_merge_conflict_markers(lang):
+    # babel skips such lines with only a warning, so a bad merge would ship silently.
+    po = Path(__file__).resolve().parents[2] / "app" / "i18n" / "locales" / lang / "LC_MESSAGES" / "messages.po"
+    markers = [
+        n for n, line in enumerate(po.read_text(encoding="utf-8").splitlines(), 1)
+        if line.startswith(("<<<<<<< ", ">>>>>>> ")) or line == "======="
+    ]
+    assert not markers, f"merge conflict markers in {lang}/messages.po on lines {markers}"
