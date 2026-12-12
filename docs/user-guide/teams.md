@@ -26,7 +26,8 @@ At the table (step 2), typing a name that already exists in the league picks
 the existing team instead of creating a second one. This also works with a
 different spelling that the league has stored as an alias after merging two
 teams. On the teams page (step 3) an existing name is refused with "Team name
-already exists".
+already exists"; upper and lower case make no difference. A team name has at
+most 100 characters.
 
 ## Claiming a team
 
@@ -79,13 +80,16 @@ Team admins see a **Team management** box at the bottom of the team page with
 the **Team name** field and *Save*. The box also has a *Team privacy*
 checkbox labelled "Anyone can join the team (no invitation needed)". Tick it
 and save to open the team: players then join directly, without a request.
-Untick it to go back to join requests.
+Untick it to go back to join requests. A new name is checked like the name of
+a new team: it must not be empty, longer than 100 characters or already used
+by another team of the league.
 
 ### Approving join requests
 
 Open the approve or deny link from the e-mail while logged in as a captain,
 team admin or owner of that team. Approving adds the player as an ordinary
-member. Each link works once.
+member. Each link works once. The player gets an e-mail with the answer,
+approved or declined.
 
 ## The team page
 

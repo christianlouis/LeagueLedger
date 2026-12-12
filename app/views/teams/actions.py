@@ -1,9 +1,10 @@
 """Team-related actions for team management"""
 import secrets
+from urllib.parse import quote_plus
 
 from fastapi import BackgroundTasks, Depends, Form, HTTPException, Request
 from fastapi.responses import RedirectResponse
-from sqlalchemy import func
+from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 from starlette.status import HTTP_303_SEE_OTHER
 
@@ -20,9 +21,6 @@ from .routes import get_db
 async def create_team_post(
     request: Request,
     name: str = Form(...),
-    description: str = Form(""),
-    logo_url: str = Form(""),
-    is_open: bool = Form(False),
     league_id: int = Form(None),
     db: Session = Depends(get_db),
     current_user: User = Depends(get_current_user)
@@ -33,37 +31,26 @@ async def create_team_post(
     
     selected_league = resolve_selected_league(db, league_id)
 
-    # Check if team name already exists in this league
-    existing_team = db.query(Team).filter(
-        func.lower(Team.name) == name.lower(),
-        Team.league_id == selected_league.id
-    ).first()
-    if existing_team:
+    name = " ".join(name.split())
+    error = utils.team_name_error(db, name, selected_league.id)
+    if error:
         return RedirectResponse(
-            f"/teams/?league_id={selected_league.id}&error=Team+name+already+exists",
+            f"/teams/?league_id={selected_league.id}&error={quote_plus(error)}",
             status_code=HTTP_303_SEE_OTHER
         )
-    
-    # Create team with only the fields that exist in the model
-    team_data = {
-        "name": name,
-        "league_id": selected_league.id,
-        "description": description,
-        "is_open": is_open,
-        "owner_id": current_user.id
-    }
-    
-    # Only add logo_url if it exists in the Team model
-    from sqlalchemy import inspect
-    team_columns = [c.key for c in inspect(Team).columns]
-    if "logo_url" in team_columns:
-        team_data["logo_url"] = logo_url
-    
-    team = Team(**team_data)
+
+    team = Team(name=name, league_id=selected_league.id, owner_id=current_user.id)
     db.add(team)
-    db.commit()
+    try:
+        db.commit()
+    except IntegrityError:  # two requests with the same name at the same moment
+        db.rollback()
+        return RedirectResponse(
+            f"/teams/?league_id={selected_league.id}&error={quote_plus('Team name already exists')}",
+            status_code=HTTP_303_SEE_OTHER
+        )
     db.refresh(team)
-    
+
     # Make the user an admin and captain of the team
     team_membership = TeamMembership(
         user_id=current_user.id,
@@ -75,43 +62,6 @@ async def create_team_post(
     db.commit()
 
     return RedirectResponse(f"/teams/?league_id={selected_league.id}", status_code=HTTP_303_SEE_OTHER)
-
-async def edit_team_post(
-    request: Request,
-    team_id: int,
-    name: str = Form(...),
-    description: str = Form(""),
-    logo_url: str = Form(""),
-    is_open: bool = Form(False),
-    db: Session = Depends(get_db),
-    current_user: User = Depends(get_current_user)
-):
-    """Handle team edit form submission"""
-    if not current_user:
-        return RedirectResponse("/auth/login", status_code=HTTP_303_SEE_OTHER)
-    
-    team = db.query(Team).filter(Team.id == team_id).first()
-    if not team:
-        raise HTTPException(status_code=404, detail="Team not found")
-    
-    # Check if user is admin
-    membership = db.query(TeamMembership).filter_by(
-        team_id=team.id,
-        user_id=current_user.id,
-        is_admin=True
-    ).first()
-    
-    if not membership:
-        raise HTTPException(status_code=403, detail="You don't have permission to update this team")
-    
-    # Update team details
-    team.name = name
-    team.description = description
-    team.logo_url = logo_url
-    team.is_open = is_open
-    db.commit()
-    
-    return RedirectResponse(f"/teams/{team_id}", status_code=HTTP_303_SEE_OTHER)
 
 async def join_team_request(
     request: Request,
@@ -320,16 +270,27 @@ def update_team(
     if not membership:
         raise HTTPException(status_code=403, detail="You don't have permission to update this team")
     
+    team_name = " ".join(team_name.split())
+    error = utils.team_name_error(db, team_name, team.league_id, exclude_team_id=team.id)
+    if error:
+        return RedirectResponse(f"/teams/{team_id}?error={quote_plus(error)}", status_code=303)
+
     # Update team details
     team.name = team_name
     # "Anyone can join" is ``is_open`` (join without approval); ``is_public`` has
     # no effect on joining and is left alone (#299).
     team.is_open = is_open
-    db.commit()
-    
+    try:
+        db.commit()
+    except IntegrityError:  # another team took the name at the same moment
+        db.rollback()
+        return RedirectResponse(
+            f"/teams/{team_id}?error={quote_plus('Team name already exists')}", status_code=303)
+
     return RedirectResponse(f"/teams/{team_id}", status_code=303)
 
-async def approve_join_request(request: Request, token: str, db: Session = Depends(get_db)):
+async def approve_join_request(request: Request, token: str, db: Session = Depends(get_db),
+                               background_tasks: BackgroundTasks = None):
     """Approve a team join request using the provided token"""
     # Find the join request by token
     join_request = db.query(TeamJoinRequest).filter_by(request_token=token).first()
@@ -417,7 +378,6 @@ async def approve_join_request(request: Request, token: str, db: Session = Depen
     
     # Send notification to the user (if email sending is available)
     try:
-        background_tasks = BackgroundTasks()
         await send_join_request_response(
             user_email=requester.email,
             user_name=requester.username,
@@ -439,7 +399,8 @@ async def approve_join_request(request: Request, token: str, db: Session = Depen
         }
     )
 
-async def deny_join_request(request: Request, token: str, db: Session = Depends(get_db)):
+async def deny_join_request(request: Request, token: str, db: Session = Depends(get_db),
+                            background_tasks: BackgroundTasks = None):
     """Deny a team join request using the provided token"""
     # Find the join request by token
     join_request = db.query(TeamJoinRequest).filter_by(request_token=token).first()
@@ -497,7 +458,6 @@ async def deny_join_request(request: Request, token: str, db: Session = Depends(
     
     # Send notification to the user (if email sending is available)
     try:
-        background_tasks = BackgroundTasks()
         await send_join_request_response(
             user_email=requester.email,
             user_name=requester.username,

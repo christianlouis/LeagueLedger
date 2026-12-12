@@ -39,6 +39,7 @@ from sqlalchemy import func
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
+from . import localtime
 from .models import Event, Pub, PubTable, TableBooking
 
 logger = logging.getLogger(__name__)
@@ -88,12 +89,8 @@ def utcnow() -> datetime:
 
 
 def localnow() -> datetime:
-    """Event dates are stored as naive local time (Europe/Berlin)."""
-    try:
-        from zoneinfo import ZoneInfo
-        return datetime.now(ZoneInfo(os.getenv("TZ_LOCAL", "Europe/Berlin"))).replace(tzinfo=None)
-    except Exception:  # pragma: no cover - zoneinfo data missing
-        return datetime.now()
+    """Event dates are stored as naive local time (app/localtime.py)."""
+    return localtime.local_now()
 
 
 # --------------------------------------------------------------------------- #
@@ -289,13 +286,8 @@ def run_housekeeping() -> List[int]:
 
 
 def to_utc(local: datetime) -> datetime:
-    """Naive Berlin time (event dates) -> naive UTC (hold_until, created_at)."""
-    try:
-        from zoneinfo import ZoneInfo
-        zone = ZoneInfo(os.getenv("TZ_LOCAL", "Europe/Berlin"))
-        return local.replace(tzinfo=zone).astimezone(timezone.utc).replace(tzinfo=None)
-    except Exception:  # pragma: no cover
-        return local
+    """Naive pub time (event dates) -> naive UTC (hold_until, created_at)."""
+    return localtime.to_utc(local)
 
 
 def night_bookings(db: Session, event_id: int) -> Dict[int, TableBooking]:

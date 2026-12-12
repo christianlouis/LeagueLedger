@@ -30,7 +30,7 @@ by a database lock: ``GET_LOCK`` on MySQL, a session-level advisory lock
 database at head and does nothing.
 
 PostgreSQL (#183) is only ever set up by Alembic from an empty database (data
-comes over with ``scripts/mysql_to_postgres.py``), so the pre-Alembic path
+comes over with ``python -m app.tools.mysql_to_postgres``), so the pre-Alembic path
 with the frozen MySQL-era helpers is refused there.
 """
 import contextlib

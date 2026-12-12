@@ -86,7 +86,7 @@ page, `403` or `404`; visitors are sent to the login).
 | Check-in poster | `/checkin/poster` | ✓ | own venue | own league | own venue | own pub | – | – | – |
 | QR sets and codes, PDF, admin link | `/qr/…` (except `/qr/code/…`) | ✓ | – | – | – | – | – | – | – |
 | Admin area, leagues, pubs, pub groups | `/admin/…` | ✓ | – | – | – | – | – | – | – |
-| Edit team | `POST /teams/{id}/edit`, `/update` | –⁵ | – | – | – | – | own team⁶ | – | – |
+| Edit team | `POST /teams/{id}/update` | –⁵ | – | – | – | – | own team⁶ | – | – |
 | Approve / deny join requests | `/teams/approve-request/…` | – | – | – | – | – | own team | – | – |
 | Check in, redeem codes, join teams | `/checkin/…`, `/redeem/…`, `/teams/…/join` | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | login |
 

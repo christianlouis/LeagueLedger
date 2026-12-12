@@ -139,8 +139,6 @@ Open:
 
 Smaller items found while documenting the code, not tracked as milestones:
 
-- `app/schemas.py` (Pydantic models) and the dependencies `requires_login` /
-  `requires_admin` in `app/utils/auth.py` are not used by any route.
 - `user_points` and `event_attendees` are no longer written; they only take
   part in the data export and account deletion.
 - `pyproject.toml` still has per-file Ruff ignores for older files that are

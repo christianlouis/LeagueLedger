@@ -17,6 +17,7 @@ from sqlalchemy import func
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
+from . import localtime
 from .models import Event, EventAttendee, EventPlayer, EventResult, League, Team
 from .pubs import league_frozen
 from .quiz_results import (
@@ -52,7 +53,7 @@ class SeriesResult:
 
 def plan_horizon(today: Optional[date] = None) -> date:
     """The last day a night may be planned on: ``MAX_PLAN_YEARS`` from today."""
-    return (today or date.today()) + timedelta(days=MAX_PLAN_YEARS * 366)
+    return (today or localtime.local_today()) + timedelta(days=MAX_PLAN_YEARS * 366)
 
 
 def check_horizon(day: Optional[date], today: Optional[date] = None) -> None:
@@ -208,7 +209,7 @@ def _has_bookings(db: Session, event: Event) -> bool:
 
 
 def _require_not_past(day: date) -> None:
-    if day < date.today():
+    if day < localtime.local_today():
         raise ScheduleError("in_past")
 
 
@@ -251,7 +252,7 @@ def restore_night(db: Session, event: Event) -> None:
     """Undo a cancellation of a night that is still ahead (caller commits)."""
     _lock(db, event)
     _require_changeable(event, STATUS_CANCELLED)
-    if event.event_date.date() < date.today():
+    if event.event_date.date() < localtime.local_today():
         raise ScheduleError("past_night")
     if _night_on(db, event.league_id, event.location or "", event.event_date.date(),
                  exclude_id=event.id) is not None:
@@ -284,7 +285,8 @@ def _claim_night_key(db: Session, event: Event) -> None:
 
 
 def today_start(now: Optional[datetime] = None) -> datetime:
-    return datetime.combine((now or datetime.now()).date(), time.min)
+    """Midnight of today at the pub (``TZ_LOCAL``), not of the server's UTC day."""
+    return datetime.combine((now or localtime.local_now()).date(), time.min)
 
 
 def upcoming_nights(db: Session, league_id: int, venue: Optional[str] = None, limit: Optional[int] = 5,

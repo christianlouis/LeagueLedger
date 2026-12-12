@@ -1,160 +1,135 @@
 #!/usr/bin/env python3
-from fastapi import APIRouter, Request, Depends, HTTPException
+from fastapi import APIRouter, Request, Depends
 from sqlalchemy.orm import Session
 from sqlalchemy.sql import func
 from fastapi.responses import HTMLResponse, RedirectResponse
 
 from ..db import get_db
+from ..league_context import scoped_selected_league
+from ..league_tables import all_time_record, split_guests
+from ..quiz_results import league_standings, published_only
+from ..seasons import current_season, season_window
+from ..team_stats import team_overview
+from ..tenant import league_ids_in_scope
 from ..templates_config import templates
 from .. import models
-from ..redemptions import counted_redemption_join
 
 router = APIRouter()
 
+PREVIEW_ROWS = 5
+RECENT_NIGHTS = 5
+
+
+def _table_preview(db: Session, league, own_team_ids) -> dict:
+    """Top of the current season's table of ``league`` plus the user's own teams.
+
+    Same numbers as the league table (``league_standings`` + guest list); a
+    league without results gives no rows and the page shows no table (#299:
+    this block used to be three invented teams).
+    """
+    season = current_season(db, league.id)
+    window = season_window(season)
+    table = league_standings(db, league.id, cutoff=window.cutoff, until=window.until)
+    regulars, _guests = split_guests(league, table, all_time_record(db, league))
+    regulars = [entry for entry in regulars if entry["quiz_nights"]]
+    rows = list(regulars[:PREVIEW_ROWS])
+    own_below = [(index, entry) for index, entry in enumerate(regulars) if index >= PREVIEW_ROWS
+                 and entry["id"] in own_team_ids]
+    rows += [entry for _index, entry in own_below]
+    return {
+        "league": league,
+        "season": season,
+        "rows": rows,
+        # An ellipsis row only when teams are really left out before the user's own team.
+        "gap": bool(own_below) and own_below[0][0] > PREVIEW_ROWS,
+        "total": len(regulars),
+    }
+
+
 @router.get("/")
 def user_dashboard(request: Request, db: Session = Depends(get_db)):
-    """User dashboard showing teams, events and stats"""
-    try:
-        # Get user ID from session instead of using hardcoded admin
-        user_id = request.session.get("user_id")
-        if not user_id:
-            # Redirect to login if not authenticated
-            return RedirectResponse("/auth/login", status_code=303)
+    """The player's start page: own teams, their place and their latest quiz nights.
 
-        # Fetch user data from the database using session user ID
-        user = db.query(models.User).get(user_id)
-        if not user:
-            raise HTTPException(status_code=404, detail="User not found")
+    Everything comes from published quiz nights, the same source as the league
+    table and the team page (``team_overview``).
+    """
+    user_id = request.session.get("user_id")
+    if not user_id:
+        return RedirectResponse("/auth/login", status_code=303)
+    user = db.get(models.User, user_id)
+    if not user:
+        return RedirectResponse("/auth/login", status_code=303)
 
-        # Initialize default values in case of errors
-        team_count = 0
-        total_points = 0
-        event_count = 0
-        recent_events = []
-        user_teams = []
+    teams = (
+        db.query(models.Team)
+        .join(models.TeamMembership, models.TeamMembership.team_id == models.Team.id)
+        .filter(models.TeamMembership.user_id == user_id)
+        .order_by(models.Team.name)
+        .all()
+    )
 
-        # Get team memberships - check both TeamMember and TeamMembership models
-        if hasattr(models, "TeamMembership"):
-            # Primary check - use TeamMembership model
-            team_count = db.query(func.count(models.TeamMembership.team_id))\
-                .filter(models.TeamMembership.user_id == user_id)\
-                .scalar() or 0
+    user_teams = []
+    recent_nights = []
+    for team in teams:
+        overview = team_overview(db, team)
+        standing = overview["standing"]
+        user_teams.append({
+            "id": team.id,
+            "name": team.name,
+            "league_name": team.league.name if team.league else "",
+            "rank": standing["rank"] if standing else None,
+            "table_size": overview["table_size"],
+            "league_points": standing["league_points"] if standing else None,
+            "is_guest": overview["is_guest"],
+            "nights": len(overview["nights"]),
+        })
+        for night in overview["nights"][:RECENT_NIGHTS]:
+            recent_nights.append({
+                "event_id": night["event"].id,
+                "date": night["date"],
+                "venue": night["venue"],
+                "team_id": team.id,
+                "team_name": team.name,
+                "placement": night["placement"],
+                "teams": night["teams"],
+                "quiz_points": night["quiz_points"],
+            })
+    recent_nights.sort(key=lambda night: (night["date"], night["event_id"]), reverse=True)
+    recent_nights = recent_nights[:RECENT_NIGHTS]
 
-            # Get user teams
-            user_teams = db.query(models.Team)\
-                .join(models.TeamMembership)\
-                .filter(models.TeamMembership.user_id == user_id)\
-                .all()
-        elif hasattr(models, "TeamMember"):
-            # Fallback to TeamMember model if TeamMembership doesn't exist
-            team_count = db.query(func.count(models.TeamMember.team_id))\
-                .filter(models.TeamMember.user_id == user_id)\
-                .scalar() or 0
+    ranks = [team["rank"] for team in user_teams if team["rank"]]
 
-            # Get user teams
-            user_teams = db.query(models.Team)\
-                .join(models.TeamMember)\
-                .filter(models.TeamMember.user_id == user_id)\
-                .all()
+    # Nights the user was on a team sheet (check-in, QR scan or added by the quizmaster).
+    night_count = (
+        db.query(func.count(func.distinct(models.EventPlayer.event_id)))
+        .join(models.Event, models.Event.id == models.EventPlayer.event_id)
+        .filter(models.EventPlayer.user_id == user_id, published_only())
+        .scalar() or 0
+    )
 
-        # Get total points from QRCode redemptions
-        # First try directly from QRCodes tied to user
-        total_points_result = db.query(func.sum(models.QRRedemption.points))\
-            .filter(models.QRRedemption.user_id == user_id, models.QRRedemption.qr_code_id.isnot(None))\
-            .first()
+    # The table of the league the user plays in; without a team the league this
+    # visit is about (inside a pub's bubble its house league).
+    scope = league_ids_in_scope()
+    playable = [team.league for team in teams if team.league is not None and team.league.is_active]
+    league = next((entry for entry in playable if scope is None or entry.id in scope), None)
+    if league is None:
+        league = scoped_selected_league(db, None)
+    table = _table_preview(db, league, {team.id for team in teams}) if league is not None else None
 
-        if total_points_result and total_points_result[0]:
-            total_points = total_points_result[0]
-        else:
-            # Fallback to UserPoints model if available
-            if hasattr(models, "UserPoints"):
-                points_result = db.query(func.sum(models.UserPoints.points))\
-                    .filter(models.UserPoints.user_id == user_id)\
-                    .first()
-                
-                if points_result and points_result[0]:
-                    total_points = points_result[0]
+    return templates.TemplateResponse(
+        "dashboard/index.html",
+        {
+            "request": request,
+            "user": user,
+            "team_count": len(user_teams),
+            "night_count": night_count,
+            "best_rank": min(ranks) if ranks else None,
+            "user_teams": user_teams,
+            "recent_nights": recent_nights,
+            "table": table,
+        }
+    )
 
-        # Check if EventAttendee model exists before querying
-        if hasattr(models, "EventAttendee") and hasattr(models, "Event"):
-            # Get event count safely
-            event_count_result = db.query(func.count(models.EventAttendee.event_id))\
-                .filter(models.EventAttendee.user_id == user_id)\
-                .first()
-
-            if event_count_result and event_count_result[0]:
-                event_count = event_count_result[0]
-
-            # Recent events - only if both models exist
-            recent_events = db.query(models.Event)\
-                .join(models.EventAttendee)\
-                .filter(models.EventAttendee.user_id == user_id)\
-                .order_by(models.Event.event_date.desc())\
-                .limit(5)\
-                .all()
-
-        # Get user teams with enhanced data for display
-        user_teams_enhanced = []
-        
-        if user_teams:
-            # Get all team points to calculate ranks within each league
-            team_points_query = db.query(
-                models.Team.id,
-                models.Team.league_id,
-                func.sum(models.QRRedemption.points).label('total_points')
-            ).outerjoin(
-                models.QRRedemption,
-                counted_redemption_join()
-            ).group_by(models.Team.id, models.Team.league_id)
-            
-            team_points = {}
-            points_by_league = {}
-            for row in team_points_query.all():
-                points = row.total_points or 0
-                team_points[row.id] = points
-                points_by_league.setdefault(row.league_id, []).append((row.id, points))
-
-            team_ranks = {}
-            for teams_in_league in points_by_league.values():
-                ranked_teams = sorted(teams_in_league, key=lambda x: x[1], reverse=True)
-                team_ranks.update({team_id: i + 1 for i, (team_id, _) in enumerate(ranked_teams)})
-            
-            # Enhance user teams with rank and points data
-            for team in user_teams:
-                points = team_points.get(team.id, 0)
-                rank = team_ranks.get(team.id, len(team_ranks) + 1)
-                
-                user_teams_enhanced.append({
-                    'id': team.id,
-                    'name': team.name,
-                    'league_name': team.league.name if team.league else "Default League",
-                    'points': points,
-                    'rank': rank,
-                    'description': getattr(team, 'description', None)
-                })
-        
-        # Find best rank if the user has any teams
-        best_rank = None
-        if user_teams_enhanced:
-            ranks = [team['rank'] for team in user_teams_enhanced]
-            best_rank = min(ranks) if ranks else None
-
-        return templates.TemplateResponse(
-            "dashboard/index.html", 
-            {
-                "request": request,
-                "user": user,
-                "team_count": team_count,
-                "total_points": total_points,
-                "event_count": event_count,
-                "recent_events": recent_events,
-                "user_teams": user_teams_enhanced,
-                "best_rank": best_rank
-            }
-        )
-    except Exception as e:
-        print(f"Dashboard error: {str(e)}")
-        raise HTTPException(status_code=500, detail=f"Dashboard error: {str(e)}")
 
 @router.get("/scan", response_class=HTMLResponse)
 def scan_qr_page(request: Request, db: Session = Depends(get_db)):

@@ -1391,9 +1391,6 @@ msgstr "Password"
 msgid "Having trouble logging in? Make sure your browser accepts cookies."
 msgstr "Having trouble logging in? Make sure your browser accepts cookies."
 
-msgid "Remember me"
-msgstr "Remember me"
-
 msgid "Forgot Password?"
 msgstr "Forgot Password?"
 
@@ -1469,8 +1466,8 @@ msgstr "Change Picture"
 msgid "Remove Picture"
 msgstr "Remove Picture"
 
-msgid "JPG/PNG only"
-msgstr "JPG/PNG only"
+msgid "JPG, PNG or WebP"
+msgstr "JPG, PNG or WebP"
 
 msgid "Account Type"
 msgstr "Account Type"
@@ -4767,3 +4764,24 @@ msgstr "The test message was not accepted. See the list of deliveries below."
 
 msgid "The delivery will be sent again in a moment."
 msgstr "The delivery will be sent again in a moment."
+
+msgid "All teams"
+msgstr "All teams"
+
+msgid "Best place this season"
+msgstr "Best place this season"
+
+msgid "No quiz night with a result for your teams yet."
+msgstr "No quiz night with a result for your teams yet."
+
+msgid "Quiz nights played"
+msgstr "Quiz nights played"
+
+msgid "Your latest quiz nights"
+msgstr "Your latest quiz nights"
+
+msgid "Please enter a team name"
+msgstr "Please enter a team name"
+
+msgid "Team names have at most 100 characters"
+msgstr "Team names have at most 100 characters"

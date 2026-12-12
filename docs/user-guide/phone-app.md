@@ -38,8 +38,11 @@ phone, its scanner keeps working offline:
    one: **Redeem saved code** or **Finish saved check-in**. Tap it to continue
    as if you had just scanned.
 
-A saved scan stays on the phone until you open it, so nothing is lost;
+A saved code stays on the phone until you open it, so nothing is lost;
 redeeming a code twice does no harm because LeagueLedger checks every code.
+A saved **check-in** is only offered on the day you scanned it: a check-in
+always counts for the quiz night of the day it is sent, so one from yesterday
+is dropped instead of landing on the wrong night.
 Up to 50 scans are kept. Other pages show "No connection" while offline.
 
 !!! warning "Finish saved check-ins on the same day"

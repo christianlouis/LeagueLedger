@@ -20,9 +20,9 @@ from ..models import (
     User, League, Team, TeamMembership, QRCode, QRSet, TeamAchievement, Event,
     OAuthAccount, TeamJoinRequest, EventAttendee, UserPoints, QRRedemption,
     EventResult, LeagueQuizmaster, EventPlayer, VenuePublican, EventChange, LeagueChange, PubPublican,
-    NightMailDelivery,
+    NightMailDelivery, TableBooking,
 )
-from .. import admin_audit
+from .. import admin_audit, bookings
 from ..templates_config import templates
 from ..quiz_results import STATUS_CANCELLED
 from ..auth.permissions import require_admin
@@ -616,6 +616,22 @@ async def delete_record(
                 status_code=409,
                 detail=(f"This team has results from {nights} quiz night(s) and cannot be deleted. "
                         "Merge it into another team instead (Quizmaster > Teams)."),
+            )
+    if model_name == 'event':
+        # Deleting a night cascades to its table bookings. Bookings with money on
+        # them are the record for the refund and the pub's payout, so such a night
+        # is called off in the schedule (paid tables become "refund due") and
+        # stays in the database (#299).
+        paid = db.query(TableBooking).filter(
+            TableBooking.event_id == record_id,
+            TableBooking.status.in_(bookings.MONEY + (bookings.PENDING,)),
+        ).count()
+        if paid:
+            raise HTTPException(
+                status_code=409,
+                detail=(f"This night has {paid} table booking(s) with a payment and cannot be deleted. "
+                        "Call the night off in the season plan instead (Quizmaster > Season plan); "
+                        "paid tables are then listed for a refund."),
             )
     admin_audit.audit(db, request.user, action, record, admin_audit.deleted(record))
 
