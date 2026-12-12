@@ -29,6 +29,8 @@ ready-to-copy snippet.
 
 ## 2. Public JSON
 
+For new integrations use the [Public API v1](public-api.md) (more data, keys, writes).
+
 * `GET /api/public/leagues` – active leagues (`name`, `slug`).
 * `GET /api/public/leagues/<slug>/standings` – same parameters as the widget
   (except `view`/`print`). Returns `league`, `season`, `stage`, `from`, `to`,
