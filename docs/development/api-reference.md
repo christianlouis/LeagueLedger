@@ -7,6 +7,9 @@ are wired up in `app/main.py`; the handlers live in `app/views/`.
 FastAPI's generated schema is served at `/openapi.json`. It lists every route that is not hidden with
 `include_in_schema=False`; the health, PWA, push and a few alias routes are
 hidden, so the tables below are the complete map, grouped by purpose.
+There is no Swagger UI or ReDoc page (`/docs` and `/redoc` answer 404): both
+load their scripts from a CDN, which the Content-Security-Policy does not
+allow. Load `/openapi.json` into the API tool of your choice instead.
 
 ## Machine-facing APIs
 
@@ -109,7 +112,7 @@ to pass the origin check (see [Backend Development](backend-dev.md#csrf)).
 | `/setup` | `setup.py` | First-run setup |
 | `/auth/…` | `auth.py` | Login, registration, OAuth login and callbacks, e-mail verification, password reset, profile, data export, account deletion |
 | `/login`, `/register`, `/profile`, `/logout`, `/scan` | `convenience.py` | Short redirects to the real pages |
-| `/dashboard` | `dashboard.py` | Personal dashboard |
+| `/dashboard` | `dashboard.py` | Personal dashboard: own teams with their place in the current season, latest quiz nights, the league table and the code box |
 | `/teams/…` | `teams/` | Team list, team page, create, join, leave, join requests |
 | `/leaderboard/…` | `leaderboard.py`, `admin_pubs.py` | League tables, night pages, CSV export, share images, pub group tables |
 | `/leagues/{slug}…` | `leagues.py` | Public league page, CSV exports, logo, TV view |

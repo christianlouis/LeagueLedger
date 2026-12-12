@@ -19,8 +19,14 @@
           id="username"
           name="username"
           required
+          minlength="3"
+          maxlength="30"
+          pattern="[A-Za-z0-9_\-]+"
+          autocomplete="username"
+          aria-describedby="username-hint"
           class="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-kdq-focus focus:border-kdq-focus"
         >
+        <p id="username-hint" class="mt-1 text-xs text-gray-500">{{ _("Usernames have 3 to 30 characters: letters, numbers, underscores and hyphens.") }}</p>
       </div>
       
       <div>

@@ -114,10 +114,7 @@ def test_create_team_makes_creator_admin_and_captain(db_session):
     response = run(
         actions.create_team_post(
             request=make_request(creator.id),
-            name="Pub Pundits",
-            description="We know things",
-            logo_url="",
-            is_open=True,
+            name="  Pub   Pundits ",
             league_id=None,
             db=db_session,
             current_user=creator,
@@ -128,7 +125,7 @@ def test_create_team_makes_creator_admin_and_captain(db_session):
     assert response.status_code == 303
     assert team.owner_id == creator.id
     assert team.league_id == get_default_league(db_session).id
-    assert team.is_open is True
+    assert team.is_open is False  # a new team is closed; the captain opens it on the team page
     member = membership(db_session, team, creator)
     assert member.is_admin is True
     assert member.is_captain is True
@@ -164,9 +161,6 @@ def test_create_team_allows_same_name_in_another_league(db_session):
         actions.create_team_post(
             request=make_request(creator.id),
             name="Pub Pundits",
-            description="",
-            logo_url="",
-            is_open=False,
             league_id=other.id,
             db=db_session,
             current_user=creator,

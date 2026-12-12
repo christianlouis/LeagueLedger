@@ -59,7 +59,10 @@ load_dotenv()
 init_sentry()
 
 # Create the FastAPI application
-app = FastAPI(title="LeagueLedger")
+# No Swagger UI / ReDoc pages: both load their scripts from a CDN, which the
+# Content-Security-Policy (app/security_headers.py) blocks, so /docs and /redoc
+# were blank pages (#299). The schema itself stays at /openapi.json.
+app = FastAPI(title="LeagueLedger", docs_url=None, redoc_url=None)
 
 # Security configuration (fails closed in production, see app/security_config.py)
 SECRET_KEY = get_secret_key()

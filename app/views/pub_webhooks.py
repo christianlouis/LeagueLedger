@@ -7,15 +7,15 @@ publicans only (same rule as the showcase). Sending: app/outbound_webhooks.py.
 """
 from __future__ import annotations
 
-from datetime import datetime, timezone
+from datetime import datetime
 from typing import Optional
-from zoneinfo import ZoneInfo
 
 from fastapi import APIRouter, Depends, Request
 from fastapi.concurrency import run_in_threadpool
 from fastapi.responses import HTMLResponse, RedirectResponse
 from sqlalchemy.orm import Session
 
+from .. import localtime
 from .. import outbound_webhooks as ow
 from ..models import PubWebhook, WebhookDelivery
 from ..showcase import can_edit_showcase
@@ -54,10 +54,10 @@ transport = None
 
 
 def local_time(value: Optional[datetime]) -> str:
-    """Stored UTC time as Berlin time for the page."""
+    """Stored UTC time as pub time (``TZ_LOCAL``) for the page."""
     if value is None:
         return ""
-    return value.replace(tzinfo=timezone.utc).astimezone(ZoneInfo("Europe/Berlin")).strftime("%d.%m.%Y %H:%M")
+    return localtime.from_utc(value).strftime("%d.%m.%Y %H:%M")
 
 
 def _access(request: Request, db: Session, pub_id: int):

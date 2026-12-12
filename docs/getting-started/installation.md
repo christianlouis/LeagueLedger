@@ -38,9 +38,8 @@ only a few values through from `.env`: `SECRET_KEY`, `ADMIN_EMAIL`,
 `ADMIN_PASSWORD`, `LEAGUELEDGER_BASE_URL` and the credentials of the Authentik,
 Google, Apple, GitHub, Facebook, LinkedIn and netID logins (Microsoft and
 Discord are commented out). Because the source folder is mounted into the container, the app also loads
-`.env` at start-up; values set in `docker-compose.yml` win. To be sure a
-variable reaches every part of the app (and `python -m app.migrate`), add it
-to the `environment:` block of the `app` service.
+`.env` at start-up, before anything else is configured (`python -m
+app.migrate` reads it too); values set in `docker-compose.yml` win.
 
 ### Step 3: Start with Docker Compose
 
@@ -138,11 +137,9 @@ MAIL_FROM_NAME=LeagueLedger
 psycopg 3 driver, `mysql://` URLs use PyMySQL. All options are described in the
 [Configuration Guide](configuration.md).
 
-Export the variables into your shell before running the commands below, for
-example `set -a; . ./.env; set +a` on macOS/Linux. `python -m app.migrate`
-does not read `.env` at all, and the app reads it only after the database
-settings and a few base-URL values have already been taken from the
-environment, so a value that exists only in `.env` can be missed.
+The app and `python -m app.migrate` read the `.env` file in the project root
+themselves, before the database connection is set up. Variables that are
+already set in your shell win over the file.
 
 ### Step 5: Initialize the Database
 

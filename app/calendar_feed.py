@@ -2,7 +2,8 @@
 
 Times in LeagueLedger are the venue's wall-clock time (naive datetimes); the
 feed publishes them as Europe/Berlin local time with a VTIMEZONE block, so
-calendar apps show 19:00 whatever the server's time zone is.
+calendar apps show 19:00 whatever the server's time zone is. With another
+``TZ_LOCAL`` the times go out in UTC instead (app/localtime.py).
 """
 from __future__ import annotations
 
@@ -10,6 +11,7 @@ from datetime import date, datetime, timedelta, timezone
 from typing import Iterable, List, Optional
 from urllib.parse import urlsplit
 
+from . import localtime
 from .base_url import public_base_url  # noqa: F401  (imported from here by the views)
 
 TZID = "Europe/Berlin"
@@ -52,13 +54,8 @@ def sequence_of(created: Optional[datetime], updated: Optional[datetime]) -> int
 
 
 def local_iso(value: datetime) -> str:
-    """ISO 8601 with the Europe/Berlin offset (plain ISO if no tz data is installed)."""
-    try:
-        from zoneinfo import ZoneInfo
-
-        return value.replace(tzinfo=ZoneInfo(TZID)).isoformat()
-    except Exception:  # pragma: no cover - zoneinfo/tzdata missing
-        return value.isoformat()
+    """ISO 8601 with the offset of the pubs' zone (``TZ_LOCAL``, default Europe/Berlin)."""
+    return localtime.local_iso(value)
 
 
 def escape_text(value: Optional[str]) -> str:
@@ -109,6 +106,8 @@ def build_calendar(name: str, events: Iterable[dict], now: Optional[datetime] = 
     optionally ``last_modified`` (naive UTC datetime) and ``sequence``.
     """
     stamp = _utc_stamp(now or datetime.now(timezone.utc))
+    zone_name = localtime.zone_name()
+    berlin = zone_name == TZID
     lines = [
         "BEGIN:VCALENDAR",
         "VERSION:2.0",
@@ -116,10 +115,10 @@ def build_calendar(name: str, events: Iterable[dict], now: Optional[datetime] = 
         "CALSCALE:GREGORIAN",
         "METHOD:PUBLISH",
         f"X-WR-CALNAME:{escape_text(name)}",
-        f"X-WR-TIMEZONE:{TZID}",
+        f"X-WR-TIMEZONE:{zone_name}",
         "REFRESH-INTERVAL;VALUE=DURATION:PT6H",
         "X-PUBLISHED-TTL:PT6H",
-        *VTIMEZONE,
+        *(VTIMEZONE if berlin else []),
     ]
     for event in events:
         start: datetime = event["start"]
@@ -131,8 +130,15 @@ def build_calendar(name: str, events: Iterable[dict], now: Optional[datetime] = 
             lines += [f"DTSTART;VALUE=DATE:{_date(start.date())}",
                       f"DTEND;VALUE=DATE:{_date(start.date() + timedelta(days=1))}"]
         else:
-            lines += [f"DTSTART;TZID={TZID}:{_local(start)}",
-                      f"DTEND;TZID={TZID}:{_local(start + DEFAULT_DURATION)}"]
+            if berlin:
+                lines += [f"DTSTART;TZID={TZID}:{_local(start)}",
+                          f"DTEND;TZID={TZID}:{_local(start + DEFAULT_DURATION)}"]
+            else:
+                # Another TZ_LOCAL: no VTIMEZONE block for it here, so the times go
+                # out as UTC, which every calendar app converts by itself.
+                end = start + DEFAULT_DURATION
+                lines += [f"DTSTART:{_utc_stamp(localtime.to_utc(start).replace(tzinfo=timezone.utc))}",
+                          f"DTEND:{_utc_stamp(localtime.to_utc(end).replace(tzinfo=timezone.utc))}"]
         lines.append(f"SUMMARY:{escape_text(event['summary'])}")
         if event.get("location"):
             lines.append(f"LOCATION:{escape_text(event['location'])}")

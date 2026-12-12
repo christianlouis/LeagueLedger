@@ -5,11 +5,11 @@ LeagueLedger is configured entirely through environment variables. Start from
 In Docker and Kubernetes, pass the variables to the container (`--env-file`,
 `env_file:`, a Kubernetes `Secret`/`ConfigMap`).
 
-The app also loads a `.env` file from its working directory at start-up
-(python-dotenv, existing environment variables win), but only after the
-database settings and some base-URL values were read, and
-`python -m app.migrate` does not load it at all. For a local install, export
-the file into your shell instead: `set -a; . ./.env; set +a`.
+The app also loads a `.env` file from the project root (the folder that
+contains `app/`) with python-dotenv, before the database connection and
+everything else is configured; `python -m app.migrate` and the tools under
+`app/tools` read it too. Variables that are already set in the environment
+win over the file.
 
 Every optional feature is **off** while its variables are empty: the matching
 buttons and pages are simply hidden.
@@ -29,8 +29,8 @@ buttons and pages are simply hidden.
 | `APP_BASE_URL` | – | Older name, read as a fallback wherever `LEAGUELEDGER_BASE_URL` is empty. |
 | `CORS_ALLOWED_ORIGINS` | – | Extra trusted origins, comma-separated (e.g. a site that embeds LeagueLedger). `*` is ignored on purpose. |
 | `SESSION_COOKIE_SECURE` | `true`, unless the base URL is set to an `http://` address | Secure flag of the session cookie. |
-| `TZ_LOCAL` | `Europe/Berlin` | Local time zone of the quiz nights. Night times are stored as naive local times; this zone decides "now" for booking deadlines, the validity of winner cards, the night mail and the quiet hours of Web Push. Some outputs always label times as Europe/Berlin, whatever this value: the calendar feed, the `start` field of the Public API, outbound webhooks and the pub showcase. Instances outside that zone are not fully supported yet. |
-| `TZ` | container default (UTC) | Not read by the app itself, but some views (season plan, "upcoming nights") use the process clock to decide what "today" is. Set it to the same zone as `TZ_LOCAL` (e.g. `TZ=Europe/Berlin`) so the day boundary is right. |
+| `TZ_LOCAL` | `Europe/Berlin` | Local time zone of the quiz nights. Night times are stored as naive local times; this zone decides "now" and "today" everywhere: season plan, upcoming nights, check-in, booking deadlines, the validity of winner cards, the night mail and the quiet hours of Web Push. The Public API (`start`), outbound webhooks (`timezone`) and the calendar feed use it too; with a zone other than Europe/Berlin the calendar feed sends its times in UTC. An unknown zone name falls back to Europe/Berlin. |
+| `TZ` | container default (UTC) | Not read by the app. The server may stay in UTC: the day boundary comes from `TZ_LOCAL`. It only changes the timestamps of the log lines. |
 
 !!! warning "Always set `LEAGUELEDGER_BASE_URL`"
     Without it, links (QR codes, OAuth callbacks, the calendar feed) are built
@@ -91,6 +91,7 @@ SMTP settings are read once at start-up. See [Email Service](../integrations/ema
 | `MAIL_USERNAME` / `MAIL_PASSWORD` | – | SMTP login; skipped when either is empty. |
 | `MAIL_FROM` | `noreply@leagueledger.net` | Sender address. |
 | `MAIL_FROM_NAME` | `LeagueLedger` | Sender name. |
+| `MAIL_TIMEOUT` | `20` | Seconds to wait for the mail server before a send counts as failed. |
 | `NIGHT_MAIL_SEND_HOUR` | `9` | Local hour on the day after a quiz night when the night mail goes out. |
 | `NIGHT_MAIL_MAX_AGE_DAYS` | `7` | Older nights are never mailed. |
 

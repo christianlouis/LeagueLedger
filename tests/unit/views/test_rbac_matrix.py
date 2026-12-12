@@ -37,6 +37,7 @@ from starlette.middleware.sessions import SessionMiddleware
 from app.auth.middleware import SessionAuthBackend
 from app.db import get_db as app_get_db
 from app.models import (
+    ApiKey,
     Base,
     Event,
     EventResult,
@@ -47,6 +48,7 @@ from app.models import (
     PubNews,
     PubPublican,
     PubTable,
+    PubWebhook,
     QRCode,
     QRSet,
     Season,
@@ -63,6 +65,7 @@ from app.views import (
     admin,
     admin_leagues,
     admin_pubs,
+    api_keys,
     bookings,
     calendar,
     checkin,
@@ -70,6 +73,8 @@ from app.views import (
     leaderboard,
     leagues,
     pub_pages,
+    pub_setup,
+    pub_webhooks,
     public,
     qr,
     quiz_results,
@@ -125,6 +130,9 @@ def build_app(session_factory) -> FastAPI:
     app.include_router(leagues.router, prefix="/leagues")
     app.include_router(pub_pages.router, prefix="/pubs")
     app.include_router(pub_pages.manage_router, prefix="/quizmaster/pubs")
+    app.include_router(pub_webhooks.manage_router, prefix="/quizmaster/pubs")
+    app.include_router(api_keys.router, prefix="/quizmaster/api-keys")
+    app.include_router(pub_setup.router, prefix="/quizmaster/setup")
     app.include_router(bookings.router, prefix="/pubs")
     app.include_router(bookings.manage_router, prefix="/quizmaster/pubs")
     app.include_router(public.api_router, prefix="/api/public")
@@ -144,6 +152,7 @@ def build_app(session_factory) -> FastAPI:
             session.close()
 
     app.dependency_overrides[app_get_db] = override
+    app.dependency_overrides[api_keys.get_db] = override
 
     @app.get("/_test/login/{user_id}")
     async def _login(request: Request, user_id: int):
@@ -189,7 +198,8 @@ def _side(db, key: str, label: str) -> dict:
     db.flush()
     venue = pub.name
     prefix = SECRET if key == "b" else f"{label} Visible"
-    db.add(Season(league_id=league.id, name="2026", start_date=date(2026, 1, 1), end_date=date(2027, 12, 31)))
+    season = Season(league_id=league.id, name="2026", start_date=date(2026, 1, 1), end_date=date(2027, 12, 31))
+    db.add(season)
     team1 = Team(name=f"{prefix} Team One", league_id=league.id, is_active=True, is_public=True)
     team2 = Team(name=f"{prefix} Team Two", league_id=league.id, is_active=True, is_public=True)
     team3 = Team(name=f"{prefix} Team Three", league_id=league.id, is_active=True, is_public=True)  # no nights
@@ -224,9 +234,10 @@ def _side(db, key: str, label: str) -> dict:
                            status="reserved", team_name=f"{prefix} Booker", persons=4, token_hash=f"hash-{key}",
                            email=f"booker-{key}@example.com")
     brand = VenueBrand(league_id=league.id, venue=venue, background_color="#112233", accent_color="#445566")
-    db.add_all([booking, brand])
+    webhook = PubWebhook(pub_id=pub.id, url=f"https://hooks.example.com/{key}", secret=f"whsec-{key}-" + "s" * 40)
+    db.add_all([booking, brand, webhook])
     db.flush()
-    return {"pub": pub, "league": league, "venue": venue, "team1": team1, "team2": team2, "team3": team3,
+    return {"season": season, "webhook": webhook, "pub": pub, "league": league, "venue": venue, "team1": team1, "team2": team2, "team3": team3,
             "event": published, "draft": draft, "planned": planned, "free": free, "card": card, "qr_set": qr_set,
             "news": news, "booking": booking}
 
@@ -269,14 +280,16 @@ def world(factory):
     invite_pub_b = Invitation(email="new-pub@example.com", role="pub_publican", pub_id=b["pub"].id,
                               token_hash="invite-hash-pub-b", expires_at=datetime.utcnow() + timedelta(days=10),
                               invited_by=users["admin"].id)
-    db.add_all([invite_b, invite_pub_b])
+    api_key_b = ApiKey(league_id=lb.id, user_id=users["qm_b"].id, name=f"{SECRET} Key", prefix="bkeyprefix01",
+                       key_hash="k" * 64, scopes=["read"])
+    db.add_all([invite_b, invite_pub_b, api_key_b])
     db.commit()
     data = {
         "a": {key: getattr(value, "id", value) for key, value in a.items()},
         "b": {key: getattr(value, "id", value) for key, value in b.items()},
         "users": {name: row.id for name, row in users.items()},
     }
-    data["b"].update(grant=grant_b.id, invite=invite_b.id, invite_pub=invite_pub_b.id,
+    data["b"].update(grant=grant_b.id, invite=invite_b.id, invite_pub=invite_pub_b.id, api_key=api_key_b.id,
                      slug="liga-b", pub_slug="pub-b")
     data["a"].update(slug="liga-a", pub_slug="pub-a")
     db.close()
@@ -397,8 +410,33 @@ def b_requests(w: dict) -> list:
         ("POST", f"/checkin/{a['slug']}", {"csrf_token": TOKEN, "venue": a["venue"], "sig": sig,
                                            "team_id": str(b["team1"])}),
         # Teams of league B (not a member)
-        ("POST", f"/teams/{b['team1']}/edit", {"name": "Hijacked", "description": ""}),
         ("POST", f"/teams/{b['team1']}/update", {"team_name": "Hijacked"}),
+        # Outbound webhooks of pub B (#231)
+        ("GET", f"/quizmaster/pubs/{b['pub']}/webhooks", None),
+        ("POST", f"/quizmaster/pubs/{b['pub']}/webhooks", {"csrf_token": TOKEN,
+                                                         "url": "https://hooks.example.com/hijack"}),
+        ("POST", f"/quizmaster/pubs/{b['pub']}/webhooks/{b['webhook']}/rotate", {"csrf_token": TOKEN}),
+        ("POST", f"/quizmaster/pubs/{b['pub']}/webhooks/{b['webhook']}/toggle", {"csrf_token": TOKEN}),
+        ("POST", f"/quizmaster/pubs/{b['pub']}/webhooks/{b['webhook']}/test", {"csrf_token": TOKEN}),
+        ("POST", f"/quizmaster/pubs/{b['pub']}/webhooks/{b['webhook']}/delete", {"csrf_token": TOKEN}),
+        # Pub B's webhook addressed through pub A (the id must not be enough)
+        ("POST", f"/quizmaster/pubs/{a['pub']}/webhooks/{b['webhook']}/delete", {"csrf_token": TOKEN}),
+        # API keys of league B (#177)
+        ("POST", "/quizmaster/api-keys", {"csrf_token": TOKEN, "league_id": str(lb), "name": "Hijack",
+                                          "scopes": ["read", "nights:write"], "expires": "0"}),
+        ("POST", f"/quizmaster/api-keys/{b['api_key']}/revoke", {"csrf_token": TOKEN}),
+        # Certificates of league B (#230)
+        ("GET", f"/quizmaster/certificates?league_id={lb}", None),
+        ("GET", f"/quizmaster/certificates/{b['season']}/season.pdf", None),
+        # Setup wizard of pub B (#220)
+        ("GET", f"/quizmaster/setup/{b['pub']}", None),
+        ("POST", "/quizmaster/setup/pub", {"csrf_token": TOKEN, "name": "Hijack Pub", "city": "Köln"}),
+        ("POST", f"/quizmaster/setup/{b['pub']}/publican", {"csrf_token": TOKEN, "identifier": "outsider"}),
+        ("POST", f"/quizmaster/setup/{b['pub']}/league", {"csrf_token": TOKEN, "name": "Hijack League"}),
+        ("POST", f"/quizmaster/setup/{b['pub']}/season", {"csrf_token": TOKEN, "name": "Hijack Season",
+                                                        "start_date": "2028-01-01", "end_date": "2028-12-31"}),
+        ("POST", f"/quizmaster/setup/{b['pub']}/trial", {"csrf_token": TOKEN}),
+        ("POST", f"/quizmaster/setup/{b['pub']}/trial/{b['draft']}/delete", {"csrf_token": TOKEN}),
         # Admin area
         ("GET", "/admin/", None),
         ("GET", "/admin/models", None),
@@ -513,6 +551,7 @@ OWN_SCOPE_PAGES = [
     "/quizmaster/results/new?league_id={lb}&venue=Pub%20Beta",
     "/quizmaster/schedule?league_id={lb}",
     "/quizmaster/pubs",
+    "/quizmaster/api-keys?league_id={lb}",
 ]
 
 
@@ -718,6 +757,11 @@ def test_a_publicans_manage_pub_a(client, factory, world, role):
     response, changed = _changed(client, factory, "POST", f"/quizmaster/pubs/{a['pub']}/bookings/{a['booking']}/cancel",
                                  {"csrf_token": TOKEN})
     assert response.status_code == 303 and "table_bookings" in changed
+    if role == "pub_pub_a":  # webhooks belong to the pub's own publicans
+        response, changed = _changed(client, factory, "POST", f"/quizmaster/pubs/{a['pub']}/webhooks/{a['webhook']}/toggle",
+                                     {"csrf_token": TOKEN})
+        assert response.status_code == 303 and "pub_webhooks" in changed
+        assert client.get(f"/quizmaster/setup/{a['pub']}").status_code == 200
 
 
 def test_venue_publican_manages_own_venue(client, factory, world):
@@ -741,6 +785,19 @@ def test_admin_reaches_league_b(client, factory, world):
     assert client.get(f"/admin/leagues/{b['league']}").status_code == 200
     assert client.get(f"/qr/sets/{b['qr_set']}").status_code == 200
     assert client.get(f"/leagues/{b['slug']}/export/players.csv").status_code == 200
+    # The routes added to the matrix later exist and open for the admin (so the
+    # refusals above are refusals, not typos in a path).
+    for path in (f"/quizmaster/pubs/{b['pub']}/webhooks", f"/quizmaster/certificates?league_id={b['league']}",
+                 f"/quizmaster/setup/{b['pub']}", f"/quizmaster/api-keys?league_id={b['league']}"):
+        assert client.get(path).status_code == 200, path
+    response, changed = _changed(client, factory, "POST", f"/quizmaster/pubs/{b['pub']}/webhooks/{b['webhook']}/toggle",
+                                 {"csrf_token": TOKEN})
+    assert response.status_code == 303 and "pub_webhooks" in changed
+    response, changed = _changed(client, factory, "POST", f"/quizmaster/api-keys/{b['api_key']}/revoke",
+                                 {"csrf_token": TOKEN})
+    assert response.status_code == 303 and "api_keys" in changed
+    pdf = client.get(f"/quizmaster/certificates/{b['season']}/season.pdf")
+    assert pdf.status_code in (200, 404) and pdf.text != "Not allowed"
 
 
 # --------------------------------------------------------------------------- #

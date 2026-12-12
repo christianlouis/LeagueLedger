@@ -120,10 +120,15 @@ fields those pages do not offer.
 
 Deleting a night in `/admin/event` removes its results, player list,
 check-ins and mail log, and unlinks QR codes and achievements from it. Its
-change log and its table bookings (paid ones included) are removed by the
-database with it, so check the bookings first. The delete is logged in the
-audit log. A night that should simply not happen is better **cancelled** in
-the season plan.
+change log and its free table reservations are removed by the database with
+it. The delete is logged in the audit log.
+
+A night with **table bookings that involve a payment** (paid, payment in
+progress, refund due or refunded) cannot be deleted: the request is refused
+with an error, because those bookings are the record for the refund and the
+pub's payout. Cancel such a night in the season plan instead; its paid tables
+are then listed for a refund. A night that should simply not happen is better
+**cancelled** there in any case.
 
 ## Related pages
 

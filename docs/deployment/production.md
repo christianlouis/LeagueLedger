@@ -242,7 +242,7 @@ Before going to more than one replica, read [Scaling](scaling.md).
 - [ ] `LEAGUELEDGER_BASE_URL` is the public `https://` address
 - [ ] PostgreSQL (or MySQL 8) with backups and a tested restore
 - [ ] Proxy passes `Host`, `X-Forwarded-*`; `FORWARDED_ALLOW_IPS` set; body limit ≥ 16 MB, read timeout ≥ 60 s
-- [ ] `TZ` (and `TZ_LOCAL` if not Europe/Berlin) set to the zone of the quiz nights
+- [ ] `TZ_LOCAL` set if the quiz nights are not in the Europe/Berlin zone
 - [ ] Volume for `/app/app/static/uploads`, writable for UID 10001
 - [ ] SMTP configured and tested (verification mail arrives)
 - [ ] `ADMIN_EMAIL` set; first admin password taken from the log and changed
