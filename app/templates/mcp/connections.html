@@ -1,0 +1,30 @@
+{% extends "base.html" %}
+{% block content %}
+<div class="max-w-xl mx-auto px-4 space-y-4">
+  <h1 class="text-2xl md:text-3xl font-garamond font-bold text-irish-green">{{ _("Connected apps") }}</h1>
+  <p class="text-sm text-gray-600">{{ _("Apps such as Claude that use LeagueLedger with your account.") }}</p>
+  {% if removed %}<div role="status" class="px-4 py-3 rounded-md bg-green-100 text-green-800">{{ _("The app was disconnected.") }}</div>{% endif %}
+  <div class="bg-kdq-card rounded-lg shadow-sm p-4 border border-kdq-rule">
+    {% if connections %}
+    <ul class="divide-y divide-gray-100">
+      {% for row in connections %}
+      <li class="py-3 flex items-center justify-between gap-2">
+        <span>
+          <span class="font-semibold">{{ row.client_name }}</span>
+          <span class="block text-sm text-gray-600">
+            {% if "write" in row.grant.scopes.split() %}{{ _("Read and change") }}{% else %}{{ _("Read only") }}{% endif %}
+            · {{ _("connected on %(date)s", date=row.grant.created_at.strftime("%d.%m.%Y")) }}
+          </span>
+        </span>
+        <form method="post" action="/mcp/connections/{{ row.grant.id }}/revoke">
+          <button type="submit" class="px-3 py-1 rounded-md border border-kdq-rule text-sm">{{ _("Disconnect") }}</button>
+        </form>
+      </li>
+      {% endfor %}
+    </ul>
+    {% else %}
+    <p class="text-sm text-gray-600">{{ _("No app is connected.") }}</p>
+    {% endif %}
+  </div>
+</div>
+{% endblock %}
