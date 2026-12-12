@@ -21,10 +21,23 @@
   function readQueue() {
     try {
       const items = JSON.parse(localStorage.getItem(QUEUE_KEY) || '[]');
-      return Array.isArray(items) ? items.filter((item) => item && typeof item.path === 'string') : [];
+      return Array.isArray(items)
+        ? items.filter((item) => item && typeof item.path === 'string' && !staleCheckin(item))
+        : [];
     } catch (e) {
       return [];
     }
+  }
+
+  // A check-in always counts for the quiz night of the day it is sent. One that
+  // was saved offline and is only finished on a later day would land on the
+  // wrong night, so it is dropped instead of offered (codes keep: the server
+  // checks their validity itself).
+  function staleCheckin(item) {
+    if (!item.path.startsWith('/checkin/')) return false;
+    const saved = new Date(item.at);
+    if (isNaN(saved)) return true;
+    return saved.toDateString() !== new Date().toDateString();
   }
 
   function writeQueue(items) {

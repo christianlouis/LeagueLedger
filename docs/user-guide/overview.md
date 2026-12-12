@@ -55,7 +55,7 @@ your username:
 | Entry | What it is |
 | --- | --- |
 | **Profile** | Picture, username, display name, language, player table, mail after the quiz night, push notifications, your data, connected logins, password, privacy settings, account deletion. |
-| **Dashboard** | Your teams, your QR-code points and a box to scan or type a code. |
+| **Dashboard** | Your teams with their place and league points in the current season, your latest quiz nights, the league table and a box to scan or type a code. |
 | **Quizmaster** | Only for quizmasters, publicans and admins: results, season plan, venue and pub pages. |
 | **Admin**, **Pubs**, **Audit log** | Only for admins; see [Admin Panel](../administration/admin-panel.md). |
 | **Log out** | Ends your session on this device. |
@@ -74,10 +74,11 @@ On a phone the same links sit behind the menu icon in the top corner. The
 footer repeats the main links and has the language switch, **Contact**,
 **Privacy Policy** and **Imprint**.
 
-!!! note "Dashboard numbers are QR-code points"
-    The points and the "rank" shown on the Dashboard only count QR-code
-    points. Your team's real place and league points are on the team page,
-    the league page and the leaderboard.
+!!! note "Where the Dashboard numbers come from"
+    Place and league points on the Dashboard are the same as on the team
+    page and the leaderboard: they come from the published quiz nights of the
+    current season. *Quiz nights played* counts the nights on which you were
+    on a team sheet (check-in, winner card or added by the quizmaster).
 
 Short addresses work too: `/scan`, `/login`, `/register` and `/profile`.
 

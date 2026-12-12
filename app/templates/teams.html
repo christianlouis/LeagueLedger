@@ -69,7 +69,7 @@
           <input type="hidden" name="league_id" value="{{ selected_league.id }}">
           <div class="mb-4">
             <label for="name" class="block text-sm font-medium mb-1">{{ _("Team Name") }}</label>
-            <input type="text" name="name" id="name" placeholder="{{ _("Enter team name") }}" required 
+            <input type="text" name="name" id="name" placeholder="{{ _("Enter team name") }}" required maxlength="100" 
                   class="w-full px-3 py-2 border rounded-md focus:outline-none focus:ring-2"
                   style="border-color: var(--irish-green); focus:ring-color: var(--irish-green);">
           </div>

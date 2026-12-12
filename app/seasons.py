@@ -7,6 +7,7 @@ from typing import List, Optional
 
 from sqlalchemy.orm import Session
 
+from . import localtime
 from .models import Season
 
 STAGE_FULL = "full"
@@ -74,7 +75,7 @@ def league_seasons(db: Session, league_id: int) -> List[Season]:
 
 def current_season(db: Session, league_id: int, today: Optional[date] = None) -> Optional[Season]:
     """The season running ``today``; else the latest one that has started; else the next one."""
-    today = today or date.today()
+    today = today or localtime.local_today()
     seasons = league_seasons(db, league_id)
     for season in seasons:
         if season.start_date <= today <= season.end_date:

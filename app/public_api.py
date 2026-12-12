@@ -22,6 +22,7 @@ from typing import List, Optional
 
 from sqlalchemy.orm import Session, selectinload
 
+from . import localtime
 from .calendar_feed import local_iso
 from .league_tables import build_tables, standings_window, tables_json
 from .models import Event, EventResult, League
@@ -270,7 +271,7 @@ def create_night(db: Session, league: League, request: NightRequest, base_url: s
         raise ApiError("missing_venue")
     if not name:
         raise ApiError("missing_name")
-    if request.day < date.today():
+    if request.day < localtime.local_today():
         raise ApiError("in_past")
     try:
         check_horizon(request.day)

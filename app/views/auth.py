@@ -54,6 +54,9 @@ OAUTH_CONNECT_KEY = "oauth_connect"
 OAUTH_CONNECT_TTL_SECONDS = 15 * 60
 OAUTH_CONNECT_TOKEN_KEY = "oauth_connect_token"
 
+# 3 to 30 characters; the same rule as the profile form and app/views/invitations.py.
+USERNAME_PATTERN = re.compile(r"[a-zA-Z0-9_-]{3,30}")
+
 router = APIRouter(tags=["Auth"])
 
 # Brute-force protection (#68): per targeted account (main defence) and a
@@ -105,7 +108,6 @@ async def login_post(
     request: Request,
     username: str = Form(...),
     password: str = Form(...),
-    remember: Optional[bool] = Form(False),
     db: Session = Depends(get_db)
 ):
     """Handle login form submission"""
@@ -180,11 +182,6 @@ async def login_post(
     request.session["is_authenticated"] = True
     request.session["is_admin"] = user.is_admin
     
-    # If remember me is checked, set session expiry to a longer time (30 days)
-    if remember:
-        # Session middleware handles this through cookies, so we just need to set the flag
-        request.session["remember_me"] = True
-    
     # Redirect to dashboard or previously requested page
     next_page = safe_next_url(request.query_params.get("next") or pending_next, _home_after_login(db, user))
     return RedirectResponse(next_page, status_code=HTTP_303_SEE_OTHER)
@@ -228,6 +225,16 @@ async def register_post(
     db: Session = Depends(get_db)
 ):
     """Handle registration form submission"""
+    # Same rule as the profile and the invitation sign-up (#299): without it a
+    # name with spaces or an "@" could be registered but never edited again.
+    username = username.strip()
+    if not USERNAME_PATTERN.fullmatch(username):
+        return templates.TemplateResponse(
+            "auth/register.html",
+            {"request": request,
+             "error": "Usernames have 3 to 30 characters: letters, numbers, underscores and hyphens."}
+        )
+
     # Validate passwords match
     if password != confirm_password:
         return templates.TemplateResponse(

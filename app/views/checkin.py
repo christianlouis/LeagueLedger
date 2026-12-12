@@ -10,7 +10,6 @@ for other leagues or venues.
 import base64
 import hmac
 import io
-from datetime import date
 from typing import Optional
 from urllib.parse import quote, urlencode
 
@@ -19,7 +18,7 @@ from fastapi import APIRouter, Depends, Query, Request
 from fastapi.responses import HTMLResponse, RedirectResponse
 from sqlalchemy.orm import Session
 
-from .. import tenant
+from .. import localtime, tenant
 from ..db import SessionLocal
 from ..models import League, User
 from ..players import record_user_attendance
@@ -65,7 +64,7 @@ def _context(request, user, league, venue, sig, **extra):
         "league": league,
         "venue": venue,
         "sig": sig,
-        "today": date.today(),
+        "today": localtime.local_today(),
         "csrf_token": csrf_token(request),
     }
     ctx.update(extra)
@@ -149,7 +148,7 @@ async def checkin_submit(request: Request, slug: str, db: Session = Depends(get_
     if error is None:
         try:
             team = resolve_team_choice(db, user, league.id, form.get("team_id"), form.get("new_team_name"))
-            event = find_or_create_quiz_night(db, league, venue, date.today())
+            event = find_or_create_quiz_night(db, league, venue, localtime.local_today())
             record_user_attendance(db, event, user, team.id, source="checkin")
             db.commit()
             return templates.TemplateResponse(

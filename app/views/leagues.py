@@ -16,7 +16,7 @@ import hashlib
 import io
 import json
 import re
-from datetime import date, datetime
+from datetime import datetime
 from typing import Optional
 
 import qrcode
@@ -24,7 +24,7 @@ from fastapi import APIRouter, Depends, Query, Request
 from fastapi.responses import HTMLResponse, JSONResponse, RedirectResponse, Response
 from sqlalchemy.orm import Session
 
-from .. import tenant
+from .. import localtime, tenant
 from ..calendar_feed import public_base_url
 from ..csv_export import can_export_league, csv_response, players_csv, season_csv
 from ..db import SessionLocal
@@ -125,7 +125,7 @@ def league_page(
     halfway = None
     if window.season is not None:
         halfway_end = halfway_date(window.season)
-        if halfway_end < date.today() and halfway_end < window.season.end_date:
+        if halfway_end < localtime.local_today() and halfway_end < window.season.end_date:
             halfway_window = standings_window(db, league, "season", window.season.id, STAGE_HALFWAY)
             halfway = {
                 "end": halfway_end,

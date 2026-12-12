@@ -40,6 +40,7 @@ import httpx
 from sqlalchemy import update
 from sqlalchemy.orm import Session
 
+from . import localtime
 from .models import Event, League, Pub, PubWebhook, WebhookDelivery
 from .quiz_results import compute_signature
 
@@ -207,7 +208,7 @@ def night_payload(db: Session, event: Event, event_type: str, pub: Pub, delivery
         "id": event.id,
         "name": event.name,
         "date": event.event_date.isoformat() if event.event_date else None,
-        "timezone": "Europe/Berlin",
+        "timezone": localtime.zone_name(),
         "venue": event.location,
         "quiz_set": event.quiz_set,
         "quizmaster": event.quizmaster_name,

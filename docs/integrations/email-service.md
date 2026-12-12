@@ -16,6 +16,7 @@ mail provider's SMTP relay, your own mail server, or Mailpit for local testing.
 | `MAIL_PASSWORD` | – | |
 | `MAIL_FROM` | `noreply@leagueledger.net` | Sender address |
 | `MAIL_FROM_NAME` | `LeagueLedger` | Sender name, `From: <name> <address>` |
+| `MAIL_TIMEOUT` | `20` | Seconds to wait for the mail server, for the connection and for every reply. A server that does not answer in time counts as a failed send (logged as `SMTP error`). |
 | `LEAGUELEDGER_BASE_URL` | see [Configuration](../getting-started/configuration.md) | Base of every link in a mail (verification, reset, team requests, invitations). |
 
 The values are read once at start-up; restart the app after changing them.
