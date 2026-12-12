@@ -913,3 +913,58 @@ class ApiKey(Base):
 
     league = relationship("League")
     user = relationship("User")
+# --------------------------------------------------------------------------- #
+# MCP server OAuth (#178, #281): LeagueLedger is the authorization server for
+# its own MCP endpoint. Only hashes of codes and tokens are stored.
+# --------------------------------------------------------------------------- #
+
+class McpOAuthClient(Base):
+    """An MCP client registered via Dynamic Client Registration (RFC 7591).
+
+    ``client_metadata`` is the registered metadata without the secret: the
+    secret is derived from SECRET_KEY and the client id (app/mcp_server/oauth.py),
+    so nothing secret is stored here.
+    """
+    __tablename__ = "mcp_oauth_clients"
+    id = Column(Integer, primary_key=True)
+    client_id = Column(String(64), nullable=False, unique=True, index=True)
+    client_name = Column(String(200), nullable=True)
+    client_metadata = Column(JSON, nullable=False)
+    created_at = Column(DateTime, nullable=False, default=lambda: datetime.now(timezone.utc).replace(tzinfo=None))  # UTC
+    last_used_at = Column(DateTime, nullable=True)  # UTC, set when a user approves it
+
+
+class McpOAuthCode(Base):
+    """A short-lived authorization code (PKCE), usable once."""
+    __tablename__ = "mcp_oauth_codes"
+    id = Column(Integer, primary_key=True)
+    code_hash = Column(String(64), nullable=False, unique=True)
+    client_id = Column(String(64), nullable=False, index=True)
+    user_id = Column(Integer, ForeignKey("users.id", ondelete="CASCADE"), nullable=False, index=True)
+    redirect_uri = Column(Text, nullable=False)
+    redirect_uri_explicit = Column(Boolean, nullable=False, default=True)
+    code_challenge = Column(String(128), nullable=False)
+    scopes = Column(String(100), nullable=False)
+    resource = Column(String(500), nullable=True)
+    expires_at = Column(DateTime, nullable=False)  # UTC
+    used_at = Column(DateTime, nullable=True)  # UTC
+
+
+class McpOAuthGrant(Base):
+    """One connection of an MCP client to a user's account.
+
+    Holds the current access and refresh token (as SHA-256 hashes). Refreshing
+    rotates both in place; deleting the row disconnects the client.
+    """
+    __tablename__ = "mcp_oauth_grants"
+    id = Column(Integer, primary_key=True)
+    client_id = Column(String(64), nullable=False, index=True)
+    user_id = Column(Integer, ForeignKey("users.id", ondelete="CASCADE"), nullable=False, index=True)
+    scopes = Column(String(100), nullable=False)
+    resource = Column(String(500), nullable=True)
+    access_hash = Column(String(64), nullable=False, unique=True)
+    access_expires_at = Column(DateTime, nullable=False)  # UTC
+    refresh_hash = Column(String(64), nullable=False, unique=True)
+    refresh_expires_at = Column(DateTime, nullable=False)  # UTC
+    created_at = Column(DateTime, nullable=False, default=lambda: datetime.now(timezone.utc).replace(tzinfo=None))  # UTC
+    last_used_at = Column(DateTime, nullable=True)  # UTC

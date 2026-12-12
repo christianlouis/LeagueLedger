@@ -5236,3 +5236,52 @@ msgstr "Du hast schon %(max)s aktive Schlüssel für diese Liga. Widerruf zuerst
 
 msgid "Please choose a valid expiry."
 msgstr "Bitte wähl eine gültige Laufzeit."
+msgid "Connect an app"
+msgstr "App verbinden"
+
+msgid "wants to use LeagueLedger with your account %(user)s."
+msgstr "möchte LeagueLedger mit Deinem Konto %(user)s nutzen."
+
+msgid "After you allow it, you are sent back to %(host)s."
+msgstr "Wenn Du zustimmst, geht es zurück zu %(host)s."
+
+msgid "Read leagues, tables and quiz nights, like on the website, plus what you manage"
+msgstr "Ligen, Tabellen und Quizabende lesen, wie auf der Website, plus alles, was Du verwaltest"
+
+msgid "Change data where you are quizmaster, publican or admin (create quiz nights, enter results)"
+msgstr "Daten ändern, wo Du Quizmaster, Wirt oder Admin bist (Quizabende anlegen, Ergebnisse eintragen)"
+
+msgid "You manage: %(leagues)s"
+msgstr "Du verwaltest: %(leagues)s"
+
+msgid "Allow"
+msgstr "Zulassen"
+
+
+msgid "You can disconnect the app at any time under Connected apps."
+msgstr "Du kannst die App jederzeit unter „Verbundene Apps“ trennen."
+
+msgid "Connected apps"
+msgstr "Verbundene Apps"
+
+msgid "Apps such as Claude that use LeagueLedger with your account."
+msgstr "Apps wie Claude, die LeagueLedger mit Deinem Konto nutzen."
+
+msgid "The app was disconnected."
+msgstr "Die App wurde getrennt."
+
+msgid "Read and change"
+msgstr "Lesen und ändern"
+
+msgid "Read only"
+msgstr "Nur lesen"
+
+msgid "connected on %(date)s"
+msgstr "verbunden am %(date)s"
+
+
+msgid "No app is connected."
+msgstr "Keine App verbunden."
+
+msgid "This connection request is invalid or has expired. Start connecting again in your app."
+msgstr "Diese Verbindungsanfrage ist ungültig oder abgelaufen. Starte das Verbinden in Deiner App neu."

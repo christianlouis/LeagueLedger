@@ -56,6 +56,9 @@ pi-heif==1.4.0
 # ANTHROPIC_API_KEY is set
 anthropic==2.20.0
 
+# MCP server (#178): Streamable HTTP + OAuth authorization server endpoints
+mcp==2.3.0
+
 # PDF generation for QR code sheets
 reportlab>=3.6.12
 babel>=2.12.1

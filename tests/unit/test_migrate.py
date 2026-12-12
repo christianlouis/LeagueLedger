@@ -574,8 +574,8 @@ def without_later_tables(drift, tables):
     return [d for d in drift if not later(d)]
 
 
-# New tables of revisions after 0014 (one entry per revision: 0016 api_keys).
-TABLES_AFTER_0014 = {"api_keys"}
+# New tables of revisions after 0014 (one entry per revision: 0016 api_keys, 0017 mcp_oauth).
+TABLES_AFTER_0014 = {"api_keys", "mcp_oauth_clients", "mcp_oauth_codes", "mcp_oauth_grants"}
 
 
 def without_admin_audit(drift):
@@ -850,3 +850,26 @@ def test_0016_on_a_create_all_database_is_a_noop(engine):
     before = schema_snapshot(engine)
     migrate._run(engine, config, command.upgrade, API_KEYS)
     assert schema_snapshot(engine) == before
+
+
+MCP_OAUTH = "0017_mcp_oauth"
+MCP_OAUTH_TABLES = {"mcp_oauth_clients", "mcp_oauth_codes", "mcp_oauth_grants"}
+
+
+def test_0017_adds_mcp_oauth_tables_and_downgrades(engine):
+    from alembic import command
+    from alembic.script import ScriptDirectory
+
+    config = migrate.alembic_config()
+    previous = ScriptDirectory.from_config(config).get_revision(MCP_OAUTH).down_revision
+    migrate._run(engine, config, command.upgrade, previous)
+    assert not MCP_OAUTH_TABLES & set(inspect(engine).get_table_names())
+    migrate._run(engine, config, command.upgrade, MCP_OAUTH)
+    insp = inspect(engine)
+    assert MCP_OAUTH_TABLES <= set(insp.get_table_names())
+    fk = next(fk for fk in insp.get_foreign_keys("mcp_oauth_grants") if fk["referred_table"] == "users")
+    assert fk["options"].get("ondelete") == "CASCADE"
+    migrate._run(engine, config, command.downgrade, previous)
+    assert not MCP_OAUTH_TABLES & set(inspect(engine).get_table_names())
+    migrate._run(engine, config, command.upgrade, "head")
+    assert migrate.schema_drift(engine) == []

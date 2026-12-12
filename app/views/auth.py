@@ -1317,6 +1317,9 @@ async def delete_account(
         db.query(LeagueQuizmaster).filter(LeagueQuizmaster.created_by == user_id).update(
             {"created_by": None}, synchronize_session=False
         )
+        # Connected MCP apps (#178) lose access with the account
+        from ..mcp_server.oauth import forget_user as forget_mcp_user
+        forget_mcp_user(db, user_id)
         user.is_active = False
         user.hashed_password = None
         user.picture = None
