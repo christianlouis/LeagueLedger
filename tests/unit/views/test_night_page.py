@@ -124,3 +124,41 @@ def test_after_snapshot_counts_qr_points_of_this_night_only(db_session, rover):
     after = {e["id"]: e for e in league_standings(db_session, rover.id, around_event=first)}
     assert after[fiction.id]["qr_points"] == 3
     assert after[bears.id]["qr_points"] == 0
+
+
+def test_round_comparison_averages_each_round_and_skips_missing_values():
+    from app.night_report import round_comparison
+
+    rows = [{"rounds": [9, 6], "quiz_points": 15}, {"rounds": [5, 4], "quiz_points": 9},
+            {"rounds": [4, None], "quiz_points": 4}, {"rounds": [], "quiz_points": 7}]
+    comparison = round_comparison(rows, 2)
+    assert comparison == {"rounds": [6, 5], "points": 9.33, "teams": 3}
+    assert rows[0]["round_diffs"] == [3, 1] and rows[0]["points_diff"] == 5.67
+    assert rows[2]["round_diffs"] == [-2, None]
+    # A team without round scores is neither averaged nor compared.
+    assert rows[3]["round_diffs"] == [None, None] and rows[3]["points_diff"] is None
+    assert round_comparison(rows, 0) is None
+
+
+def test_night_page_shows_round_averages_and_comparison(client, db_session, rover):
+    event = night(db_session, rover, 7, [("Quizzly Bears", [9, 6], None), ("Pub Fiction", [5, 4], None),
+                                         ("Brainiacs", [4, 5], None)])
+    text = client.get(f"/leaderboard/nights/{event.id}?lang=de").text
+    assert "Schnitt" in text and "ggü. Schnitt" in text
+    assert "+3 im Vergleich zum Schnitt" in text   # Quizzly Bears, round 1 (9 vs. 6)
+    assert "-2 im Vergleich zum Schnitt" in text   # Brainiacs, round 1 (4 vs. 6)
+    assert ">+4<" in text                          # Quizzly Bears total 15 vs. 11
+    assert "aller 3 Teams" in text
+    # The questions box stays hidden while the feature is off.
+    assert "Fragen und Antworten" not in text
+
+
+def test_night_without_round_scores_shows_no_average_row(client, db_session, rover):
+    event = Event(name="Pub Quiz", league_id=rover.id, location="Irish Rover", source="manual",
+                  event_date=datetime(2027, 1, 7, 19), status="published")
+    db_session.add(event)
+    db_session.flush()
+    replace_results(db_session, event, rover, [ResultRow("Quizzly Bears", 12), ResultRow("Pub Fiction", 8)])
+    db_session.commit()
+    text = client.get(f"/leaderboard/nights/{event.id}?lang=de").text
+    assert "ggü. Schnitt" not in text and "Quizzly Bears" in text

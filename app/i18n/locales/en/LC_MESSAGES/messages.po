@@ -4585,6 +4585,70 @@ msgstr "The photo could not be uploaded. Please try again or use another browser
 msgid "The upload could not be read. Please try again or use another browser."
 msgstr "The upload could not be read. Please try again or use another browser."
 
+# Round comparison and night answers (#228)
+msgid "vs. average"
+msgstr "vs. average"
+
+msgid "%(diff)s compared with the average"
+msgstr "%(diff)s compared with the average"
+
+msgid "Average"
+msgstr "Average"
+
+msgid "Rounds: points per round. Green ▴ means above the average of all %(teams)s teams for that round, red ▾ below it."
+msgstr "Rounds: points per round. Green ▴ means above the average of all %(teams)s teams for that round, red ▾ below it."
+
+msgid "Questions and answers"
+msgstr "Questions and answers"
+
+msgid "You checked in at this night, so you can look up the right answers. Available until the end of today."
+msgstr "You checked in at this night, so you can look up the right answers. Available until the end of today."
+
+msgid "You checked in at this night, so you can look up the right answers. Available for %(days)s more days."
+msgstr "You checked in at this night, so you can look up the right answers. Available for %(days)s more days."
+
+msgid "Show questions and answers"
+msgstr "Show questions and answers"
+
+msgid "Were you there? Log in: players who checked in at this night can see its questions and answers for 14 days."
+msgstr "Were you there? Log in: players who checked in at this night can see its questions and answers for 14 days."
+
+msgid "Only players who checked in at this night with the QR code on the table can see its questions and answers. Next time, scan the code at your table."
+msgstr "Only players who checked in at this night with the QR code on the table can see its questions and answers. Next time, scan the code at your table."
+
+msgid "The questions and answers of this night were available for 14 days and are no longer shown."
+msgstr "The questions and answers of this night were available for 14 days and are no longer shown."
+
+msgid "The questions and answers will be available here once the results are published."
+msgstr "The questions and answers will be available here once the results are published."
+
+msgid "Back to the results"
+msgstr "Back to the results"
+
+msgid "Only for players of this night, until %(date)s. Please don't share the questions: the quiz is played in other pubs too."
+msgstr "Only for players of this night, until %(date)s. Please don't share the questions: the quiz is played in other pubs too."
+
+msgid "bonus, %(points)s points"
+msgstr "bonus, %(points)s points"
+
+msgid "Answer"
+msgstr "Answer"
+
+msgid "Also accepted"
+msgstr "Also accepted"
+
+msgid "Quizarium did not send any questions for this night."
+msgstr "Quizarium did not send any questions for this night."
+
+msgid "The questions could not be loaded right now. Please try again in a few minutes."
+msgstr "The questions could not be loaded right now. Please try again in a few minutes."
+
+msgid "Questions and answers are not available for this night."
+msgstr "Questions and answers are not available for this night."
+
+msgid "You checked in at this night, so you can look up the right answers. Available until tomorrow."
+msgstr "You checked in at this night, so you can look up the right answers. Available until tomorrow."
+
 msgid "Lead language of the quiz"
 msgstr "Lead language of the quiz"
 
