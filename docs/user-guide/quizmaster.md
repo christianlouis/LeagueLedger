@@ -124,6 +124,11 @@ card** unbinds a card that went to the wrong team. Details:
 The form (`/quizmaster/results/new`) is built for phones. Open it right after
 the quiz.
 
+The form is safe to use in a hurry: **Enter** jumps to the same field of the
+next team instead of sending the form, the buttons lock after the first tap,
+and sending the same results twice (double tap, weak Wi-Fi, back and send
+again) keeps one night instead of booking a second one.
+
 1. **League** and **Venue** are pre-filled: from your role or, if you may
    enter results for every venue, with the league and venue of the last night
    (for a new league the name of its pub). Check the **Quiz
