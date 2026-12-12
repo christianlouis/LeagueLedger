@@ -581,12 +581,17 @@ PUB_WEBHOOK_TABLES = {"pub_webhooks", "webhook_deliveries"}
 
 
 def without_admin_audit(drift):
-    """Drift minus the admin_audit table of 0014 and the tables of later revisions (0016-0018)."""
-    return without_later_tables(drift, {"admin_audit"} | WALLET_TABLES | API_KEY_TABLES | MCP_OAUTH_TABLES | PUB_WEBHOOK_TABLES)
+    """Drift minus the admin_audit table of 0014 and the tables of later revisions (0016-0019) and the pub lead language of 0020."""
+    return without_lead_language(without_later_tables(drift, {"admin_audit"} | WALLET_TABLES | API_KEY_TABLES | MCP_OAUTH_TABLES | PUB_WEBHOOK_TABLES))
 
 
 WALLET_TABLES = {"wallet_passes", "wallet_devices"}
 API_KEY_TABLES = {"api_keys"}  # 0017
+
+
+def without_lead_language(drift):
+    """Drift minus the pubs.lead_language column of 0020."""
+    return [d for d in drift if not (d[0] == "add_column" and d[2] == "pubs" and d[3].name == "lead_language")]
 
 
 def test_0008_adds_booking_columns_and_tables_and_downgrades(engine):
@@ -619,9 +624,9 @@ def test_0009_adds_seat_plan_picture_and_downgrades(engine):
     migrate._run(engine, config, command.upgrade, "0009_pub_seat_plan_image")
     columns = {c["name"] for c in inspect(engine).get_columns("pubs")}
     assert {"seat_plan_image", "seat_plan_image_type", "seat_plan_image_updated"} <= columns
-    assert without_night_mail(without_pub_plan(without_winner_cards(
+    assert without_lead_language(without_night_mail(without_pub_plan(without_winner_cards(
         without_later_tables(migrate.schema_drift(engine), {"league_changes", "admin_audit",
-                 "wallet_passes", "wallet_devices", "api_keys", *MCP_OAUTH_TABLES, *PUB_WEBHOOK_TABLES})))) == []
+                 "wallet_passes", "wallet_devices", "api_keys", *MCP_OAUTH_TABLES, *PUB_WEBHOOK_TABLES}))))) == []
     migrate._run(engine, config, command.downgrade, "0008_table_booking")
     assert "seat_plan_image" not in {c["name"] for c in inspect(engine).get_columns("pubs")}
 
@@ -799,7 +804,7 @@ def test_0014_adds_admin_audit_and_downgrades(engine):
     with engine.begin() as conn:
         conn.execute(text("INSERT INTO admin_audit (created_at, user_id, username, action, target_model) "
                           "VALUES ('2026-12-11', 1, 'admin', 'create', 'leagues')"))
-    assert without_later_tables(migrate.schema_drift(engine), WALLET_TABLES | API_KEY_TABLES | MCP_OAUTH_TABLES | PUB_WEBHOOK_TABLES) == []
+    assert without_lead_language(without_later_tables(migrate.schema_drift(engine), WALLET_TABLES | API_KEY_TABLES | MCP_OAUTH_TABLES | PUB_WEBHOOK_TABLES)) == []
     migrate._run(engine, config, command.downgrade, previous)
     assert "admin_audit" not in inspect(engine).get_table_names()
     with engine.connect() as conn:
@@ -838,7 +843,7 @@ def test_0016_adds_wallet_tables_and_downgrades(engine):
     assert WALLET_TABLES <= set(insp.get_table_names())
     fks = {fk["referred_table"]: fk["options"].get("ondelete") for fk in insp.get_foreign_keys("wallet_passes")}
     assert fks == {"users": "CASCADE", "teams": "CASCADE"}
-    assert without_later_tables(migrate.schema_drift(engine), API_KEY_TABLES | MCP_OAUTH_TABLES | PUB_WEBHOOK_TABLES) == []
+    assert without_lead_language(without_later_tables(migrate.schema_drift(engine), API_KEY_TABLES | MCP_OAUTH_TABLES | PUB_WEBHOOK_TABLES)) == []
     migrate._run(engine, config, command.downgrade, previous)
     assert not WALLET_TABLES & set(inspect(engine).get_table_names())
 
@@ -881,7 +886,7 @@ def test_0017_adds_api_keys_and_downgrades(engine):
     migrate._run(engine, config, command.downgrade, previous)
     assert "api_keys" not in inspect(engine).get_table_names()
     migrate._run(engine, config, command.upgrade, "head")
-    assert migrate.schema_drift(engine) == []
+    assert without_lead_language(migrate.schema_drift(engine)) == []
 
 
 def test_0017_on_a_create_all_database_is_a_noop(engine):
@@ -916,7 +921,7 @@ def test_0017_adds_mcp_oauth_tables_and_downgrades(engine):
     migrate._run(engine, config, command.downgrade, previous)
     assert not MCP_OAUTH_TABLES & set(inspect(engine).get_table_names())
     migrate._run(engine, config, command.upgrade, "head")
-    assert without_later_tables(migrate.schema_drift(engine), PUB_WEBHOOK_TABLES) == []
+    assert without_lead_language(without_later_tables(migrate.schema_drift(engine), PUB_WEBHOOK_TABLES)) == []
 
 
 # --- 0019_pub_webhooks ------------------------------------------------------------
@@ -937,7 +942,7 @@ def test_0019_adds_webhook_tables_and_downgrades(engine):
     assert PUB_WEBHOOK_TABLES <= set(insp.get_table_names())
     fks = {fk["referred_table"]: fk["options"].get("ondelete") for fk in insp.get_foreign_keys("webhook_deliveries")}
     assert fks == {"pub_webhooks": "CASCADE", "events": "SET NULL"}
-    assert migrate.schema_drift(engine) == []
+    assert without_lead_language(migrate.schema_drift(engine)) == []
     migrate._run(engine, config, command.downgrade, previous)
     assert not PUB_WEBHOOK_TABLES & set(inspect(engine).get_table_names())
 
@@ -953,3 +958,24 @@ def test_0019_on_a_create_all_database_is_a_noop(engine):
     before = schema_snapshot(engine)
     migrate._run(engine, config, command.upgrade, PUB_WEBHOOKS)
     assert schema_snapshot(engine) == before
+
+
+# --- 0020_pub_lead_language -----------------------------------------------------
+
+def test_0020_adds_lead_language_rover_plays_in_english_and_downgrades(engine):
+    from alembic import command
+
+    config = migrate.alembic_config()
+    migrate._run(engine, config, command.upgrade, "0019_pub_webhooks")
+    with engine.begin() as conn:
+        conn.execute(text("INSERT INTO pubs (name, slug, is_active) VALUES ('Irish Rover', 'irish-rover', 1)"))
+        conn.execute(text("INSERT INTO pubs (name, slug, is_active) VALUES ('Other Pub', 'other-pub', 1)"))
+    migrate._run(engine, config, command.upgrade, "0020_pub_lead_language")
+    with engine.connect() as conn:
+        assert dict(conn.execute(text("SELECT slug, lead_language FROM pubs")).all()) == {
+            "irish-rover": "en", "other-pub": "de"}
+    assert migrate.schema_drift(engine) == []
+    migrate._run(engine, config, command.downgrade, "0019_pub_webhooks")
+    assert "lead_language" not in {c["name"] for c in inspect(engine).get_columns("pubs")}
+    migrate._run(engine, config, command.upgrade, "0020_pub_lead_language")
+    assert migrate.schema_drift(engine) == []

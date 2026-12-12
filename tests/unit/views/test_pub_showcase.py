@@ -663,3 +663,34 @@ def test_edit_page_offers_embed_snippets(client, db_session, rover):
     page = client.get(f"/quizmaster/pubs/{rover['pub'].id}/edit").text
     assert '[leagueledger pub="irish-rover"]' in page
     assert "/embed/pubs/irish-rover" in page
+
+
+# --------------------------------------------------------------------------- #
+# Lead language per pub (quizarium#184)
+# --------------------------------------------------------------------------- #
+
+def test_pub_page_speaks_the_lead_language_unless_the_visitor_chose_one(client, db_session, rover):
+    rover["pub"].lead_language = "en"
+    db_session.commit()
+    german_browser = {"Accept-Language": "de-DE,de;q=0.9"}
+    assert '<html lang="en">' in client.get("/pubs/irish-rover", headers=german_browser).text
+    assert '<html lang="de">' in client.get("/pubs/irish-rover?lang=de", headers=german_browser).text
+    assert '<html lang="de">' in client.get("/pubs/other-pub", headers=german_browser).text
+
+
+def test_publican_sets_the_lead_language(client, db_session, rover):
+    login(client, rover["ralf"])
+    page = client.get(f"/quizmaster/pubs/{rover['pub'].id}/edit")
+    assert 'name="lead_language"' in page.text
+    response = client.post(f"/quizmaster/pubs/{rover['pub'].id}/edit", data={
+        "csrf_token": csrf(page.text), "lead_language": "en",
+    }, follow_redirects=False)
+    assert response.status_code == 303, response.text
+    db_session.expire_all()
+    assert db_session.get(Pub, rover["pub"].id).lead_language == "en"
+    page = client.get(f"/quizmaster/pubs/{rover['pub'].id}/edit")
+    client.post(f"/quizmaster/pubs/{rover['pub'].id}/edit", data={
+        "csrf_token": csrf(page.text), "lead_language": "fr",
+    }, follow_redirects=False)
+    db_session.expire_all()
+    assert db_session.get(Pub, rover["pub"].id).lead_language == "en"  # unknown values keep the old one

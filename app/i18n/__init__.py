@@ -93,8 +93,9 @@ def get_locale_from_request(request: Request) -> str:
     1. URL parameter (``?lang=en``) - the explicit switch
     2. Session (the explicit choice, also set from the profile on login)
     3. The logged-in user's stored preference
-    4. Accept-Language header (q-values; English if it names neither language)
-    5. Default language (no header at all)
+    4. On a pub's own pages: the pub's lead language (``request.state.lead_language``)
+    5. Accept-Language header (q-values; English if it names neither language)
+    6. Default language (no header at all)
     """
     lang = supported_language(request.query_params.get('lang'))
     if lang:
@@ -106,6 +107,10 @@ def get_locale_from_request(request: Request) -> str:
     if lang:
         return lang
     lang = user_language(getattr(request, 'scope', {}).get('user'))
+    if lang:
+        return lang
+    # A pub's own pages: the pub's lead language before the browser's (quizarium#184).
+    lang = supported_language(getattr(getattr(request, 'state', None), 'lead_language', None))
     if lang:
         return lang
     return parse_accept_language(request.headers.get('accept-language')) or DEFAULT_LANGUAGE

@@ -4649,6 +4649,11 @@ msgstr "Questions and answers are not available for this night."
 msgid "You checked in at this night, so you can look up the right answers. Available until tomorrow."
 msgstr "You checked in at this night, so you can look up the right answers. Available until tomorrow."
 
+msgid "Lead language of the quiz"
+msgstr "Lead language of the quiz"
+
+msgid "Your pub page and announcement images use this language unless a visitor picks another one."
+msgstr "Your pub page and announcement images use this language unless a visitor picks another one."
 msgid "Webhooks of %(pub)s"
 msgstr "Webhooks of %(pub)s"
 
