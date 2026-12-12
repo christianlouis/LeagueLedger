@@ -42,6 +42,8 @@ from .security_headers import SecurityHeadersMiddleware
 from .language import apply_language_switch
 from .security_config import get_allowed_origins, get_secret_key, session_cookie_secure
 from .monitoring import init_sentry
+from .mcp_server import mcp_enabled
+from .views import mcp_consent
 
 # Configure logging
 logging.basicConfig(level=logging.INFO)
@@ -110,6 +112,19 @@ app.add_middleware(
     allow_methods=["GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"],
     allow_headers=["*"],
 )
+
+# MCP server (#178, MCP_ENABLED): /mcp, /oauth/* and the OAuth metadata go to the
+# MCP app before session, CSRF and CORS handling - they use bearer tokens and
+# client credentials, never the session cookie, and bring their own CORS.
+if mcp_enabled():
+    from .db import SessionLocal
+    from .mcp_server.app import McpApp, McpDispatchMiddleware
+    from .security_config import get_base_url
+
+    app.state.mcp = McpApp(SessionLocal, SECRET_KEY, get_base_url(), trusted_origins=ALLOWED_ORIGINS)
+    app.add_middleware(McpDispatchMiddleware, mcp_app=app.state.mcp)
+else:
+    app.state.mcp = None
 
 # Outermost: per-request CSP nonce + security headers on every response
 # (strict Content-Security-Policy; only /embed/ may be framed, see app/security_headers.py).
@@ -245,6 +260,14 @@ async def startup_db_client():
             logger.warning("Database initialization completed with errors")
     else:
         logger.error("Failed to connect to database, application may not function correctly")
+    if app.state.mcp is not None:
+        await app.state.mcp.start()
+
+
+@app.on_event("shutdown")
+async def stop_mcp():
+    if app.state.mcp is not None:
+        await app.state.mcp.stop()
 
 # Mount static files
 app.mount("/static", StaticFiles(directory="app/static"), name="static")
@@ -308,5 +331,7 @@ app.include_router(invitations.accept_router, prefix="/invite", tags=["Invitatio
 app.include_router(night_mail_views.router, prefix="/mail", tags=["Night mail"])  # unsubscribe link (#229)
 app.include_router(wallet_views.router, prefix="/wallet", tags=["Wallet"])  # add/remove team passes (#180)
 app.include_router(wallet_views.apple_router, prefix="/wallet/apple", tags=["Wallet"])  # PassKit web service
+if mcp_enabled():
+    app.include_router(mcp_consent.router, prefix="/mcp", tags=["MCP"])  # consent + connected apps (#178)
 app.include_router(static.router, tags=["Static"])  # Include the static router
 app.include_router(convenience.router, tags=["Convenience"])  # Include convenience routes

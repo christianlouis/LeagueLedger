@@ -132,6 +132,7 @@ nav:
     - Website Embed, JSON & WordPress: integrations/embed-and-wordpress.md
     - Pub Showcase, Social Posts & Own Domains: integrations/pub-showcase.md
     - Wallet Passes (Apple/Google): integrations/wallet-passes.md
+    - MCP Server (Claude etc.): integrations/mcp.md
   - FAQ: faq.md
   - Changelog: changelog.md
   - Contributing: contributing.md

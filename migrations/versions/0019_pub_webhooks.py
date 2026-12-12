@@ -1,7 +1,7 @@
 """pub_webhooks: outbound webhooks per pub with a delivery outbox (#231).
 
-Revision ID: 0018_pub_webhooks
-Revises: 0017_api_keys
+Revision ID: 0019_pub_webhooks
+Revises: 0018_mcp_oauth
 Create Date: 2026-12-12
 
 Additive: two new tables, nothing else changes. Skipped when the tables
@@ -12,8 +12,8 @@ from collections.abc import Sequence
 import sqlalchemy as sa
 from alembic import op
 
-revision: str = '0018_pub_webhooks'
-down_revision: str | Sequence[str] | None = '0017_api_keys'
+revision: str = '0019_pub_webhooks'
+down_revision: str | Sequence[str] | None = '0018_mcp_oauth'
 branch_labels: str | Sequence[str] | None = None
 depends_on: str | Sequence[str] | None = None
 
