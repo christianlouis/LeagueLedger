@@ -50,7 +50,7 @@ class Recorder:
 # --------------------------------------------------------------------------- #
 
 @pytest.mark.parametrize("raw,expected", [
-    ("https://hooks.zapier.com/hooks/catch/1/abc/", "https://hooks.zapier.com/hooks/catch/1/abc/"),
+    ("https://hooks.example.com/catch/abc/", "https://hooks.example.com/catch/abc/"),
     (" https://Example.COM ", "https://example.com/"),
     ("https://example.com:443/x?y=1", "https://example.com/x?y=1"),
     ("https://example.com:8443/x", "https://example.com:8443/x"),
@@ -388,7 +388,7 @@ def test_publican_adds_tests_rotates_and_deletes_a_receiver(page_client, db_sess
     assert "Add receiver" in page.text
 
     response = page_client.post(f"/quizmaster/pubs/{pub.id}/webhooks",
-                                data={"csrf_token": token, "url": "https://hooks.zapier.com/hooks/catch/1/x/"},
+                                data={"csrf_token": token, "url": "https://hooks.example.com/catch/x/"},
                                 follow_redirects=False)
     assert response.status_code == 303
     hook = db_session.query(PubWebhook).one()
