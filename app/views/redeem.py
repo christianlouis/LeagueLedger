@@ -10,6 +10,7 @@ from fastapi.responses import HTMLResponse, RedirectResponse
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 from datetime import datetime
+from ..base_url import public_base_url
 from ..db import SessionLocal
 from ..models import League, QRCode, User, Team, TeamMembership, TeamAchievement
 from .. import tenant
@@ -39,9 +40,6 @@ from ..winner_cards import (
 logger = logging.getLogger(__name__)
 
 router = APIRouter()
-
-# Get base URL from environment variable or use default
-BASE_URL = os.environ.get("LEAGUELEDGER_BASE_URL", "https://rover.leagueledger.net")
 
 # Abuse limits: code lookups (guessing) and redemptions per user / client IP.
 lookup_limiter = RateLimiter(max_requests=30, window_seconds=60)
@@ -177,7 +175,7 @@ def redeem_code(code: str, request: Request, db: Session = Depends(get_db)):
         "open_teams": open_teams,
         "has_achievement": bool(qr_code.achievement_name),
         "prize_title": PRIZE_TITLES.get(qr_code.prize or ""),
-        "base_url": BASE_URL,
+        "base_url": public_base_url(request),
         "user": user  # Add user to the context
     })
 
@@ -271,7 +269,7 @@ async def apply_code(
     # Claim one use atomically and write the audit row (app/redemptions.py):
     # single-use once, multi-use up to max_uses, every code once per team/user.
     try:
-        redeem(
+        redemption = redeem(
             db,
             qr_code,
             user_id=user.id,
@@ -315,11 +313,11 @@ async def apply_code(
         "redeem_success.html",
         {
             "request": request,
-            "points": qr_code.points,
+            "points": redemption.points,
             "achievement": qr_code.achievement_name if qr_code.achievement_name else None,
             "team": team,
             "event": qr_code.event if qr_code.event else None,
-            "base_url": BASE_URL,
+            "base_url": public_base_url(request),
             "user": user  # Add user to the context
         }
     )

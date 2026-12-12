@@ -3,6 +3,7 @@
 data export and name removal on account deletion."""
 import base64
 import json
+import re
 from datetime import date, datetime
 
 import pytest
@@ -297,8 +298,9 @@ def test_admin_can_save_a_user_with_display_name(client, factory, quiz, monkeypa
     assert 'name="chosen_display_name"' in form.text and 'value="Quiz Queen"' in form.text
     assert 'name="display_name"' not in form.text
 
+    token = re.search(r'name="csrf_token" value="([^"]+)"', form.text).group(1)
     saved = client.post(f"/admin/user/{quiz['anna']}", headers={"Origin": ORIGIN}, data={
-        "username": "anna", "email": "anna@example.com", "chosen_display_name": "Anna Banana",
+        "csrf_token": token, "username": "anna", "email": "anna@example.com", "chosen_display_name": "Anna Banana",
     })
     assert saved.status_code == 303
     db = factory()

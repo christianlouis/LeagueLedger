@@ -2279,11 +2279,11 @@ msgstr "Available"
 msgid "No QR codes in this set yet. Add your first QR code using the form."
 msgstr "No QR codes in this set yet. Add your first QR code using the form."
 
-msgid "Are you sure you want to delete this entire set? This action cannot be undone."
-msgstr "Are you sure you want to delete this entire set? This action cannot be undone."
+msgid "Delete this set? Codes nobody has redeemed stop working. Redeemed codes and their points are kept."
+msgstr "Delete this set? Codes nobody has redeemed stop working. Redeemed codes and their points are kept."
 
-msgid "Delete functionality will be implemented in a future update"
-msgstr "Delete functionality will be implemented in a future update"
+msgid "Your team has earned an achievement!"
+msgstr "Your team has earned an achievement!"
 
 msgid "QR Code Redemption"
 msgstr "QR Code Redemption"

@@ -25,19 +25,20 @@ buttons and pages are simply hidden.
 |---|---|---|
 | `LEAGUELEDGER_ENV` | `production` | `development`, `dev`, `test`, `testing` or `local` relax the start-up checks. Any other value (or none) counts as production. |
 | `SECRET_KEY` | – | Signs sessions, check-in links and other tokens. **Required in production**: at least 32 characters and not one of the placeholders that were ever published in this repository, otherwise the app refuses to start. In development a random key is generated per process (sessions do not survive a restart). Generate one with `python -c "import secrets; print(secrets.token_urlsafe(48))"`. |
-| `LEAGUELEDGER_BASE_URL` | see note | Public address of the instance, e.g. `https://app.example.org`. Its origin is trusted for CORS and the CSRF origin check, and it is used for links in e-mails, OAuth callback URLs, QR codes and the calendar feed. |
-| `APP_BASE_URL` | – | Older name, only read as a fallback for e-mail links and the calendar feed when `LEAGUELEDGER_BASE_URL` is empty. |
+| `LEAGUELEDGER_BASE_URL` | address of the request | Public address of the instance, e.g. `https://app.example.org`. Its origin is trusted for CORS and the CSRF origin check, and it is used for links in e-mails, OAuth callback URLs, QR codes and the calendar feed. |
+| `APP_BASE_URL` | – | Older name, read as a fallback wherever `LEAGUELEDGER_BASE_URL` is empty. |
 | `CORS_ALLOWED_ORIGINS` | – | Extra trusted origins, comma-separated (e.g. a site that embeds LeagueLedger). `*` is ignored on purpose. |
-| `SESSION_COOKIE_SECURE` | `true` for `https://` base URLs | Secure flag of the session cookie. |
+| `SESSION_COOKIE_SECURE` | `true`, unless the base URL is set to an `http://` address | Secure flag of the session cookie. |
 | `TZ_LOCAL` | `Europe/Berlin` | Local time zone of the quiz nights. Night times are stored as naive local times; this zone decides "now" for booking deadlines, the validity of winner cards, the night mail and the quiet hours of Web Push. Some outputs always label times as Europe/Berlin, whatever this value: the calendar feed, the `start` field of the Public API, outbound webhooks and the pub showcase. Instances outside that zone are not fully supported yet. |
 | `TZ` | container default (UTC) | Not read by the app itself, but some views (season plan, "upcoming nights") use the process clock to decide what "today" is. Set it to the same zone as `TZ_LOCAL` (e.g. `TZ=Europe/Berlin`) so the day boundary is right. |
 
 !!! warning "Always set `LEAGUELEDGER_BASE_URL`"
-    Without it, the parts of the app fall back to different values: the
-    security checks and QR codes use `https://rover.leagueledger.net`, e-mails
-    use `http://localhost:8000`, and OAuth callbacks and the calendar feed use
-    the address of the incoming request. Behind a TLS-terminating proxy the
-    request address is `http://`, which identity providers reject.
+    Without it, links (QR codes, OAuth callbacks, the calendar feed) are built
+    from the address of the incoming request; e-mails, which are sent without
+    a request, and the trusted origin of the security checks use
+    `http://localhost:8000`. Behind a TLS-terminating proxy the request
+    address is `http://`, which identity providers reject and which phones
+    scanning a printed QR code cannot reach.
 
 ## Web server
 
@@ -88,7 +89,7 @@ SMTP settings are read once at start-up. See [Email Service](../integrations/ema
 | `MAIL_STARTTLS` | `True` | Upgrade the connection with STARTTLS (ignored when `MAIL_SSL_TLS` is on). |
 | `MAIL_SSL_TLS` | `False` | Connect with implicit TLS (usually port 465). |
 | `MAIL_USERNAME` / `MAIL_PASSWORD` | – | SMTP login; skipped when either is empty. |
-| `MAIL_FROM` | `noreply@leagueledger.com` | Sender address. |
+| `MAIL_FROM` | `noreply@leagueledger.net` | Sender address. |
 | `MAIL_FROM_NAME` | `LeagueLedger` | Sender name. |
 | `NIGHT_MAIL_SEND_HOUR` | `9` | Local hour on the day after a quiz night when the night mail goes out. |
 | `NIGHT_MAIL_MAX_AGE_DAYS` | `7` | Older nights are never mailed. |

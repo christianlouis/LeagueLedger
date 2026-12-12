@@ -5,7 +5,7 @@ import pytest
 from sqlalchemy import create_engine
 from sqlalchemy.orm import sessionmaker
 
-from app.models import Base, Event, EventAttendee, Team, TeamMembership, User
+from app.models import Base, Event, EventAttendee, EventPlayer, Team, TeamMembership, User
 from app.views.admin import (
     get_event_statistics,
     get_system_health,
@@ -109,9 +109,14 @@ def test_get_event_statistics(db_session):
     cancelled = Event(name="Cancelled Quiz", event_date=now + timedelta(days=3), status="cancelled")
     db_session.add_all([past_event, future_event, cancelled])
     db_session.commit()
+    team = Team(name="Alpha")
+    db_session.add(team)
+    db_session.commit()
     db_session.add_all([
-        EventAttendee(event_id=past_event.id, user_id=users[0].id),
-        EventAttendee(event_id=past_event.id, user_id=users[1].id),
+        # The night's player list is what counts; the legacy event_attendees table is never written (#299)
+        EventPlayer(event_id=past_event.id, team_id=team.id, user_id=users[0].id, name="admin", name_key="admin"),
+        EventPlayer(event_id=past_event.id, team_id=team.id, name="Guest", name_key="guest"),
+        EventAttendee(event_id=future_event.id, user_id=users[0].id),
     ])
     db_session.commit()
 
@@ -122,6 +127,7 @@ def test_get_event_statistics(db_session):
     assert stats["upcoming_events_count"] == 1
     assert [event.name for event in stats["upcoming_events"]] == ["Future Quiz"]
     assert stats["attendance_rates"][0].event_name == "Past Quiz"
+    assert len(stats["attendance_rates"]) == 1
     assert stats["attendance_rates"][0].attendee_count == 2
 
 
@@ -130,4 +136,4 @@ def test_get_system_health(db_session):
 
     assert health_info["database_status"] == "online"
     assert "uptime" in health_info
-    assert health_info["recent_errors"] == []
+    assert "recent_errors" not in health_info  # was a placeholder that always said 0

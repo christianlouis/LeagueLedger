@@ -122,13 +122,9 @@
                     <span class="text-gray-500">{{ _("Uptime:") }}</span>
                     <span class="font-medium text-sm">{{ system_health.uptime }}</span>
                 </div>
-                <div class="flex justify-between">
-                    <span class="text-gray-500">{{ _("Errors:") }}</span>
-                    <span class="font-medium">{{ system_health.recent_errors|length }}</span>
-                </div>
                 <div class="mt-4">
-                    <a href="#" class="text-irish-green hover:underline text-sm flex items-center">
-                        <i class="fas fa-cog mr-1"></i> {{ _("System Settings") }}
+                    <a href="/admin/audit" class="text-irish-green hover:underline text-sm flex items-center">
+                        <i class="fas fa-history mr-1"></i> {{ _("Audit log") }}
                     </a>
                 </div>
             </div>

@@ -24,6 +24,8 @@ import secrets
 from typing import List, Optional
 from urllib.parse import urlsplit
 
+from .base_url import DEV_BASE_URL, configured_base_url
+
 logger = logging.getLogger(__name__)
 
 MIN_SECRET_KEY_LENGTH = 32
@@ -99,7 +101,12 @@ def reset_secret_key_cache() -> None:
 
 
 def get_base_url() -> str:
-    return os.getenv("LEAGUELEDGER_BASE_URL", "https://rover.leagueledger.net").rstrip("/")
+    """Configured public base URL; the local development URL when nothing is set.
+
+    No other site is ever assumed (#299): the old fallback made a foreign host a
+    trusted origin of every unconfigured installation.
+    """
+    return configured_base_url() or DEV_BASE_URL
 
 
 def _origin_of(url: str) -> Optional[str]:
@@ -133,7 +140,10 @@ def session_cookie_secure() -> bool:
     value = os.getenv("SESSION_COOKIE_SECURE")
     if value is not None:
         return value.strip().lower() in ("1", "true", "yes", "on")
-    return get_base_url().lower().startswith("https://")
+    # Unconfigured installations keep the Secure flag (as before #299); only an
+    # explicitly configured http:// base URL switches it off.
+    configured = configured_base_url()
+    return not configured or configured.lower().startswith("https://")
 
 
 def safe_next_url(value: Optional[str], default: str = "/dashboard") -> str:

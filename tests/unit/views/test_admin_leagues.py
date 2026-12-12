@@ -517,7 +517,7 @@ from app.models import EventResult, LeagueChange, Season  # noqa: E402
         ("10, abc", None, "not_int"),
         ("10, -1", None, "negative"),
         ("8, 10", None, "increasing"),
-        (", ".join(["1"] * 31), None, "too_many"),
+        (", ".join(["1"] * 51), None, "too_many"),
     ],
 )
 def test_parse_points_scheme(text, expected, error):
@@ -599,7 +599,7 @@ def test_create_league_with_default_scheme_stores_null(client, users, session_fa
         ("8, 10", "Ein hinterer Platz darf nicht mehr Punkte bekommen als der Platz davor."),
         ("10, -2", "Punkte dürfen nicht negativ sein."),
         ("ten, eight", "Bitte gib ganze Zahlen durch Kommas getrennt ein"),
-        (", ".join(["1"] * 31), "Bitte höchstens 30 Einträge."),
+        (", ".join(["1"] * 51), "Bitte höchstens 50 Einträge."),
     ],
 )
 def test_invalid_scheme_is_rejected_with_message(client, users, session_factory, text, message):
