@@ -9,6 +9,7 @@
         
         <!-- Form -->
         <form method="post" action="/admin/{{ model_name }}{% if is_new %}/new{% else %}/{{ record.id }}{% endif %}" class="space-y-6">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
             {% for column_name, column_info in columns_info.items() %}
                 <div class="grid grid-cols-1 md:grid-cols-3 gap-4 items-center">
                     <label for="{{ column_name }}" class="block text-sm font-medium text-gray-700">
@@ -46,9 +47,12 @@
                             
                         {% elif column_info.type.startswith('BOOLEAN') %}
                             <!-- Boolean field -->
+                            <!-- A browser omits an unticked checkbox: the hidden "False" is sent
+                                 first, a ticked box sends "True" after it and the last value wins (#299). -->
                             <div class="flex items-center">
+                                <input type="hidden" name="{{ column_name }}" value="False">
                                 <input type="checkbox" id="{{ column_name }}" name="{{ column_name }}" class="h-5 w-5"
-                                    value="True" {% if record and record[column_name] %}checked{% endif %}>
+                                    value="True" {% if (record and record[column_name]) or (is_new and column_info.default) %}checked{% endif %}>
                                 <span class="ml-2 text-sm text-gray-600">{{ _("Yes") }}</span>
                             </div>
                             

@@ -182,12 +182,13 @@ def get_event_statistics(db: Session) -> Dict[str, Any]:
     
     stats["upcoming_events"] = upcoming_events
     
-    # Events with highest attendance
+    # Events with highest attendance: players on the night's player list
+    # (check-in, QR scan, score sheet). EventAttendee is never written (#299).
     attendance_rates = db.query(
         Event.id.label('event_id'),
         Event.name.label('event_name'),
-        func.count(EventAttendee.id).label('attendee_count')
-    ).join(EventAttendee).group_by(Event.id, Event.name).order_by(
+        func.count(EventPlayer.id).label('attendee_count')
+    ).join(EventPlayer, EventPlayer.event_id == Event.id).group_by(Event.id, Event.name).order_by(
         desc('attendee_count')
     ).limit(5).all()
     
@@ -218,11 +219,21 @@ def get_system_health(db: Session) -> Dict[str, Any]:
     except Exception:
         health_info["uptime"] = "Unknown"
     
-    # Recent errors (would be fetched from a logging system in production)
-    # For this example, we'll return a placeholder
-    health_info["recent_errors"] = []
-    
     return health_info
+
+def _scalar_default(column):
+    """The column's plain Python default (``True`` for ``is_active``), else ``None``."""
+    default = column.default
+    if default is not None and getattr(default, "is_scalar", False):
+        return default.arg
+    return None
+
+
+def other_active_admins(db: Session, user_id: int) -> int:
+    """Active admins besides ``user_id`` (stored state; the session does not autoflush)."""
+    return db.query(User).filter(User.is_admin == True, User.is_active == True,  # noqa: E712
+                                 User.id != user_id).count()
+
 
 def get_model_info(model_class: Type[Base]) -> Dict[str, Dict[str, Any]]:
     """Get column information for a model, keyed by the mapped attribute name.
@@ -246,6 +257,7 @@ def get_model_info(model_class: Type[Base]) -> Dict[str, Dict[str, Any]]:
 
         columns[attr.key] = {
             'type': str(column.type),
+            'default': _scalar_default(column),
             'nullable': column.nullable,
             'primary_key': is_primary,
             'foreign_key': is_foreign_key,
@@ -387,6 +399,7 @@ async def create_record_form(
             "record": None,  # No record for new form
             "foreign_key_options": foreign_key_options,
             "is_new": True,
+            "csrf_token": get_csrf_token(request),
             "user": request.user  # Use request.user from Starlette authentication
         }
     )
@@ -406,7 +419,8 @@ async def create_record(
     
     # Get form data from request
     form_data = await request.form()
-    
+    verify_csrf_token(request, form_data.get("csrf_token"))
+
     # Convert form data to appropriate types
     columns_info = get_model_info(model_class)
     record_data = {}
@@ -492,6 +506,7 @@ async def edit_record_form(
             "record": record_data,
             "foreign_key_options": foreign_key_options,
             "is_new": False,
+            "csrf_token": get_csrf_token(request),
             "user": request.user  # Use request.user from Starlette authentication
         }
     )
@@ -517,10 +532,17 @@ async def update_record(
     
     # Get form data from request
     form_data = await request.form()
-    
+    verify_csrf_token(request, form_data.get("csrf_token"))
+
     # Convert form data to appropriate types and update record
     columns_info = get_model_info(model_class)
     before = admin_audit.values(record)
+    was_active_admin = model_name == 'user' and bool(record.is_admin and record.is_active)
+    if was_active_admin:
+        # Lock the admin rows: two admins demoting each other at the same moment
+        # must not both pass the "last admin" check below.
+        db.query(User.id).filter(User.is_admin == True, User.is_active == True).order_by(  # noqa: E712
+            User.id).with_for_update().all()
     
     for field_name, value in form_data.items():
         if field_name in columns_info and not columns_info[field_name]['primary_key']:
@@ -541,6 +563,13 @@ async def update_record(
             else:
                 setattr(record, field_name, value)
     
+    if was_active_admin and not (record.is_admin and record.is_active):
+        # Unticking now really switches a flag off: never lock everybody out.
+        # (No flush here: it would stamp updated_at and show up in the audit diff.)
+        if other_active_admins(db, record.id) == 0:
+            db.rollback()
+            raise HTTPException(status_code=400, detail="The last active admin cannot be demoted or deactivated")
+
     changes = admin_audit.diff(before, admin_audit.values(record))
     if model_name == 'user' and 'is_admin' in changes:
         # Admin rights are logged as their own action (easy to filter for)
@@ -578,6 +607,16 @@ async def delete_record(
     
     # Audit entry first, while the record's values can still be read
     action = admin_audit.ROLE_REVOKE if model_name in ROLE_MODELS else admin_audit.DELETE
+    if model_name == 'team':
+        # A team with night results is league history (#299): it is never deleted
+        # by one click here. Duplicates are merged, which moves the results.
+        nights = db.query(EventResult).filter(EventResult.team_id == record_id).count()
+        if nights:
+            raise HTTPException(
+                status_code=409,
+                detail=(f"This team has results from {nights} quiz night(s) and cannot be deleted. "
+                        "Merge it into another team instead (Quizmaster > Teams)."),
+            )
     admin_audit.audit(db, request.user, action, record, admin_audit.deleted(record))
 
     # Special handling for different models due to foreign key constraints

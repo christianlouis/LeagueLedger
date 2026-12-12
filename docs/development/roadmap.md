@@ -145,8 +145,5 @@ Smaller items found while documenting the code, not tracked as milestones:
   part in the data export and account deletion.
 - `pyproject.toml` still has per-file Ruff ignores for older files that are
   meant to be removed.
-- `scripts/compile_translations.py` refers to a `babel.cfg` that does not
-  exist; translations are maintained by hand (see
-  [Frontend Development](frontend-dev.md#translations-i18n)).
 - Rate limits are counted per process, not across replicas
   ([Scaling](../deployment/scaling.md)).

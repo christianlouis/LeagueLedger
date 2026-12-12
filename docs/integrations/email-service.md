@@ -14,7 +14,7 @@ mail provider's SMTP relay, your own mail server, or Mailpit for local testing.
 | `MAIL_SSL_TLS` | `False` | Use implicit TLS from the start (port 465); then `MAIL_STARTTLS` is ignored |
 | `MAIL_USERNAME` | – | SMTP login. Only used when both username and password are set. |
 | `MAIL_PASSWORD` | – | |
-| `MAIL_FROM` | `noreply@leagueledger.com` | Sender address |
+| `MAIL_FROM` | `noreply@leagueledger.net` | Sender address |
 | `MAIL_FROM_NAME` | `LeagueLedger` | Sender name, `From: <name> <address>` |
 | `LEAGUELEDGER_BASE_URL` | see [Configuration](../getting-started/configuration.md) | Base of every link in a mail (verification, reset, team requests, invitations). |
 

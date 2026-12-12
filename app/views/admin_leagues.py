@@ -32,7 +32,13 @@ from ..auth.permissions import require_admin
 from ..db import get_db
 from ..league_context import DEFAULT_LEAGUE_SLUG, slugify
 from ..models import Event, EventResult, League, LeagueChange, QRCode, QRSet, Season, Team, VenueBrand
-from ..quiz_results import DEFAULT_PLACEMENT_POINTS, parse_placement_points, placement_table, published_only
+from ..quiz_results import (
+    DEFAULT_PLACEMENT_POINTS,
+    MAX_PLACEMENT_ENTRIES,
+    parse_placement_points,
+    placement_table,
+    published_only,
+)
 from ..ranks import RankTierError, default_tiers, parse_rank_tiers, tiers_as_text
 from ..seasons import SeasonValidationError, current_season, halfway_date, validate_season
 from ..templates_config import templates
@@ -207,7 +213,8 @@ def parse_guest_min_nights(value: Optional[str]):
 
 # --- Scoring rules (#222) ------------------------------------------------------
 
-MAX_SCHEME_ENTRIES = 30
+# One limit for the forms and the scoring engine (#299)
+MAX_SCHEME_ENTRIES = MAX_PLACEMENT_ENTRIES
 SCHEME_SPLIT = re.compile(r"[,;\s]+")
 
 

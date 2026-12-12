@@ -31,7 +31,7 @@ a production compose example.
 | --- | --- |
 | `LEAGUELEDGER_ENV` | Leave unset or `production`. Anything except `development`/`test` counts as production. |
 | `SECRET_KEY` | At least 32 random characters; the app refuses to start without it. Signs session cookies and the unsubscribe links, so **every replica and every cron job needs the same key**. Generate: `python -c "import secrets; print(secrets.token_urlsafe(48))"` |
-| `LEAGUELEDGER_BASE_URL` | Public `https://` URL. Used in mails, calendar feeds and OAuth callbacks; its origin is trusted by the CSRF and CORS checks. |
+| `LEAGUELEDGER_BASE_URL` | Public `https://` URL. Used in mails, QR codes, calendar feeds and OAuth callbacks; its origin is trusted by the CSRF and CORS checks. |
 | `DATABASE_URL` or `DB_*` | See [Database](#database) |
 | `ADMIN_EMAIL` | First admin, created at the first start if no admin exists. Without `ADMIN_PASSWORD` a random password is printed once to the log. |
 | `MAIL_SERVER`, `MAIL_PORT`, `MAIL_USERNAME`, `MAIL_PASSWORD`, `MAIL_FROM`, `MAIL_FROM_NAME`, `MAIL_STARTTLS`, `MAIL_SSL_TLS` | SMTP for verification, password reset, invitations and the night mail |
