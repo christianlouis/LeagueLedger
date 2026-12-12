@@ -31,25 +31,33 @@ the quizmaster page at `/quizmaster/`.
 
 ## The quizmaster page
 
-The page has three parts.
+The page always leads with the next step.
 
-**Enter results** (top right) opens the results form.
+**Enter results** (top right) opens the results form. While a draft is
+waiting, a **Finish the draft** card sits below it; while there is no night
+yet, the page explains the first night in three steps.
 
-**Your leagues** lists every league you work in, with the venues you cover
-(or *All venues*) and these links:
+Every league you work in has its own card with the venues you cover (or
+*All venues*) and large buttons:
 
-| Link | What it does |
+| Button | What it does |
 | --- | --- |
-| Leaderboard | The league's public table. |
+| Enter results | The results form for this league. |
 | Season plan | Plan quiz nights in advance (`/quizmaster/schedule`). See [Planning nights](#planning-nights). |
-| Open on the pub TV | Full-screen table for a TV in the pub (`/leagues/<slug>/tv`). |
+| League table | The league's public table. |
+| Pub TV | Full-screen table for a TV in the pub (`/leagues/<slug>/tv`). |
+| Check-in poster | The printable check-in QR code, when the league has exactly one venue for you. |
 | Social media posts | Ready-made posts and images for the pub's Instagram and Facebook. Only when the league belongs to a pub you work for. |
-| CSV: League table, Player table | Downloads of the season tables. See [CSV downloads](#csv-downloads). |
 | Certificates | Printable certificates for the season winners. See [Certificates](#certificates). |
 | Teams & duplicates | Merge teams that were typed with two spellings. Only with the *may merge teams* right. |
-| API keys | Keys for websites and tools that read this league's data. See [Public API v1 & API Keys](../integrations/public-api.md). |
 | Manage &lt;venue&gt; | Only for publicans: their venue page. |
-| Player check-in poster | The printable check-in QR code for each venue. |
+
+**More: posters, exports, interfaces** folds out the rest: the check-in
+poster of every venue (with rights for every venue you can create one for a
+new venue), the CSV downloads of the season tables
+(see [CSV downloads](#csv-downloads)) and the API keys for websites and tools
+that read this league's data
+(see [Public API v1 & API Keys](../integrations/public-api.md)).
 
 **Recent quiz nights** shows the latest 20 nights you may see: the nights you
 entered yourself, plus every night of your venue if you have the *may correct
@@ -116,7 +124,9 @@ card** unbinds a card that went to the wrong team. Details:
 The form (`/quizmaster/results/new`) is built for phones. Open it right after
 the quiz.
 
-1. **League** and **Venue** are pre-filled from your role. Check the **Quiz
+1. **League** and **Venue** are pre-filled: from your role or, if you may
+   enter results for every venue, with the league and venue of the last night
+   (for a new league the name of its pub). Check the **Quiz
    night** name (default "Pub Quiz"), the **Date** and the **Quizmaster** name.
 2. **Question set (optional)**: the number of the question set you used. Team
    pages show which sets a team already knows.
@@ -264,7 +274,7 @@ questions and answers for 14 days (see
 ### CSV downloads
 
 * **CSV** next to a night: the night's results.
-* **CSV: League table / Player table** under *Your leagues*: the season
+* **CSV: League table / Player table** under *More* on the league card: the season
   tables, the same as on the public league page. Add `?season=<id>` for an
   earlier season.
 

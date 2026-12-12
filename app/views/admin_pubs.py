@@ -89,7 +89,7 @@ def _find_users(db: Session, identifier: str) -> List[User]:
 async def list_pubs(request: Request, db: Session = Depends(get_db)):
     pubs = db.query(Pub).order_by(Pub.is_active.desc(), Pub.name).all()
     return templates.TemplateResponse("admin/pubs/list.html", {
-        "request": request, "pubs": pubs, "flash": request.session.pop(FLASH_KEY, None),
+        "request": request, "user": request.user, "pubs": pubs, "flash": request.session.pop(FLASH_KEY, None),
         "groups_enabled": pub_groups_enabled(),
     })
 
@@ -104,7 +104,7 @@ def _pub_page(request, db, pub, values, errors=None, status_code=200):
             .all()
         )
     return templates.TemplateResponse("admin/pubs/form.html", {
-        "request": request, "pub": pub, "values": values, "errors": errors or {},
+        "request": request, "user": request.user, "pub": pub, "values": values, "errors": errors or {},
         "csrf_token": get_csrf_token(request), "flash": request.session.pop(FLASH_KEY, None),
         "linkable_leagues": linkable,
         "invite_panel": _invite_panel(request, db, pub),
@@ -365,7 +365,7 @@ def _group_page(request, db, group, values, errors=None, status_code=200):
     pubs = db.query(Pub).filter(Pub.is_active == True).order_by(Pub.name).all()  # noqa: E712
     members = group_members(db, group) if group is not None else []
     return templates.TemplateResponse("admin/pubs/group_form.html", {
-        "request": request, "group": group, "values": values, "errors": errors or {},
+        "request": request, "user": request.user, "group": group, "values": values, "errors": errors or {},
         "csrf_token": get_csrf_token(request), "flash": request.session.pop(FLASH_KEY, None),
         "members": members, "candidates": [pub for pub in pubs if pub not in members],
     }, status_code=status_code)
@@ -377,7 +377,7 @@ async def list_groups(request: Request, db: Session = Depends(get_db)):
     _require_groups()
     groups = db.query(PubGroup).order_by(PubGroup.name).all()
     return templates.TemplateResponse("admin/pubs/groups.html", {
-        "request": request, "groups": groups, "flash": request.session.pop(FLASH_KEY, None),
+        "request": request, "user": request.user, "groups": groups, "flash": request.session.pop(FLASH_KEY, None),
     })
 
 
@@ -542,7 +542,7 @@ async def group_table(request: Request, slug: str, year: Optional[int] = None, s
             cutoff, until = window.cutoff, window.until
     period_end = (until - timedelta(days=1)).date()
     return templates.TemplateResponse("group_table.html", {
-        "request": request, "group": group, "members": group_members(db, group), "year": year,
+        "request": request, "user": request.user, "group": group, "members": group_members(db, group), "year": year,
         "seasons": seasons, "season": selected, "period_start": cutoff.date(), "period_end": period_end,
         "rows": group_standings(db, group, cutoff=cutoff, until=until),
     })
