@@ -5154,3 +5154,122 @@ msgstr "Das Foto konnte nicht hochgeladen werden. Versuch es noch einmal oder ni
 
 msgid "The upload could not be read. Please try again or use another browser."
 msgstr "Der Upload konnte nicht gelesen werden. Versuch es noch einmal oder nimm einen anderen Browser."
+
+# Installable app, offline scan queue, push (#181)
+
+msgid "You are offline. Scans are saved and sent once you are back online."
+msgstr "Du bist offline. Scans werden gespeichert und übertragen, sobald du wieder Verbindung hast."
+
+msgid "1 scan is waiting for a connection."
+msgstr "1 Scan wartet auf Verbindung."
+
+msgid "%(count)s scans are waiting for a connection."
+msgstr "%(count)s Scans warten auf Verbindung."
+
+msgid "Show scans"
+msgstr "Scans anzeigen"
+
+msgid "This is not a LeagueLedger code."
+msgstr "Das ist kein LeagueLedger-Code."
+
+msgid "Code detected! Opening..."
+msgstr "Code erkannt! Wird geöffnet …"
+
+msgid "Code saved. It waits for a connection and is sent automatically."
+msgstr "Code gespeichert. Er wartet auf Verbindung und wird automatisch übertragen."
+
+msgid "The camera cannot be used here. Open your phone's camera app and point it at the QR code: the link opens LeagueLedger. Or type the code below."
+msgstr "Die Kamera lässt sich hier nicht nutzen. Öffne die Kamera-App deines Handys und richte sie auf den QR-Code: Der Link öffnet LeagueLedger. Oder tippe den Code unten ein."
+
+msgid "Waiting for a connection"
+msgstr "Wartet auf Verbindung"
+
+msgid "Waiting: please sign in, then the scan is sent."
+msgstr "Wartet: Bitte melde dich an, dann wird der Scan übertragen."
+
+msgid "Scanned with another account on this phone. Sign in with that account to send it."
+msgstr "Mit einem anderen Konto auf diesem Handy gescannt. Melde dich mit diesem Konto an, um ihn zu übertragen."
+
+msgid "Redeemed: %(points)s points for %(team)s"
+msgstr "Eingelöst: %(points)s Punkte für %(team)s"
+
+msgid "Already redeemed. Nothing was booked twice."
+msgstr "Schon eingelöst. Nichts wurde doppelt gebucht."
+
+msgid "Sent. Please choose the team for this code."
+msgstr "Übertragen. Bitte wähle das Team für diesen Code."
+
+msgid "This code could not be redeemed."
+msgstr "Dieser Code konnte nicht eingelöst werden."
+
+msgid "This code had expired when it was sent."
+msgstr "Dieser Code war beim Übertragen schon abgelaufen."
+
+msgid "This code has already been used up by others."
+msgstr "Dieser Code wurde schon von anderen aufgebraucht."
+
+msgid "Choose team"
+msgstr "Team wählen"
+
+msgid "Remove from list"
+msgstr "Aus der Liste entfernen"
+
+msgid "Push notifications are on for this device."
+msgstr "Push-Benachrichtigungen sind auf diesem Gerät an."
+
+msgid "Push notifications are off for this device."
+msgstr "Push-Benachrichtigungen sind auf diesem Gerät aus."
+
+msgid "Switch on push notifications"
+msgstr "Push-Benachrichtigungen einschalten"
+
+msgid "Switch off push notifications"
+msgstr "Push-Benachrichtigungen ausschalten"
+
+msgid "Notifications are blocked in your browser settings for this site."
+msgstr "Benachrichtigungen sind in deinen Browser-Einstellungen für diese Seite blockiert."
+
+msgid "This browser cannot receive push notifications."
+msgstr "Dieser Browser kann keine Push-Benachrichtigungen empfangen."
+
+msgid "On iPhone and iPad: first add LeagueLedger to your home screen (Share, Add to Home Screen), then switch on push there."
+msgstr "Auf iPhone und iPad: Füge LeagueLedger zuerst zum Home-Bildschirm hinzu (Teilen, Zum Home-Bildschirm) und schalte Push dann dort ein."
+
+msgid "That did not work. Please try again later."
+msgstr "Das hat nicht geklappt. Bitte versuch es später noch einmal."
+
+msgid "You are offline"
+msgstr "Du bist offline"
+
+msgid "This page needs a connection. You can still scan QR codes: they are saved on your phone and sent automatically once you are back online."
+msgstr "Diese Seite braucht eine Verbindung. QR-Codes kannst du trotzdem scannen. Die Codes werden auf deinem Handy gespeichert und automatisch übertragen, sobald du wieder online bist."
+
+msgid "Start camera"
+msgstr "Kamera starten"
+
+msgid "No connection in the pub? Scan anyway: the code is saved on your phone and sent automatically later."
+msgstr "Kein Netz im Pub? Scanne trotzdem: Der Code wird auf deinem Handy gespeichert und später automatisch übertragen."
+
+msgid "Your saved scans"
+msgstr "Deine gespeicherten Scans"
+
+msgid "Send now"
+msgstr "Jetzt übertragen"
+
+msgid "Install LeagueLedger as an app"
+msgstr "LeagueLedger als App installieren"
+
+msgid "Push notifications"
+msgstr "Push-Benachrichtigungen"
+
+msgid "Get a notification on this phone when the results of a quiz night you played are online. Off by default; switch it on per device."
+msgstr "Lass dich auf diesem Handy benachrichtigen, sobald die Ergebnisse eines Quizabends, bei dem du mitgespielt hast, online sind. Standardmäßig aus; du schaltest es pro Gerät ein."
+
+msgid "Results are online"
+msgstr "Die Ergebnisse sind online"
+
+msgid "%(name)s on %(date)s: see where your team finished."
+msgstr "%(name)s am %(date)s: Schau, auf welchem Platz dein Team gelandet ist."
+
+msgid "Scan"
+msgstr "Scannen"

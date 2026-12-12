@@ -1299,6 +1299,8 @@ async def delete_account(
         from ..night_mail import delete_user_deliveries, set_opt_in
         set_opt_in(user, False)
         delete_user_deliveries(db, user_id)
+        from ..web_push import delete_user_subscriptions
+        delete_user_subscriptions(db, user_id)
         user.username = anonymous_username
         user.email = anonymous_email
 

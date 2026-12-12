@@ -204,6 +204,7 @@ async def receive_quiz_results(request: Request, db: Session = Depends(get_db)):
     event.quizmaster_name = quizmaster.name or (quizmaster_user.username if quizmaster_user else None)
     event.quizmaster_id = quizmaster_user.id if quizmaster_user else None
     event.payload_hash = fingerprint
+    newly_published = created or event.status != STATUS_PUBLISHED
     event.status = STATUS_PUBLISHED
 
     rows = [
@@ -239,6 +240,11 @@ async def receive_quiz_results(request: Request, db: Session = Depends(get_db)):
         raise
 
     db.refresh(event)
+    if newly_published:
+        # Opt-in push "results are online" (#181); no-op unless VAPID keys are set.
+        from ..web_push import schedule_night_published
+
+        schedule_night_published(event.id)
     logger.info("Booked %s results for %s:%s (%s)", len(rows), payload.source, payload.event_id,
                 "created" if created else "updated")
     return _ok(201 if created else 200, "created" if created else "updated", event)

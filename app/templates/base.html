@@ -11,7 +11,14 @@
     <link rel="apple-touch-icon" sizes="180x180" href="/static/images/favicon/apple-touch-icon.png">
     <link rel="icon" type="image/png" sizes="32x32" href="/static/images/favicon/favicon-32x32.png">
     <link rel="icon" type="image/png" sizes="16x16" href="/static/images/favicon/favicon-16x16.png">
-    <link rel="manifest" href="/static/images/favicon/site.webmanifest">
+    <!-- Installable app (#181): manifest + service worker (static/js/pwa.js) -->
+    <link rel="manifest" href="/manifest.webmanifest">
+    <meta name="theme-color" content="#123c30">
+    <meta name="mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-title" content="LeagueLedger">
+    <meta name="apple-mobile-web-app-status-bar-style" content="default">
+    <meta name="ll-user-id" content="{{ user.id if user else '' }}">
 
 
     <!-- Font Awesome for icons (self-hosted, pinned: static/vendor/VENDOR.md) -->
@@ -193,6 +200,9 @@
     </footer>
     <!-- Custom JavaScript (mobile menu, e-mail links, data-confirm/data-autosubmit) -->
     <script src="{{ static_url('js/main.js') }}"></script>
+    {% include "partials/pwa_i18n.html" %}
+    <script src="{{ static_url('js/scan-queue.js') }}"></script>
+    <script src="{{ static_url('js/pwa.js') }}"></script>
     {% block extra_scripts %}{% endblock %}
 </body>
 </html>

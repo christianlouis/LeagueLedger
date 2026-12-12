@@ -1,7 +1,7 @@
 import os
 
 from fastapi import APIRouter
-from fastapi.responses import FileResponse
+from fastapi.responses import FileResponse, RedirectResponse
 from fastapi.staticfiles import StaticFiles
 
 router = APIRouter()
@@ -54,9 +54,8 @@ async def serve_favicon_32():
     file_path = os.path.join(os.path.dirname(__file__), "..", "static", "images", "favicon", "favicon-32x32.png")
     return FileResponse(file_path)
 
-# Serve site.webmanifest
+# Old manifest location (before #181): the real one lives at /manifest.webmanifest.
 @router.get("/images/favicon/site.webmanifest")
 async def serve_site_webmanifest():
-    """Serve site.webmanifest."""
-    file_path = os.path.join(os.path.dirname(__file__), "..", "static", "images", "favicon", "site.webmanifest")
-    return FileResponse(file_path)
+    """Redirect to the app manifest."""
+    return RedirectResponse("/manifest.webmanifest", status_code=301)

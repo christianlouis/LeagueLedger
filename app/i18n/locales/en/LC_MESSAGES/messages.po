@@ -4584,3 +4584,122 @@ msgstr "The photo could not be uploaded. Please try again or use another browser
 
 msgid "The upload could not be read. Please try again or use another browser."
 msgstr "The upload could not be read. Please try again or use another browser."
+
+# Installable app, offline scan queue, push (#181)
+
+msgid "You are offline. Scans are saved and sent once you are back online."
+msgstr "You are offline. Scans are saved and sent once you are back online."
+
+msgid "1 scan is waiting for a connection."
+msgstr "1 scan is waiting for a connection."
+
+msgid "%(count)s scans are waiting for a connection."
+msgstr "%(count)s scans are waiting for a connection."
+
+msgid "Show scans"
+msgstr "Show scans"
+
+msgid "This is not a LeagueLedger code."
+msgstr "This is not a LeagueLedger code."
+
+msgid "Code detected! Opening..."
+msgstr "Code detected! Opening..."
+
+msgid "Code saved. It waits for a connection and is sent automatically."
+msgstr "Code saved. It waits for a connection and is sent automatically."
+
+msgid "The camera cannot be used here. Open your phone's camera app and point it at the QR code: the link opens LeagueLedger. Or type the code below."
+msgstr "The camera cannot be used here. Open your phone's camera app and point it at the QR code: the link opens LeagueLedger. Or type the code below."
+
+msgid "Waiting for a connection"
+msgstr "Waiting for a connection"
+
+msgid "Waiting: please sign in, then the scan is sent."
+msgstr "Waiting: please sign in, then the scan is sent."
+
+msgid "Scanned with another account on this phone. Sign in with that account to send it."
+msgstr "Scanned with another account on this phone. Sign in with that account to send it."
+
+msgid "Redeemed: %(points)s points for %(team)s"
+msgstr "Redeemed: %(points)s points for %(team)s"
+
+msgid "Already redeemed. Nothing was booked twice."
+msgstr "Already redeemed. Nothing was booked twice."
+
+msgid "Sent. Please choose the team for this code."
+msgstr "Sent. Please choose the team for this code."
+
+msgid "This code could not be redeemed."
+msgstr "This code could not be redeemed."
+
+msgid "This code had expired when it was sent."
+msgstr "This code had expired when it was sent."
+
+msgid "This code has already been used up by others."
+msgstr "This code has already been used up by others."
+
+msgid "Choose team"
+msgstr "Choose team"
+
+msgid "Remove from list"
+msgstr "Remove from list"
+
+msgid "Push notifications are on for this device."
+msgstr "Push notifications are on for this device."
+
+msgid "Push notifications are off for this device."
+msgstr "Push notifications are off for this device."
+
+msgid "Switch on push notifications"
+msgstr "Switch on push notifications"
+
+msgid "Switch off push notifications"
+msgstr "Switch off push notifications"
+
+msgid "Notifications are blocked in your browser settings for this site."
+msgstr "Notifications are blocked in your browser settings for this site."
+
+msgid "This browser cannot receive push notifications."
+msgstr "This browser cannot receive push notifications."
+
+msgid "On iPhone and iPad: first add LeagueLedger to your home screen (Share, Add to Home Screen), then switch on push there."
+msgstr "On iPhone and iPad: first add LeagueLedger to your home screen (Share, Add to Home Screen), then switch on push there."
+
+msgid "That did not work. Please try again later."
+msgstr "That did not work. Please try again later."
+
+msgid "You are offline"
+msgstr "You are offline"
+
+msgid "This page needs a connection. You can still scan QR codes: they are saved on your phone and sent automatically once you are back online."
+msgstr "This page needs a connection. You can still scan QR codes: they are saved on your phone and sent automatically once you are back online."
+
+msgid "Start camera"
+msgstr "Start camera"
+
+msgid "No connection in the pub? Scan anyway: the code is saved on your phone and sent automatically later."
+msgstr "No connection in the pub? Scan anyway: the code is saved on your phone and sent automatically later."
+
+msgid "Your saved scans"
+msgstr "Your saved scans"
+
+msgid "Send now"
+msgstr "Send now"
+
+msgid "Install LeagueLedger as an app"
+msgstr "Install LeagueLedger as an app"
+
+msgid "Push notifications"
+msgstr "Push notifications"
+
+msgid "Get a notification on this phone when the results of a quiz night you played are online. Off by default; switch it on per device."
+msgstr "Get a notification on this phone when the results of a quiz night you played are online. Off by default; switch it on per device."
+
+msgid "Results are online"
+msgstr "Results are online"
+
+msgid "%(name)s on %(date)s: see where your team finished."
+msgstr "%(name)s on %(date)s: see where your team finished."
+
+msgid "Scan"
+msgstr "Scan"

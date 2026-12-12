@@ -888,3 +888,24 @@ class AdminAudit(Base):
     target_id = Column(Integer, nullable=True)
     target_label = Column(String(200), nullable=True)
     changes = Column(JSON, nullable=True)
+
+
+class PushSubscription(Base):
+    """A browser's Web Push subscription for a user (#181), opt-in per device.
+
+    ``endpoint`` is the push service URL the browser handed out; it is unique
+    per browser installation, so a re-subscribe on the same device updates the
+    row (looked up by ``endpoint_hash``, a SHA-256 of the URL, because long
+    text columns cannot carry a unique index on MySQL). Rows are removed when
+    the user switches push off, deletes the account, or the push service
+    answers 404/410 (subscription gone).
+    """
+    __tablename__ = "push_subscriptions"
+    id = Column(Integer, primary_key=True)
+    user_id = Column(Integer, ForeignKey("users.id", ondelete="CASCADE"), nullable=False, index=True)
+    endpoint = Column(Text, nullable=False)
+    endpoint_hash = Column(String(64), nullable=False, unique=True)
+    p256dh = Column(String(200), nullable=False)
+    auth = Column(String(100), nullable=False)
+    created_at = Column(DateTime, nullable=False, default=lambda: datetime.now(timezone.utc).replace(tzinfo=None))
+    last_success_at = Column(DateTime, nullable=True)

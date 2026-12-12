@@ -6,16 +6,16 @@ import os
 from urllib.parse import quote
 import logging
 from fastapi import APIRouter, BackgroundTasks, Depends, Request, Form, HTTPException
-from fastapi.responses import HTMLResponse, RedirectResponse
+from fastapi.responses import HTMLResponse, JSONResponse, RedirectResponse
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 from datetime import datetime
 from ..db import SessionLocal
-from ..models import QRCode, User, Team, TeamMembership, TeamAchievement
+from ..models import QRCode, QRRedemption, User, Team, TeamMembership, TeamAchievement
 from ..templates_config import templates
 from ..league_context import get_default_league, qr_code_league_id
 from ..utils.rate_limit import RateLimiter, client_key
-from ..redemptions import RedemptionRefused, code_exhausted, redeem
+from ..redemptions import RedemptionRefused, already_redeemed_by, code_exhausted, redeem
 from ..players import record_user_attendance
 from ..team_claim import TeamChoiceError, claimable_teams, resolve_team_choice
 from ..team_claim import user_teams as list_user_teams
@@ -265,17 +265,8 @@ async def apply_code(
             status_code=400,
         )
 
-    # Claim one use atomically and write the audit row (app/redemptions.py):
-    # single-use once, multi-use up to max_uses, every code once per team/user.
     try:
-        redeem(
-            db,
-            qr_code,
-            user_id=user.id,
-            team_id=team.id,
-            league_id=effective_league_id,
-            client_ip=request.client.host if request.client else None,
-        )
+        book_redemption(db, request, user, qr_code, team, effective_league_id)
     except RedemptionRefused as refused:
         return templates.TemplateResponse(
             "error.html",
@@ -287,25 +278,6 @@ async def apply_code(
             },
             status_code=refused.status_code,
         )
-    
-    # A code handed out at a quiz night also puts the claiming player on
-    # that night's player list (individual table).
-    if qr_code.event is not None:
-        record_user_attendance(db, qr_code.event, user, team.id, source="qr")
-
-    # Handle achievements if present
-    if qr_code.achievement_name:
-        achievement = TeamAchievement(
-            team_id=team.id,
-            name=qr_code.achievement_name,
-            description=qr_code.description,
-            event_id=qr_code.event_id,
-            qr_code_id=qr_code.id,
-            achieved_at=datetime.now()
-        )
-        db.add(achievement)
-    
-    db.commit()
     
     # Return the success page with appropriate information
     return templates.TemplateResponse(
@@ -320,6 +292,37 @@ async def apply_code(
             "user": user  # Add user to the context
         }
     )
+
+def book_redemption(db: Session, request: Request, user: User, qr_code: QRCode, team: Team, league_id) -> None:
+    """Claim one use, put the player on the night's list, book the achievement, commit.
+
+    Claiming is atomic with the audit row (app/redemptions.py): single-use
+    once, multi-use up to max_uses, every code once per team/user. Raises
+    ``RedemptionRefused`` (session rolled back) when the code cannot be used.
+    """
+    redeem(
+        db,
+        qr_code,
+        user_id=user.id,
+        team_id=team.id,
+        league_id=league_id,
+        client_ip=request.client.host if request.client else None,
+    )
+    # A code handed out at a quiz night also puts the claiming player on
+    # that night's player list (individual table).
+    if qr_code.event is not None:
+        record_user_attendance(db, qr_code.event, user, team.id, source="qr")
+    if qr_code.achievement_name:
+        db.add(TeamAchievement(
+            team_id=team.id,
+            name=qr_code.achievement_name,
+            description=qr_code.description,
+            event_id=qr_code.event_id,
+            qr_code_id=qr_code.id,
+            achieved_at=datetime.now(),
+        ))
+    db.commit()
+
 
 def _error(request: Request, user, title: str, message: str, status_code: int, **params):
     if params:
@@ -494,3 +497,96 @@ async def manual_code_entry(
     
     # Redirect to the regular redeem flow
     return RedirectResponse(f"/redeem/{quote(code, safe='')}", status_code=303)
+
+
+# --------------------------------------------------------------------------- #
+# Offline scan queue (#181): the app replays codes scanned without a connection
+# --------------------------------------------------------------------------- #
+
+MAX_CODE_LENGTH = 128  # QRCode.code is String(128)
+
+
+def _sync_reply(status: str, http_status: int = 200, **fields) -> JSONResponse:
+    return JSONResponse({"status": status, **fields}, status_code=http_status)
+
+
+@router.post("/sync")
+async def sync_scanned_code(request: Request, db: Session = Depends(get_db)):
+    """Redeem one code from the phone's offline queue. JSON in, JSON out.
+
+    Idempotent: replaying a code the same user (or their team) already
+    redeemed answers ``already_redeemed`` with HTTP 200, so a retried or
+    doubled sync (page and service worker at once) never books twice and the
+    phone can drop the entry. Session login; the CSRF origin check applies as
+    for every POST.
+
+    Expiry: the server's clock at sync time decides, the scan time the phone
+    reports is informational only (it could be forged). A code that expired
+    while the phone was offline is refused as ``expired``.
+
+    The team is chosen automatically only when the user has exactly one team
+    in the code's league; otherwise (and for winner cards, which bind or join
+    a team) the answer is ``needs_team`` with the normal redeem page as ``url``.
+    """
+    user_id = request.session.get("user_id")
+    user = db.get(User, user_id) if user_id else None
+    if user is None or user.is_active is False:
+        return _sync_reply("login_required", 401)
+    try:
+        payload = await request.json()
+    except Exception:
+        return _sync_reply("bad_request", 400)
+    if not isinstance(payload, dict):
+        return _sync_reply("bad_request", 400)
+    code = payload.get("code")
+    if not isinstance(code, str) or not code.strip() or len(code) > MAX_CODE_LENGTH:
+        return _sync_reply("invalid", 404)
+    code = code.strip()
+    expected = payload.get("expected_user_id")
+    if expected not in (None, "") and str(expected) != str(user.id):
+        # Scanned while somebody else was signed in on this phone: wait for them.
+        return _sync_reply("other_user", 409)
+    if not redeem_limiter.allow(client_key(request)):
+        return _sync_reply("rate_limited", 429)
+
+    url = f"/redeem/{quote(code, safe='')}"
+    qr_code = db.query(QRCode).filter_by(code=code).first()
+    if qr_code is None:
+        return _sync_reply("invalid", 404)
+
+    # Idempotency first: whatever happened to the code since, the user has it.
+    mine = (db.query(QRRedemption)
+            .filter(QRRedemption.qr_code_id == qr_code.id, QRRedemption.user_id == user.id).first())
+    if mine is not None:
+        # own=True: this very user booked it (e.g. a replay after a lost answer).
+        return _sync_reply("already_redeemed", team=mine.team.name if mine.team else None,
+                           points=mine.points or 0, own=True, url=url)
+    if night_cancelled(qr_code):
+        return _sync_reply("cancelled", 410)
+    if qr_code.expires_at and qr_code.expires_at < datetime.now():
+        return _sync_reply("expired", 410)
+    if is_winner_card(qr_code):
+        return _sync_reply("needs_team", url=url)
+
+    league_id = qr_code_league_id(qr_code) or get_default_league(db).id
+    teams = list_user_teams(db, user, league_id)
+    if len(teams) != 1:
+        return _sync_reply("needs_team", url=url)
+    team = teams[0]
+    if already_redeemed_by(db, qr_code, user.id, team.id):
+        return _sync_reply("already_redeemed", team=team.name, points=0, url=url)
+    if code_exhausted(qr_code):
+        return _sync_reply("used_up", 409)
+    points = qr_code.points or 0
+    achievement = qr_code.achievement_name
+    team_name = team.name
+    try:
+        book_redemption(db, request, user, qr_code, team, league_id)
+    except RedemptionRefused as refused:
+        # Lost a race: maybe against our own second sync of the same code.
+        again = (db.query(QRRedemption)
+                 .filter(QRRedemption.code == code, QRRedemption.user_id == user.id).first())
+        if again is not None:
+            return _sync_reply("already_redeemed", team=team_name, points=again.points or 0, own=True, url=url)
+        return _sync_reply("used_up", 409, message=translate(refused.message, request_language(request)))
+    return _sync_reply("redeemed", team=team_name, points=points, achievement=achievement, url=url)

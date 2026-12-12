@@ -43,6 +43,10 @@ def build_csp(nonce: str, frameable: bool = False) -> str:
         "img-src 'self' data: blob: https:",
         "font-src 'self'",
         "connect-src 'self'",
+        # Installable app (#181): /manifest.webmanifest and the root-scoped
+        # service worker /sw.js, both from our own origin only.
+        "manifest-src 'self'",
+        "worker-src 'self'",
         "media-src 'self' blob:",
         # Pub showcase pages embed Instagram/Facebook posts and the Facebook
         # page plugin, only after the visitor clicks "load" (see main.js).

@@ -130,6 +130,15 @@
             </form>
           </div>
 
+          {# Shown by static/js/pwa.js only when the server has VAPID keys (#181). #}
+          <div class="hidden border-b border-gray-200 pb-4" id="push" data-push-settings>
+            <h3 class="text-gray-700 font-medium mb-2">{{ _("Push notifications") }}</h3>
+            <p class="text-sm text-gray-600 mb-3">{{ _("Get a notification on this phone when the results of a quiz night you played are online. Off by default; switch it on per device.") }}</p>
+            <p class="text-sm text-gray-800 mb-3" data-push-status role="status" aria-live="polite"></p>
+            <button type="button" data-push-toggle class="hidden bg-kdq-gold text-kdq-deep py-2 px-4 rounded-md hover:bg-kdq-gold-hover transition font-semibold"></button>
+            <button type="button" data-pwa-install class="hidden ml-2 border border-irish-green text-irish-green py-2 px-4 rounded-md hover:bg-irish-green hover:text-white transition">{{ _("Install LeagueLedger as an app") }}</button>
+          </div>
+
           <div class="border-b border-gray-200 pb-4" id="data-export">
             <h3 class="text-gray-700 font-medium mb-2">{{ _("Your data") }}</h3>
             <p class="text-sm text-gray-600 mb-3">{{ _("Download everything we store about you as a JSON file: account, teams, quiz nights, results and privacy settings.") }}</p>

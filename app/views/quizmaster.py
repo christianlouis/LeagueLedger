@@ -478,6 +478,11 @@ def _save(db, user, event, values, rows):
         action = "updated"
     record_change(db, event, user, action, summary)
     db.commit()
+    if action in ("created", "published"):
+        # Opt-in push "results are online" (#181); no-op unless VAPID keys are set.
+        from ..web_push import schedule_night_published
+
+        schedule_night_published(event.id)
 
 
 @router.post("/results/new", response_class=HTMLResponse)

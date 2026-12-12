@@ -56,6 +56,9 @@ pi-heif==1.4.0
 # ANTHROPIC_API_KEY is set
 anthropic==2.20.0
 
+# Opt-in Web Push (#181); only used when VAPID_PUBLIC_KEY/VAPID_PRIVATE_KEY/VAPID_SUBJECT are set
+pywebpush==2.5.0
+
 # PDF generation for QR code sheets
 reportlab>=3.6.12
 babel>=2.12.1

@@ -225,3 +225,16 @@ def test_sent_rank_is_ignored_and_ties_share_placement(client, db_session, rover
     assert response.status_code == 201, response.text
     rows = [(r["team_name"], r["rank"], r["league_points"]) for r in response.json()["results"]]
     assert sorted(rows) == [("A", 1, 10), ("B", 1, 10), ("C", 3, 6)]
+
+
+def test_publishing_schedules_the_night_push_once(client, db_session, rover, monkeypatch):
+    """#181: a newly published night triggers the opt-in push, a re-delivery does not."""
+    from app import web_push
+
+    calls = []
+    monkeypatch.setattr(web_push, "schedule_night_published", lambda event_id: calls.append(event_id))
+    assert post(client, payload()).status_code == 201
+    event_id = db_session.query(Event).one().id
+    assert calls == [event_id]
+    assert post(client, payload(name="Pub Quiz #12 (corrected)")).status_code == 200
+    assert calls == [event_id]

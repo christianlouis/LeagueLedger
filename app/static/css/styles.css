@@ -596,3 +596,25 @@ summary:focus-visible {
   margin-bottom: 8px;
   text-decoration: none;
 }
+/* Installable app (#181): status bar (offline / waiting scans) and the scan queue */
+.pwa-status {
+  position: fixed;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  z-index: 60;
+  padding: 0.5rem 1rem calc(0.5rem + env(safe-area-inset-bottom));
+  background-color: var(--kdq-deep);
+  color: var(--kdq-paper);
+  font-size: 0.875rem;
+  text-align: center;
+  box-shadow: 0 -2px 8px rgb(0 0 0 / 0.2);
+}
+.pwa-status.hidden { display: none; }
+.pwa-status-link { margin-left: 0.5rem; font-weight: 600; text-decoration: underline; color: inherit; }
+.scan-queue { list-style: none; margin: 0; padding: 0; }
+.scan-item { border-left: 4px solid var(--kdq-rule, #d6cfb8); padding: 0.5rem 0.75rem; margin-bottom: 0.5rem; background: rgb(var(--kdq-paper-rgb)); border-radius: 0.25rem; }
+.scan-item-pending { border-left-color: #b7791f; }
+.scan-item-done { border-left-color: var(--kdq-forest); }
+.scan-item-action { border-left-color: #2b6cb0; }
+.scan-item-failed { border-left-color: #c53030; }
