@@ -17,12 +17,12 @@ from __future__ import annotations
 import csv
 import io
 import re
-from datetime import date
 from typing import Iterable, List, Optional, Sequence
 
 from fastapi.responses import Response
 from sqlalchemy.orm import Session
 
+from . import localtime
 from .i18n import translate
 from .league_tables import build_tables, standings_window
 from .models import Event, League, LeagueQuizmaster, User
@@ -39,7 +39,11 @@ MAX_ROUNDS = 12
 # --- permissions -----------------------------------------------------------------
 
 def can_export_league(db: Session, user: Optional[User], league: Optional[League]) -> bool:
-    """Admins, quizmasters of the league and publicans of one of its venues/pubs."""
+    """Admins, quizmasters of the league and publicans of one of its venues/pubs.
+
+    An archived league (``is_active`` off) can still be exported by the same
+    people on purpose: the export is how its history is taken along (#299).
+    """
     if user is None or league is None:
         return False
     if user.is_admin:
@@ -142,7 +146,7 @@ def night_csv(event: Event, lang: str) -> tuple:
         values = list(row["rounds"][:rounds]) + [None] * (rounds - len(row["rounds"][:rounds]))
         body.append([row["placement"], row["team"], *values, row["tiebreak"], row["quiz_points"],
                      row["league_points"]])
-    day = event.event_date.date().isoformat() if event.event_date else date.today().isoformat()
+    day = event.event_date.date().isoformat() if event.event_date else localtime.local_today().isoformat()
     filename = f"{league_file_slug(event.league, event.league_id)}-{day}-{_slug(event.location, 'night')}.csv"
     return csv_text(header, body), filename
 
@@ -171,7 +175,7 @@ def season_csv(db: Session, league: League, season, lang: str) -> tuple:
     guest = translate("Guest", lang)
     body += [[guest, team["name"], team["quiz_nights"], team["wins"], team["quiz_points"],
               team["league_points"]] for team in tables["guests"]]
-    filename = f"{league_file_slug(league)}-table-{_period_part(tables)}-{date.today().isoformat()}.csv"
+    filename = f"{league_file_slug(league)}-table-{_period_part(tables)}-{localtime.local_today().isoformat()}.csv"
     return csv_text(header, body), filename
 
 
@@ -183,5 +187,5 @@ def players_csv(db: Session, league: League, season, lang: str) -> tuple:
               translate("League points", lang), translate("Average league points", lang)]
     body = [[player["rank"], player["name"], ", ".join(player["teams"]), player["quiz_nights"], player["wins"],
              player["quiz_points"], player["league_points"], player["average"]] for player in tables["players"]]
-    filename = f"{league_file_slug(league)}-players-{_period_part(tables)}-{date.today().isoformat()}.csv"
+    filename = f"{league_file_slug(league)}-players-{_period_part(tables)}-{localtime.local_today().isoformat()}.csv"
     return csv_text(header, body), filename

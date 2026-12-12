@@ -17,7 +17,7 @@ from fastapi import APIRouter, Depends, Request
 from fastapi.responses import HTMLResponse, RedirectResponse
 from sqlalchemy.orm import Session
 
-from .. import admin_audit
+from .. import admin_audit, localtime
 from ..calendar_feed import public_base_url
 from ..db import SessionLocal
 from ..models import Event, League
@@ -156,11 +156,11 @@ def _league_venues(db: Session, scope) -> List[str]:
 
 def _default_values(db: Session, scope) -> dict:
     season = current_season(db, scope.league.id) if scope else None
-    until = season.end_date if season is not None and season.end_date >= date.today() else None
+    until = season.end_date if season is not None and season.end_date >= localtime.local_today() else None
     return {
         "venue": _pub_venue(scope) or (scope.venues[0] if scope and scope.venues else ""),
         "name": "Pub Quiz",
-        "start_date": date.today().isoformat(),
+        "start_date": localtime.local_today().isoformat(),
         "start_time": DEFAULT_START_TIME.strftime("%H:%M"),
         "interval_days": str(DEFAULT_INTERVAL_DAYS),
         "until": until.isoformat() if until else "",
@@ -272,7 +272,7 @@ async def create_series(request: Request, db: Session = Depends(get_db)):
     start = _parse_date(values["start_date"])
     if start is None:
         return fail("invalid_date")
-    if start < date.today():
+    if start < localtime.local_today():
         return fail("in_past")
     start_time = _parse_time(values["start_time"])
     if start_time is None:
@@ -356,7 +356,7 @@ async def _night_action(request: Request, db: Session, event_id: int, action: st
             day = _parse_date(form.get("date"))
             if day is None:
                 return fail("invalid_date")
-            if day < date.today():
+            if day < localtime.local_today():
                 return fail("in_past")
             start_time = _parse_time(form.get("time"))
             if start_time is None:

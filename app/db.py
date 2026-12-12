@@ -18,16 +18,27 @@ The database is configured from the environment (issue #183):
 
 At startup the app logs which backend it uses (:func:`describe`): dialect,
 host, port and database name, never the user or the password.
+
+A ``.env`` file in the project root (python-dotenv searches upwards from this
+file) is loaded when this module is imported; real environment variables win
+over it.
 """
 import logging
 import os
 from urllib.parse import unquote
 
+from dotenv import load_dotenv
 from sqlalchemy import create_engine
 from sqlalchemy.engine import URL, make_url
 from sqlalchemy.orm import sessionmaker
 
 logger = logging.getLogger(__name__)
+
+# A local ``.env`` has to be read before the URL below is built. Every entry
+# point (the app, ``python -m app.migrate``, the tools) imports this module
+# first, so this is the one place that covers them all (#299). Variables that
+# are already set in the environment win, as before.
+load_dotenv()
 
 DRIVERS = {
     "mysql": ("mysql+pymysql", "3306"),

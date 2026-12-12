@@ -189,8 +189,6 @@ The `app` service sets the database and Mailpit settings itself and passes
 `SECRET_KEY`, `ADMIN_EMAIL`, `ADMIN_PASSWORD`, `LEAGUELEDGER_BASE_URL` and most
 OAuth credentials through from `.env`. Because the repository is mounted, the
 app also loads `.env` itself at start-up (values in `docker-compose.yml` win).
-The `MAIL_USE_CREDENTIALS` and `MAIL_VALIDATE_CERTS` entries in the compose
-file are ignored by the app.
 
 Useful commands:
 

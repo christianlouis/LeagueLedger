@@ -1520,9 +1520,6 @@ msgstr "Passwort"
 msgid "Having trouble logging in? Make sure your browser accepts cookies."
 msgstr "Probleme beim Anmelden? Prüf, ob dein Browser Cookies zulässt."
 
-msgid "Remember me"
-msgstr "Angemeldet bleiben"
-
 msgid "Forgot Password?"
 msgstr "Passwort vergessen?"
 
@@ -1598,8 +1595,8 @@ msgstr "Bild ändern"
 msgid "Remove Picture"
 msgstr "Bild entfernen"
 
-msgid "JPG/PNG only"
-msgstr "Nur JPG/PNG"
+msgid "JPG, PNG or WebP"
+msgstr "JPG, PNG oder WebP"
 
 msgid "Account Type"
 msgstr "Kontotyp"
@@ -5696,3 +5693,24 @@ msgstr "Bitte wähle einen Pub aus der Liste."
 
 msgid "Home pub saved."
 msgstr "Heimpub gespeichert."
+
+msgid "All teams"
+msgstr "Alle Teams"
+
+msgid "Best place this season"
+msgstr "Bester Platz der Saison"
+
+msgid "No quiz night with a result for your teams yet."
+msgstr "Für deine Teams gibt es noch keinen Quizabend mit Ergebnis."
+
+msgid "Quiz nights played"
+msgstr "Gespielte Quizabende"
+
+msgid "Your latest quiz nights"
+msgstr "Deine letzten Quizabende"
+
+msgid "Please enter a team name"
+msgstr "Bitte gib einen Teamnamen ein"
+
+msgid "Team names have at most 100 characters"
+msgstr "Teamnamen haben höchstens 100 Zeichen"

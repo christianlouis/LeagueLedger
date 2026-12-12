@@ -211,6 +211,14 @@ async def update_pub(request: Request, pub_id: int, name: str = Form(""), slug: 
 SUBSCRIPTION_REF_PATTERN = re.compile(r"^[A-Za-z0-9_.:-]{8,64}$")
 
 
+def _audit_subscription(db: Session, request: Request, pub: Pub, before: dict) -> None:
+    """Linking, pausing and unlinking a subscription decides whether a pub can
+    work at all, so it belongs in the audit log like every other admin change (#299)."""
+    changes = admin_audit.diff(before, admin_audit.values(pub))
+    if changes:
+        admin_audit.audit(db, request.user, admin_audit.UPDATE, pub, changes)
+
+
 @router.post("/{pub_id:int}/subscription")
 @require_admin()
 async def update_subscription(request: Request, pub_id: int, subscription_ref: str = Form(""),
@@ -220,12 +228,14 @@ async def update_subscription(request: Request, pub_id: int, subscription_ref: s
     verify_csrf_token(request, csrf_token)
     pub = _get_pub(db, pub_id)
     ref = (subscription_ref or "").strip()
+    before = admin_audit.values(pub)
     if not ref:
         pub.subscription_ref = None
         pub.plan = None
         pub.plan_status = PLAN_ACTIVE
         pub.entitlement_issued_at = None
         pub.entitlement_event_id = None
+        _audit_subscription(db, request, pub, before)
         db.commit()
         _flash(request, "Subscription link removed. The pub is no longer paused by a subscription.")
         return _redirect(f"{PUBS_URL}/{pub.id}")
@@ -243,6 +253,7 @@ async def update_subscription(request: Request, pub_id: int, subscription_ref: s
     pub.subscription_ref = ref
     pub.plan = PLAN_SUBSCRIPTION
     pub.plan_status = PLAN_FROZEN if plan_status == PLAN_FROZEN else PLAN_ACTIVE
+    _audit_subscription(db, request, pub, before)
     db.commit()
     _flash(request, "Subscription saved.")
     return _redirect(f"{PUBS_URL}/{pub.id}")

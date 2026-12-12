@@ -559,7 +559,7 @@ def test_domain_middleware_is_off_without_flag(session_factory, monkeypatch):
 def test_local_today_uses_hamburg_time(monkeypatch):
     from datetime import timezone
 
-    from app import showcase
+    from app import localtime, schedule, showcase
 
     class FakeDatetime(datetime):
         @classmethod
@@ -567,8 +567,19 @@ def test_local_today_uses_hamburg_time(monkeypatch):
             # 23:30 UTC on 10 Dec is already 11 Dec in Hamburg.
             return datetime(2026, 12, 10, 23, 30, tzinfo=timezone.utc).astimezone(tz)
 
-    monkeypatch.setattr(showcase, "datetime", FakeDatetime)
+    monkeypatch.delenv("TZ_LOCAL", raising=False)
+    monkeypatch.setattr(localtime, "datetime", FakeDatetime)
     assert showcase.local_today() == date(2026, 12, 11)
+    # The season plan and "upcoming nights" use the same clock (#299).
+    assert schedule.today_start() == datetime(2026, 12, 11)
+    assert localtime.zone_name() == "Europe/Berlin"
+
+    # TZ_LOCAL moves the day boundary; a misspelt zone falls back to Berlin.
+    monkeypatch.setenv("TZ_LOCAL", "America/New_York")
+    assert localtime.local_today() == date(2026, 12, 10)
+    monkeypatch.setenv("TZ_LOCAL", "Mars/Olympus")
+    assert localtime.zone_name() == "Europe/Berlin"
+    assert localtime.local_today() == date(2026, 12, 11)
 
 
 # --------------------------------------------------------------------------- #

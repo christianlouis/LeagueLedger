@@ -15,57 +15,39 @@
       <p class="text-3xl font-bold">{{ team_count }}</p>
     </div>
     <div class="bg-kdq-card p-6 rounded-lg shadow-sm text-center border border-kdq-rule">
-      <i class="fas fa-star text-kdq-rust text-2xl mb-2"></i>
-      <h3 class="font-semibold text-lg mb-1">{{ _("Total Points") }}</h3>
-      <p class="text-3xl font-bold">{{ total_points }}</p>
+      <i class="fas fa-calendar-check text-kdq-rust text-2xl mb-2"></i>
+      <h3 class="font-semibold text-lg mb-1">{{ _("Quiz nights played") }}</h3>
+      <p class="text-3xl font-bold">{{ night_count }}</p>
     </div>
     <div class="bg-kdq-card p-6 rounded-lg shadow-sm text-center border border-kdq-rule">
       <i class="fas fa-trophy text-irish-green text-2xl mb-2"></i>
-      <h3 class="font-semibold text-lg mb-1">{{ _("Best Ranking") }}</h3>
-      <p class="text-3xl font-bold">{% if best_rank %}#{{ best_rank }}{% else %}-{% endif %}</p>
+      <h3 class="font-semibold text-lg mb-1">{{ _("Best place this season") }}</h3>
+      <p class="text-3xl font-bold">{% if best_rank %}{{ best_rank }}.{% else %}-{% endif %}</p>
     </div>
   </div>
-  
-  <!-- Recent Activity -->
-  <div class="bg-kdq-card p-6 rounded-lg shadow-sm border border-kdq-rule">
-    <h2 class="text-xl md:text-2xl font-garamond font-semibold text-irish-green mb-4">{{ _("Recent Activity") }}</h2>
-    {% if recent_activity %}
-      <div class="space-y-3">
-        {% for activity in recent_activity %}
-          <div class="flex items-center border-b pb-3">
-            {% if activity.type == 'qr_redeem' %}
-              <div class="bg-green-100 p-2 rounded-full mr-3">
-                <i class="fas fa-qrcode text-irish-green"></i>
-              </div>
-              <div>
-                <p class="font-medium">{{ _("You redeemed a QR code for %(activity_points)s points", activity_points=activity.points) }}</p>
-                <p class="text-sm text-gray-600">{{ _("Team: %(activity_team_name)s • %(activity_date)s", activity_team_name=activity.team_name, activity_date=activity.date) }}</p>
-              </div>
-            {% endif %}
-          </div>
-        {% endfor %}
-      </div>
-    {% else %}
-      <p class="text-gray-500 italic">{{ _("No recent activity to show") }}</p>
-    {% endif %}
-  </div>
-  
+
   <!-- Teams Section -->
   <div class="bg-kdq-card p-6 rounded-lg shadow-sm border border-kdq-rule">
     <div class="flex justify-between items-center mb-6">
-      <h2 class="text-xl font-semibold text-irish-green">{{ _("Your Teams") }}</h2>
-      <a href="/teams" class="text-irish-green hover:underline">{{ _("View All") }}</a>
+      <h2 class="text-xl md:text-2xl font-garamond font-semibold text-irish-green">{{ _("Your Teams") }}</h2>
+      <a href="/teams/" class="text-irish-green hover:underline">{{ _("All teams") }}</a>
     </div>
-    
+
     {% if user_teams %}
       <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
         {% for team in user_teams %}
           <div class="border rounded-lg p-4 hover:bg-gray-50">
-            <h3 class="font-medium mb-2">{{ team.name }}</h3>
-            <div class="flex justify-between text-sm">
-              <span>{{ _("Rank: #%(rank)s", rank=team.rank|default(_('N/A'))) }}</span>
-              <span>{{ _("%(points)s pts", points=team.points|default(0)) }}</span>
-            </div>
+            <h3 class="font-medium">{{ team.name }}</h3>
+            {% if team.league_name %}<p class="text-xs text-gray-500 mb-2">{{ team.league_name }}</p>{% endif %}
+            <p class="text-sm">
+              {% if team.rank %}
+                {{ _("Place %(rank)s of %(total)s", rank=team.rank, total=team.table_size) }} · {{ _("%(points)s league points", points=team.league_points) }}
+              {% elif team.is_guest %}
+                {{ _("Guest in this season (no place yet)") }}
+              {% else %}
+                {{ _("No result in this season yet") }}
+              {% endif %}
+            </p>
             <a href="/teams/{{ team.id }}" class="block w-full bg-irish-green bg-opacity-10 text-irish-green text-center mt-3 py-1 rounded">
               {{ _("View Team") }}
             </a>
@@ -74,64 +56,57 @@
       </div>
     {% else %}
       <p class="text-gray-500 mb-4">{{ _("You haven't joined any teams yet.") }}</p>
-      <a href="/teams" class="inline-block bg-kdq-gold text-kdq-deep py-2 px-4 rounded-md hover:bg-kdq-gold-hover transition font-semibold">
+      <a href="/teams/" class="inline-block bg-kdq-gold text-kdq-deep py-2 px-4 rounded-md hover:bg-kdq-gold-hover transition font-semibold">
         {{ _("Join a Team") }}
       </a>
     {% endif %}
   </div>
-  
-  <!-- Quick Actions -->
-  <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
-    <div class="bg-kdq-card p-6 rounded-lg shadow-sm border border-kdq-rule">
-      <h2 class="text-xl font-garamond font-semibold text-irish-green mb-4">{{ _("Your Teams") }}</h2>
-      {% if teams %}
-        <div class="space-y-3">
-          {% for team in teams %}
-            <div class="flex justify-between items-center border-b pb-2">
-              <div>
-                <p class="font-medium">{{ team.name }}</p>
-                <p class="text-sm text-gray-600">{{ _("%(points)s points • Rank #%(rank)s", points=team_points[team.id].points, rank=team_points[team.id].rank) }}</p>
-              </div>
-              <div class="flex items-center">
-                {% if team.id in admin_team_ids %}
-                  <span class="bg-golden-ale text-black-stout text-xs px-2 py-1 rounded-full mr-3">Admin</span>
-                {% endif %}
-                <a href="/teams/{{ team.id }}" class="text-irish-green hover:underline">{{ _("View") }}</a>
-              </div>
+
+  <!-- Latest quiz nights of the user's teams -->
+  <div class="bg-kdq-card p-6 rounded-lg shadow-sm border border-kdq-rule">
+    <h2 class="text-xl md:text-2xl font-garamond font-semibold text-irish-green mb-4">{{ _("Your latest quiz nights") }}</h2>
+    {% if recent_nights %}
+      <ul class="divide-y divide-gray-200">
+        {% for night in recent_nights %}
+          <li class="py-3 flex items-center justify-between gap-3">
+            <div class="min-w-0">
+              <a href="/leaderboard/nights/{{ night.event_id }}" class="font-medium text-irish-green hover:underline">{{ night.date.strftime("%d.%m.%Y") }}{% if night.venue %} · {{ night.venue }}{% endif %}</a>
+              <p class="text-sm text-gray-600 truncate">{{ night.team_name }} · {{ _("%(points)s quiz points", points=night.quiz_points) }}</p>
             </div>
-          {% endfor %}
-        </div>
-      {% else %}
-        <p class="text-gray-500 italic">{{ _("You haven't joined any teams yet") }}</p>
-      {% endif %}
-      <div class="mt-4">
-        <a href="/teams/" class="inline-block bg-kdq-gold text-kdq-deep px-4 py-2 rounded-md text-sm hover:bg-kdq-gold-hover font-semibold">
-          {% if teams %}{{ _("Manage Teams") }}{% else %}{{ _("Join a Team") }}{% endif %}
-        </a>
-      </div>
-    </div>
-    
-    <div class="bg-kdq-card p-6 rounded-lg shadow-sm border border-kdq-rule">
-      <h2 class="text-xl font-garamond font-semibold text-irish-green mb-4">{{ _("Redeem Code") }}</h2>
-      <p class="mb-4">{{ _("Have a QR code from your quiz master? Scan or enter it here to claim points!") }}</p>
-      <div class="flex flex-col space-y-3">
-        <a href="/dashboard/scan" class="bg-kdq-gold text-kdq-deep px-4 py-2 rounded-md flex items-center justify-center hover:bg-kdq-gold-hover font-semibold">
-          <i class="fas fa-camera mr-2"></i> {{ _("Scan QR Code") }}
-        </a>
-        <form action="/redeem/manual" method="post" class="flex">
-          <input type="text" name="code" placeholder="{{ _("Or enter code manually") }}" 
-                class="flex-grow border border-gray-300 rounded-l-md px-3 py-2 focus:outline-none focus:ring-2 focus:ring-kdq-focus">
-          <button type="submit" class="bg-golden-ale text-black-stout px-4 py-2 rounded-r-md">{{ _("Submit") }}</button>
-        </form>
-      </div>
+            <p class="shrink-0 text-lg font-bold">{{ night.placement }}. <span class="text-sm font-normal text-gray-600">/ {{ night.teams }}</span></p>
+          </li>
+        {% endfor %}
+      </ul>
+    {% else %}
+      <p class="text-gray-500 italic">{{ _("No quiz night with a result for your teams yet.") }}</p>
+    {% endif %}
+  </div>
+
+  <!-- Redeem a code -->
+  <div class="bg-kdq-card p-6 rounded-lg shadow-sm border border-kdq-rule">
+    <h2 class="text-xl font-garamond font-semibold text-irish-green mb-4">{{ _("Redeem Code") }}</h2>
+    <p class="mb-4">{{ _("Have a QR code from your quiz master? Scan or enter it here to claim points!") }}</p>
+    <div class="flex flex-col space-y-3">
+      <a href="/dashboard/scan" class="bg-kdq-gold text-kdq-deep px-4 py-2 rounded-md flex items-center justify-center hover:bg-kdq-gold-hover font-semibold">
+        <i class="fas fa-camera mr-2"></i> {{ _("Scan QR Code") }}
+      </a>
+      <form action="/redeem/manual" method="post" class="flex">
+        <input type="text" name="code" placeholder="{{ _("Or enter code manually") }}" 
+              class="flex-grow border border-gray-300 rounded-l-md px-3 py-2 focus:outline-none focus:ring-2 focus:ring-kdq-focus">
+        <button type="submit" class="bg-golden-ale text-black-stout px-4 py-2 rounded-r-md">{{ _("Submit") }}</button>
+      </form>
     </div>
   </div>
-  
-  <!-- Leaderboard Preview -->
+
+  <!-- Table of the league the user plays in (real standings, current season) -->
+  {% if table and table.rows %}
   <div class="bg-kdq-card p-6 rounded-lg shadow-sm border border-kdq-rule">
     <div class="flex justify-between items-center mb-4">
-      <h2 class="text-xl font-garamond font-semibold text-irish-green">{{ _("Leaderboard Preview") }}</h2>
-      <a href="/leaderboard" class="text-irish-green hover:underline">{{ _("View Full Leaderboard") }}</a>
+      <div>
+        <h2 class="text-xl font-garamond font-semibold text-irish-green">{{ _("League table") }}</h2>
+        <p class="text-sm text-gray-600">{{ table.league.name }}{% if table.season %} · {{ table.season.name }}{% endif %}</p>
+      </div>
+      <a href="/leaderboard/?league_id={{ table.league.id }}" class="text-irish-green hover:underline">{{ _("View Full Leaderboard") }}</a>
     </div>
     <div class="overflow-x-auto">
       <table class="min-w-full">
@@ -139,29 +114,25 @@
           <tr>
             <th class="py-2 px-4 text-left rounded-tl-lg">{{ _("Rank") }}</th>
             <th class="py-2 px-4 text-left">{{ _("Team") }}</th>
-            <th class="py-2 px-4 text-right rounded-tr-lg">{{ _("Points") }}</th>
+            <th class="py-2 px-4 text-right rounded-tr-lg">{{ _("League points") }}</th>
           </tr>
         </thead>
         <tbody class="divide-y divide-gray-200">
-          <!-- This would be populated with real data from the backend -->
-          <tr>
-            <td class="py-2 px-4 font-medium">1</td>
-            <td class="py-2 px-4">Quiz Masters</td>
-            <td class="py-2 px-4 text-right font-medium">287</td>
+          {% set own = user_teams|map(attribute="id")|list %}
+          {% for row in table.rows %}
+          {% if table.gap and loop.index == 6 %}
+          <tr><td colspan="3" class="py-1 px-4 text-center text-gray-400">…</td></tr>
+          {% endif %}
+          <tr{% if row.id in own %} class="bg-golden-ale bg-opacity-10 font-semibold"{% endif %}>
+            <td class="py-2 px-4 font-medium">{{ row.rank }}</td>
+            <td class="py-2 px-4"><a href="/teams/{{ row.id }}" class="hover:underline">{{ row.name }}</a></td>
+            <td class="py-2 px-4 text-right font-medium">{{ row.league_points }}</td>
           </tr>
-          <tr>
-            <td class="py-2 px-4 font-medium">2</td>
-            <td class="py-2 px-4">Trivia Titans</td>
-            <td class="py-2 px-4 text-right font-medium">215</td>
-          </tr>
-          <tr>
-            <td class="py-2 px-4 font-medium">3</td>
-            <td class="py-2 px-4">Beer Brainiacs</td>
-            <td class="py-2 px-4 text-right font-medium">194</td>
-          </tr>
+          {% endfor %}
         </tbody>
       </table>
     </div>
   </div>
+  {% endif %}
 </div>
 {% endblock %}

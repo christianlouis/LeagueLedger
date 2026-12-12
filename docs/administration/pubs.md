@@ -64,6 +64,9 @@ time of the last update from the shop. Use it to
 * remove the link by saving an empty reference; the pub is then no longer
   paused by a subscription.
 
+Every change made in this box (link, status, removal) is written to the
+[audit log](admin-panel.md#audit-log).
+
 While a pub is **paused**, its house leagues keep all nights, tables and
 pages, but no new nights can be planned, entered or created by check-ins,
 and no trial night can be started.

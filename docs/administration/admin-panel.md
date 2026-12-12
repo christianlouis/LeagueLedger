@@ -113,8 +113,8 @@ Logged actions:
 
 Not logged: entering and correcting results (each night has its own change
 log under **Changes** on its edit page), showcase texts and news, booking
-settings, pub webhooks and the pub's subscription box. The entry is written
-in the same database transaction as the action.
+settings and pub webhooks. The entry is written in the same database
+transaction as the action.
 
 Secrets are never stored: fields named like a password, token, secret, key,
 hash or code (QR codes and invitation links are bearer tokens) appear as `***`,

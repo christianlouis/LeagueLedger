@@ -9,7 +9,7 @@ or publican.
 
 Go to **Sign In → Create an account** (`/auth/register`) and enter:
 
-- a **username** (unique, case is ignored),
+- a **username** (3 to 30 characters: letters, digits, `_` and `-`; unique, case is ignored),
 - your **e-mail address** (one account per address),
 - a **password**, twice. It needs at least 8 characters, a lower-case
   letter, an upper-case letter, a digit and one of these special characters:

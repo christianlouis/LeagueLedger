@@ -13,6 +13,7 @@ from fastapi import BackgroundTasks
 from pydantic import EmailStr
 from dotenv import load_dotenv
 from jinja2 import Environment, FileSystemLoader, select_autoescape
+import contextlib
 import logging
 import re
 from ..base_url import public_base_url
@@ -34,6 +35,22 @@ MAIL_PORT = int(os.getenv("MAIL_PORT", "587"))
 MAIL_FROM_NAME = os.getenv("MAIL_FROM_NAME", "LeagueLedger")
 MAIL_STARTTLS = os.getenv("MAIL_STARTTLS", "True").lower() == "true"
 MAIL_SSL_TLS = os.getenv("MAIL_SSL_TLS", "False").lower() == "true"
+
+
+def _mail_timeout() -> float:
+    """Seconds to wait for the mail server (connect and every reply), ``MAIL_TIMEOUT``.
+
+    Without a timeout smtplib waits forever on a server that accepts the
+    connection and then goes silent, and the worker thread never comes back (#299).
+    """
+    try:
+        value = float(os.getenv("MAIL_TIMEOUT", "20"))
+    except ValueError:
+        return 20.0
+    return value if value > 0 else 20.0
+
+
+MAIL_TIMEOUT = _mail_timeout()
 APP_BASE_URL = public_base_url()
 
 # Configure Jinja2 for email templates
@@ -162,12 +179,13 @@ def _send_smtp_email(msg, recipients):
     Helper function to handle SMTP connection and sending.
     This runs in a separate thread to avoid blocking the main event loop.
     """
+    server = None
     try:
         # Choose the appropriate SMTP connection method
         if MAIL_SSL_TLS:
-            server = smtplib.SMTP_SSL(MAIL_SERVER, MAIL_PORT)
+            server = smtplib.SMTP_SSL(MAIL_SERVER, MAIL_PORT, timeout=MAIL_TIMEOUT)
         else:
-            server = smtplib.SMTP(MAIL_SERVER, MAIL_PORT)
+            server = smtplib.SMTP(MAIL_SERVER, MAIL_PORT, timeout=MAIL_TIMEOUT)
             
             # Use STARTTLS if configured
             if MAIL_STARTTLS:
@@ -185,6 +203,9 @@ def _send_smtp_email(msg, recipients):
         return True
     except Exception as e:
         logger.error(f"SMTP error: {str(e)}")
+        if server is not None:
+            with contextlib.suppress(Exception):
+                server.close()
         return False
 
 async def send_email(
