@@ -892,3 +892,52 @@ class AdminAudit(Base):
     target_id = Column(Integer, nullable=True)
     target_label = Column(String(200), nullable=True)
     changes = Column(JSON, nullable=True)
+
+
+def _utcnow_naive():
+    return datetime.now(timezone.utc).replace(tzinfo=None)
+
+
+class WalletPass(Base):
+    """A team pass in Apple or Google Wallet that one player added (#180).
+
+    Created only when the player clicks "Add to Wallet" on their team's page
+    (opt-in). ``serial`` is random and is the only id that leaves the server;
+    the pass carries team data only (name, league, place, points, next night)
+    and a QR code with the public team page URL, never personal data.
+    ``content_hash`` is the hash of the content last sent out: the refresh
+    loop compares it to decide whether devices need a push / Google a PATCH.
+    Revoked passes (removed by the player, left the team, account deleted)
+    are voided on the devices and deleted a few days later.
+    """
+    __tablename__ = "wallet_passes"
+    id = Column(Integer, primary_key=True)
+    serial = Column(String(40), unique=True, nullable=False, index=True)
+    user_id = Column(Integer, ForeignKey("users.id", ondelete="CASCADE"), nullable=False, index=True)
+    team_id = Column(Integer, ForeignKey("teams.id", ondelete="CASCADE"), nullable=False, index=True)
+    created_at = Column(DateTime, nullable=False, default=_utcnow_naive)
+    updated_at = Column(DateTime, nullable=False, default=_utcnow_naive, index=True)  # UTC, last content change
+    content_hash = Column(String(64), nullable=True)
+    apple = Column(Boolean, nullable=False, default=False, server_default="0")  # a .pkpass was downloaded
+    google = Column(Boolean, nullable=False, default=False, server_default="0")  # a Google save link was made
+    revoked_at = Column(DateTime, nullable=True)
+
+    user = relationship("User")
+    team = relationship("Team")
+    devices = relationship("WalletDevice", back_populates="wallet_pass", cascade="all, delete-orphan")
+
+    __table_args__ = (UniqueConstraint('user_id', 'team_id', name='_wallet_user_team_uc'),)
+
+
+class WalletDevice(Base):
+    """An Apple device that registered a pass for update pushes (PassKit web service)."""
+    __tablename__ = "wallet_devices"
+    id = Column(Integer, primary_key=True)
+    pass_id = Column(Integer, ForeignKey("wallet_passes.id", ondelete="CASCADE"), nullable=False, index=True)
+    device_id = Column(String(128), nullable=False, index=True)
+    push_token = Column(String(255), nullable=False)
+    created_at = Column(DateTime, nullable=False, default=_utcnow_naive)
+
+    wallet_pass = relationship("WalletPass", back_populates="devices")
+
+    __table_args__ = (UniqueConstraint('device_id', 'pass_id', name='_wallet_device_pass_uc'),)

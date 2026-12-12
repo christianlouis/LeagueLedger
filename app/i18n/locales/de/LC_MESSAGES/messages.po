@@ -5155,6 +5155,48 @@ msgstr "Das Foto konnte nicht hochgeladen werden. Versuch es noch einmal oder ni
 msgid "The upload could not be read. Please try again or use another browser."
 msgstr "Der Upload konnte nicht gelesen werden. Versuch es noch einmal oder nimm einen anderen Browser."
 
+msgid "Team pass for your phone"
+msgstr "Team-Pass fürs Handy"
+
+msgid "Your team's place, league points and next quiz night in Apple Wallet or Google Wallet. Updates itself after every quiz night."
+msgstr "Platz, Ligapunkte und nächster Quizabend Deines Teams in Apple Wallet oder Google Wallet. Aktualisiert sich nach jedem Quizabend von selbst."
+
+msgid "Pass removed. It no longer updates; delete it from your wallet."
+msgstr "Pass entfernt. Er aktualisiert sich nicht mehr; lösch ihn noch aus Deiner Wallet."
+
+msgid "That did not work. Please try again."
+msgstr "Das hat nicht geklappt. Versuch es bitte noch einmal."
+
+msgid "Add to Apple Wallet"
+msgstr "Zu Apple Wallet hinzufügen"
+
+msgid "Add to Google Wallet"
+msgstr "Zu Google Wallet hinzufügen"
+
+msgid "The pass shows team data only, no personal data. Its QR code links to this public team page."
+msgstr "Der Pass zeigt nur Teamdaten, keine persönlichen Daten. Sein QR-Code führt auf diese öffentliche Teamseite."
+
+msgid "Remove my pass (stops updates)"
+msgstr "Meinen Pass entfernen (keine Updates mehr)"
+
+msgid "This pass was removed. You can delete it from your wallet."
+msgstr "Dieser Pass wurde entfernt. Du kannst ihn aus Deiner Wallet löschen."
+
+msgid "Not planned yet"
+msgstr "Noch nicht geplant"
+
+msgid "Nights this season"
+msgstr "Abende in dieser Saison"
+
+msgid "This pass shows team data only. The QR code links to the public team page. Remove the pass on the team page to stop updates."
+msgstr "Dieser Pass zeigt nur Teamdaten. Der QR-Code führt auf die öffentliche Teamseite. Entfern den Pass auf der Teamseite, dann gibt es keine Updates mehr."
+
+msgid "New place: %@"
+msgstr "Neuer Platz: %@"
+
+msgid "Rank title"
+msgstr "Rang"
+
 msgid "Lead language of the quiz"
 msgstr "Leitsprache des Quiz"
 
