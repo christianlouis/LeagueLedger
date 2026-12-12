@@ -12,7 +12,8 @@ from sqlalchemy.orm import Session, selectinload
 
 from ..csv_export import can_export_night, csv_response, night_csv
 from ..db import SessionLocal
-from ..league_context import get_active_leagues, resolve_selected_league
+from ..league_context import scoped_active_leagues, scoped_selected_league
+from .. import tenant
 from ..league_tables import build_tables, standings_window
 from ..ranks import league_ranks
 from ..i18n import request_language
@@ -66,8 +67,9 @@ async def show_leaderboard(
 
     if season in ("all", "week", "month"):
         timeframe, season = season, None
-    selected_league = resolve_selected_league(db, league_id)
-    leagues = get_active_leagues(db)
+    # In a pub's bubble the table shows that pub's leagues only (app/tenant.py).
+    selected_league = scoped_selected_league(db, league_id)
+    leagues = scoped_active_leagues(db)
 
     window = standings_window(db, selected_league, timeframe, season, stage)
     tables = build_tables(db, selected_league, window, venue=venue)
@@ -148,6 +150,7 @@ async def show_night(request: Request, event_id: int, db: Session = Depends(get_
     is_draft = event.status == STATUS_DRAFT
     if is_draft and not can_edit_event(db, user, event):
         return Response(status_code=404)
+    tenant.enter_league(request, event.league, db=db, user=user)
     rows = night_rows(event)
     rounds = max((len(row["rounds"]) for row in rows), default=0)
     comparison = round_comparison(rows, rounds)

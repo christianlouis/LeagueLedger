@@ -464,6 +464,7 @@ def test_0003_restores_dropped_indexes_on_sqlite_and_is_a_noop_on_a_fresh_databa
                  *PUB_WEBHOOK_TABLES, *PUSH_TABLES}
     strip_winner_cards(after)
     strip_night_mail(after)
+    strip_white_label(after)
     assert {k: v for k, v in after.items() if k not in later} == \
         {k: v for k, v in before.items() if k not in later}
     assert migrate.schema_drift(engine) == []
@@ -592,9 +593,33 @@ API_KEY_TABLES = {"api_keys"}  # 0017
 
 
 def without_lead_language(drift):
-    """Drift minus the pubs.lead_language column of 0020 and the push tables of 0021."""
-    drift = without_later_tables(drift, PUSH_TABLES)
+    """Drift minus the pubs.lead_language column of 0020, the push tables of 0021 and the white label of 0022."""
+    drift = without_white_label(without_later_tables(drift, PUSH_TABLES))
     return [d for d in drift if not (d[0] == "add_column" and d[2] == "pubs" and d[3].name == "lead_language")]
+
+
+# 0022 (white label) adds these on top; checked in its own test.
+WHITE_LABEL_PUB_COLUMNS = {"app_name", "theme_primary", "theme_accent", "theme_paper", "theme_font", "is_demo"}
+
+
+def without_white_label(drift):
+    """Drift minus the pub theme columns and users.home_pub_id (+ its foreign key) of 0022."""
+    def later(d):
+        if d[0] == "add_column":
+            return ((d[2] == "pubs" and d[3].name in WHITE_LABEL_PUB_COLUMNS)
+                    or (d[2] == "users" and d[3].name == "home_pub_id"))
+        if d[0] == "add_fk":
+            return d[1].name == "fk_users_home_pub_id"
+        return False
+
+    return [d for d in drift if not later(d)]
+
+
+def strip_white_label(snapshot):
+    table = snapshot["users"]
+    table["columns"] = [column for column in table["columns"] if column[0] != "home_pub_id"]
+    table["fks"] = [fk for fk in table["fks"] if fk[0] != ("home_pub_id",)]
+    return snapshot
 
 
 def test_0008_adds_booking_columns_and_tables_and_downgrades(engine):
@@ -977,11 +1002,11 @@ def test_0020_adds_lead_language_rover_plays_in_english_and_downgrades(engine):
     with engine.connect() as conn:
         assert dict(conn.execute(text("SELECT slug, lead_language FROM pubs")).all()) == {
             "irish-rover": "en", "other-pub": "de"}
-    assert without_later_tables(migrate.schema_drift(engine), PUSH_TABLES) == []
+    assert without_white_label(without_later_tables(migrate.schema_drift(engine), PUSH_TABLES)) == []
     migrate._run(engine, config, command.downgrade, "0019_pub_webhooks")
     assert "lead_language" not in {c["name"] for c in inspect(engine).get_columns("pubs")}
     migrate._run(engine, config, command.upgrade, "0020_pub_lead_language")
-    assert without_later_tables(migrate.schema_drift(engine), PUSH_TABLES) == []
+    assert without_white_label(without_later_tables(migrate.schema_drift(engine), PUSH_TABLES)) == []
 
 
 # --- 0021_push_subscriptions ----------------------------------------------------
@@ -997,7 +1022,7 @@ def test_0021_adds_push_tables_and_downgrades(engine):
     assert PUSH_TABLES <= set(insp.get_table_names())
     fks = {fk["referred_table"]: fk["options"].get("ondelete") for fk in insp.get_foreign_keys("push_deliveries")}
     assert fks == {"users": "CASCADE", "events": "CASCADE"}
-    assert migrate.schema_drift(engine) == []
+    assert without_white_label(migrate.schema_drift(engine)) == []
     migrate._run(engine, config, command.downgrade, "0020_pub_lead_language")
     assert not PUSH_TABLES & set(inspect(engine).get_table_names())
 
@@ -1010,4 +1035,37 @@ def test_0021_on_a_create_all_database_is_a_noop(engine):
     migrate._run(engine, config, command.stamp, "0020_pub_lead_language")
     before = schema_snapshot(engine)
     migrate._run(engine, config, command.upgrade, "0021_push_subscriptions")
+    assert schema_snapshot(engine) == before
+
+
+# --- 0022_pub_white_label -------------------------------------------------------
+
+def test_0022_adds_pub_theme_and_home_pub_and_downgrades(engine):
+    from alembic import command
+
+    config = migrate.alembic_config()
+    migrate._run(engine, config, command.upgrade, "0021_push_subscriptions")
+    with engine.begin() as conn:
+        conn.execute(text("INSERT INTO pubs (name, slug, is_active) VALUES ('Irish Rover', 'irish-rover', 1)"))
+    migrate._run(engine, config, command.upgrade, "0022_pub_white_label")
+    insp = inspect(engine)
+    assert WHITE_LABEL_PUB_COLUMNS <= {c["name"] for c in insp.get_columns("pubs")}
+    fks = {fk["name"]: fk["options"].get("ondelete") for fk in insp.get_foreign_keys("users")}
+    assert fks.get("fk_users_home_pub_id") == "SET NULL"
+    with engine.connect() as conn:
+        assert conn.execute(text("SELECT is_demo, app_name FROM pubs")).one() == (0, None)
+    assert migrate.schema_drift(engine) == []
+    migrate._run(engine, config, command.downgrade, "0021_push_subscriptions")
+    assert "home_pub_id" not in {c["name"] for c in inspect(engine).get_columns("users")}
+    assert not WHITE_LABEL_PUB_COLUMNS & {c["name"] for c in inspect(engine).get_columns("pubs")}
+
+
+def test_0022_on_a_create_all_database_is_a_noop(engine):
+    from alembic import command
+
+    config = migrate.alembic_config()
+    Base.metadata.create_all(bind=engine)
+    migrate._run(engine, config, command.stamp, "0021_push_subscriptions")
+    before = schema_snapshot(engine)
+    migrate._run(engine, config, command.upgrade, "0022_pub_white_label")
     assert schema_snapshot(engine) == before

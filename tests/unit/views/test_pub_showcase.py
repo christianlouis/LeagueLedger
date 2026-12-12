@@ -525,7 +525,7 @@ def test_own_domain_redirects_private_paths_to_the_main_address(domain_client):
     host = {"host": "quiz.irish-rover.de"}
     response = domain_client.get("/quizmaster/schedule?x=1", headers=host, follow_redirects=False)
     assert response.status_code == 302
-    assert response.headers["location"] == "https://app.leagueledger.net/quizmaster/schedule?x=1"
+    assert response.headers["location"] == "https://app.leagueledger.net/quizmaster/schedule?x=1&pub=irish-rover"
     response = domain_client.post("/pubs/irish-rover", headers=host, follow_redirects=False)
     assert response.status_code == 302
     assert domain_client.get("/leagues/irish-rover", headers=host).status_code == 200

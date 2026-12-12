@@ -24,6 +24,7 @@ from sqlalchemy.orm import Session
 from ..calendar_feed import public_base_url
 from ..db import SessionLocal
 from ..i18n import request_language
+from ..league_context import not_demo_league
 from ..league_tables import build_tables, standings_window, tables_json
 from ..models import League
 from ..schedule import has_time, next_nights_json, upcoming_nights
@@ -75,7 +76,7 @@ def _timeframe(season: Optional[str], timeframe: Optional[str]) -> tuple:
 @api_router.get("/leagues")
 def list_public_leagues(db: Session = Depends(get_db)):
     leagues = db.query(League).filter(League.is_active == True,  # noqa: E712
-        League.pub_group_id.is_(None)).order_by(League.name).all()
+        League.pub_group_id.is_(None), not_demo_league()).order_by(League.name).all()
     return JSONResponse(
         {"leagues": [{"name": league.name, "slug": league.slug} for league in leagues]},
         headers=_public_headers(),

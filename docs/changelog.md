@@ -45,6 +45,7 @@ already exists. Run them with `python -m app.migrate`
 | `0019_pub_webhooks` | Outbound webhooks per pub with a delivery outbox. |
 | `0020_pub_lead_language` | Lead language (`de`/`en`) per pub. |
 | `0021_push_subscriptions` | Web Push opt-in per device. |
+| `0022_pub_white_label` | White label: app name, colours and font per pub, demo pubs, home pub per player. |
 
 ## Leagues, seasons and results
 
