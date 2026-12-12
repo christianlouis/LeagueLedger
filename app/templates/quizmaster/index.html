@@ -60,6 +60,7 @@
               {% if scope.league.slug %}· <i class="fas fa-file-csv mr-1"></i>{{ _("CSV:") }} <a class="text-irish-green hover:underline" href="/leagues/{{ scope.league.slug }}/export/table.csv">{{ _("League table") }}</a>, <a class="text-irish-green hover:underline" href="/leagues/{{ scope.league.slug }}/export/players.csv">{{ _("Player table") }}</a>{% endif %}
               {% if can_certify[scope.league.id] %}· <a class="text-irish-green hover:underline" href="/quizmaster/certificates?league_id={{ scope.league.id }}"><i class="fas fa-award mr-1"></i>{{ _("Certificates") }}</a>{% endif %}
               {% if can_merge[scope.league.id] %}· <a class="text-irish-green hover:underline" href="/quizmaster/teams?league_id={{ scope.league.id }}">{{ _("Teams & duplicates") }}</a>{% endif %}
+              · <a class="text-irish-green hover:underline" href="/quizmaster/api-keys?league_id={{ scope.league.id }}"><i class="fas fa-key mr-1"></i>{{ _("API keys") }}</a>
               {% for venue in scope.publican_venues %}· <a class="text-irish-green hover:underline font-semibold" href="/quizmaster/venue?league_id={{ scope.league.id }}&amp;venue={{ venue|urlencode }}"><i class="fas fa-beer mr-1"></i>{{ _("Manage %(venue)s", venue=venue) }}</a>{% endfor %}
             </span>
           </li>

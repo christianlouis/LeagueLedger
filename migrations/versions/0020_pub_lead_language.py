@@ -1,7 +1,7 @@
 """pub lead language (quizarium#184).
 
-Revision ID: 0017_pub_lead_language
-Revises: 0016_wallet_passes
+Revision ID: 0020_pub_lead_language
+Revises: 0019_pub_webhooks
 Create Date: 2026-12-12
 
 English is the authoritative content language of KaufDeinQuiz and
@@ -15,8 +15,8 @@ from collections.abc import Sequence
 import sqlalchemy as sa
 from alembic import op
 
-revision: str = '0017_pub_lead_language'
-down_revision: str | Sequence[str] | None = '0016_wallet_passes'
+revision: str = '0020_pub_lead_language'
+down_revision: str | Sequence[str] | None = '0019_pub_webhooks'
 branch_labels: str | Sequence[str] | None = None
 depends_on: str | Sequence[str] | None = None
 
