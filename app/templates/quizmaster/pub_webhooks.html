@@ -1,0 +1,77 @@
+{% extends "base.html" %}
+{% block content %}
+<div class="max-w-3xl mx-auto px-4 space-y-5">
+  <div>
+    <a href="/quizmaster/pubs/{{ pub.id }}/edit" class="text-irish-green hover:underline text-sm"><i class="fas fa-arrow-left mr-1"></i>{{ _("Showcase of %(pub)s", pub=pub.name) }}</a>
+    <h1 class="text-2xl md:text-3xl font-garamond font-bold text-irish-green">{{ _("Webhooks of %(pub)s", pub=pub.name) }}</h1>
+    <p class="text-gray-600 text-sm">{{ _("As soon as a quiz night at your pub is published, corrected or taken back, LeagueLedger sends the results to these addresses, e.g. to Zapier, Make, n8n or your own website.") }}</p>
+    <p class="text-gray-600 text-sm">{{ _("Every message is signed with the receiver's secret. Only team names, places and points are sent, never player names or e-mail addresses.") }} <a href="https://github.com/christianlouis/LeagueLedger/blob/main/docs/integrations/outbound-webhooks.md" class="text-irish-green hover:underline" target="_blank" rel="noopener">{{ _("How to check the signature") }}</a></p>
+  </div>
+
+  {% if message %}<div class="bg-green-100 border border-green-300 text-green-800 px-4 py-3 rounded-md"><i class="fas fa-check-circle mr-2"></i>{{ _(message) }}</div>{% endif %}
+  {% if error %}<div class="bg-red-100 border border-red-300 text-red-800 px-4 py-3 rounded-md" role="alert">{{ _(error, **error_params) }}</div>{% endif %}
+
+  {% for hook in hooks %}
+  <div class="bg-kdq-card rounded-lg shadow-sm p-4 border border-kdq-rule space-y-3">
+    <div class="flex flex-wrap items-center gap-2">
+      <span class="font-mono text-sm break-all">{{ hook.url }}</span>
+      {% if hook.is_active %}<span class="text-xs bg-green-100 text-green-800 px-2 py-0.5 rounded">{{ _("active") }}</span>
+      {% else %}<span class="text-xs bg-gray-200 text-gray-700 px-2 py-0.5 rounded">{{ _("paused") }}</span>{% endif %}
+    </div>
+    <label class="block">
+      <span class="text-sm font-semibold text-gray-700">{{ _("Signing secret") }}</span>
+      <input type="text" readonly value="{{ hook.secret }}" class="mt-1 w-full border border-gray-300 rounded-md px-3 py-2 font-mono text-xs bg-white">
+    </label>
+    <p class="text-xs text-gray-600">
+      {% if hook.last_success_at %}{{ _("Last delivered: %(time)s", time=local_time(hook.last_success_at)) }}{% else %}{{ _("Nothing delivered yet.") }}{% endif %}
+      {% if hook.last_failure_at and (not hook.last_success_at or hook.last_failure_at > hook.last_success_at) %}<br><span class="text-red-700">{{ _("Last error: %(time)s, %(error)s", time=local_time(hook.last_failure_at), error=hook.last_error or "") }}</span>{% endif %}
+    </p>
+    <div class="flex flex-wrap gap-2">
+      <form method="post" action="/quizmaster/pubs/{{ pub.id }}/webhooks/{{ hook.id }}/test"><input type="hidden" name="csrf_token" value="{{ csrf_token }}"><button type="submit" class="bg-kdq-gold text-kdq-deep font-bold px-3 py-2 rounded-md hover:bg-kdq-gold-hover text-sm"><i class="fas fa-paper-plane mr-1"></i>{{ _("Send test message") }}</button></form>
+      <form method="post" action="/quizmaster/pubs/{{ pub.id }}/webhooks/{{ hook.id }}/toggle"><input type="hidden" name="csrf_token" value="{{ csrf_token }}"><button type="submit" class="border border-kdq-rule px-3 py-2 rounded-md text-sm">{% if hook.is_active %}{{ _("Pause") }}{% else %}{{ _("Resume") }}{% endif %}</button></form>
+      <form method="post" action="/quizmaster/pubs/{{ pub.id }}/webhooks/{{ hook.id }}/rotate"><input type="hidden" name="csrf_token" value="{{ csrf_token }}"><button type="submit" class="border border-kdq-rule px-3 py-2 rounded-md text-sm">{{ _("New secret") }}</button></form>
+      <form method="post" action="/quizmaster/pubs/{{ pub.id }}/webhooks/{{ hook.id }}/delete"><input type="hidden" name="csrf_token" value="{{ csrf_token }}"><button type="submit" class="text-red-700 hover:underline px-3 py-2 text-sm">{{ _("Delete receiver") }}</button></form>
+    </div>
+  </div>
+  {% endfor %}
+
+  {% if hooks|length < max_hooks %}
+  <form method="post" action="/quizmaster/pubs/{{ pub.id }}/webhooks" class="bg-kdq-card rounded-lg shadow-sm p-4 border border-kdq-rule space-y-3">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+    <h2 class="font-bold text-lg">{{ _("Add receiver") }}</h2>
+    <label class="block">
+      <span class="text-sm font-semibold text-gray-700">{{ _("Receiver address (https)") }}</span>
+      <input type="url" name="url" value="{{ url }}" maxlength="{{ url_max }}" required placeholder="https://hooks.zapier.com/hooks/catch/..." class="mt-1 w-full border border-gray-300 rounded-md px-3 py-2">
+    </label>
+    <button type="submit" class="bg-kdq-gold text-kdq-deep font-bold px-5 py-3 rounded-md hover:bg-kdq-gold-hover transition"><i class="fas fa-plus mr-2"></i>{{ _("Add receiver") }}</button>
+  </form>
+  {% endif %}
+
+  {% if deliveries %}
+  <div class="bg-kdq-card rounded-lg shadow-sm p-4 border border-kdq-rule">
+    <h2 class="font-bold text-lg">{{ _("Latest deliveries") }}</h2>
+    <table class="w-full text-sm mt-2">
+      <tbody>
+      {% for delivery in deliveries %}
+        <tr class="border-t border-kdq-rule align-top">
+          <td class="py-1 pr-2 whitespace-nowrap">{{ local_time(delivery.created_at) }}</td>
+          <td class="py-1 pr-2 font-mono text-xs">{{ delivery.event_type }}</td>
+          <td class="py-1 pr-2">
+            {% if delivery.status == "sent" %}<span class="text-green-800">{{ _("delivered") }}</span>
+            {% elif delivery.status == "failed" %}<span class="text-red-700">{{ _("failed") }}</span>
+            {% else %}<span class="text-gray-700">{{ _("waiting (attempt %(n)s)", n=delivery.attempts + 1) }}</span>{% endif %}
+            {% if delivery.last_error %}<span class="block text-xs text-gray-600">{{ delivery.last_error }}</span>{% endif %}
+          </td>
+          <td class="py-1 text-right">
+            {% if delivery.status == "failed" %}
+            <form method="post" action="/quizmaster/pubs/{{ pub.id }}/webhooks/deliveries/{{ delivery.id }}/retry"><input type="hidden" name="csrf_token" value="{{ csrf_token }}"><button type="submit" class="text-irish-green hover:underline text-xs">{{ _("Send again") }}</button></form>
+            {% endif %}
+          </td>
+        </tr>
+      {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% endif %}
+</div>
+{% endblock %}
