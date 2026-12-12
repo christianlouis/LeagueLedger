@@ -185,8 +185,19 @@ async def login_post(
         request.session["remember_me"] = True
     
     # Redirect to dashboard or previously requested page
-    next_page = safe_next_url(request.query_params.get("next") or pending_next, "/dashboard")
+    next_page = safe_next_url(request.query_params.get("next") or pending_next, _home_after_login(db, user))
     return RedirectResponse(next_page, status_code=HTTP_303_SEE_OTHER)
+
+def _home_after_login(db: Session, user: User) -> str:
+    """Where a sign-in without a target lands: at the user's next task.
+
+    Quizmasters, publicans and admins go to the quizmaster page, players to
+    their dashboard.
+    """
+    from ..quiz_results import is_quizmaster
+
+    return "/quizmaster/" if is_quizmaster(db, user) else "/dashboard"
+
 
 @router.get("/register", response_class=HTMLResponse)
 async def register_page(request: Request, error: Optional[str] = None, db: Session = Depends(get_db)):
@@ -649,7 +660,7 @@ async def oauth_callback(
         request.session["oauth_provider"] = provider_id  # Store the provider for possible UI customization
         
         # Redirect to dashboard or the requested next page
-        next_page = safe_next_url(request.query_params.get("next") or pending_next, "/dashboard")
+        next_page = safe_next_url(request.query_params.get("next") or pending_next, _home_after_login(db, user))
         return RedirectResponse(next_page, status_code=HTTP_303_SEE_OTHER)
         
     except Exception as e:

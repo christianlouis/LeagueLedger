@@ -150,7 +150,7 @@
           {% if item.body %}<p class="text-sm text-gray-700 whitespace-pre-line">{{ item.body }}</p>{% endif %}
           <p class="text-xs text-gray-500">{{ _("Shown from %(start)s", start=item.starts_on.strftime("%d.%m.%Y")) }}{% if item.ends_on %} {{ _("until %(end)s", end=item.ends_on.strftime("%d.%m.%Y")) }}{% endif %}{% if item.ends_on and item.ends_on < today %} · {{ _("expired") }}{% elif item.starts_on > today %} · {{ _("scheduled") }}{% endif %}</p>
         </div>
-        <form method="post" action="/quizmaster/pubs/{{ pub.id }}/news/{{ item.id }}/delete">
+        <form method="post" action="/quizmaster/pubs/{{ pub.id }}/news/{{ item.id }}/delete" data-confirm="{{ _('Delete this news item? This cannot be undone.') }}">
           <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
           <button type="submit" class="text-red-700 hover:underline text-sm"><i class="fas fa-trash mr-1"></i>{{ _("Delete") }}</button>
         </form>

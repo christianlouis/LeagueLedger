@@ -5700,3 +5700,24 @@ msgstr "Bitte wähle einen Pub aus der Liste."
 
 msgid "Home pub saved."
 msgstr "Heimpub gespeichert."
+
+msgid "Create a new secret? The old one stops working at once: the receiving system needs the new secret before it accepts messages again."
+msgstr "Neues Geheimnis erzeugen? Das alte gilt sofort nicht mehr: Das empfangende System braucht das neue, bevor es wieder Nachrichten annimmt."
+
+msgid "Delete this receiver? It gets no more messages. This cannot be undone."
+msgstr "Diesen Empfänger löschen? Er bekommt keine Nachrichten mehr. Das lässt sich nicht rückgängig machen."
+
+msgid "Revoke this key? Every website or tool that uses it stops working at once. This cannot be undone."
+msgstr "Diesen Schlüssel widerrufen? Jede Website und jedes Werkzeug, das ihn nutzt, funktioniert sofort nicht mehr. Das lässt sich nicht rückgängig machen."
+
+msgid "Merge these teams? Results, players, QR points and members move to the team that stays. This cannot be undone."
+msgstr "Diese Teams zusammenführen? Ergebnisse, Spieler, QR-Punkte und Mitglieder wandern zum Team, das bleibt. Das lässt sich nicht rückgängig machen."
+
+msgid "Remove this quizmaster? They can no longer enter results for this venue. You can add them again at any time."
+msgstr "Diesen Quizmaster entfernen? Er kann für diesen Pub keine Ergebnisse mehr eintragen. Du kannst ihn jederzeit wieder hinzufügen."
+
+msgid "Cancel this quiz night? It is marked as cancelled on the public pages and in the calendar. You can restore it until its date has passed."
+msgstr "Diesen Quiz-Abend absagen? Er steht dann auf den öffentlichen Seiten und im Kalender als abgesagt. Bis zum Termin kannst Du ihn wiederherstellen."
+
+msgid "Delete this news item? This cannot be undone."
+msgstr "Diese Neuigkeit löschen? Das lässt sich nicht rückgängig machen."
