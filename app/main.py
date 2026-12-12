@@ -30,7 +30,7 @@ from .views import entitlements
 from .views import pub_setup
 from .custom_domains import CustomDomainMiddleware
 from .templates_config import templates
-from .views import qr, redeem, teams, admin, leaderboard, leagues, dashboard, static, pages, auth, convenience, setup, quiz_results, quizmaster, public, checkin, schedule, calendar, health
+from .views import qr, redeem, teams, admin, leaderboard, leagues, dashboard, static, pages, auth, convenience, setup, quiz_results, quizmaster, public, checkin, schedule, calendar, health, pwa
 from .db_init import init_db
 from .auth.middleware import SessionAuthBackend, on_auth_error
 from .csrf import OriginCheckMiddleware
@@ -270,5 +270,6 @@ app.include_router(calendar.router, prefix="/leagues", tags=["Calendar"])  # ICS
 app.include_router(invitations.router, prefix="/invitations", tags=["Invitations"])  # send/resend/revoke (#214)
 app.include_router(invitations.accept_router, prefix="/invite", tags=["Invitations"])  # link from the mail
 app.include_router(night_mail_views.router, prefix="/mail", tags=["Night mail"])  # unsubscribe link (#229)
+app.include_router(pwa.router, tags=["PWA"])  # manifest, /sw.js, offline pages (#181)
 app.include_router(static.router, tags=["Static"])  # Include the static router
 app.include_router(convenience.router, tags=["Convenience"])  # Include convenience routes

@@ -8,7 +8,6 @@
 document.addEventListener('DOMContentLoaded', () => {
   initializeMobileMenu();
   initializeEmailLinks();
-  initializeQrScanner();
   setupModalHandlers();
   initializeTooltips();
   initializeDropdowns();
@@ -156,80 +155,6 @@ function initializeEmailLinks() {
     link.className = element.className;
     element.parentNode.replaceChild(link, element);
   });
-}
-
-/**
- * QR Code Scanner initialization
- */
-function initializeQrScanner() {
-  const scannerContainer = document.getElementById('qr-reader');
-  
-  // Exit if there is no scanner container or the (page-specific) library is not loaded
-  if (!scannerContainer || typeof Html5Qrcode === 'undefined') return;
-  
-  // Check if camera access is available
-  if (navigator.mediaDevices && navigator.mediaDevices.getUserMedia) {
-    // QR Scanner library configuration
-    const html5QrCode = new Html5Qrcode("qr-reader");
-    const config = { fps: 10, qrbox: 250 };
-    
-    // Remove overlay once scanner is ready
-    const overlay = document.getElementById('scanner-overlay');
-    if (overlay) {
-      overlay.style.display = 'none';
-    }
-    
-    // Start scanner
-    html5QrCode.start(
-      { facingMode: "environment" }, // Use rear camera
-      config,
-      onScanSuccess,
-      onScanFailure
-    );
-    
-    // Save scanner instance for later use
-    window.qrScanner = html5QrCode;
-  } else {
-    // Camera unavailable, show manual entry form
-    const manualEntry = document.getElementById('manual-entry-container');
-    if (manualEntry) {
-      manualEntry.style.display = 'block';
-    }
-    
-    const scannerElement = document.getElementById('scanner-container');
-    if (scannerElement) {
-      scannerElement.style.display = 'none';
-    }
-    
-    console.warn("Camera access not available");
-  }
-}
-
-/**
- * Handle successful QR code scan
- */
-function onScanSuccess(decodedText) {
-  // Stop scanner once code is detected
-  if (window.qrScanner) {
-    window.qrScanner.stop();
-  }
-  
-  // Extract code from URL if present
-  let code = decodedText;
-  if (decodedText.includes('/redeem/')) {
-    code = decodedText.split('/redeem/').pop();
-  }
-  
-  // Redirect to redemption page
-  window.location.href = '/redeem/' + code;
-}
-
-/**
- * Handle QR scan errors
- */
-function onScanFailure(error) {
-  // We don't need to show errors for normal operation
-  console.debug("QR scan error: " + error);
 }
 
 /**

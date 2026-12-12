@@ -1,0 +1,19 @@
+{# Installable web app (#181). All three start hidden; static/js/pwa.js shows them. #}
+<div id="pwa-offline-banner" class="hidden bg-kdq-gold text-kdq-deep text-sm font-semibold" role="status" aria-live="polite">
+    <div class="container mx-auto px-4 py-2">
+        <i class="fas fa-wifi mr-1" aria-hidden="true"></i>{{ _("You are offline. You can still scan QR codes; they are saved and redeemed later.") }}
+    </div>
+</div>
+<div id="pwa-queue-banner" class="hidden bg-kdq-forest text-kdq-paper text-sm border-t border-kdq-deep"
+     data-label-code="{{ _("Redeem saved code") }}" data-label-checkin="{{ _("Finish saved check-in") }}">
+    <div class="container mx-auto px-4 py-2">
+        <p class="font-semibold"><i class="fas fa-qrcode mr-1" aria-hidden="true"></i>{{ _("Saved offline scans:") }} <span id="pwa-queue-count">0</span></p>
+        <ul id="pwa-queue-list" class="mt-1 space-y-1"></ul>
+    </div>
+</div>
+<div id="pwa-ios-hint" class="hidden bg-kdq-card text-kdq-ink text-sm border-b border-kdq-rule">
+    <div class="container mx-auto px-4 py-2 flex items-start justify-between gap-3">
+        <p><i class="fas fa-mobile-alt mr-1" aria-hidden="true"></i>{{ _("Install LeagueLedger as an app: tap Share and then \"Add to Home Screen\".") }}</p>
+        <button type="button" data-pwa-ios-dismiss class="font-bold px-2" aria-label="{{ _("Close") }}">&times;</button>
+    </div>
+</div>
