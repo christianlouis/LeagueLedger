@@ -5155,6 +5155,54 @@ msgstr "Das Foto konnte nicht hochgeladen werden. Versuch es noch einmal oder ni
 msgid "The upload could not be read. Please try again or use another browser."
 msgstr "Der Upload konnte nicht gelesen werden. Versuch es noch einmal oder nimm einen anderen Browser."
 
+msgid "Your pub quiz league: tables, teams and QR points."
+msgstr "Deine Pubquiz-Liga: Tabellen, Teams und QR-Punkte."
+
+msgid "Install app"
+msgstr "App installieren"
+
+msgid "Code detected! Redirecting..."
+msgstr "Code erkannt! Du wirst weitergeleitet ..."
+
+msgid "You are offline. Code saved: you can redeem it as soon as you are back online."
+msgstr "Du bist offline. Code gespeichert: Du kannst ihn einlösen, sobald Du wieder online bist."
+
+msgid "This is not a LeagueLedger code."
+msgstr "Das ist kein LeagueLedger-Code."
+
+msgid "No camera available. Enter the code manually below."
+msgstr "Keine Kamera verfügbar. Gib den Code unten von Hand ein."
+
+msgid "Back camera"
+msgstr "Rückkamera"
+
+msgid "You are offline. You can still scan QR codes; they are saved and redeemed later."
+msgstr "Du bist offline. QR-Codes kannst Du trotzdem scannen, wir merken sie uns zum späteren Einlösen."
+
+msgid "Redeem saved code"
+msgstr "Gespeicherten Code einlösen"
+
+msgid "Finish saved check-in"
+msgstr "Gespeicherten Check-in abschließen"
+
+msgid "Saved offline scans:"
+msgstr "Offline gespeicherte Scans:"
+
+msgid "Install LeagueLedger as an app: tap Share and then \"Add to Home Screen\"."
+msgstr "LeagueLedger als App installieren: Tippe auf Teilen und dann auf „Zum Home-Bildschirm“."
+
+msgid "No connection"
+msgstr "Keine Verbindung"
+
+msgid "This page needs the internet. As soon as your phone is back online, just try again."
+msgstr "Diese Seite braucht Internet. Sobald Dein Handy wieder online ist, versuch es einfach noch einmal."
+
+msgid "Try again"
+msgstr "Nochmal versuchen"
+
+msgid "QR codes scanned offline are saved on this phone and offered for redeeming once you are online again."
+msgstr "Offline gescannte QR-Codes werden auf diesem Handy gespeichert und zum Einlösen angeboten, sobald Du wieder online bist."
+
 msgid "Webhooks of %(pub)s"
 msgstr "Webhooks von %(pub)s"
 

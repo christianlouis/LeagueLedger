@@ -11,7 +11,13 @@
     <link rel="apple-touch-icon" sizes="180x180" href="/static/images/favicon/apple-touch-icon.png">
     <link rel="icon" type="image/png" sizes="32x32" href="/static/images/favicon/favicon-32x32.png">
     <link rel="icon" type="image/png" sizes="16x16" href="/static/images/favicon/favicon-16x16.png">
-    <link rel="manifest" href="/static/images/favicon/site.webmanifest">
+    <!-- Installable web app (#181): manifest, theme colour, iOS home screen -->
+    <link rel="manifest" href="/manifest.webmanifest">
+    <meta name="theme-color" content="#123c30">
+    <meta name="mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="default">
+    <meta name="apple-mobile-web-app-title" content="LeagueLedger">
 
 
     <!-- Font Awesome for icons (self-hosted, pinned: static/vendor/VENDOR.md) -->
@@ -49,6 +55,9 @@
                     <a href="/leaderboard" class="hover:text-golden-ale transition">{{ _("Leaderboard") }}</a>
                     <a href="/dashboard/scan" class="hover:text-golden-ale transition">{{ _("Scan QR Code") }}</a>
                     
+                    <button type="button" data-pwa-install class="hidden hover:text-golden-ale transition">
+                        <i class="fas fa-download mr-1"></i>{{ _("Install app") }}
+                    </button>
                     {{ language.switch() }}
                     {% if user %}
                         <div class="relative dropdown">
@@ -107,6 +116,9 @@
                     <a href="/teams" class="hover:text-golden-ale transition py-2">{{ _("Teams") }}</a>
                     <a href="/leaderboard" class="hover:text-golden-ale transition py-2">{{ _("Leaderboard") }}</a>
                     <a href="/dashboard/scan" class="hover:text-golden-ale transition py-2">{{ _("Scan QR Code") }}</a>
+                    <button type="button" data-pwa-install class="hidden text-left hover:text-golden-ale transition py-2">
+                        <i class="fas fa-download mr-1"></i>{{ _("Install app") }}
+                    </button>
                     {% if user %}
                         <a href="/auth/profile" class="hover:text-golden-ale transition py-2">{{ _("Profile") }}</a>
                         <a href="/dashboard" class="hover:text-golden-ale transition py-2">{{ _("Dashboard") }}</a>
@@ -127,6 +139,8 @@
         </div>
     </nav>
     
+    {% include "partials/pwa_banners.html" %}
+
     <!-- Main Content -->
     <main class="flex-grow py-6">
         {% block content %}{% endblock %}
@@ -193,6 +207,8 @@
     </footer>
     <!-- Custom JavaScript (mobile menu, e-mail links, data-confirm/data-autosubmit) -->
     <script src="{{ static_url('js/main.js') }}"></script>
+    <!-- Installable web app: service worker, install button, offline scans (#181) -->
+    <script src="{{ static_url('js/pwa.js') }}"></script>
     {% block extra_scripts %}{% endblock %}
 </body>
 </html>

@@ -1,0 +1,166 @@
+/*
+ * LeagueLedger as an installable web app (#181).
+ *
+ * - registers the service worker (/sw.js)
+ * - shows an "install app" button where the browser offers it, and a short
+ *   hint on iPhone/iPad (Share -> Add to Home Screen), which has no prompt
+ * - shows an offline banner while the network is gone
+ * - keeps QR codes scanned offline (window.LLScanQueue) and offers them as
+ *   soon as the device is back online. A code leaves the list only once its
+ *   redeem page was opened, so no scan is lost; redeeming twice is harmless
+ *   because the server checks every code.
+ */
+(function () {
+  'use strict';
+
+  const QUEUE_KEY = 'll-scan-queue';
+  const IOS_HINT_KEY = 'll-ios-install-hint-dismissed';
+  const MAX_QUEUE = 50;
+
+  /* ---------- scan queue ---------- */
+  function readQueue() {
+    try {
+      const items = JSON.parse(localStorage.getItem(QUEUE_KEY) || '[]');
+      return Array.isArray(items) ? items.filter((item) => item && typeof item.path === 'string') : [];
+    } catch (e) {
+      return [];
+    }
+  }
+
+  function writeQueue(items) {
+    try {
+      localStorage.setItem(QUEUE_KEY, JSON.stringify(items.slice(-MAX_QUEUE)));
+    } catch (e) { /* storage full or disabled: nothing we can do */ }
+    renderQueue();
+  }
+
+  // Only our own redeem and check-in paths may ever be stored or opened.
+  function safePath(path) {
+    return typeof path === 'string' && /^\/(redeem|checkin)\/[^\s]+$/.test(path) && !path.startsWith('//');
+  }
+
+  const LLScanQueue = {
+    add(path) {
+      if (!safePath(path)) return false;
+      const items = readQueue();
+      if (!items.some((item) => item.path === path)) {
+        items.push({ path: path, at: new Date().toISOString() });
+        writeQueue(items);
+      }
+      return true;
+    },
+    remove(path) {
+      const items = readQueue();
+      const rest = items.filter((item) => item.path !== path);
+      if (rest.length !== items.length) writeQueue(rest);
+    },
+    items: readQueue,
+  };
+  window.LLScanQueue = LLScanQueue;
+
+  function currentPath() {
+    return window.location.pathname + window.location.search;
+  }
+
+  function renderQueue() {
+    const banner = document.getElementById('pwa-queue-banner');
+    const list = document.getElementById('pwa-queue-list');
+    if (!banner || !list) return;
+    const items = readQueue();
+    list.textContent = '';
+    items.forEach((item) => {
+      if (!safePath(item.path)) return;
+      const li = document.createElement('li');
+      const link = document.createElement('a');
+      link.href = item.path;
+      link.className = 'underline font-semibold';
+      const when = new Date(item.at);
+      const label = item.path.startsWith('/checkin/') ? banner.dataset.labelCheckin : banner.dataset.labelCode;
+      link.textContent = label + (isNaN(when) ? '' : ' · ' + when.toLocaleString([], { dateStyle: 'short', timeStyle: 'short' }));
+      li.appendChild(link);
+      list.appendChild(li);
+    });
+    const count = document.getElementById('pwa-queue-count');
+    if (count) count.textContent = String(items.length);
+    banner.classList.toggle('hidden', items.length === 0 || !navigator.onLine);
+  }
+
+  /* ---------- online / offline ---------- */
+  function renderOnline() {
+    const offline = document.getElementById('pwa-offline-banner');
+    if (offline) offline.classList.toggle('hidden', navigator.onLine);
+    renderQueue();
+  }
+
+  /* ---------- install ---------- */
+  let deferredPrompt = null;
+
+  function isStandalone() {
+    return window.matchMedia('(display-mode: standalone)').matches || window.navigator.standalone === true;
+  }
+
+  function isIos() {
+    const ua = window.navigator.userAgent || '';
+    return /iPad|iPhone|iPod/.test(ua) || (ua.includes('Macintosh') && navigator.maxTouchPoints > 1);
+  }
+
+  function showInstallButtons(show) {
+    document.querySelectorAll('[data-pwa-install]').forEach((el) => el.classList.toggle('hidden', !show));
+  }
+
+  window.addEventListener('beforeinstallprompt', (event) => {
+    event.preventDefault();
+    deferredPrompt = event;
+    showInstallButtons(true);
+  });
+
+  window.addEventListener('appinstalled', () => {
+    deferredPrompt = null;
+    showInstallButtons(false);
+  });
+
+  document.addEventListener('click', async (event) => {
+    const target = event.target instanceof Element ? event.target : null;
+    if (!target) return;
+    if (target.closest('[data-pwa-install]') && deferredPrompt) {
+      event.preventDefault();
+      const prompt = deferredPrompt;
+      deferredPrompt = null;
+      prompt.prompt();
+      try { await prompt.userChoice; } catch (e) { /* ignored */ }
+      showInstallButtons(false);
+    }
+    if (target.closest('[data-pwa-ios-dismiss]')) {
+      try { localStorage.setItem(IOS_HINT_KEY, '1'); } catch (e) { /* ignored */ }
+      const hint = document.getElementById('pwa-ios-hint');
+      if (hint) hint.classList.add('hidden');
+    }
+  });
+
+  function renderIosHint() {
+    const hint = document.getElementById('pwa-ios-hint');
+    if (!hint) return;
+    let dismissed = false;
+    try { dismissed = localStorage.getItem(IOS_HINT_KEY) === '1'; } catch (e) { /* ignored */ }
+    hint.classList.toggle('hidden', !(isIos() && !isStandalone() && !dismissed));
+  }
+
+  /* ---------- start ---------- */
+  document.addEventListener('DOMContentLoaded', () => {
+    // Opening a remembered code's page settles it.
+    LLScanQueue.remove(currentPath());
+    renderOnline();
+    renderIosHint();
+  });
+  window.addEventListener('online', renderOnline);
+  window.addEventListener('offline', renderOnline);
+  window.addEventListener('storage', (event) => { if (event.key === QUEUE_KEY) renderQueue(); });
+
+  if ('serviceWorker' in navigator && window.isSecureContext) {
+    window.addEventListener('load', () => {
+      navigator.serviceWorker.register('/sw.js', { scope: '/' }).catch((error) => {
+        console.warn('Service worker registration failed', error);
+      });
+    });
+  }
+})();

@@ -1,0 +1,15 @@
+{% extends "base.html" %}
+{% block content %}
+<div class="max-w-lg mx-auto px-4">
+  <div class="bg-kdq-card rounded-lg shadow-sm p-6 text-center border border-kdq-rule">
+    <i class="fas fa-wifi text-4xl text-kdq-forest mb-3" aria-hidden="true"></i>
+    <h1 class="text-2xl font-serif text-kdq-forest mb-3">{{ _("No connection") }}</h1>
+    <p class="mb-6">{{ _("This page needs the internet. As soon as your phone is back online, just try again.") }}</p>
+    <div class="flex flex-col sm:flex-row gap-3 justify-center">
+      <a href="" class="bg-kdq-gold hover:bg-kdq-gold-hover text-kdq-deep font-bold px-4 py-2 rounded-md transition">{{ _("Try again") }}</a>
+      <a href="/dashboard/scan" class="border border-kdq-forest text-kdq-forest font-bold px-4 py-2 rounded-md transition">{{ _("Scan QR Code") }}</a>
+    </div>
+    <p class="mt-6 text-sm text-gray-600">{{ _("QR codes scanned offline are saved on this phone and offered for redeeming once you are online again.") }}</p>
+  </div>
+</div>
+{% endblock %}
