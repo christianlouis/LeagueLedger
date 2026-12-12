@@ -988,3 +988,26 @@ class WalletDevice(Base):
     wallet_pass = relationship("WalletPass", back_populates="devices")
 
     __table_args__ = (UniqueConstraint('device_id', 'pass_id', name='_wallet_device_pass_uc'),)
+class ApiKey(Base):
+    """A key for the public API v1 (#177), bound to exactly one league.
+
+    The full key (``ll_<prefix>_<secret>``) is shown once; only its SHA-256
+    hash is stored. A key acts with the rights its creator has in the league
+    *right now* (admin, quizmaster or publican): a revoked role or a
+    deactivated account makes the key useless without touching it.
+    """
+    __tablename__ = "api_keys"
+    id = Column(Integer, primary_key=True)
+    league_id = Column(Integer, ForeignKey("leagues.id", ondelete="CASCADE"), nullable=False, index=True)
+    user_id = Column(Integer, ForeignKey("users.id", ondelete="CASCADE"), nullable=False, index=True)
+    name = Column(String(80), nullable=False)
+    prefix = Column(String(16), nullable=False, unique=True)
+    key_hash = Column(String(64), nullable=False)
+    scopes = Column(JSON, nullable=False)
+    created_at = Column(DateTime, nullable=False, default=lambda: datetime.now(timezone.utc).replace(tzinfo=None))  # UTC
+    last_used_at = Column(DateTime, nullable=True)  # UTC, updated at most every few minutes
+    expires_at = Column(DateTime, nullable=True)  # UTC; NULL = no expiry
+    revoked_at = Column(DateTime, nullable=True)  # UTC
+
+    league = relationship("League")
+    user = relationship("User")

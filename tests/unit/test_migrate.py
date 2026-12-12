@@ -460,7 +460,8 @@ def test_0003_restores_dropped_indexes_on_sqlite_and_is_a_noop_on_a_fresh_databa
     # 0004 (link invitations), 0005 (pub showcase), 0006 (pub news), 0008 (table booking)
     # and 0009 (league change log) change their tables on top; checked in own tests.
     later = {"invitations", "pubs", "pub_news", "pub_tables", "table_bookings", "league_changes", "admin_audit",
-                 "wallet_passes", "wallet_devices", "pub_webhooks", "webhook_deliveries"}
+                 "wallet_passes", "wallet_devices", "api_keys",
+                 "pub_webhooks", "webhook_deliveries"}
     strip_winner_cards(after)
     strip_night_mail(after)
     assert {k: v for k, v in after.items() if k not in later} == \
@@ -576,11 +577,12 @@ def without_later_tables(drift, tables):
 
 def without_admin_audit(drift):
     """Drift minus the admin_audit table of 0014 and the wallet tables of 0016."""
-    return without_later_tables(drift, {"admin_audit"} | WALLET_TABLES | PUB_WEBHOOK_TABLES)
+    return without_later_tables(drift, {"admin_audit"} | WALLET_TABLES | API_KEY_TABLES | PUB_WEBHOOK_TABLES)
 
 
 WALLET_TABLES = {"wallet_passes", "wallet_devices"}
-# 0017 (outbound pub webhooks) adds these on top; checked in its own test.
+API_KEY_TABLES = {"api_keys"}  # 0017
+# 0018 (outbound pub webhooks) adds these on top; checked in its own test.
 PUB_WEBHOOK_TABLES = {"pub_webhooks", "webhook_deliveries"}
 
 
@@ -616,7 +618,7 @@ def test_0009_adds_seat_plan_picture_and_downgrades(engine):
     assert {"seat_plan_image", "seat_plan_image_type", "seat_plan_image_updated"} <= columns
     assert without_night_mail(without_pub_plan(without_winner_cards(
         without_later_tables(migrate.schema_drift(engine), {"league_changes", "admin_audit",
-                 "wallet_passes", "wallet_devices"} | PUB_WEBHOOK_TABLES)))) == []
+                 "wallet_passes", "wallet_devices", "api_keys"} | PUB_WEBHOOK_TABLES)))) == []
     migrate._run(engine, config, command.downgrade, "0008_table_booking")
     assert "seat_plan_image" not in {c["name"] for c in inspect(engine).get_columns("pubs")}
 
@@ -794,7 +796,7 @@ def test_0014_adds_admin_audit_and_downgrades(engine):
     with engine.begin() as conn:
         conn.execute(text("INSERT INTO admin_audit (created_at, user_id, username, action, target_model) "
                           "VALUES ('2026-12-11', 1, 'admin', 'create', 'leagues')"))
-    assert without_later_tables(migrate.schema_drift(engine), WALLET_TABLES | PUB_WEBHOOK_TABLES) == []
+    assert without_later_tables(migrate.schema_drift(engine), WALLET_TABLES | API_KEY_TABLES | PUB_WEBHOOK_TABLES) == []
     migrate._run(engine, config, command.downgrade, previous)
     assert "admin_audit" not in inspect(engine).get_table_names()
     with engine.connect() as conn:
@@ -833,7 +835,7 @@ def test_0016_adds_wallet_tables_and_downgrades(engine):
     assert WALLET_TABLES <= set(insp.get_table_names())
     fks = {fk["referred_table"]: fk["options"].get("ondelete") for fk in insp.get_foreign_keys("wallet_passes")}
     assert fks == {"users": "CASCADE", "teams": "CASCADE"}
-    assert without_later_tables(migrate.schema_drift(engine), PUB_WEBHOOK_TABLES) == []
+    assert without_later_tables(migrate.schema_drift(engine), API_KEY_TABLES | PUB_WEBHOOK_TABLES) == []
     migrate._run(engine, config, command.downgrade, previous)
     assert not WALLET_TABLES & set(inspect(engine).get_table_names())
 
@@ -851,12 +853,53 @@ def test_0016_on_a_create_all_database_is_a_noop(engine):
     assert schema_snapshot(engine) == before
 
 
-# --- 0017_pub_webhooks ------------------------------------------------------------
+# --- 0017_api_keys --------------------------------------------------------------
 
-PUB_WEBHOOKS = "0017_pub_webhooks"
+API_KEYS = "0017_api_keys"
 
 
-def test_0017_adds_webhook_tables_and_downgrades(engine):
+def test_0017_adds_api_keys_and_downgrades(engine):
+    from alembic import command
+    from alembic.script import ScriptDirectory
+
+    config = migrate.alembic_config()
+    previous = ScriptDirectory.from_config(config).get_revision(API_KEYS).down_revision
+    migrate._run(engine, config, command.upgrade, previous)
+    assert "api_keys" not in inspect(engine).get_table_names()
+    migrate._run(engine, config, command.upgrade, API_KEYS)
+    insp = inspect(engine)
+    columns = {c["name"]: c for c in insp.get_columns("api_keys")}
+    assert {"league_id", "user_id", "name", "prefix", "key_hash", "scopes", "created_at", "last_used_at",
+            "expires_at", "revoked_at"} <= set(columns)
+    assert columns["key_hash"]["nullable"] is False
+    fks = {fk["referred_table"]: fk for fk in insp.get_foreign_keys("api_keys")}
+    assert fks["leagues"]["options"].get("ondelete") == "CASCADE"
+    assert fks["users"]["options"].get("ondelete") == "CASCADE"
+    migrate._run(engine, config, command.downgrade, previous)
+    assert "api_keys" not in inspect(engine).get_table_names()
+    migrate._run(engine, config, command.upgrade, "head")
+    assert without_later_tables(migrate.schema_drift(engine), PUB_WEBHOOK_TABLES) == []
+
+
+def test_0017_on_a_create_all_database_is_a_noop(engine):
+    from alembic import command
+    from alembic.script import ScriptDirectory
+
+    config = migrate.alembic_config()
+    previous = ScriptDirectory.from_config(config).get_revision(API_KEYS).down_revision
+    Base.metadata.create_all(bind=engine)
+    migrate._run(engine, config, command.stamp, previous)
+    before = schema_snapshot(engine)
+    migrate._run(engine, config, command.upgrade, API_KEYS)
+    assert schema_snapshot(engine) == before
+
+
+# --- 0018_pub_webhooks ------------------------------------------------------------
+
+PUB_WEBHOOKS = "0018_pub_webhooks"
+
+
+def test_0018_adds_webhook_tables_and_downgrades(engine):
     from alembic import command
     from alembic.script import ScriptDirectory
 
@@ -874,7 +917,7 @@ def test_0017_adds_webhook_tables_and_downgrades(engine):
     assert not PUB_WEBHOOK_TABLES & set(inspect(engine).get_table_names())
 
 
-def test_0017_on_a_create_all_database_is_a_noop(engine):
+def test_0018_on_a_create_all_database_is_a_noop(engine):
     from alembic import command
     from alembic.script import ScriptDirectory
 

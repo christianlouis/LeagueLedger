@@ -30,6 +30,8 @@ from .views import night_mail as night_mail_views
 from .views import entitlements
 from .views import pub_setup
 from .views import wallet as wallet_views
+from .views import api_v1
+from .views import api_keys as api_keys_view
 from .custom_domains import CustomDomainMiddleware
 from .templates_config import templates
 from .views import qr, redeem, teams, admin, leaderboard, leagues, dashboard, static, pages, auth, convenience, setup, quiz_results, quizmaster, public, checkin, schedule, calendar, health
@@ -292,6 +294,8 @@ app.include_router(pub_webhooks.manage_router, prefix="/quizmaster/pubs", tags=[
 app.include_router(dashboard.router, prefix="/dashboard", tags=["Dashboard"])
 app.include_router(public.api_router, prefix="/api/public", tags=["Public API"])  # read-only league tables (JSON)
 app.include_router(public.embed_router, tags=["Embed"])  # iframe widget for pub websites
+api_v1.install(app)  # stable public API v1 with API keys and rate limits (#177)
+app.include_router(api_keys_view.router, prefix="/quizmaster/api-keys", tags=["Quizmaster"])  # key management (#177)
 app.include_router(checkin.router, prefix="/checkin", tags=["Check-in"])  # player check-in per quiz night
 app.include_router(quiz_results.router, prefix="/api", tags=["Quiz results"])  # Signed result webhook (#187)
 app.include_router(entitlements.router, prefix="/api", tags=["Entitlements"])  # Pub-Abo from KaufDeinQuiz (#221)
