@@ -31,7 +31,7 @@
       <li class="py-2 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
         <span>{{ first.name }} <span class="text-gray-500 text-sm">({{ nights.get(first.id, 0) }})</span> · {{ second.name }} <span class="text-gray-500 text-sm">({{ nights.get(second.id, 0) }})</span></span>
         {% set keep, drop = (first, second) if nights.get(first.id, 0) >= nights.get(second.id, 0) else (second, first) %}
-        <form method="post" action="/quizmaster/teams/merge">
+        <form method="post" action="/quizmaster/teams/merge" data-confirm="{{ _('Merge these teams? Results, players, QR points and members move to the team that stays. This cannot be undone.') }}">
           <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
           <input type="hidden" name="source_id" value="{{ drop.id }}">
           <input type="hidden" name="target_id" value="{{ keep.id }}">
@@ -45,7 +45,7 @@
 
   <div class="bg-kdq-card rounded-lg shadow-sm p-4 border border-kdq-rule">
     <h2 class="font-bold text-lg mb-2">{{ _("Merge two teams") }}</h2>
-    <form method="post" action="/quizmaster/teams/merge" class="grid grid-cols-1 sm:grid-cols-5 gap-2 items-end">
+    <form method="post" action="/quizmaster/teams/merge" data-confirm="{{ _('Merge these teams? Results, players, QR points and members move to the team that stays. This cannot be undone.') }}" class="grid grid-cols-1 sm:grid-cols-5 gap-2 items-end">
       <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
       <label class="sm:col-span-2 block">
         <span class="text-sm font-semibold text-gray-700">{{ _("Merge this team") }}</span>

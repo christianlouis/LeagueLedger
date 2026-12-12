@@ -136,7 +136,7 @@
             <button type="submit" class="text-irish-green font-semibold hover:underline"><i class="fas fa-print mr-1"></i>{{ _("Print winner cards") }}</button>
           </form>
           {% endif %}
-          <form method="post" action="/quizmaster/schedule/{{ night.id }}/cancel">
+          <form method="post" action="/quizmaster/schedule/{{ night.id }}/cancel" data-confirm="{{ _('Cancel this quiz night? It is marked as cancelled on the public pages and in the calendar. You can restore it until its date has passed.') }}">
             <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
             <button type="submit" class="text-red-700 font-semibold hover:underline">{{ _("Cancel night") }}</button>
           </form>
