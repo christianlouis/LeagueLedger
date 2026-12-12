@@ -4,8 +4,19 @@ Quizmasters who do not use Quizarium enter the results of a quiz night by hand.
 The form is built for phones: open **Quizmaster** in the user menu (or go to
 `/quizmaster/`) right after the quiz.
 
+The page shows one next step at a time: a first-night guide while the league
+is empty, **Finish the draft** while a draft is waiting, otherwise **Enter
+results**. Below, every league has its own card with large buttons (enter
+results, season plan, league table, pub TV, check-in poster and, depending on
+your role, social media posts, certificates, teams and the pub settings).
+Posters for other venues, CSV exports and API keys are folded away under
+**More**. **Recent quiz nights** lists each night with its actions (edit, night
+page, winner cards, CSV).
+
 1. Tap **Enter results**.
-2. League and venue are pre-filled from your role. Check name and date.
+2. League and venue are pre-filled: from your role, or, if you may enter
+   results for every venue, with the league and venue of the last night (for a
+   new league the name of its pub). Check name and date.
 3. Per row: team name (existing teams are suggested, new names are created) and
    the quiz points the team scored. Placement and league points are calculated
    automatically. On equal points the smaller deviation in the estimate

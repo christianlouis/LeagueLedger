@@ -107,6 +107,7 @@ nav:
     - Database Schema: development/database-schema.md
     - Database Migrations: development/database-migrations.md
     - Frontend Development: development/frontend-dev.md
+    - UX principles (German): ux-principles.md
     - Backend Development: development/backend-dev.md
     - Testing: development/testing.md
     - Roadmap: development/roadmap.md

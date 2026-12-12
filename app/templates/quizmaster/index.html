@@ -7,7 +7,7 @@
       <p class="text-gray-600">{{ _("Enter the results of your quiz night. Points count towards the league leaderboard.") }}</p>
     </div>
     {% if scopes %}
-      <a href="/quizmaster/results/new" class="inline-flex items-center justify-center bg-kdq-gold text-kdq-deep font-bold px-5 py-3 rounded-md hover:bg-kdq-gold-hover transition">
+      <a href="/quizmaster/results/new" class="inline-flex items-center justify-center shrink-0 whitespace-nowrap bg-kdq-gold text-kdq-deep font-bold px-5 py-3 rounded-md hover:bg-kdq-gold-hover transition">
         <i class="fas fa-plus mr-2"></i> {{ _("Enter results") }}
       </a>
     {% endif %}
@@ -23,112 +23,148 @@
     <div class="bg-yellow-100 border border-yellow-300 text-yellow-900 px-4 py-3 rounded-md" role="status">
       <i class="fas fa-flask mr-2"></i>{{ _("Trial night saved as a draft. Trial nights always stay drafts, even when you press Publish: they never count and never appear on public pages.") }}
     </div>
+  {% elif saved_event and saved_event.status == "draft" %}
+    <div class="bg-yellow-100 border border-yellow-300 text-yellow-900 px-4 py-3 rounded-md" role="status">
+      <i class="fas fa-pen mr-2"></i>{{ _("Draft saved, not public yet.") }}
+    </div>
   {% elif saved %}
-    <div class="bg-green-100 border border-green-300 text-green-800 px-4 py-3 rounded-md">
-      <i class="fas fa-check-circle mr-2"></i>{{ _("Results saved. The leaderboard is up to date.") }}
+    <div class="bg-green-100 border border-green-300 text-green-800 px-4 py-3 rounded-md flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2" role="status">
+      <span><i class="fas fa-check-circle mr-2"></i>{{ _("Results are published. The league table is up to date.") }}</span>
+      {% if saved_event %}<a href="/leaderboard/nights/{{ saved_event.id }}" class="shrink-0 whitespace-nowrap font-bold underline py-1">{{ _("Share the night") }} <i class="fas fa-arrow-right ml-1"></i></a>{% endif %}
     </div>
   {% endif %}
 
-  {% if setup_pubs %}
+  {% if next_draft %}
+    <div class="bg-kdq-card rounded-lg shadow-sm p-4 border-2 border-kdq-gold flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3" id="next-step">
+      <div>
+        <p class="font-bold"><i class="fas fa-pen mr-1"></i>{{ _("A draft is waiting") }}</p>
+        <p class="text-sm text-gray-600">{{ _("%(date)s · %(venue)s: check the results and publish them, then they count in the league table.", date=next_draft.event_date.strftime("%d.%m.%Y"), venue=next_draft.location or next_draft.name) }}</p>
+      </div>
+      <a href="/quizmaster/events/{{ next_draft.id }}/edit" class="inline-flex items-center justify-center shrink-0 whitespace-nowrap border-2 border-kdq-gold text-kdq-deep font-bold px-4 py-2 rounded-md hover:bg-yellow-50">{{ _("Finish the draft") }} <i class="fas fa-arrow-right ml-2"></i></a>
+    </div>
+  {% endif %}
+
+  {% if setup_pubs and not events %}
     <div class="bg-kdq-card rounded-lg shadow-sm p-4 border border-kdq-rule flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3" id="setup-wizard">
       <div>
         <p class="font-bold"><i class="fas fa-magic mr-1"></i>{{ _("Set up a pub") }}</p>
         <p class="text-sm text-gray-600">{{ _("League, points, colours, season, quizmasters, QR poster and a trial night, step by step.") }}</p>
       </div>
-      <a href="/quizmaster/setup" class="inline-flex items-center justify-center bg-kdq-gold text-kdq-deep font-bold px-4 py-2 rounded-md hover:bg-kdq-gold-hover">{{ _("Open setup wizard") }}</a>
+      <a href="/quizmaster/setup" class="inline-flex items-center justify-center {% if scopes %}border-2 border-kdq-gold hover:bg-yellow-50{% else %}bg-kdq-gold hover:bg-kdq-gold-hover{% endif %} text-kdq-deep font-bold px-4 py-2 rounded-md">{{ _("Open setup wizard") }}</a>
     </div>
   {% endif %}
 
-  {% if not scopes %}
+  {% if not scopes and setup_pubs %}
+  {% elif not scopes %}
     <div class="bg-kdq-card rounded-lg shadow-sm p-6 text-gray-700 border border-kdq-rule">
       <p class="font-bold mb-2">{{ _("You are not a quizmaster yet.") }}</p>
       <p>{{ _("Ask a league administrator to give you the quizmaster role for your league and venue.") }}</p>
     </div>
   {% else %}
-    <div class="bg-kdq-card rounded-lg shadow-sm p-4 border border-kdq-rule">
-      <h2 class="font-bold text-lg mb-2">{{ _("Your leagues") }}</h2>
-      <ul class="divide-y divide-gray-100">
-        {% for scope in scopes %}
-          <li class="py-2 flex flex-col sm:flex-row sm:justify-between gap-1">
-            <span class="font-semibold">{{ scope.league.name }}</span>
-            <span class="text-sm text-gray-600">
-              {% if scope.all_venues %}{{ _("All venues") }}{% else %}{{ scope.venues|join(", ") }}{% endif %}
-              · <a class="text-irish-green hover:underline" href="/leaderboard/?league_id={{ scope.league.id }}">{{ _("Leaderboard") }}</a>
-              · <a class="text-irish-green hover:underline" href="/quizmaster/schedule?league_id={{ scope.league.id }}"><i class="fas fa-calendar-alt mr-1"></i>{{ _("Season plan") }}</a>
-              {% if scope.league.slug %}· <a class="text-irish-green hover:underline" target="_blank" rel="noopener" href="/leagues/{{ scope.league.slug }}/tv"><i class="fas fa-tv mr-1"></i>{{ _("Open on the pub TV") }}</a>{% endif %}
-              {% if social_pubs[scope.league.id] %}· <a class="text-irish-green hover:underline" href="/quizmaster/pubs/{{ scope.league.pub.id }}/social"><i class="fas fa-share-alt mr-1"></i>{{ _("Social media posts") }}</a>{% endif %}
-              {% if scope.league.slug %}· <i class="fas fa-file-csv mr-1"></i>{{ _("CSV:") }} <a class="text-irish-green hover:underline" href="/leagues/{{ scope.league.slug }}/export/table.csv">{{ _("League table") }}</a>, <a class="text-irish-green hover:underline" href="/leagues/{{ scope.league.slug }}/export/players.csv">{{ _("Player table") }}</a>{% endif %}
-              {% if can_certify[scope.league.id] %}· <a class="text-irish-green hover:underline" href="/quizmaster/certificates?league_id={{ scope.league.id }}"><i class="fas fa-award mr-1"></i>{{ _("Certificates") }}</a>{% endif %}
-              {% if can_merge[scope.league.id] %}· <a class="text-irish-green hover:underline" href="/quizmaster/teams?league_id={{ scope.league.id }}">{{ _("Teams & duplicates") }}</a>{% endif %}
-              · <a class="text-irish-green hover:underline" href="/quizmaster/api-keys?league_id={{ scope.league.id }}"><i class="fas fa-key mr-1"></i>{{ _("API keys") }}</a>
-              {% for venue in scope.publican_venues %}· <a class="text-irish-green hover:underline font-semibold" href="/quizmaster/venue?league_id={{ scope.league.id }}&amp;venue={{ venue|urlencode }}"><i class="fas fa-beer mr-1"></i>{{ _("Manage %(venue)s", venue=venue) }}</a>{% endfor %}
-            </span>
-          </li>
-          <li class="pb-3 text-sm text-gray-700">
+    {% set tile = "flex items-center gap-2 border border-kdq-rule rounded-md px-3 py-3 font-semibold text-irish-green hover:bg-kdq-sage transition" %}
+    {% for scope in scopes %}
+    <section class="bg-kdq-card rounded-lg shadow-sm p-4 border border-kdq-rule space-y-3" aria-labelledby="league-{{ scope.league.id }}">
+      <div>
+        <h2 class="font-bold text-lg" id="league-{{ scope.league.id }}">{{ scope.league.name }}</h2>
+        <p class="text-sm text-gray-600">{% if scope.all_venues %}{{ _("All venues") }}{% else %}{{ scope.venues|join(", ") }}{% endif %}</p>
+      </div>
+      {% set poster_venues = checkin_venues[scope.league.id] %}
+      <div class="grid grid-cols-2 sm:grid-cols-3 gap-2 text-sm">
+        <a class="{{ tile }}" href="/quizmaster/results/new?league_id={{ scope.league.id }}"><i class="fas fa-plus w-5 text-center"></i>{{ _("Enter results") }}</a>
+        <a class="{{ tile }}" href="/quizmaster/schedule?league_id={{ scope.league.id }}"><i class="fas fa-calendar-alt w-5 text-center"></i>{{ _("Season plan") }}</a>
+        <a class="{{ tile }}" href="/leaderboard/?league_id={{ scope.league.id }}"><i class="fas fa-trophy w-5 text-center"></i>{{ _("League table") }}</a>
+        {% if scope.league.slug %}<a class="{{ tile }}" target="_blank" rel="noopener" href="/leagues/{{ scope.league.slug }}/tv"><i class="fas fa-tv w-5 text-center"></i>{{ _("Pub TV") }}</a>{% endif %}
+        {% if poster_venues|length == 1 %}<a class="{{ tile }}" target="_blank" rel="noopener" href="/checkin/poster?league_id={{ scope.league.id }}&amp;venue={{ poster_venues[0]|urlencode }}"><i class="fas fa-qrcode w-5 text-center"></i>{{ _("Check-in poster") }}</a>{% endif %}
+        {% if social_pubs[scope.league.id] %}<a class="{{ tile }}" href="/quizmaster/pubs/{{ scope.league.pub.id }}/social"><i class="fas fa-share-alt w-5 text-center"></i>{{ _("Social media posts") }}</a>{% endif %}
+        {% if can_certify[scope.league.id] %}<a class="{{ tile }}" href="/quizmaster/certificates?league_id={{ scope.league.id }}"><i class="fas fa-award w-5 text-center"></i>{{ _("Certificates") }}</a>{% endif %}
+        {% if can_merge[scope.league.id] %}<a class="{{ tile }}" href="/quizmaster/teams?league_id={{ scope.league.id }}"><i class="fas fa-users w-5 text-center"></i>{{ _("Teams & duplicates") }}</a>{% endif %}
+        {% for venue in scope.publican_venues %}<a class="{{ tile }}" href="/quizmaster/venue?league_id={{ scope.league.id }}&amp;venue={{ venue|urlencode }}"><i class="fas fa-beer w-5 text-center"></i>{{ _("Manage %(venue)s", venue=venue) }}</a>{% endfor %}
+      </div>
+      <details class="text-sm text-gray-700 border-t border-kdq-rule pt-2">
+        <summary class="cursor-pointer py-2 font-semibold text-irish-green">{{ _("More: posters, exports, interfaces") }}</summary>
+        <div class="space-y-3 pt-1 pb-1">
+          <p>
             <i class="fas fa-qrcode mr-1"></i>{{ _("Player check-in poster:") }}
-            {% for venue in checkin_venues[scope.league.id] %}
-              <a class="text-irish-green hover:underline ml-1" target="_blank" rel="noopener" href="/checkin/poster?league_id={{ scope.league.id }}&amp;venue={{ venue|urlencode }}">{{ venue }}</a>{% if not loop.last %},{% endif %}
+            {% for venue in poster_venues %}
+              <a class="text-irish-green underline ml-1" target="_blank" rel="noopener" href="/checkin/poster?league_id={{ scope.league.id }}&amp;venue={{ venue|urlencode }}">{{ venue }}</a>{% if not loop.last %},{% endif %}
             {% endfor %}
-            {% if scope.all_venues %}
-            <form method="get" action="/checkin/poster" target="_blank" class="inline-flex gap-2 ml-1 mt-1">
-              <input type="hidden" name="league_id" value="{{ scope.league.id }}">
-              <input type="text" name="venue" required maxlength="200" placeholder="{{ _('Venue') }}" class="border border-gray-300 rounded px-2 py-1 text-sm">
-              <button type="submit" class="text-irish-green font-semibold hover:underline">{{ _("Create") }}</button>
-            </form>
-            {% endif %}
-          </li>
-        {% endfor %}
-      </ul>
-    </div>
+          </p>
+          {% if scope.all_venues %}
+          <form method="get" action="/checkin/poster" target="_blank" class="flex gap-2">
+            <input type="hidden" name="league_id" value="{{ scope.league.id }}">
+            <input type="text" name="venue" required maxlength="200" aria-label="{{ _('Venue') }}" placeholder="{{ _('Venue') }}" class="flex-1 min-w-0 border border-gray-300 rounded px-2 py-2 text-sm">
+            <button type="submit" class="border border-kdq-rule rounded px-3 py-2 text-irish-green font-semibold hover:bg-kdq-sage">{{ _("Create poster") }}</button>
+          </form>
+          {% endif %}
+          {% if scope.league.slug %}
+          <p><i class="fas fa-file-csv mr-1"></i>{{ _("CSV:") }} <a class="text-irish-green underline" href="/leagues/{{ scope.league.slug }}/export/table.csv">{{ _("League table") }}</a>, <a class="text-irish-green underline" href="/leagues/{{ scope.league.slug }}/export/players.csv">{{ _("Player table") }}</a></p>
+          {% endif %}
+          <p><a class="text-irish-green underline" href="/quizmaster/api-keys?league_id={{ scope.league.id }}"><i class="fas fa-key mr-1"></i>{{ _("API keys") }}</a></p>
+        </div>
+      </details>
+    </section>
+    {% endfor %}
 
     <div class="bg-kdq-card rounded-lg shadow-sm overflow-hidden border border-kdq-rule">
       <h2 class="font-bold text-lg p-4 pb-2">{{ _("Recent quiz nights") }}</h2>
       {% if events %}
         <ul class="divide-y divide-gray-100">
           {% for event in events %}
-            <li class="px-4 py-3 flex items-center justify-between gap-3 {% if saved and saved|int == event.id %}bg-golden-ale bg-opacity-10{% endif %}">
-              <div class="min-w-0">
-                <p class="font-semibold truncate">{{ event.name }} · {{ event.location or "" }}{% if event.status == "draft" %} <span class="ml-1 text-xs font-semibold uppercase bg-yellow-100 text-yellow-800 rounded px-1">{{ _("Draft") }}</span>{% endif %}</p>
-                <p class="text-sm text-gray-600">
-                  {{ event.event_date.strftime("%d.%m.%Y") }} · {{ event.league.name if event.league else "" }}
-                  · {{ event.results|length }} {{ _("teams") }}
-                  {% if event.quizmaster_name %}· {{ event.quizmaster_name }}{% endif %}
-                  {% if event.source and event.source != "manual" %}<span class="ml-1 text-xs bg-gray-200 rounded px-1">{{ event.source }}</span>{% endif %}
-                </p>
-                {% for warning in card_warnings.get(event.id, []) %}
-                  <p class="text-xs text-kdq-rust mt-1"><i class="fas fa-triangle-exclamation mr-1"></i>{{ _("Winner card %(prize)s was registered by %(team)s, but the results have %(expected)s on that place.", prize=_(warning.prize), team=warning.team, expected=warning.expected or "–") }}</p>
-                {% endfor %}
-                {% if card_reset and card_reset|int == event.id %}
-                  <p class="text-xs text-green-800 mt-1"><i class="fas fa-check-circle mr-1"></i>{{ _("Winner card reset. The next scan registers a team again.") }}</p>
-                {% endif %}
-                {% for card in bound_cards.get(event.id, []) %}
-                  <form method="post" action="/quizmaster/events/{{ event.id }}/winner-cards/{{ card.id }}/reset" class="text-xs text-gray-600 mt-1 flex flex-wrap items-center gap-2" data-confirm="{{ _('Reset this winner card? The team loses the card and its achievement, the next scan registers a team again. Players who already joined the team with the card stay members.') }}">
-                    <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
-                    <span><i class="fas fa-id-card mr-1"></i>{{ _("Winner card %(prize)s: %(team)s", prize=_(prize_titles[card.prize]), team=card.bound_team.name if card.bound_team else "?") }}</span>
-                    <button type="submit" class="text-kdq-rust hover:underline"><i class="fas fa-rotate-left mr-1"></i>{{ _("Reset card") }}</button>
-                  </form>
-                {% endfor %}
-              </div>
-              {% if can_print_cards[event.id] %}
-                <form method="post" action="/quizmaster/events/{{ event.id }}/winner-cards" target="_blank" class="shrink-0">
+            <li class="px-4 py-3 {% if saved and saved|int == event.id %}bg-golden-ale bg-opacity-10{% endif %}">
+              <p class="font-semibold">{{ event.event_date.strftime("%d.%m.%Y") }} · {{ event.location or event.name }}{% if event.status == "draft" %} <span class="ml-1 text-xs font-semibold uppercase bg-yellow-100 text-yellow-800 rounded px-1">{{ _("Draft") }}</span>{% endif %}</p>
+              <p class="text-sm text-gray-600">
+                {{ event.name }}{% if event.league %} · {{ event.league.name }}{% endif %}
+                · {{ event.results|length }} {{ _("teams") }}
+                {% if event.quizmaster_name %}· {{ event.quizmaster_name }}{% endif %}
+                {% if event.source and event.source != "manual" %}<span class="ml-1 text-xs bg-gray-200 rounded px-1">{{ event.source }}</span>{% endif %}
+              </p>
+              {% for warning in card_warnings.get(event.id, []) %}
+                <p class="text-xs text-kdq-rust mt-1"><i class="fas fa-triangle-exclamation mr-1"></i>{{ _("Winner card %(prize)s was registered by %(team)s, but the results have %(expected)s on that place.", prize=_(warning.prize), team=warning.team, expected=warning.expected or "–") }}</p>
+              {% endfor %}
+              {% if card_reset and card_reset|int == event.id %}
+                <p class="text-xs text-green-800 mt-1"><i class="fas fa-check-circle mr-1"></i>{{ _("Winner card reset. The next scan registers a team again.") }}</p>
+              {% endif %}
+              {% for card in bound_cards.get(event.id, []) %}
+                <form method="post" action="/quizmaster/events/{{ event.id }}/winner-cards/{{ card.id }}/reset" class="text-xs text-gray-600 mt-1 flex flex-wrap items-center gap-2" data-confirm="{{ _('Reset this winner card? The team loses the card and its achievement, the next scan registers a team again. Players who already joined the team with the card stay members.') }}">
                   <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
-                  <button type="submit" class="text-irish-green hover:underline" title="{{ _('Business cards with one QR code each for 1st, 2nd and 3rd place and the estimate question') }}"><i class="fas fa-print mr-1"></i>{{ _("Print winner cards") }}</button>
+                  <span><i class="fas fa-id-card mr-1"></i>{{ _("Winner card %(prize)s: %(team)s", prize=_(prize_titles[card.prize]), team=card.bound_team.name if card.bound_team else "?") }}</span>
+                  <button type="submit" class="text-kdq-rust hover:underline"><i class="fas fa-rotate-left mr-1"></i>{{ _("Reset card") }}</button>
                 </form>
-              {% endif %}
-              <a href="/leaderboard/nights/{{ event.id }}" class="shrink-0 text-irish-green hover:underline"><i class="fab fa-whatsapp mr-1"></i>{{ _("Night page") }}</a>
-              {% if can_export[event.id] and event.results %}
-                <a href="/leaderboard/nights/{{ event.id }}/export.csv" class="shrink-0 text-irish-green hover:underline"><i class="fas fa-file-csv mr-1"></i>{{ _("CSV") }}</a>
-              {% endif %}
-              {% if can_edit[event.id] %}
-                <a href="/quizmaster/events/{{ event.id }}/edit" class="shrink-0 text-irish-green hover:underline"><i class="fas fa-pen mr-1"></i>{{ _("Edit") }}</a>
-              {% endif %}
+              {% endfor %}
+              <div class="mt-1 flex flex-wrap items-center gap-x-5 text-sm">
+                {% if can_edit[event.id] %}
+                  <a href="/quizmaster/events/{{ event.id }}/edit" class="py-2 font-semibold text-irish-green hover:underline"><i class="fas fa-pen mr-1"></i>{{ _("Edit") }}</a>
+                {% endif %}
+                <a href="/leaderboard/nights/{{ event.id }}" class="py-2 text-irish-green hover:underline"><i class="fab fa-whatsapp mr-1"></i>{{ _("Night page") }}</a>
+                {% if can_print_cards[event.id] %}
+                  <form method="post" action="/quizmaster/events/{{ event.id }}/winner-cards" target="_blank">
+                    <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+                    <button type="submit" class="py-2 text-irish-green hover:underline" title="{{ _('Business cards with one QR code each for 1st, 2nd and 3rd place and the estimate question') }}"><i class="fas fa-print mr-1"></i>{{ _("Print winner cards") }}</button>
+                  </form>
+                {% endif %}
+                {% if can_export[event.id] and event.results %}
+                  <a href="/leaderboard/nights/{{ event.id }}/export.csv" class="py-2 text-irish-green hover:underline"><i class="fas fa-file-csv mr-1"></i>{{ _("CSV") }}</a>
+                {% endif %}
+              </div>
             </li>
           {% endfor %}
         </ul>
       {% else %}
-        <p class="px-4 pb-4 text-gray-500">{{ _("No results entered yet.") }}</p>
+        <div class="px-4 pb-4 text-gray-700 space-y-2" id="first-night">
+          <p class="font-semibold">{{ _("No quiz night yet. This is how the first one works:") }}</p>
+          <ol class="list-decimal list-inside text-sm space-y-1">
+            <li>{{ _("Hang up the check-in poster so players can register at their table.") }}</li>
+            <li>{{ _("After the quiz, type in the points per team or photograph the score sheet.") }}</li>
+            <li>{{ _("Publish: the league table and the night page update on their own.") }}</li>
+          </ol>
+          <a href="/quizmaster/results/new" class="inline-flex items-center justify-center border-2 border-kdq-gold text-kdq-deep font-bold px-4 py-2 rounded-md hover:bg-yellow-50">{{ _("Enter the first results") }} <i class="fas fa-arrow-right ml-2"></i></a>
+        </div>
       {% endif %}
     </div>
+
+    {% if setup_pubs and events %}
+      <p class="text-sm text-center"><a href="/quizmaster/setup" class="text-irish-green underline" id="setup-wizard"><i class="fas fa-magic mr-1"></i>{{ _("Set up or change a pub") }}</a></p>
+    {% endif %}
   {% endif %}
 </div>
 {% endblock %}

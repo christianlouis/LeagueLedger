@@ -5597,3 +5597,51 @@ msgstr "%(league)s: Die Ergebnisse sind da"
 
 msgid "%(team)s finished in place %(place)s with %(points)s points."
 msgstr "%(team)s ist auf Platz %(place)s gelandet, mit %(points)s Punkten."
+
+msgid "A draft is waiting"
+msgstr "Ein Entwurf wartet"
+
+msgid "%(date)s · %(venue)s: check the results and publish them, then they count in the league table."
+msgstr "%(date)s · %(venue)s: Prüf die Ergebnisse und veröffentliche sie, dann zählen sie für die Liga-Tabelle."
+
+msgid "Finish the draft"
+msgstr "Entwurf fertig machen"
+
+msgid "Pub TV"
+msgstr "Pub-Fernseher"
+
+msgid "Check-in poster"
+msgstr "Check-in-Poster"
+
+msgid "More: posters, exports, interfaces"
+msgstr "Mehr: Poster, Exporte, Schnittstellen"
+
+msgid "Create poster"
+msgstr "Poster erstellen"
+
+msgid "No quiz night yet. This is how the first one works:"
+msgstr "Noch kein Quizabend. So läuft der erste:"
+
+msgid "Hang up the check-in poster so players can register at their table."
+msgstr "Häng das Check-in-Poster auf, damit sich die Spieler am Tisch eintragen können."
+
+msgid "After the quiz, type in the points per team or photograph the score sheet."
+msgstr "Nach dem Quiz tippst Du die Punkte pro Team ein oder fotografierst den Bewertungsbogen."
+
+msgid "Publish: the league table and the night page update on their own."
+msgstr "Veröffentlichen: Liga-Tabelle und Abendseite aktualisieren sich von selbst."
+
+msgid "Enter the first results"
+msgstr "Erste Ergebnisse eintragen"
+
+msgid "Set up or change a pub"
+msgstr "Pub einrichten oder ändern"
+
+msgid "Draft saved, not public yet."
+msgstr "Entwurf gespeichert, noch nicht öffentlich."
+
+msgid "Results are published. The league table is up to date."
+msgstr "Ergebnisse sind veröffentlicht. Die Tabelle ist aktuell."
+
+msgid "Share the night"
+msgstr "Abend teilen"
