@@ -50,9 +50,10 @@ module.exports = {
         },
       },
       fontFamily: {
-        sans: ['"DM Sans"', 'system-ui', '-apple-system', '"Segoe UI"', 'sans-serif'],
-        serif: ['"DM Serif Text"', 'Georgia', 'serif'],
-        garamond: ['"DM Serif Text"', 'Georgia', 'serif'],
+        // Font tokens from styles.css; a pub's look (app/tenant.py) swaps them per page.
+        sans: ['var(--kdq-sans)'],
+        serif: ['var(--kdq-serif)'],
+        garamond: ['var(--kdq-serif)'],
       },
       ringColor: {
         DEFAULT: kdq('focus'),

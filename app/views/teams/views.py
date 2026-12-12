@@ -4,7 +4,7 @@ from fastapi import HTTPException, Request
 from fastapi.responses import RedirectResponse
 from sqlalchemy.orm import Session
 
-from ...league_context import get_active_leagues, parse_league_id, resolve_selected_league
+from ...league_context import parse_league_id, scoped_active_leagues, scoped_selected_league
 from ...models import Team, TeamJoinRequest, TeamMembership, User
 from ...team_stats import team_overview
 from ...templates_config import templates
@@ -14,8 +14,8 @@ from . import utils
 def list_teams_view(request: Request, db: Session):
     """Render the teams list view"""
     league_id = request.query_params.get("league_id")
-    selected_league = resolve_selected_league(db, parse_league_id(league_id))
-    leagues = get_active_leagues(db)
+    selected_league = scoped_selected_league(db, parse_league_id(league_id))
+    leagues = scoped_active_leagues(db)
     teams = db.query(Team).filter(Team.league_id == selected_league.id).all()
     
     # Get the user's teams to highlight teams they're already in

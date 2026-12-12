@@ -46,6 +46,7 @@ the revision names.
 | `0019_pub_webhooks` | 2026-12-12 | Outbound webhooks per pub with a delivery outbox (#231). |
 | `0020_pub_lead_language` | 2026-12-12 | Lead language (`de`/`en`) per pub. |
 | `0021_push_subscriptions` | 2026-12-12 | Web Push opt-in per device and delivery log (#279). |
+| `0022_pub_white_label` | 2026-12-12 | White label: app name, colours and font per pub, demo pubs, home pub per player. |
 
 ## Leagues, seasons and results
 

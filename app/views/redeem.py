@@ -11,7 +11,8 @@ from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 from datetime import datetime
 from ..db import SessionLocal
-from ..models import QRCode, User, Team, TeamMembership, TeamAchievement
+from ..models import League, QRCode, User, Team, TeamMembership, TeamAchievement
+from .. import tenant
 from ..templates_config import templates
 from ..league_context import get_default_league, qr_code_league_id
 from ..utils.rate_limit import RateLimiter, client_key
@@ -144,6 +145,7 @@ def redeem_code(code: str, request: Request, db: Session = Depends(get_db)):
     effective_league_id = qr_code_league_id(qr_code)
     if not effective_league_id:
         effective_league_id = get_default_league(db).id
+    tenant.enter_league(request, db.get(League, effective_league_id), db=db, user=user)
 
     # Not logged in: log in (or register) first and come straight back here.
     if not user:
@@ -239,6 +241,7 @@ async def apply_code(
     effective_league_id = qr_code_league_id(qr_code)
     if not effective_league_id:
         effective_league_id = get_default_league(db).id
+    tenant.enter_league(request, db.get(League, effective_league_id))
 
     if is_winner_card(qr_code):
         if night_cancelled(qr_code):

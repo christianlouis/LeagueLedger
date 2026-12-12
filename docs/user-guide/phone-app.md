@@ -20,6 +20,10 @@ There is nothing to download from an app store.
 The installed app opens without the browser bars and starts on the same
 pages as the website. You stay logged in as on the website.
 
+Installed from a pub's pages, the app is that pub's app: it carries the pub's
+name and logo as icon, uses its colours and starts on the pub's page
+(see [White Label](../integrations/white-label.md)).
+
 ## Offline scans
 
 Pub cellars often have no signal. Once you have opened LeagueLedger on your

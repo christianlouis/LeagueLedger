@@ -94,3 +94,74 @@ def _static_url(context, path: str) -> str:
 
 
 templates.env.globals["static_url"] = _static_url
+
+
+@pass_context
+def _current_tenant(context):
+    """The pub whose look this page wears (app/tenant.py), or ``None`` for plain LeagueLedger."""
+    request = context.get("request")
+    state = getattr(request, "state", None) if request is not None else None
+    return getattr(state, "tenant", None) if state is not None else None
+
+
+templates.env.globals["current_tenant"] = _current_tenant
+
+
+@pass_context
+def _brand_name(context) -> str:
+    """What the player sees as the app's name: the pub's app name, else LeagueLedger."""
+    theme = _current_tenant(context)
+    return theme.app_name if theme is not None else "LeagueLedger"
+
+
+templates.env.globals["brand_name"] = _brand_name
+
+
+def _on_pub_domain(request) -> bool:
+    state = getattr(request, "state", None)
+    return bool(getattr(state, "pub_domain_slug", None)) if state is not None else False
+
+
+@pass_context
+def _tenant_home_url(context) -> str:
+    """Start page of the bubble: the pub's showcase ("/" on its own domain)."""
+    request = context.get("request")
+    theme = _current_tenant(context)
+    if theme is None:
+        return "/"
+    return "/" if _on_pub_domain(request) else theme.home_url
+
+
+templates.env.globals["tenant_home_url"] = _tenant_home_url
+
+
+@pass_context
+def _leagueledger_url(context) -> str:
+    """The "powered by" link: plain LeagueLedger, leaving the pub's bubble for this session."""
+    request = context.get("request")
+    if _on_pub_domain(request):
+        from .custom_domains import canonical_base
+        return canonical_base().rstrip("/") + "/?all=1"
+    return "/?all=1"
+
+
+templates.env.globals["leagueledger_url"] = _leagueledger_url
+
+
+@pass_context
+def _nav_links(context):
+    """Main navigation. Inside a pub's bubble every link stays in that pub's world."""
+    theme = _current_tenant(context)
+    gettext = lambda message: _gettext(context, message)  # noqa: E731
+    if theme is None:
+        return [("/", gettext("Home")), ("/teams", gettext("Teams")),
+                ("/leaderboard", gettext("Leaderboard")), ("/dashboard/scan", gettext("Scan QR Code"))]
+    links = [(_tenant_home_url(context), gettext("Home"))]
+    if theme.table_url:
+        links.append((theme.table_url, gettext("League table")))
+    links.append(("/teams", gettext("Teams")))
+    links.append(("/dashboard/scan", gettext("Scan QR Code")))
+    return links
+
+
+templates.env.globals["nav_links"] = _nav_links

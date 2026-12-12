@@ -24,6 +24,7 @@ from fastapi import APIRouter, Depends, Query, Request
 from fastapi.responses import HTMLResponse, JSONResponse, RedirectResponse, Response
 from sqlalchemy.orm import Session
 
+from .. import tenant
 from ..calendar_feed import public_base_url
 from ..csv_export import can_export_league, csv_response, players_csv, season_csv
 from ..db import SessionLocal
@@ -117,6 +118,7 @@ def league_page(
         return Response(status_code=404)
     user_id = request.session.get("user_id")
     user = db.get(User, user_id) if user_id else None
+    tenant.enter_league(request, league, db=db, user=user)
 
     window = standings_window(db, league, "season", season, STAGE_FULL)
     tables = build_tables(db, league, window)
