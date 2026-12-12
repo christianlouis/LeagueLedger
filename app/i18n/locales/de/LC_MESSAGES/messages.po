@@ -5154,3 +5154,85 @@ msgstr "Das Foto konnte nicht hochgeladen werden. Versuch es noch einmal oder ni
 
 msgid "The upload could not be read. Please try again or use another browser."
 msgstr "Der Upload konnte nicht gelesen werden. Versuch es noch einmal oder nimm einen anderen Browser."
+
+# Public API v1 / API keys (#177)
+msgid "API keys"
+msgstr "API-Schlüssel"
+
+msgid "With an API key, your website, a script or an AI assistant can read this league's data and, if you allow it, plan quiz nights or create winner cards. A key works only for this league and only with the rights you have yourself."
+msgstr "Mit einem API-Schlüssel kann Deine Website, ein Skript oder ein KI-Assistent die Daten dieser Liga lesen und, wenn Du es erlaubst, Quizabende planen oder Gewinnerkarten erstellen. Ein Schlüssel gilt nur für diese Liga und nur mit den Rechten, die Du selbst hast."
+
+msgid "API address:"
+msgstr "API-Adresse:"
+
+msgid "Reference"
+msgstr "Referenz"
+
+msgid "Your new key. Copy it now: it is shown only this once."
+msgstr "Dein neuer Schlüssel. Kopier ihn jetzt: Er wird nur dieses eine Mal angezeigt."
+
+msgid "Send it as a header:"
+msgstr "Schick ihn als Header mit:"
+
+msgid "New key"
+msgstr "Neuer Schlüssel"
+
+msgid "e.g. pub website"
+msgstr "z. B. Kneipen-Website"
+
+msgid "Allowed"
+msgstr "Erlaubt"
+
+msgid "Valid for"
+msgstr "Gültig für"
+
+msgid "%(days)s days"
+msgstr "%(days)s Tage"
+
+msgid "Until revoked"
+msgstr "Bis zum Widerruf"
+
+msgid "Create key"
+msgstr "Schlüssel erstellen"
+
+msgid "Keys"
+msgstr "Schlüssel"
+
+msgid "No keys yet."
+msgstr "Noch keine Schlüssel."
+
+msgid "Revoked"
+msgstr "Widerrufen"
+
+msgid "Expired"
+msgstr "Abgelaufen"
+
+msgid "by %(name)s"
+msgstr "von %(name)s"
+
+msgid "created %(date)s"
+msgstr "erstellt %(date)s"
+
+msgid "last used %(date)s"
+msgstr "zuletzt benutzt %(date)s"
+
+msgid "Read league data (always included)"
+msgstr "Ligadaten lesen (immer dabei)"
+
+msgid "Plan quiz nights"
+msgstr "Quizabende planen"
+
+msgid "Create winner cards"
+msgstr "Gewinnerkarten erstellen"
+
+msgid "You may not create API keys for this league."
+msgstr "Du darfst für diese Liga keine API-Schlüssel erstellen."
+
+msgid "Please give the key a name, e.g. the website or tool that uses it."
+msgstr "Gib dem Schlüssel bitte einen Namen, z. B. die Website oder das Tool, das ihn benutzt."
+
+msgid "You already have %(max)s active keys for this league. Revoke one first."
+msgstr "Du hast schon %(max)s aktive Schlüssel für diese Liga. Widerruf zuerst einen."
+
+msgid "Please choose a valid expiry."
+msgstr "Bitte wähl eine gültige Laufzeit."

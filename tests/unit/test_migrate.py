@@ -459,7 +459,8 @@ def test_0003_restores_dropped_indexes_on_sqlite_and_is_a_noop_on_a_fresh_databa
         after[table]["columns"] = [column for column in after[table]["columns"] if column[0] not in added]
     # 0004 (link invitations), 0005 (pub showcase), 0006 (pub news), 0008 (table booking)
     # and 0009 (league change log) change their tables on top; checked in own tests.
-    later = {"invitations", "pubs", "pub_news", "pub_tables", "table_bookings", "league_changes", "admin_audit"}
+    later = {"invitations", "pubs", "pub_news", "pub_tables", "table_bookings", "league_changes", "admin_audit",
+             *TABLES_AFTER_0014}
     strip_winner_cards(after)
     strip_night_mail(after)
     assert {k: v for k, v in after.items() if k not in later} == \
@@ -573,9 +574,13 @@ def without_later_tables(drift, tables):
     return [d for d in drift if not later(d)]
 
 
+# New tables of revisions after 0014 (one entry per revision: 0016 api_keys).
+TABLES_AFTER_0014 = {"api_keys"}
+
+
 def without_admin_audit(drift):
-    """Drift minus the admin_audit table of 0014."""
-    return without_later_tables(drift, {"admin_audit"})
+    """Drift minus the admin_audit table of 0014 and the tables of later revisions."""
+    return without_later_tables(drift, {"admin_audit", *TABLES_AFTER_0014})
 
 
 def test_0008_adds_booking_columns_and_tables_and_downgrades(engine):
@@ -609,7 +614,7 @@ def test_0009_adds_seat_plan_picture_and_downgrades(engine):
     columns = {c["name"] for c in inspect(engine).get_columns("pubs")}
     assert {"seat_plan_image", "seat_plan_image_type", "seat_plan_image_updated"} <= columns
     assert without_night_mail(without_pub_plan(without_winner_cards(
-        without_later_tables(migrate.schema_drift(engine), {"league_changes", "admin_audit"})))) == []
+        without_later_tables(migrate.schema_drift(engine), {"league_changes", "admin_audit", *TABLES_AFTER_0014})))) == []
     migrate._run(engine, config, command.downgrade, "0008_table_booking")
     assert "seat_plan_image" not in {c["name"] for c in inspect(engine).get_columns("pubs")}
 
@@ -787,7 +792,7 @@ def test_0014_adds_admin_audit_and_downgrades(engine):
     with engine.begin() as conn:
         conn.execute(text("INSERT INTO admin_audit (created_at, user_id, username, action, target_model) "
                           "VALUES ('2026-12-11', 1, 'admin', 'create', 'leagues')"))
-    assert migrate.schema_drift(engine) == []
+    assert without_later_tables(migrate.schema_drift(engine), TABLES_AFTER_0014) == []
     migrate._run(engine, config, command.downgrade, previous)
     assert "admin_audit" not in inspect(engine).get_table_names()
     with engine.connect() as conn:
@@ -805,4 +810,43 @@ def test_0014_on_a_create_all_database_is_a_noop(engine):
     migrate._run(engine, config, command.stamp, previous)
     before = schema_snapshot(engine)
     migrate._run(engine, config, command.upgrade, ADMIN_AUDIT)
+    assert schema_snapshot(engine) == before
+
+
+API_KEYS = "0016_api_keys"
+
+
+def test_0016_adds_api_keys_and_downgrades(engine):
+    from alembic import command
+    from alembic.script import ScriptDirectory
+
+    config = migrate.alembic_config()
+    previous = ScriptDirectory.from_config(config).get_revision(API_KEYS).down_revision
+    migrate._run(engine, config, command.upgrade, previous)
+    assert "api_keys" not in inspect(engine).get_table_names()
+    migrate._run(engine, config, command.upgrade, API_KEYS)
+    insp = inspect(engine)
+    columns = {c["name"]: c for c in insp.get_columns("api_keys")}
+    assert {"league_id", "user_id", "name", "prefix", "key_hash", "scopes", "created_at", "last_used_at",
+            "expires_at", "revoked_at"} <= set(columns)
+    assert columns["key_hash"]["nullable"] is False
+    fks = {fk["referred_table"]: fk for fk in insp.get_foreign_keys("api_keys")}
+    assert fks["leagues"]["options"].get("ondelete") == "CASCADE"
+    assert fks["users"]["options"].get("ondelete") == "CASCADE"
+    migrate._run(engine, config, command.downgrade, previous)
+    assert "api_keys" not in inspect(engine).get_table_names()
+    migrate._run(engine, config, command.upgrade, "head")
+    assert migrate.schema_drift(engine) == []
+
+
+def test_0016_on_a_create_all_database_is_a_noop(engine):
+    from alembic import command
+    from alembic.script import ScriptDirectory
+
+    config = migrate.alembic_config()
+    previous = ScriptDirectory.from_config(config).get_revision(API_KEYS).down_revision
+    Base.metadata.create_all(bind=engine)
+    migrate._run(engine, config, command.stamp, previous)
+    before = schema_snapshot(engine)
+    migrate._run(engine, config, command.upgrade, API_KEYS)
     assert schema_snapshot(engine) == before

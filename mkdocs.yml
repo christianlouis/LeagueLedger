@@ -127,6 +127,7 @@ nav:
     - Social Login: integrations/social-login.md
     - Email Service: integrations/email-service.md
     - Quiz Results Webhook: integrations/quiz-results-webhook.md
+    - Public API v1 & API Keys: integrations/public-api.md
     - Website Embed, JSON & WordPress: integrations/embed-and-wordpress.md
     - Pub Showcase, Social Posts & Own Domains: integrations/pub-showcase.md
   - FAQ: faq.md

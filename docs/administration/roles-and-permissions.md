@@ -99,6 +99,11 @@ calendar feed, the public JSON API (`/api/public/…`), embeds, pub pages and
 table booking. The result webhook (`POST /api/v1/results`) needs an HMAC
 signature instead of a login.
 
+API keys (`/quizmaster/api-keys`, see [Public API v1](../integrations/public-api.md)):
+whoever is admin, quizmaster or publican in a league may create keys for it.
+A key acts with its creator's current rights in that one league; it dies
+when the role is taken away. Admins see and revoke every key of a league.
+
 ## Form fields are checked too
 
 Ids sent in a form are checked against the user's rights, not only ids in
