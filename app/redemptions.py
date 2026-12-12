@@ -113,7 +113,7 @@ def redeem(
         user_id=user_id,
         team_id=team_id,
         league_id=league_id,
-        points=qr_code.points or 0,
+        points=code_points(qr_code),
         redeemed_at=now,
         source="qr",
         client_ip=(client_ip or None),
@@ -130,6 +130,13 @@ def redeem(
 
 
 # --- Points ---------------------------------------------------------------------------
+
+def code_points(qr_code) -> float:
+    """Points a redemption of ``qr_code`` books: none for achievement-only codes."""
+    if getattr(qr_code, "is_achievement_only", False):
+        return 0
+    return qr_code.points or 0
+
 
 def counted_redemption_join(cutoff: Optional[datetime] = None):
     """ON clause for ``Team`` outer-join ``QRRedemption`` (keeps teams with 0 points).
@@ -174,7 +181,7 @@ def backfill_redemptions(db: Session) -> int:
                 user_id=qr_code.redeemed_by,
                 team_id=qr_code.redeemed_at_team,
                 league_id=qr_code.league_id,
-                points=qr_code.points or 0,
+                points=code_points(qr_code),
                 redeemed_at=qr_code.redeemed_at or qr_code.created_at or datetime.now(),
                 source="backfill",
             )

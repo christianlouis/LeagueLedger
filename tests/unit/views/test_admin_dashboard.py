@@ -5,7 +5,7 @@ import pytest
 from sqlalchemy import create_engine
 from sqlalchemy.orm import sessionmaker
 
-from app.models import Base, Event, EventAttendee, Team, TeamMembership, User
+from app.models import Base, Event, EventResult, Team, TeamMembership, User
 from app.views.admin import (
     get_event_statistics,
     get_system_health,
@@ -102,16 +102,19 @@ def test_get_team_statistics(db_session):
 
 
 def test_get_event_statistics(db_session):
-    users = seed_users(db_session)
+    seed_users(db_session)
     now = datetime.now()
     past_event = Event(name="Past Quiz", event_date=now - timedelta(days=1))
     future_event = Event(name="Future Quiz", event_date=now + timedelta(days=7))
     cancelled = Event(name="Cancelled Quiz", event_date=now + timedelta(days=3), status="cancelled")
     db_session.add_all([past_event, future_event, cancelled])
     db_session.commit()
+    teams = [Team(name="Alpha"), Team(name="Beta")]
+    db_session.add_all(teams)
+    db_session.commit()
     db_session.add_all([
-        EventAttendee(event_id=past_event.id, user_id=users[0].id),
-        EventAttendee(event_id=past_event.id, user_id=users[1].id),
+        EventResult(event_id=past_event.id, team_id=teams[0].id, points=10),
+        EventResult(event_id=past_event.id, team_id=teams[1].id, points=8),
     ])
     db_session.commit()
 
@@ -130,4 +133,3 @@ def test_get_system_health(db_session):
 
     assert health_info["database_status"] == "online"
     assert "uptime" in health_info
-    assert health_info["recent_errors"] == []

@@ -9,7 +9,7 @@ import secrets
 from typing import List, Optional
 from datetime import datetime
 from fastapi import APIRouter, Depends, Request, Form, HTTPException, Query
-from fastapi.responses import StreamingResponse, HTMLResponse, FileResponse
+from fastapi.responses import StreamingResponse, HTMLResponse, FileResponse, RedirectResponse
 from sqlalchemy.orm import Session
 from reportlab.lib.pagesizes import A4
 from reportlab.lib import colors
@@ -28,7 +28,7 @@ from ..quiz_results import STATUS_CANCELLED, is_trial_night, not_trial_night
 from ..templates_config import templates
 from ..auth.permissions import get_admin_user
 from .admin_leagues import get_csrf_token, verify_csrf_token
-from ..security_config import get_secret_key, sign_value, verify_signature
+from ..security_config import get_secret_key, public_base_url, sign_value, verify_signature
 
 # Every route in this module mints, lists or re-links point-bearing codes and
 # is therefore admin-only. The only public route (/code/{code}) lives on a
@@ -64,7 +64,6 @@ def parse_admin_code(admin_code: str) -> int:
     return set_id
 
 # Get base URL from environment variable or use default
-BASE_URL = os.environ.get("LEAGUELEDGER_BASE_URL", "https://rover.leagueledger.net")
 
 
 def get_db():
@@ -129,6 +128,7 @@ async def create_qr_set(
     """Create a new QR set."""
     # Process form data
     form_data = await request.form()
+    verify_csrf_token(request, form_data.get("csrf_token"))
     name = form_data.get("name")
     description = form_data.get("description", "")
     league_id = form_data.get("league_id")
@@ -167,7 +167,9 @@ async def view_qr_set(request: Request, set_id: int, db: Session = Depends(get_d
         "request": request,
         "qr_set": qr_set,
         "qr_codes": qr_codes,
-        "base_url": BASE_URL,
+        "redeemed_codes": sum(1 for code in qr_codes if code.use_count or code.used),
+        "csrf_token": get_csrf_token(request),
+        "base_url": public_base_url(request),
         "user": user  # Add user to the context
     })
 
@@ -179,13 +181,13 @@ async def add_qr_code_to_set(
     db: Session = Depends(get_db)
 ):
     """Add a QR code to a set."""
+    form_data = await request.form()
+    verify_csrf_token(request, form_data.get("csrf_token"))
     # Check if set exists
     qr_set = db.query(QRSet).filter(QRSet.id == set_id).first()
     if not qr_set:
         raise HTTPException(status_code=404, detail="QR Set not found")
     
-    # Process form data
-    form_data = await request.form()
     title = form_data.get("title")
     points = float(form_data.get("points", 0))
     achievement_name = form_data.get("achievement_name")
@@ -215,6 +217,35 @@ async def add_qr_code_to_set(
     return {"id": qr_code.id, "code": code_str, "message": "QR Code added to set"}
 
 
+@router.post("/sets/{set_id}/delete")
+async def delete_qr_set(request: Request, set_id: int, csrf_token: str = Form(""),
+                        db: Session = Depends(get_db)):
+    """Delete a QR set and its codes, as long as none of them was redeemed.
+
+    Redeemed codes carry points and the redemption audit; such a set stays
+    (delete single codes in the generic admin if points must be revoked).
+    """
+    verify_csrf_token(request, csrf_token)
+    qr_set = db.query(QRSet).filter(QRSet.id == set_id).first()
+    if not qr_set:
+        raise HTTPException(status_code=404, detail="QR Set not found")
+    codes = db.query(QRCode).filter(QRCode.qr_set_id == set_id).all()
+    redeemed = [code for code in codes if code.use_count or code.used]
+    if redeemed:
+        raise HTTPException(
+            status_code=409,
+            detail=f"{len(redeemed)} code(s) of this set were already redeemed; the set cannot be deleted.",
+        )
+    league_id = qr_set.league_id
+    admin_audit.audit(db, request.user, admin_audit.DELETE, qr_set,
+                      {**admin_audit.deleted(qr_set), "codes": [len(codes), None]})
+    for code in codes:
+        db.delete(code)
+    db.delete(qr_set)
+    db.commit()
+    return RedirectResponse(f"/qr/?league_id={league_id}", status_code=303)
+
+
 @router.post("/generate/{points}")
 def generate_qr(request: Request, points: int, league_id: Optional[int] = Query(None),
                 csrf_token: str = Form(""), db: Session = Depends(get_db)):
@@ -224,6 +255,7 @@ def generate_qr(request: Request, points: int, league_id: Optional[int] = Query(
     POST with the admin CSRF token only: it creates a redeemable code, so an
     image tag or link on another page must not be able to trigger it (GET is 405).
     """
+    base_url = public_base_url(request)
     verify_csrf_token(request, csrf_token)
     code_str = new_redeem_code()
 
@@ -234,7 +266,7 @@ def generate_qr(request: Request, points: int, league_id: Optional[int] = Query(
     db.commit()
     db.refresh(qr_code)
 
-    qr_img = qrcode.make(f"{BASE_URL}/redeem/{code_str}")
+    qr_img = qrcode.make(f"{base_url}/redeem/{code_str}")
     buf = io.BytesIO()
     qr_img.save(buf, format="PNG")
     buf.seek(0)
@@ -243,12 +275,13 @@ def generate_qr(request: Request, points: int, league_id: Optional[int] = Query(
 
 
 @public_router.get("/code/{code}")
-def get_qr_image(code: str):
+def get_qr_image(request: Request, code: str):
     """
     Generate a QR code image from a code string without creating a database record.
     Useful for viewing existing codes.
     """
-    qr_img = qrcode.make(f"{BASE_URL}/redeem/{code}")
+    base_url = public_base_url(request)
+    qr_img = qrcode.make(f"{base_url}/redeem/{code}")
     buf = io.BytesIO()
     qr_img.save(buf, format="PNG")
     buf.seek(0)
@@ -259,6 +292,7 @@ def get_qr_image(code: str):
 @router.get("/sets/{set_id}/generate-admin")
 def generate_admin_qr(request: Request, set_id: int, db: Session = Depends(get_db)):
     """Generate admin QR code for linking to events."""
+    base_url = public_base_url(request)
     qr_set = db.query(QRSet).filter(QRSet.id == set_id).first()
     if not qr_set:
         raise HTTPException(status_code=404, detail="QR Set not found")
@@ -270,7 +304,7 @@ def generate_admin_qr(request: Request, set_id: int, db: Session = Depends(get_d
     admin_code = make_admin_code(set_id)
     
     # Generate QR code with special admin URL
-    qr_img = qrcode.make(f"{BASE_URL}/qr/admin-link/{admin_code}")
+    qr_img = qrcode.make(f"{base_url}/qr/admin-link/{admin_code}")
     buf = io.BytesIO()
     qr_img.save(buf, format="PNG")
     buf.seek(0)
@@ -372,10 +406,11 @@ async def process_admin_link(
 
 
 @router.get("/sets/{set_id}/pdf")
-def generate_pdf(set_id: int, db: Session = Depends(get_db)):
+def generate_pdf(request: Request, set_id: int, db: Session = Depends(get_db)):
     """
     Generate a PDF with QR codes for a set.
     """
+    base_url = public_base_url(request)
     # Get QR set
     qr_set = db.query(QRSet).filter(QRSet.id == set_id).first()
     if not qr_set:
@@ -431,7 +466,7 @@ def generate_pdf(set_id: int, db: Session = Depends(get_db)):
     
     # Generate admin QR code
     admin_code = make_admin_code(set_id)
-    admin_qr = qrcode.make(f"{BASE_URL}/qr/admin-link/{admin_code}")
+    admin_qr = qrcode.make(f"{base_url}/qr/admin-link/{admin_code}")
     admin_img_io = io.BytesIO()
     admin_qr.save(admin_img_io, format="PNG")
     admin_img_io.seek(0)
@@ -461,7 +496,7 @@ def generate_pdf(set_id: int, db: Session = Depends(get_db)):
     
     for idx, qr_code in enumerate(qr_codes):
         # Generate QR code image
-        qr_img = qrcode.make(f"{BASE_URL}/redeem/{qr_code.code}")
+        qr_img = qrcode.make(f"{base_url}/redeem/{qr_code.code}")
         img_io = io.BytesIO()
         qr_img.save(img_io, format="PNG")
         img_io.seek(0)
@@ -477,7 +512,7 @@ def generate_pdf(set_id: int, db: Session = Depends(get_db)):
             Paragraph(title, subtitle_style),
             Paragraph(f"{qr_code.points} Points", styles['Normal']),
             Paragraph(qr_code.code[:8] + "...", code_style),
-            Paragraph(f"{BASE_URL}/redeem/{qr_code.code[:8]}...", code_style)
+            Paragraph(f"{base_url}/redeem/{qr_code.code[:8]}...", code_style)
         ]
         
         row.append(cell_content)

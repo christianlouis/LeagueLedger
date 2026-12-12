@@ -1079,8 +1079,8 @@ msgstr "Keine anstehenden Events"
 msgid "Add Event"
 msgstr "Event hinzufügen"
 
-msgid "Top Events by Attendance"
-msgstr "Events mit den meisten Gästen"
+msgid "Nights with the most teams"
+msgstr "Abende mit den meisten Teams"
 
 msgid "Event"
 msgstr "Event"
@@ -1088,8 +1088,8 @@ msgstr "Event"
 msgid "Attendees"
 msgstr "Teilnehmende"
 
-msgid "No attendance data available"
-msgstr "Noch keine Teilnahmedaten"
+msgid "No results yet"
+msgstr "Noch keine Ergebnisse"
 
 msgid "New Users"
 msgstr "Neue Benutzer"
@@ -2411,8 +2411,8 @@ msgstr "In diesem Set gibt es noch keine QR-Codes. Füg mit dem Formular deinen 
 msgid "Are you sure you want to delete this entire set? This action cannot be undone."
 msgstr "Willst du wirklich das ganze Set löschen? Das lässt sich nicht rückgängig machen."
 
-msgid "Delete functionality will be implemented in a future update"
-msgstr "Löschen kommt in einem der nächsten Updates"
+msgid "Codes of this set were already redeemed, so it cannot be deleted."
+msgstr "Codes dieses Sets wurden schon eingelöst, deshalb kann es nicht gelöscht werden."
 
 msgid "QR Code Redemption"
 msgstr "QR-Code einlösen"

@@ -15,11 +15,12 @@ from ..models import QRCode, User, Team, TeamMembership, TeamAchievement
 from ..templates_config import templates
 from ..league_context import get_default_league, qr_code_league_id
 from ..utils.rate_limit import RateLimiter, client_key
-from ..redemptions import RedemptionRefused, code_exhausted, redeem
+from ..redemptions import RedemptionRefused, code_exhausted, code_points, redeem
 from ..players import record_user_attendance
 from ..team_claim import TeamChoiceError, claimable_teams, resolve_team_choice
 from ..team_claim import user_teams as list_user_teams
 from ..i18n import mail_language, request_language, translate
+from ..security_config import public_base_url
 from ..models import TeamJoinRequest
 from ..winner_cards import (
     PRIZE_TITLES,
@@ -40,7 +41,6 @@ logger = logging.getLogger(__name__)
 router = APIRouter()
 
 # Get base URL from environment variable or use default
-BASE_URL = os.environ.get("LEAGUELEDGER_BASE_URL", "https://rover.leagueledger.net")
 
 # Abuse limits: code lookups (guessing) and redemptions per user / client IP.
 lookup_limiter = RateLimiter(max_requests=30, window_seconds=60)
@@ -175,7 +175,7 @@ def redeem_code(code: str, request: Request, db: Session = Depends(get_db)):
         "open_teams": open_teams,
         "has_achievement": bool(qr_code.achievement_name),
         "prize_title": PRIZE_TITLES.get(qr_code.prize or ""),
-        "base_url": BASE_URL,
+        "base_url": public_base_url(request),
         "user": user  # Add user to the context
     })
 
@@ -312,11 +312,11 @@ async def apply_code(
         "redeem_success.html",
         {
             "request": request,
-            "points": qr_code.points,
+            "points": code_points(qr_code),
             "achievement": qr_code.achievement_name if qr_code.achievement_name else None,
             "team": team,
             "event": qr_code.event if qr_code.event else None,
-            "base_url": BASE_URL,
+            "base_url": public_base_url(request),
             "user": user  # Add user to the context
         }
     )
@@ -408,7 +408,7 @@ def _bind_card(request: Request, db: Session, user: User, qr_code: QRCode, leagu
         db.add(TeamAchievement(team_id=team.id, name=qr_code.achievement_name, description=qr_code.description,
                                event_id=qr_code.event_id, qr_code_id=qr_code.id, achieved_at=datetime.now()))
     mismatch = placement_mismatch(qr_code.event, qr_code, team.id)
-    points = qr_code.points or 0
+    points = code_points(qr_code)
     achievement = qr_code.achievement_name
     db.commit()
     return templates.TemplateResponse("redeem_card_success.html", {

@@ -20,7 +20,7 @@ from ..models import (
     User, League, Team, TeamMembership, QRCode, QRSet, TeamAchievement, Event,
     OAuthAccount, TeamJoinRequest, EventAttendee, UserPoints, QRRedemption,
     EventResult, LeagueQuizmaster, EventPlayer, VenuePublican, EventChange, LeagueChange, PubPublican,
-    NightMailDelivery,
+    NightMailDelivery, TeamAlias, WalletPass,
 )
 from .. import admin_audit
 from ..templates_config import templates
@@ -182,12 +182,13 @@ def get_event_statistics(db: Session) -> Dict[str, Any]:
     
     stats["upcoming_events"] = upcoming_events
     
-    # Events with highest attendance
+    # Nights with the most teams (teams on the score sheet; the old
+    # event_attendees table is never written)
     attendance_rates = db.query(
         Event.id.label('event_id'),
         Event.name.label('event_name'),
-        func.count(EventAttendee.id).label('attendee_count')
-    ).join(EventAttendee).group_by(Event.id, Event.name).order_by(
+        func.count(EventResult.id).label('attendee_count')
+    ).join(EventResult, EventResult.event_id == Event.id).group_by(Event.id, Event.name).order_by(
         desc('attendee_count')
     ).limit(5).all()
     
@@ -217,10 +218,6 @@ def get_system_health(db: Session) -> Dict[str, Any]:
         health_info["uptime"] = f"{int(days)} days, {int(hours)} hours, {int(minutes)} minutes"
     except Exception:
         health_info["uptime"] = "Unknown"
-    
-    # Recent errors (would be fetched from a logging system in production)
-    # For this example, we'll return a placeholder
-    health_info["recent_errors"] = []
     
     return health_info
 
@@ -387,6 +384,7 @@ async def create_record_form(
             "record": None,  # No record for new form
             "foreign_key_options": foreign_key_options,
             "is_new": True,
+            "csrf_token": get_csrf_token(request),
             "user": request.user  # Use request.user from Starlette authentication
         }
     )
@@ -406,6 +404,7 @@ async def create_record(
     
     # Get form data from request
     form_data = await request.form()
+    verify_csrf_token(request, form_data.get("csrf_token"))
     
     # Convert form data to appropriate types
     columns_info = get_model_info(model_class)
@@ -492,6 +491,7 @@ async def edit_record_form(
             "record": record_data,
             "foreign_key_options": foreign_key_options,
             "is_new": False,
+            "csrf_token": get_csrf_token(request),
             "user": request.user  # Use request.user from Starlette authentication
         }
     )
@@ -517,6 +517,7 @@ async def update_record(
     
     # Get form data from request
     form_data = await request.form()
+    verify_csrf_token(request, form_data.get("csrf_token"))
     
     # Convert form data to appropriate types and update record
     columns_info = get_model_info(model_class)
@@ -576,6 +577,17 @@ async def delete_record(
     if not record:
         raise HTTPException(status_code=404, detail=f"Record not found")
     
+    if model_name == 'team':
+        # Results are league history: deleting the team would rewrite past
+        # tables (and event_results.team_id is NOT NULL). Merge it instead.
+        nights = db.query(EventResult).filter(EventResult.team_id == record_id).count()
+        if nights:
+            raise HTTPException(
+                status_code=409,
+                detail=(f"This team has results in {nights} quiz night(s) and cannot be deleted. "
+                        "Merge it into another team on /quizmaster/teams instead."),
+            )
+
     # Audit entry first, while the record's values can still be read
     action = admin_audit.ROLE_REVOKE if model_name in ROLE_MODELS else admin_audit.DELETE
     admin_audit.audit(db, request.user, action, record, admin_audit.deleted(record))
@@ -614,6 +626,10 @@ async def delete_record(
         db.query(EventPlayer).filter(EventPlayer.team_id == record_id).delete(
             synchronize_session=False
         )
+        # Spellings and wallet passes of the team (ON DELETE CASCADE in the
+        # schema; deleted explicitly so SQLite without FK enforcement agrees)
+        db.query(TeamAlias).filter(TeamAlias.team_id == record_id).delete(synchronize_session=False)
+        db.query(WalletPass).filter(WalletPass.team_id == record_id).delete(synchronize_session=False)
     
     elif model_name == 'user':
         # Roles and audit references (quizmaster/publican grants, change log)

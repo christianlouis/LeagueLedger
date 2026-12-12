@@ -950,8 +950,8 @@ msgstr "No upcoming events"
 msgid "Add Event"
 msgstr "Add Event"
 
-msgid "Top Events by Attendance"
-msgstr "Top Events by Attendance"
+msgid "Nights with the most teams"
+msgstr "Nights with the most teams"
 
 msgid "Event"
 msgstr "Event"
@@ -959,8 +959,8 @@ msgstr "Event"
 msgid "Attendees"
 msgstr "Attendees"
 
-msgid "No attendance data available"
-msgstr "No attendance data available"
+msgid "No results yet"
+msgstr "No results yet"
 
 msgid "New Users"
 msgstr "New Users"
@@ -2282,8 +2282,8 @@ msgstr "No QR codes in this set yet. Add your first QR code using the form."
 msgid "Are you sure you want to delete this entire set? This action cannot be undone."
 msgstr "Are you sure you want to delete this entire set? This action cannot be undone."
 
-msgid "Delete functionality will be implemented in a future update"
-msgstr "Delete functionality will be implemented in a future update"
+msgid "Codes of this set were already redeemed, so it cannot be deleted."
+msgstr "Codes of this set were already redeemed, so it cannot be deleted."
 
 msgid "QR Code Redemption"
 msgstr "QR Code Redemption"

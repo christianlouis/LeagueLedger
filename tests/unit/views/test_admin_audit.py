@@ -98,6 +98,11 @@ def token_of(page):
     return re.search(r'name="csrf_token" value="([^"]+)"', page.text).group(1)
 
 
+def csrf(client):
+    """The session's admin CSRF token (generic admin, QR pages and leagues share it)."""
+    return token_of(client.get("/admin/leagues/new"))
+
+
 def admin_delete(client, model, record_id):
     token = token_of(client.get(f"/admin/{model}"))
     return client.post(f"/admin/{model}/{record_id}/delete", data={"csrf_token": token}, follow_redirects=False)
@@ -168,7 +173,7 @@ def test_audit_joins_the_callers_transaction(db, people):
 
 def test_generic_crud_create_update_delete_are_logged_without_secrets(client, db, people):
     login(client, people["boss"])
-    response = client.post("/admin/user/new", data={"username": "newbie", "email": "newbie@example.com",
+    response = client.post("/admin/user/new", data={"csrf_token": csrf(client), "username": "newbie", "email": "newbie@example.com",
                                                     "hashed_password": "$2b$12$supersecrethash"},
                            follow_redirects=False)
     assert response.status_code == 303
@@ -182,7 +187,7 @@ def test_generic_crud_create_update_delete_are_logged_without_secrets(client, db
     assert set(entry.changes) <= set(admin_audit.USER_FIELDS)
     assert "newbie" not in str(entry.changes) and "hashed_password" not in entry.changes
 
-    response = client.post(f"/admin/user/{newbie_id}", data={"email": "changed@example.com",
+    response = client.post(f"/admin/user/{newbie_id}", data={"csrf_token": csrf(client), "email": "changed@example.com",
                                                               "hashed_password": "$2b$12$othersecret"},
                            follow_redirects=False)
     assert response.status_code == 303
@@ -205,7 +210,7 @@ def test_deleting_a_user_keeps_their_entries_with_null_user(client, db, people):
     db.commit()
     other_id = other.id
     login(client, other_id)
-    client.post(f"/admin/league/{people['league']}", data={"description": "Tuesdays"}, follow_redirects=False)
+    client.post(f"/admin/league/{people['league']}", data={"csrf_token": csrf(client), "description": "Tuesdays"}, follow_redirects=False)
     assert entries(db, user_id=other_id)
 
     login(client, people["boss"])
@@ -222,12 +227,12 @@ def test_deleting_a_user_keeps_their_entries_with_null_user(client, db, people):
 def test_toggling_is_admin_in_generic_admin_is_elevate_and_demote(client, db, people):
     login(client, people["boss"])
     player = people["player"]
-    client.post(f"/admin/user/{player}", data={"is_admin": "true", "language": "en"}, follow_redirects=False)
+    client.post(f"/admin/user/{player}", data={"csrf_token": csrf(client), "is_admin": "true", "language": "en"}, follow_redirects=False)
     (elevate,) = entries(db, action="elevate")
     assert elevate.target_id == player and elevate.changes == {"is_admin": [False, True]}
     (update,) = entries(db, action="update", target_model="users")
     assert update.changes == {"language": [None, "en"]}
-    client.post(f"/admin/user/{player}", data={"is_admin": "false"}, follow_redirects=False)
+    client.post(f"/admin/user/{player}", data={"csrf_token": csrf(client), "is_admin": "false"}, follow_redirects=False)
     (demote,) = entries(db, action="demote")
     assert demote.changes == {"is_admin": [True, False]} and demote.target_label == f"User #{player}"
     assert len(entries(db, action="update", target_model="users")) == 1
@@ -285,7 +290,7 @@ def test_self_delete_anonymises_the_users_entries(client, db, people):
 def test_role_rows_in_generic_admin_are_grants_and_revokes(client, db, people):
     login(client, people["boss"])
     client.post("/admin/league_quizmaster/new",
-                data={"league_id": str(people["league"]), "user_id": str(people["player"]), "venue": "Irish Rover"},
+                data={"csrf_token": csrf(client), "league_id": str(people["league"]), "user_id": str(people["player"]), "venue": "Irish Rover"},
                 follow_redirects=False)
     (grant,) = entries(db, action="role_grant")
     admin_delete(client, "league_quizmaster", grant.target_id)
@@ -392,9 +397,9 @@ def test_qr_sets_codes_generate_and_admin_links_are_logged(client, db, people):
     db.commit()
     night_id = night.id
     login(client, people["boss"])
-    created = client.post("/qr/sets", data={"name": "Dezember", "league_id": str(league_id)}).json()
+    created = client.post("/qr/sets", data={"csrf_token": csrf(client), "name": "Dezember", "league_id": str(league_id)}).json()
     set_id = created["id"]
-    code = client.post(f"/qr/sets/{set_id}/codes", data={"title": "Bonus", "points": "5"}).json()
+    code = client.post(f"/qr/sets/{set_id}/codes", data={"csrf_token": csrf(client), "title": "Bonus", "points": "5"}).json()
     token = token_of(client.get("/admin/leagues/new"))
     assert client.post(f"/qr/generate/50?league_id={league_id}", data={"csrf_token": token}).status_code == 200
     assert client.get(f"/qr/sets/{set_id}/generate-admin").status_code == 200
@@ -507,3 +512,109 @@ def test_prune_cli(monkeypatch, session_factory, capsys):
     db.close()
     assert admin_audit.main(["prune", "--days", "30"]) == 0
     assert "Pruned 1" in capsys.readouterr().out
+
+
+# --- #299: CSRF, checkboxes, team delete, QR sets ---------------------------------
+
+def test_generic_admin_create_and_update_need_the_csrf_token(client, db, people):
+    login(client, people["boss"])
+    assert client.post("/admin/league/new", data={"name": "Sneaky", "slug": "sneaky"},
+                       follow_redirects=False).status_code == 403
+    assert client.post(f"/admin/league/{people['league']}", data={"description": "Hacked"},
+                       follow_redirects=False).status_code == 403
+    db.expire_all()
+    assert db.query(League).filter_by(slug="sneaky").first() is None
+    assert db.get(League, people["league"]).description != "Hacked"
+
+
+def test_generic_admin_form_can_switch_a_checkbox_off(client, db, people):
+    login(client, people["boss"])
+    form = client.get(f"/admin/user/{people['player']}")
+    assert 'type="hidden" name="is_active" value="False"' in form.text
+    # What the browser sends for an unticked box: only the hidden "False"
+    client.post(f"/admin/user/{people['player']}",
+                data={"csrf_token": token_of(form), "is_active": "False"}, follow_redirects=False)
+    db.expire_all()
+    assert db.get(User, people["player"]).is_active is False
+    # Ticked: hidden "False" first, then the checkbox's "True"; the last one wins
+    client.post(f"/admin/user/{people['player']}",
+                data={"csrf_token": token_of(form), "is_active": ["False", "True"]}, follow_redirects=False)
+    db.expire_all()
+    assert db.get(User, people["player"]).is_active is True
+
+
+def test_team_with_results_cannot_be_deleted(client, db, people):
+    from app.models import EventResult
+    team = Team(name="Quizzly Bears", league_id=people["league"])
+    night = Event(league_id=people["league"], name="Quiz", event_date=datetime(2026, 12, 1, 20))
+    db.add_all([team, night])
+    db.commit()
+    db.add(EventResult(event_id=night.id, team_id=team.id, points=10))
+    db.commit()
+    team_id = team.id
+    login(client, people["boss"])
+    response = admin_delete(client, "team", team_id)
+    assert response.status_code == 409 and "Merge" in response.text
+    db.expire_all()
+    assert db.get(Team, team_id) is not None
+    assert entries(db, action="delete", target_model="teams") == []
+
+
+def test_team_without_results_is_deleted_with_its_aliases(client, db, people):
+    from app.models import TeamAlias
+    team = Team(name="Typo Team", league_id=people["league"])
+    db.add(team)
+    db.commit()
+    db.add(TeamAlias(league_id=people["league"], team_id=team.id, name="Typo Taem", name_key="typo taem"))
+    db.commit()
+    team_id = team.id
+    login(client, people["boss"])
+    assert admin_delete(client, "team", team_id).status_code == 303
+    db.expire_all()
+    assert db.get(Team, team_id) is None
+    assert db.query(TeamAlias).filter_by(team_id=team_id).count() == 0
+
+
+def test_qr_set_and_code_creation_need_the_csrf_token(client, db, people):
+    login(client, people["boss"])
+    assert client.post("/qr/sets", data={"name": "Sneaky", "league_id": str(people["league"])}).status_code == 403
+    set_id = client.post("/qr/sets", data={"csrf_token": csrf(client), "name": "Ok",
+                                           "league_id": str(people["league"])}).json()["id"]
+    assert client.post(f"/qr/sets/{set_id}/codes", data={"title": "Sneaky", "points": "5"}).status_code == 403
+    db.expire_all()
+    assert db.query(QRCode).count() == 0
+
+
+def test_unredeemed_qr_set_can_be_deleted_redeemed_one_cannot(client, db, people):
+    login(client, people["boss"])
+    set_id = client.post("/qr/sets", data={"csrf_token": csrf(client), "name": "Weg damit",
+                                           "league_id": str(people["league"])}).json()["id"]
+    client.post(f"/qr/sets/{set_id}/codes", data={"csrf_token": csrf(client), "title": "Bonus", "points": "5"})
+    page = client.get(f"/qr/sets/{set_id}")
+    assert f'action="/qr/sets/{set_id}/delete"' in page.text
+    assert client.post(f"/qr/sets/{set_id}/delete", data={}).status_code == 403
+
+    kept_id = client.post("/qr/sets", data={"csrf_token": csrf(client), "name": "Bleibt",
+                                            "league_id": str(people["league"])}).json()["id"]
+    client.post(f"/qr/sets/{kept_id}/codes", data={"csrf_token": csrf(client), "title": "Used", "points": "5"})
+    db.expire_all()
+    used = db.query(QRCode).filter_by(qr_set_id=kept_id).one()
+    used.use_count = 1
+    db.commit()
+    assert client.post(f"/qr/sets/{kept_id}/delete", data={"csrf_token": csrf(client)}).status_code == 409
+
+    response = client.post(f"/qr/sets/{set_id}/delete", data={"csrf_token": csrf(client)}, follow_redirects=False)
+    assert response.status_code == 303
+    db.expire_all()
+    from app.models import QRSet
+    assert db.get(QRSet, set_id) is None and db.query(QRCode).filter_by(qr_set_id=set_id).count() == 0
+    assert db.get(QRSet, kept_id) is not None
+    assert len(entries(db, action="delete", target_model="qr_sets")) == 1
+
+
+def test_qr_images_use_the_request_host_without_base_url(client, db, people, monkeypatch):
+    from app.security_config import public_base_url
+    monkeypatch.delenv("LEAGUELEDGER_BASE_URL", raising=False)
+    assert public_base_url() == "http://localhost:8000"
+    monkeypatch.setenv("LEAGUELEDGER_BASE_URL", "https://quiz.example.org/")
+    assert public_base_url() == "https://quiz.example.org"

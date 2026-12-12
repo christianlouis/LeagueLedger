@@ -300,8 +300,8 @@ def leave_team(request: Request, team_id: int, db: Session = Depends(get_db)):
 def update_team(
     request: Request,
     team_id: int, 
-    team_name: str = Form(...), 
-    is_public: bool = Form(False),
+    team_name: str = Form(...),
+    is_open: bool = Form(False),
     db: Session = Depends(get_db)
 ):
     """Update team details."""
@@ -322,7 +322,9 @@ def update_team(
     
     # Update team details
     team.name = team_name
-    team.is_public = is_public
+    # The checkbox is "Anyone can join the team": that is ``is_open``
+    # (``is_public`` is set at registration and does not affect joining).
+    team.is_open = is_open
     db.commit()
     
     return RedirectResponse(f"/teams/{team_id}", status_code=303)

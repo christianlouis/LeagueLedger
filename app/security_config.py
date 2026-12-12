@@ -102,6 +102,21 @@ def get_base_url() -> str:
     return os.getenv("LEAGUELEDGER_BASE_URL", "https://rover.leagueledger.net").rstrip("/")
 
 
+def public_base_url(request=None) -> str:
+    """Public address for links printed on QR codes and pages.
+
+    ``LEAGUELEDGER_BASE_URL`` when set; otherwise the address the request came
+    in on (so a self-hosted instance without the variable prints its own host,
+    not somebody else's), and only without a request ``http://localhost:8000``.
+    """
+    configured = (os.getenv("LEAGUELEDGER_BASE_URL") or "").strip().rstrip("/")
+    if configured:
+        return configured
+    if request is not None:
+        return str(request.base_url).rstrip("/")
+    return "http://localhost:8000"
+
+
 def _origin_of(url: str) -> Optional[str]:
     parts = urlsplit(url.strip())
     if not parts.scheme or not parts.netloc:

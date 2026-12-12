@@ -27,7 +27,7 @@ load_dotenv()
 # Get mail settings from environment variables or use default values
 MAIL_USERNAME = os.getenv("MAIL_USERNAME", "")
 MAIL_PASSWORD = os.getenv("MAIL_PASSWORD", "")
-MAIL_FROM = os.getenv("MAIL_FROM", "noreply@leagueledger.com")
+MAIL_FROM = os.getenv("MAIL_FROM", "noreply@leagueledger.net")
 MAIL_SERVER = os.getenv("MAIL_SERVER", "smtp.example.com")
 MAIL_PORT = int(os.getenv("MAIL_PORT", "587"))
 MAIL_FROM_NAME = os.getenv("MAIL_FROM_NAME", "LeagueLedger")

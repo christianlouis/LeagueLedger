@@ -232,7 +232,7 @@ def move_night(db: Session, event: Event, day: date, start_time: time) -> None:
     _claim_night_key(db, event)
     from .winner_cards import sync_card_expiry
 
-    sync_card_expiry(db, event)  # printed winner cards stay valid 14 days after the new date
+    sync_card_expiry(db, event)  # printed winner cards stay valid CARD_VALID_DAYS after the new date
 
 
 def cancel_night(db: Session, event: Event) -> None:

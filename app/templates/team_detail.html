@@ -250,9 +250,9 @@
         <div class="mb-4">
           <label class="block text-sm font-medium text-gray-700 mb-2">{{ _("Team privacy") }}</label>
           <div class="flex items-center">
-            <input type="checkbox" id="is_public" name="is_public" class="mr-2" 
-                  {% if team.is_public %}checked{% endif %}>
-            <label for="is_public">{{ _("Anyone can join the team (no invitation needed)") }}</label>
+            <input type="checkbox" id="is_open" name="is_open" class="mr-2"
+                  {% if team.is_open %}checked{% endif %}>
+            <label for="is_open">{{ _("Anyone can join the team (no invitation needed)") }}</label>
           </div>
         </div>
       </form>
