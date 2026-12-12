@@ -459,7 +459,8 @@ def test_0003_restores_dropped_indexes_on_sqlite_and_is_a_noop_on_a_fresh_databa
         after[table]["columns"] = [column for column in after[table]["columns"] if column[0] not in added]
     # 0004 (link invitations), 0005 (pub showcase), 0006 (pub news), 0008 (table booking)
     # and 0009 (league change log) change their tables on top; checked in own tests.
-    later = {"invitations", "pubs", "pub_news", "pub_tables", "table_bookings", "league_changes", "admin_audit"} | NEWER_TABLES
+    later = {"invitations", "pubs", "pub_news", "pub_tables", "table_bookings", "league_changes", "admin_audit",
+                 "wallet_passes", "wallet_devices"} | NEWER_TABLES
     strip_winner_cards(after)
     strip_night_mail(after)
     assert {k: v for k, v in after.items() if k not in later} == \
@@ -573,19 +574,20 @@ def without_later_tables(drift, tables):
     return [d for d in drift if not later(d)]
 
 
-# Tables of revisions after 0015 (API tokens #177/#178, outgoing webhooks #231).
-# The per-revision tests below upgrade only to their own revision, so these
-# tables are still missing there; each is checked in its own test.
+def without_admin_audit(drift):
+    """Drift minus the admin_audit table of 0014 and the wallet tables of 0016."""
+    return without_later_tables(drift, {"admin_audit"} | WALLET_TABLES)
+
+
+WALLET_TABLES = {"wallet_passes", "wallet_devices"}
+
+# Tables of migrations after the ones these tests pin (0016_api_tokens,
+# 0019_outgoing_webhooks): a database stopped at an older revision lacks them.
 NEWER_TABLES = {"api_tokens", "api_rate_limits", "pub_webhooks", "webhook_deliveries"}
 
 
 def drift_without_newer(engine):
     return without_later_tables(migrate.schema_drift(engine), NEWER_TABLES)
-
-
-def without_admin_audit(drift):
-    """Drift minus the admin_audit table of 0014."""
-    return without_later_tables(drift, {"admin_audit"})
 
 
 def test_0008_adds_booking_columns_and_tables_and_downgrades(engine):
@@ -619,7 +621,8 @@ def test_0009_adds_seat_plan_picture_and_downgrades(engine):
     columns = {c["name"] for c in inspect(engine).get_columns("pubs")}
     assert {"seat_plan_image", "seat_plan_image_type", "seat_plan_image_updated"} <= columns
     assert without_night_mail(without_pub_plan(without_winner_cards(
-        without_later_tables(drift_without_newer(engine), {"league_changes", "admin_audit"})))) == []
+        without_later_tables(drift_without_newer(engine), {"league_changes", "admin_audit",
+                 "wallet_passes", "wallet_devices"})))) == []
     migrate._run(engine, config, command.downgrade, "0008_table_booking")
     assert "seat_plan_image" not in {c["name"] for c in inspect(engine).get_columns("pubs")}
 
@@ -797,7 +800,7 @@ def test_0014_adds_admin_audit_and_downgrades(engine):
     with engine.begin() as conn:
         conn.execute(text("INSERT INTO admin_audit (created_at, user_id, username, action, target_model) "
                           "VALUES ('2026-12-11', 1, 'admin', 'create', 'leagues')"))
-    assert drift_without_newer(engine) == []
+    assert without_later_tables(drift_without_newer(engine), WALLET_TABLES) == []
     migrate._run(engine, config, command.downgrade, previous)
     assert "admin_audit" not in inspect(engine).get_table_names()
     with engine.connect() as conn:
@@ -815,4 +818,40 @@ def test_0014_on_a_create_all_database_is_a_noop(engine):
     migrate._run(engine, config, command.stamp, previous)
     before = schema_snapshot(engine)
     migrate._run(engine, config, command.upgrade, ADMIN_AUDIT)
+    assert schema_snapshot(engine) == before
+
+
+# --- 0016_wallet_passes ---------------------------------------------------------
+
+WALLET = "0016_wallet_passes"
+
+
+def test_0016_adds_wallet_tables_and_downgrades(engine):
+    from alembic import command
+    from alembic.script import ScriptDirectory
+
+    config = migrate.alembic_config()
+    previous = ScriptDirectory.from_config(config).get_revision(WALLET).down_revision
+    migrate._run(engine, config, command.upgrade, previous)
+    assert not WALLET_TABLES & set(inspect(engine).get_table_names())
+    migrate._run(engine, config, command.upgrade, WALLET)
+    insp = inspect(engine)
+    assert WALLET_TABLES <= set(insp.get_table_names())
+    fks = {fk["referred_table"]: fk["options"].get("ondelete") for fk in insp.get_foreign_keys("wallet_passes")}
+    assert fks == {"users": "CASCADE", "teams": "CASCADE"}
+    assert drift_without_newer(engine) == []
+    migrate._run(engine, config, command.downgrade, previous)
+    assert not WALLET_TABLES & set(inspect(engine).get_table_names())
+
+
+def test_0016_on_a_create_all_database_is_a_noop(engine):
+    from alembic import command
+    from alembic.script import ScriptDirectory
+
+    config = migrate.alembic_config()
+    previous = ScriptDirectory.from_config(config).get_revision(WALLET).down_revision
+    Base.metadata.create_all(bind=engine)
+    migrate._run(engine, config, command.stamp, previous)
+    before = schema_snapshot(engine)
+    migrate._run(engine, config, command.upgrade, WALLET)
     assert schema_snapshot(engine) == before

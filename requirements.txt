@@ -9,7 +9,7 @@ opentelemetry-api<1.46
 # Optional error monitoring, only active when SENTRY_DSN is set (app/monitoring.py).
 # 3.x replaced send_default_pii with data_collection; stay on 2.x until migrated.
 sentry-sdk[fastapi]>=2.20,<3
-httpx>=0.25.0  # HTTP client for making requests
+httpx[http2]>=0.25.0  # HTTP client; http2 (h2) for APNs pushes to Apple Wallet (#180)
 idna>=3.4  # IDNA2008/UTS46 for pub domains (also pulled in by httpx)
 
 # Database

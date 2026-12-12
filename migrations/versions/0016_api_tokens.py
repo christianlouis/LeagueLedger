@@ -1,7 +1,7 @@
 """Public API v1 and MCP server (#177, #178): personal API tokens and rate limits.
 
 Revision ID: 0016_api_tokens
-Revises: 0015_pg_case_insensitive_unique
+Revises: 0016_wallet_passes
 Create Date: 2026-12-12
 
 Additive, two new tables:
@@ -21,7 +21,7 @@ import sqlalchemy as sa
 from alembic import op
 
 revision: str = '0016_api_tokens'
-down_revision: str | Sequence[str] | None = '0015_pg_case_insensitive_unique'
+down_revision: str | Sequence[str] | None = '0016_wallet_passes'
 branch_labels: str | Sequence[str] | None = None
 depends_on: str | Sequence[str] | None = None
 
