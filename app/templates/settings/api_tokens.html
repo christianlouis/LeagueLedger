@@ -1,0 +1,96 @@
+{% extends "base.html" %}
+{% block content %}
+<div class="max-w-3xl mx-auto px-4 space-y-5">
+  <div>
+    <a href="/auth/profile" class="text-irish-green hover:underline text-sm"><i class="fas fa-arrow-left mr-1"></i>{{ _("Profile") }}</a>
+    <h1 class="text-2xl md:text-3xl font-garamond font-bold text-irish-green">{{ _("API tokens") }}</h1>
+    <p class="text-gray-600 text-sm">{{ _("A token lets your own tools, scripts and AI assistants (MCP) use LeagueLedger in your name. It can never do more than you can do yourself.") }}</p>
+  </div>
+
+  {% if error %}
+  <div class="bg-red-100 border border-red-400 text-red-700 px-4 py-3 rounded">{{ _(error) }}</div>
+  {% endif %}
+  {% if saved %}
+  <div class="bg-green-100 border border-green-400 text-green-700 px-4 py-3 rounded">{{ _("The token has been revoked.") }}</div>
+  {% endif %}
+
+  {% if new_token %}
+  <div class="bg-green-50 border border-green-400 rounded-lg p-4 space-y-2" data-new-token>
+    <p class="font-semibold text-green-800"><i class="fas fa-check-circle mr-1"></i>{{ _("Your new token") }}</p>
+    <p class="text-sm text-green-800">{{ _("Copy it now: it is shown only this once. LeagueLedger stores only a fingerprint of it.") }}</p>
+    <input type="text" readonly value="{{ new_token }}" class="w-full font-mono text-sm border border-green-400 rounded px-3 py-2 bg-white">
+    <p class="text-xs text-gray-600">{{ _("Use it as a header:") }} <code>Authorization: Bearer {{ new_token[:12] }}…</code></p>
+  </div>
+  {% endif %}
+
+  <form method="post" action="/settings/api-tokens" class="bg-kdq-card rounded-lg shadow-sm border border-kdq-rule p-4 space-y-3">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+    <h2 class="text-lg font-semibold text-irish-green">{{ _("New token") }}</h2>
+    <label class="block text-sm">
+      <span class="font-medium text-gray-700">{{ _("Name") }}</span>
+      <input type="text" name="name" maxlength="100" required placeholder="{{ _("e.g. Claude Desktop or club website") }}" class="mt-1 w-full border border-gray-300 rounded px-3 py-2">
+    </label>
+    <fieldset class="text-sm space-y-1">
+      <legend class="font-medium text-gray-700">{{ _("Permissions") }}</legend>
+      <label class="flex items-start gap-2"><input type="radio" name="scope" value="read" checked class="mt-1">
+        <span>{{ _("Read only") }} <span class="text-gray-500">– {{ _("leagues, tables, nights, teams; drafts only where you run the nights") }}</span></span></label>
+      <label class="flex items-start gap-2"><input type="radio" name="scope" value="write" class="mt-1">
+        <span>{{ _("Read and write") }} <span class="text-gray-500">– {{ _("also plan quiz nights and create winner cards, only where you are quizmaster or publican") }}</span></span></label>
+    </fieldset>
+    <label class="block text-sm">
+      <span class="font-medium text-gray-700">{{ _("League") }}</span>
+      <select name="league_id" class="mt-1 w-full border border-gray-300 rounded px-3 py-2">
+        <option value="">{{ _("All leagues") }}</option>
+        {% for league in leagues %}<option value="{{ league.id }}">{{ _("Only %(league)s", league=league.name) }}</option>{% endfor %}
+      </select>
+    </label>
+    <label class="block text-sm">
+      <span class="font-medium text-gray-700">{{ _("Valid for") }}</span>
+      <select name="expires_in_days" class="mt-1 w-full border border-gray-300 rounded px-3 py-2">
+        {% for days in expiry_choices %}<option value="{{ days }}"{% if days == 365 %} selected{% endif %}>{{ _("%(days)s days", days=days) }}</option>{% endfor %}
+        <option value="">{{ _("Until revoked") }}</option>
+      </select>
+    </label>
+    <button type="submit" class="bg-kdq-gold text-kdq-deep px-4 py-2 rounded font-semibold hover:bg-kdq-gold-hover"><i class="fas fa-key mr-1"></i>{{ _("Create token") }}</button>
+  </form>
+
+  <div class="bg-kdq-card rounded-lg shadow-sm border border-kdq-rule">
+    <h2 class="text-lg font-semibold text-irish-green px-4 pt-4">{{ _("Your tokens") }}</h2>
+    {% if tokens %}
+    <ul class="divide-y divide-gray-100">
+      {% for token in tokens %}
+      {% set state = states[token.id] %}
+      <li class="px-4 py-3 flex flex-wrap items-center justify-between gap-3 text-sm{% if state != 'active' %} text-gray-400{% endif %}">
+        <div>
+          <p class="font-semibold">{{ token.name }} <code class="font-normal text-gray-500">{{ token.token_prefix }}…</code></p>
+          <p class="text-gray-500">
+            {% if 'write' in token.scopes %}{{ _("Read and write") }}{% else %}{{ _("Read only") }}{% endif %}
+            · {% if token.league %}{{ token.league.name }}{% else %}{{ _("All leagues") }}{% endif %}
+            · {{ _("created %(date)s", date=token.created_at.strftime('%d.%m.%Y')) }}
+            · {% if token.last_used_at %}{{ _("last used %(date)s", date=token.last_used_at.strftime('%d.%m.%Y %H:%M')) }}{% else %}{{ _("never used") }}{% endif %}
+            {% if token.expires_at and state == 'active' %}· {{ _("valid until %(date)s", date=token.expires_at.strftime('%d.%m.%Y')) }}{% endif %}
+          </p>
+        </div>
+        {% if state == 'active' %}
+        <form method="post" action="/settings/api-tokens/{{ token.id }}/revoke">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+          <button type="submit" class="text-red-700 hover:underline"><i class="fas fa-ban mr-1"></i>{{ _("Revoke") }}</button>
+        </form>
+        {% elif state == 'revoked' %}
+        <span>{{ _("Revoked") }}</span>
+        {% else %}
+        <span>{{ _("Expired") }}</span>
+        {% endif %}
+      </li>
+      {% endfor %}
+    </ul>
+    {% else %}
+    <p class="px-4 py-3 text-gray-500 text-sm">{{ _("You have no tokens yet.") }}</p>
+    {% endif %}
+  </div>
+
+  <p class="text-sm text-gray-600">{{ _("How to use the API and connect an AI assistant:") }}
+    <a class="text-irish-green hover:underline" href="https://leagueledger.readthedocs.io/en/latest/integrations/public-api/">{{ _("Public API") }}</a> ·
+    <a class="text-irish-green hover:underline" href="https://leagueledger.readthedocs.io/en/latest/integrations/mcp/">{{ _("MCP server") }}</a></p>
+</div>
+{% endblock %}

@@ -5154,3 +5154,113 @@ msgstr "Das Foto konnte nicht hochgeladen werden. Versuch es noch einmal oder ni
 
 msgid "The upload could not be read. Please try again or use another browser."
 msgstr "Der Upload konnte nicht gelesen werden. Versuch es noch einmal oder nimm einen anderen Browser."
+
+# Public API v1 and MCP server: API tokens (#177, #178)
+
+msgid "API tokens"
+msgstr "API-Tokens"
+
+msgid "A token lets your own tools, scripts and AI assistants (MCP) use LeagueLedger in your name. It can never do more than you can do yourself."
+msgstr "Mit einem Token nutzen deine eigenen Tools, Skripte und KI-Assistenten (MCP) LeagueLedger in deinem Namen. Ein Token kann nie mehr als du selbst."
+
+msgid "The token has been revoked."
+msgstr "Der Token wurde widerrufen."
+
+msgid "Your new token"
+msgstr "Dein neuer Token"
+
+msgid "Copy it now: it is shown only this once. LeagueLedger stores only a fingerprint of it."
+msgstr "Kopiere ihn jetzt: Er wird nur dieses eine Mal angezeigt. LeagueLedger speichert nur einen Fingerabdruck davon."
+
+msgid "Use it as a header:"
+msgstr "Verwende ihn als Header:"
+
+msgid "New token"
+msgstr "Neuer Token"
+
+msgid "e.g. Claude Desktop or club website"
+msgstr "z. B. Claude Desktop oder Vereinswebsite"
+
+msgid "Permissions"
+msgstr "Berechtigungen"
+
+msgid "Read only"
+msgstr "Nur lesen"
+
+msgid "leagues, tables, nights, teams; drafts only where you run the nights"
+msgstr "Ligen, Tabellen, Abende, Teams; Entwürfe nur dort, wo du die Abende leitest"
+
+msgid "Read and write"
+msgstr "Lesen und schreiben"
+
+msgid "also plan quiz nights and create winner cards, only where you are quizmaster or publican"
+msgstr "außerdem Quizabende planen und Gewinnerkarten erstellen, nur wo du Quizmaster oder Wirt bist"
+
+msgid "All leagues"
+msgstr "Alle Ligen"
+
+msgid "Only %(league)s"
+msgstr "Nur %(league)s"
+
+msgid "Valid for"
+msgstr "Gültig für"
+
+msgid "%(days)s days"
+msgstr "%(days)s Tage"
+
+msgid "Until revoked"
+msgstr "Bis zum Widerruf"
+
+msgid "Create token"
+msgstr "Token erstellen"
+
+msgid "Your tokens"
+msgstr "Deine Tokens"
+
+msgid "created %(date)s"
+msgstr "erstellt am %(date)s"
+
+msgid "last used %(date)s"
+msgstr "zuletzt benutzt am %(date)s"
+
+msgid "never used"
+msgstr "noch nie benutzt"
+
+msgid "Revoked"
+msgstr "Widerrufen"
+
+msgid "Expired"
+msgstr "Abgelaufen"
+
+msgid "You have no tokens yet."
+msgstr "Du hast noch keine Tokens."
+
+msgid "How to use the API and connect an AI assistant:"
+msgstr "So nutzt du die API und verbindest einen KI-Assistenten:"
+
+msgid "Public API"
+msgstr "Öffentliche API"
+
+msgid "MCP server"
+msgstr "MCP-Server"
+
+msgid "API & AI assistants"
+msgstr "API & KI-Assistenten"
+
+msgid "For your own tools, scripts and AI assistants (MCP)"
+msgstr "Für deine eigenen Tools, Skripte und KI-Assistenten (MCP)"
+
+msgid "Please give the token a name."
+msgstr "Bitte gib dem Token einen Namen."
+
+msgid "Please choose what the token may do."
+msgstr "Bitte wähle, was der Token darf."
+
+msgid "Please choose a league from the list."
+msgstr "Bitte wähle eine Liga aus der Liste."
+
+msgid "Please choose a validity from the list."
+msgstr "Bitte wähle eine Gültigkeit aus der Liste."
+
+msgid "You have reached the maximum number of active tokens. Revoke one first."
+msgstr "Du hast die Höchstzahl aktiver Tokens erreicht. Widerrufe zuerst einen."

@@ -17,6 +17,10 @@ passed through unchanged (e.g. future server-to-server webhooks).
 ``exempt_paths`` lists endpoints that legitimately receive cross-site POSTs and
 never read or change the session, e.g. Sign in with Apple's ``form_post``
 callback (it only seals the fields and redirects to a GET on our own origin).
+``exempt_prefixes`` does the same for whole path trees whose handlers never
+read the session at all, e.g. the bearer-token API ``/api/v1/`` and ``/mcp``:
+a cookie riding along there grants nothing, and a cross-site page cannot add
+an ``Authorization`` header without a CORS preflight we never allow.
 """
 from __future__ import annotations
 
@@ -46,9 +50,11 @@ class OriginCheckMiddleware:
         trusted_origins: Iterable[str] = (),
         session_cookie: str = "session",
         exempt_paths: Iterable[str] = (),
+        exempt_prefixes: Iterable[str] = (),
     ) -> None:
         self.app = app
         self.exempt_paths = frozenset(exempt_paths)
+        self.exempt_prefixes = tuple(exempt_prefixes)
         self.trusted_origins = {o.lower().rstrip("/") for o in trusted_origins}
         self.session_cookie = session_cookie
 
@@ -57,6 +63,7 @@ class OriginCheckMiddleware:
             scope["type"] != "http"
             or scope["method"] not in UNSAFE_METHODS
             or scope.get("path") in self.exempt_paths
+            or (scope.get("path") or "").startswith(self.exempt_prefixes)
         ):
             await self.app(scope, receive, send)
             return

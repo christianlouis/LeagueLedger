@@ -129,6 +129,7 @@ nav:
     - Quiz Results Webhook: integrations/quiz-results-webhook.md
     - Website Embed, JSON & WordPress: integrations/embed-and-wordpress.md
     - Pub Showcase, Social Posts & Own Domains: integrations/pub-showcase.md
+    - Public API v1: integrations/public-api.md
   - FAQ: faq.md
   - Changelog: changelog.md
   - Contributing: contributing.md

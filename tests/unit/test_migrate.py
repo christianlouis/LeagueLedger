@@ -459,12 +459,12 @@ def test_0003_restores_dropped_indexes_on_sqlite_and_is_a_noop_on_a_fresh_databa
         after[table]["columns"] = [column for column in after[table]["columns"] if column[0] not in added]
     # 0004 (link invitations), 0005 (pub showcase), 0006 (pub news), 0008 (table booking)
     # and 0009 (league change log) change their tables on top; checked in own tests.
-    later = {"invitations", "pubs", "pub_news", "pub_tables", "table_bookings", "league_changes", "admin_audit"}
+    later = {"invitations", "pubs", "pub_news", "pub_tables", "table_bookings", "league_changes", "admin_audit"} | NEWER_TABLES
     strip_winner_cards(after)
     strip_night_mail(after)
     assert {k: v for k, v in after.items() if k not in later} == \
         {k: v for k, v in before.items() if k not in later}
-    assert migrate.schema_drift(engine) == []
+    assert drift_without_newer(engine) == []
 
 
 # --- 0004_invitation_links -------------------------------------------------------
@@ -488,7 +488,7 @@ def test_0004_makes_invitation_email_optional_and_adds_label(engine):
     assert columns["email"]["nullable"] is True and columns["label"]["nullable"] is True
     with engine.connect() as conn:
         assert conn.execute(text("SELECT email, label FROM invitations")).one() == ("neil@example.com", None)
-    assert migrate.schema_drift(engine) == []
+    assert drift_without_newer(engine) == []
 
 
 # --- 0005_pub_showcase -------------------------------------------------------------
@@ -509,7 +509,7 @@ def test_0005_adds_pub_showcase_columns_and_unique_domain(engine):
     assert ("custom_domain",) in {tuple(u["column_names"]) for u in inspect(engine).get_unique_constraints("pubs")}
     with engine.connect() as conn:
         assert conn.execute(text("SELECT show_facebook_page, custom_domain, custom_domain_verified FROM pubs")).one() == (0, None, 0)
-    assert migrate.schema_drift(engine) == []
+    assert drift_without_newer(engine) == []
 
 
 # --- 0006_pub_news -----------------------------------------------------------------
@@ -527,7 +527,7 @@ def test_0006_adds_pub_news_and_instagram_profile_flag(engine):
     assert inspect(engine).has_table("pub_news")
     with engine.connect() as conn:
         assert conn.execute(text("SELECT show_instagram_profile FROM pubs")).scalar_one() == 0
-    assert migrate.schema_drift(engine) == []
+    assert drift_without_newer(engine) == []
 
 
 # --- 0007_ranks_guests_quiz_sets ------------------------------------------------
@@ -573,6 +573,16 @@ def without_later_tables(drift, tables):
     return [d for d in drift if not later(d)]
 
 
+# Tables of revisions after 0015 (API tokens #177/#178, outgoing webhooks #231).
+# The per-revision tests below upgrade only to their own revision, so these
+# tables are still missing there; each is checked in its own test.
+NEWER_TABLES = {"api_tokens", "api_rate_limits", "pub_webhooks", "webhook_deliveries"}
+
+
+def drift_without_newer(engine):
+    return without_later_tables(migrate.schema_drift(engine), NEWER_TABLES)
+
+
 def without_admin_audit(drift):
     """Drift minus the admin_audit table of 0014."""
     return without_later_tables(drift, {"admin_audit"})
@@ -609,7 +619,7 @@ def test_0009_adds_seat_plan_picture_and_downgrades(engine):
     columns = {c["name"] for c in inspect(engine).get_columns("pubs")}
     assert {"seat_plan_image", "seat_plan_image_type", "seat_plan_image_updated"} <= columns
     assert without_night_mail(without_pub_plan(without_winner_cards(
-        without_later_tables(migrate.schema_drift(engine), {"league_changes", "admin_audit"})))) == []
+        without_later_tables(drift_without_newer(engine), {"league_changes", "admin_audit"})))) == []
     migrate._run(engine, config, command.downgrade, "0008_table_booking")
     assert "seat_plan_image" not in {c["name"] for c in inspect(engine).get_columns("pubs")}
 
@@ -630,7 +640,7 @@ def test_0010_adds_league_changes_and_downgrades(engine):
     # Existing leagues keep their scoring: placement_points stays NULL (= default table).
     with engine.connect() as conn:
         assert conn.execute(text("SELECT placement_points FROM leagues WHERE slug = 'rover'")).scalar() is None
-    assert without_admin_audit(without_night_mail(without_pub_plan(without_winner_cards(migrate.schema_drift(engine))))) == []
+    assert without_admin_audit(without_night_mail(without_pub_plan(without_winner_cards(drift_without_newer(engine))))) == []
     migrate._run(engine, config, command.downgrade, "0009_pub_seat_plan_image")
     assert "league_changes" not in inspect(engine).get_table_names()
 
@@ -654,7 +664,7 @@ def test_0011_adds_winner_card_columns_and_downgrades(engine):
     assert fk["options"].get("ondelete") == "SET NULL"
     with engine.connect() as conn:
         assert conn.execute(text("SELECT code, prize, bound_team_id FROM qr_codes")).one() == ("OLD-1", None, None)
-    assert without_admin_audit(without_night_mail(without_pub_plan(migrate.schema_drift(engine)))) == []
+    assert without_admin_audit(without_night_mail(without_pub_plan(drift_without_newer(engine)))) == []
     migrate._run(engine, config, command.downgrade, "0010_league_changes")
     insp = inspect(engine)
     assert "prize" not in {c["name"] for c in insp.get_columns("qr_codes")}
@@ -665,7 +675,7 @@ def test_0011_adds_winner_card_columns_and_downgrades(engine):
         assert conn.execute(text("SELECT code FROM qr_codes")).scalar() == "OLD-1"
     # Up again over the kept index: only the missing pieces are added.
     migrate._run(engine, config, command.upgrade, "0011_winner_cards")
-    assert without_admin_audit(without_night_mail(without_pub_plan(migrate.schema_drift(engine)))) == []
+    assert without_admin_audit(without_night_mail(without_pub_plan(drift_without_newer(engine)))) == []
 
 
 def test_0011_on_a_create_all_database_is_a_noop(engine):
@@ -676,7 +686,7 @@ def test_0011_on_a_create_all_database_is_a_noop(engine):
     before = schema_snapshot(engine)
     migrate._run(engine, migrate.alembic_config(), command.upgrade, "0011_winner_cards")
     assert schema_snapshot(engine) == before
-    assert without_night_mail(without_pub_plan(migrate.schema_drift(engine))) == []
+    assert without_night_mail(without_pub_plan(drift_without_newer(engine))) == []
 
 
 # --- 0012_pub_entitlements -------------------------------------------------------
@@ -697,7 +707,7 @@ def test_0012_adds_pub_plan_columns_and_downgrades(engine):
     with engine.connect() as conn:
         # Existing pubs keep working: active, no plan.
         assert conn.execute(text("SELECT plan, plan_status, subscription_ref FROM pubs")).one() == (None, "active", None)
-    assert without_admin_audit(without_night_mail(migrate.schema_drift(engine))) == []
+    assert without_admin_audit(without_night_mail(drift_without_newer(engine))) == []
     migrate._run(engine, config, command.downgrade, "0011_winner_cards")
     assert "plan_status" not in {c["name"] for c in inspect(engine).get_columns("pubs")}
     with engine.connect() as conn:
@@ -712,7 +722,7 @@ def test_0012_on_a_create_all_database_is_a_noop(engine):
     before = schema_snapshot(engine)
     migrate._run(engine, migrate.alembic_config(), command.upgrade, "0012_pub_entitlements")
     assert schema_snapshot(engine) == before
-    assert migrate.schema_drift(engine) == []
+    assert drift_without_newer(engine) == []
 
 
 # --- 0013_night_mail ------------------------------------------------------------
@@ -733,14 +743,14 @@ def test_0013_adds_night_mail_opt_in_off_for_existing_users_and_downgrades(engin
         assert conn.execute(text(
             "SELECT night_mail_opt_in, night_mail_opt_in_at, night_mail_opt_in_source, night_mail_opt_in_version"
             " FROM users")).one() == (0, None, None, None)
-    assert without_admin_audit(migrate.schema_drift(engine)) == []
+    assert without_admin_audit(drift_without_newer(engine)) == []
     migrate._run(engine, config, command.downgrade, "0012_pub_entitlements")
     insp = inspect(engine)
     assert "night_mail_deliveries" not in insp.get_table_names()
     assert not NIGHT_MAIL_COLUMNS & {c["name"] for c in insp.get_columns("users")}
     assert "plan_status" in {c["name"] for c in insp.get_columns("pubs")}
     migrate._run(engine, config, command.upgrade, "0013_night_mail")
-    assert without_admin_audit(migrate.schema_drift(engine)) == []
+    assert without_admin_audit(drift_without_newer(engine)) == []
 
 
 def test_0013_on_a_create_all_database_is_a_noop(engine):
@@ -751,7 +761,7 @@ def test_0013_on_a_create_all_database_is_a_noop(engine):
     before = schema_snapshot(engine)
     migrate._run(engine, migrate.alembic_config(), command.upgrade, "0013_night_mail")
     assert schema_snapshot(engine) == before
-    assert migrate.schema_drift(engine) == []
+    assert drift_without_newer(engine) == []
 
 
 # --- 0014_admin_audit -----------------------------------------------------------
@@ -787,7 +797,7 @@ def test_0014_adds_admin_audit_and_downgrades(engine):
     with engine.begin() as conn:
         conn.execute(text("INSERT INTO admin_audit (created_at, user_id, username, action, target_model) "
                           "VALUES ('2026-12-11', 1, 'admin', 'create', 'leagues')"))
-    assert migrate.schema_drift(engine) == []
+    assert drift_without_newer(engine) == []
     migrate._run(engine, config, command.downgrade, previous)
     assert "admin_audit" not in inspect(engine).get_table_names()
     with engine.connect() as conn:

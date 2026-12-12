@@ -888,3 +888,46 @@ class AdminAudit(Base):
     target_id = Column(Integer, nullable=True)
     target_label = Column(String(200), nullable=True)
     changes = Column(JSON, nullable=True)
+
+
+class ApiToken(Base):
+    """A personal API token (#177, #178): ``Authorization: Bearer llp_...``.
+
+    The token is shown once when it is created; only its SHA-256 hash is
+    stored. It acts for its user, never beyond: ``scopes`` "read" or
+    "read,write" cap what it may do, the user's roles (admin, quizmaster,
+    publican per league and venue) decide where, and ``league_id`` optionally
+    pins it to one league. Revoked or expired tokens are refused.
+    """
+    __tablename__ = "api_tokens"
+    id = Column(Integer, primary_key=True, index=True)
+    user_id = Column(Integer, ForeignKey("users.id", ondelete="CASCADE"), nullable=False, index=True)
+    name = Column(String(100), nullable=False)
+    token_hash = Column(String(64), nullable=False, unique=True)
+    # First characters of the token ("llp_AbCd1234"), so the owner can tell tokens apart.
+    token_prefix = Column(String(16), nullable=False)
+    scopes = Column(String(50), nullable=False, default="read", server_default="read")
+    league_id = Column(Integer, ForeignKey("leagues.id", ondelete="CASCADE"), nullable=True, index=True)
+    created_at = Column(DateTime, nullable=False, default=lambda: datetime.now(timezone.utc).replace(tzinfo=None))
+    last_used_at = Column(DateTime, nullable=True)
+    expires_at = Column(DateTime, nullable=True)
+    revoked_at = Column(DateTime, nullable=True)
+
+    user = relationship("User")
+    league = relationship("League")
+
+
+class ApiRateLimit(Base):
+    """Fixed-window request counter per API client, shared by all replicas (#177).
+
+    One row per (bucket, minute): ``bucket`` is "token:<id>" or "ip:<address>".
+    The counter is raised with a conditional UPDATE, so two pods counting the
+    same client never lose a hit. Old windows are deleted as new ones start.
+    """
+    __tablename__ = "api_rate_limits"
+    id = Column(Integer, primary_key=True)
+    bucket = Column(String(100), nullable=False)
+    window_start = Column(DateTime, nullable=False, index=True)
+    count = Column(Integer, nullable=False, default=0, server_default="0")
+
+    __table_args__ = (UniqueConstraint("bucket", "window_start", name="uq_api_rate_limit_bucket_window"),)
