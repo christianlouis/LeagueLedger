@@ -5645,3 +5645,9 @@ msgstr "Ergebnisse sind veröffentlicht. Die Tabelle ist aktuell."
 
 msgid "Share the night"
 msgstr "Abend teilen"
+
+msgid "Saving…"
+msgstr "Wird gespeichert …"
+
+msgid "Publishing…"
+msgstr "Wird veröffentlicht …"
