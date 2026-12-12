@@ -49,7 +49,7 @@ name (`events.location`, `league_quizmasters.venue`, `venue_publicans.venue`).
 
 | Table | Model | Purpose |
 | --- | --- | --- |
-| `users` | `User` | Accounts: login data, profile, `display_name` (public name), `is_admin`, `is_active`, `is_verified`, language, privacy settings (JSON), night-mail consent |
+| `users` | `User` | Accounts: login data, profile, `display_name` (public name), `is_admin`, `is_active`, `is_verified`, language, privacy settings (JSON), night-mail consent, home pub (`home_pub_id`) |
 | `oauth_accounts` | `OAuthAccount` | Social logins linked to a user |
 | `system_settings` | `SystemSettings` | One row; `setup_completed` |
 | `user_points`, `event_attendees` | `UserPoints`, `EventAttendee` | Legacy per-user points and attendance records: no code writes them any more, they are only included in the data export and removed with the account. Check-ins and player lists are `event_players` |
@@ -94,7 +94,7 @@ how these rows are evaluated.
 
 | Table | Model | Purpose |
 | --- | --- | --- |
-| `pubs` | `Pub` | Venue: showcase texts, custom domain, booking mode and prices, seat plan picture, plan/subscription state, lead language |
+| `pubs` | `Pub` | Venue: showcase texts, custom domain, booking mode and prices, seat plan picture, plan/subscription state, lead language, white-label look (`app_name`, `theme_*`), demo flag |
 | `pub_news` | `PubNews` | News items on the showcase |
 | `pub_tables`, `table_bookings` | `PubTable`, `TableBooking` | Seat plan and bookings per night (Stripe session id, payout state) |
 | `pub_groups`, `pub_group_members` | `PubGroup`, `PubGroupMember` | Pub networks with a joint table (`PUB_GROUPS_ENABLED`) |
@@ -159,6 +159,7 @@ Profile pictures are the exception: they are files on disk (see
 | `0019_pub_webhooks` | Outbound webhooks |
 | `0020_pub_lead_language` | `pubs.lead_language` |
 | `0021_push_subscriptions` | Web Push |
+| `0022_pub_white_label` | `pubs.app_name`, `pubs.theme_*`, `pubs.is_demo`, `users.home_pub_id` |
 
 `alembic history` prints the same list from the files. To inspect a live
 schema, use `alembic current` and your database's own tools.

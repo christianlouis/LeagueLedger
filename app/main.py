@@ -32,7 +32,9 @@ from .views import pub_setup
 from .views import wallet as wallet_views
 from .views import api_v1
 from .views import api_keys as api_keys_view
+from starlette.concurrency import run_in_threadpool
 from .custom_domains import CustomDomainMiddleware
+from . import tenant
 from .templates_config import templates
 from .views import qr, redeem, teams, admin, leaderboard, leagues, dashboard, static, pages, auth, convenience, setup, quiz_results, quizmaster, public, checkin, schedule, calendar, health, pwa
 from .views import push as push_views
@@ -75,6 +77,12 @@ async def add_template_globals(request: Request, call_next):
     apply_language_switch(request)
     user = request.scope.get("user")
     request.state.user = user if getattr(user, "is_authenticated", False) else None
+    # White label: the pub this request belongs to (app/tenant.py).
+    if tenant.directory.stale():
+        await run_in_threadpool(tenant.resolve, request)
+        tenant.activate(request)  # the context variable was set in the worker thread
+    else:
+        tenant.resolve(request)
     return await call_next(request)
 
 
@@ -246,6 +254,13 @@ async def startup_db_client():
     if connected:
         # Once connected, initialize the database
         success = await initialize_database()
+        # Demo pubs for the white label (sales showcase), only with DEMO_PUBS_ENABLED.
+        from .tools import seed_demo_pubs
+        if success and seed_demo_pubs.enabled():
+            try:
+                await run_in_threadpool(seed_demo_pubs.seed_at_startup)
+            except Exception:  # e.g. the second pod raced the first: the demo pubs exist anyway
+                logger.warning("Seeding the demo pubs failed", exc_info=True)
         # Ready once startup is through, even after logged init warnings:
         # /healthz then still checks the database on every probe.
         health.mark_ready()

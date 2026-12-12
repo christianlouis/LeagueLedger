@@ -1,0 +1,13 @@
+{# Logo + name in the header/footer: the pub's in its bubble, else LeagueLedger. #}
+{% set tenant = current_tenant() %}
+{% if tenant %}
+<a href="{{ tenant_home_url() }}" class="flex items-center min-w-0">
+    {% if tenant.logo_url %}<img src="{{ tenant.logo_url }}" alt="{{ tenant.name }}" class="h-12 w-auto max-w-[9rem] object-contain">{% endif %}
+    <span class="{% if tenant.logo_url %}ml-3 {% endif %}text-2xl font-serif tracking-tight truncate">{{ tenant.app_name }}</span>
+</a>
+{% else %}
+<a href="/" class="flex items-center">
+    <img src="{{ url_for('static', path='images/logos/monogram.png') }}" alt="{{ _("LeagueLedger Logo") }}" class="h-12">
+    <span class="ml-2 text-2xl font-serif tracking-tight">LeagueLedger</span>
+</a>
+{% endif %}

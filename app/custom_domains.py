@@ -204,6 +204,9 @@ class CustomDomainMiddleware:
         if (scope.get("method") not in SAFE_METHODS or not is_public_path(path)
                 or not belongs_to(path, entry)):
             query = scope.get("query_string", b"").decode("latin-1")
+            # The main address keeps showing the pub's look (app/tenant.py, ``?pub=``).
+            if "pub=" not in query and belongs_to(path, entry):
+                query = f"{query}&pub={slug}" if query else f"pub={slug}"
             target = canonical_base() + path + (f"?{query}" if query else "")
             await RedirectResponse(target, status_code=302)(scope, receive, send)
             return

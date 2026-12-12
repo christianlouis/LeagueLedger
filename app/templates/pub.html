@@ -14,18 +14,27 @@
   <meta name="twitter:card" content="summary_large_image">{% endif %}
   <link rel="canonical" href="{{ page_url }}">
   {{ language.hreflang(page_url) }}
+  {% set tenant = current_tenant() %}
   <meta name="theme-color" content="{{ brand_bg }}">
-  {% if has_logo %}<link rel="icon" type="image/png" href="/pubs/{{ pub.slug }}/logo.png">{% else %}
+  {% if has_logo %}<link rel="icon" type="image/png" sizes="32x32" href="/pubs/{{ pub.slug }}/icon-32.png">
+  <link rel="apple-touch-icon" sizes="180x180" href="/pubs/{{ pub.slug }}/icon-180.png">{% else %}
   <link rel="icon" type="image/png" sizes="32x32" href="/static/images/favicon/favicon-32x32.png">{% endif %}
+  {% if not embed %}<link rel="manifest" href="/pubs/{{ pub.slug }}/manifest.webmanifest">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-title" content="{{ brand_name() }}">{% endif %}
+  {% if tenant and tenant.is_demo %}<meta name="robots" content="noindex">{% endif %}
   <link rel="stylesheet" href="{{ url_for('static', path='vendor/fontawesome-free/6.7.2/css/all.min.css') }}">
-  <link rel="preload" href="{{ url_for('static', path='fonts/dm-sans-latin.woff2') }}" as="font" type="font/woff2" crossorigin>
-  <link rel="preload" href="{{ url_for('static', path='fonts/dm-serif-text-latin.woff2') }}" as="font" type="font/woff2" crossorigin>
+  {% for font in (tenant.font_files if tenant else ('fonts/dm-sans-latin.woff2', 'fonts/dm-serif-text-latin.woff2')) %}
+  <link rel="preload" href="{{ url_for('static', path=font) }}" as="font" type="font/woff2" crossorigin>
+  {% endfor %}
   <link rel="stylesheet" href="{{ static_url('css/tailwind.min.css') }}">
   <link rel="stylesheet" href="{{ static_url('css/styles.css') }}">
+  {% include "partials/tenant_theme.html" %}
   {% if embed %}<meta name="robots" content="noindex">
   <base target="_blank">{% endif %}
 </head>
 <body class="bg-kdq-paper text-kdq-ink font-sans {% if embed %}flex flex-col{% else %}min-h-screen flex flex-col{% endif %}"{% if embed %} data-embed-resize{% endif %}>
+  {% if not embed %}{% include "partials/site_nav.html" %}{% endif %}
   {% if show_hero %}
   <!-- Hero in the pub's colours -->
   <header style="background: {{ brand_bg }}; color: #fff;">
@@ -46,7 +55,6 @@
           {% if league %}<a href="/leagues/{{ league.slug }}/calendar.ics" class="inline-flex items-center px-3 py-2 rounded-md border" style="border-color: {{ brand_accent }};"><i class="fas fa-calendar-plus mr-2"></i>{{ _("Dates in your calendar") }}</a>{% endif %}
         </div>
       </div>
-      {% if not embed %}<div class="text-sm self-start md:self-center">{{ language.switch() }}</div>{% endif %}
     </div>
   </header>
   {% endif %}
@@ -204,7 +212,7 @@
 
   <footer class="border-t border-kdq-rule bg-kdq-card text-sm text-gray-600">
     <div class="max-w-5xl mx-auto px-4 py-4 flex flex-wrap gap-4 justify-between">
-      <span>{{ _("League and results by") }} <a href="{{ main_url }}" class="underline">LeagueLedger</a></span>
+      <span>{{ _("League and results by") }} <a href="{{ leagueledger_url() if not embed else main_url }}" class="underline">LeagueLedger</a></span>
       <span class="flex gap-4">
         <a href="{{ main_url }}/impressum" class="underline">{{ _("Imprint") }}</a>
         <a href="{{ main_url }}/privacy" class="underline">{{ _("Privacy Policy") }}</a>

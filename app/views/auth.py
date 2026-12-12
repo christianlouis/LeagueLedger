@@ -728,8 +728,54 @@ async def profile_page(request: Request, db: Session = Depends(get_db)):
             "error": request.query_params.get("error"),
             "login_providers": login_providers,
             "connect_token": connect_token(request) if login_providers else "",
+            "home_pub_choices": home_pub_choices(db, user),
         }
     )
+
+
+def home_pub_choices(db: Session, user: User):
+    """Pubs a player may pick as home pub: where their teams play, plus the current one.
+
+    Never a list of every pub on the platform: the white label keeps players in
+    their pubs' world (app/tenant.py).
+    """
+    from ..models import League, Pub, Team, TeamMembership
+    pubs = (db.query(Pub).join(League, League.pub_id == Pub.id).join(Team, Team.league_id == League.id)
+            .join(TeamMembership, TeamMembership.team_id == Team.id)
+            .filter(TeamMembership.user_id == user.id, Pub.is_active == True)  # noqa: E712
+            .distinct().all())
+    if user.home_pub_id and all(pub.id != user.home_pub_id for pub in pubs):
+        current = db.get(Pub, user.home_pub_id)
+        if current is not None and current.is_active:
+            pubs.append(current)
+    return sorted(pubs, key=lambda pub: pub.name.lower())
+
+
+@router.post("/home-pub", response_class=HTMLResponse)
+async def update_home_pub(
+    request: Request,
+    pub_id: str = Form("", max_length=12),
+    db: Session = Depends(get_db),
+):
+    """The player's home pub: the app shows itself in this pub's look."""
+    from .. import tenant
+    user = _session_user(request, db)
+    if user is None:
+        return RedirectResponse("/auth/login", status_code=HTTP_303_SEE_OTHER)
+    choices = {str(pub.id): pub for pub in home_pub_choices(db, user)}
+    if pub_id and pub_id not in choices:
+        return _profile_message(request, "Please choose a pub from the list.")
+    pub = choices.get(pub_id)
+    user.home_pub_id = pub.id if pub is not None else None
+    db.commit()
+    if pub is not None:
+        request.session[tenant.SESSION_KEY] = pub.slug
+        request.session.pop("tenant_off", None)
+    else:
+        request.session.pop(tenant.SESSION_KEY, None)
+        request.session["tenant_off"] = True
+    return _profile_message(request, "Home pub saved.")
+
 
 @router.post("/update-profile-picture", response_class=HTMLResponse)
 async def update_profile_picture(
