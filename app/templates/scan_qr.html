@@ -4,7 +4,7 @@
   <div id="qr-scan" class="bg-kdq-card rounded-lg shadow-sm p-6 text-center border border-kdq-rule"
        data-detected="{{ _("Code detected! Redirecting...") }}"
        data-saved="{{ _("You are offline. Code saved: you can redeem it as soon as you are back online.") }}"
-       data-unknown="{{ _("This is not a LeagueLedger code.") }}"
+       data-unknown="{{ _("This is not a code of %(app)s.", app=brand_name()) }}"
        data-no-camera="{{ _("No camera available. Enter the code manually below.") }}"
        data-back-camera="{{ _("Back camera") }}">
     <h1 class="text-2xl font-garamond font-bold text-irish-green mb-3">{{ _("Scan QR Code") }}</h1>

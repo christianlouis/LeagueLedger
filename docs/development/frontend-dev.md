@@ -125,7 +125,12 @@ German text uses the formal "Sie" (the UI speaks "du"). So for every new
 
 The app is installable (`app/views/pwa.py`, `app/static/js/pwa.js`):
 
-* `/manifest.webmanifest` is generated per language.
+* `/manifest.webmanifest` is generated per language; in a pub's bubble the
+  page links `/pubs/<slug>/manifest.webmanifest` instead (the pub's app, see
+  [White Label](../integrations/white-label.md)).
+* Colours and fonts are CSS tokens (`--kdq-*-rgb`, `--kdq-serif`, `--kdq-sans`
+  in `static/css/styles.css`); Tailwind's `font-sans`/`font-serif` read the
+  tokens, and `partials/tenant_theme.html` overrides them per pub.
 * `/sw.js` is served from the site root (so its scope is the whole site) and
   built from `app/static/js/sw.js`: the precache list and a version hash are
   filled in, so every deploy that changes a precached file installs a new

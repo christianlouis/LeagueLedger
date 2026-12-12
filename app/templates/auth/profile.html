@@ -99,6 +99,22 @@
             <p class="text-xs text-gray-500 mt-1">{{ _("Used for the pages and for e-mails we send you, e.g. when someone wants to join your team.") }}</p>
           </div>
 
+          {% if home_pub_choices %}
+          <div class="border-b border-gray-200 pb-4" id="home-pub">
+            <h3 class="text-gray-700 font-medium mb-2"><label for="profile-home-pub">{{ _("Home pub") }}</label></h3>
+            <form action="/auth/home-pub" method="post" class="flex">
+              <select id="profile-home-pub" name="pub_id" class="flex-grow border border-gray-300 rounded-l-md px-3 py-2">
+                {% for pub in home_pub_choices %}
+                <option value="{{ pub.id }}"{% if user.home_pub_id == pub.id %} selected{% endif %}>{{ pub.name }}</option>
+                {% endfor %}
+                <option value=""{% if not user.home_pub_id %} selected{% endif %}>{{ _("None") }}</option>
+              </select>
+              <button type="submit" class="bg-kdq-gold text-kdq-deep px-4 py-2 rounded-r-md hover:bg-kdq-gold-hover font-semibold">{{ _("Save") }}</button>
+            </form>
+            <p class="text-xs text-gray-500 mt-1">{{ _("The app shows itself in your home pub's look and starts on its page.") }}</p>
+          </div>
+          {% endif %}
+
           <div class="border-b border-gray-200 pb-4" id="player-table">
             <h3 class="text-gray-700 font-medium mb-2">{{ _("Player table") }}</h3>
             {% set listed = (user.get_privacy_settings() or {}).get("points", "public") == "public" %}
@@ -141,7 +157,7 @@
                data-error="{{ _("That did not work. Please try again.") }}">
             <h3 class="text-gray-700 font-medium mb-2">{{ _("Push notifications") }}</h3>
             <p class="text-sm text-gray-600 mb-3">{{ _("Get a message on this device when the results of a quiz night you played are out, and as captain when somebody wants to join your team. No ads, no newsletter.") }}</p>
-            <p id="push-ios-hint" class="hidden text-sm text-gray-600 mb-3">{{ _("On iPhone and iPad push only works in the installed app: tap Share and then \"Add to Home Screen\", then open LeagueLedger from the home screen.") }}</p>
+            <p id="push-ios-hint" class="hidden text-sm text-gray-600 mb-3">{{ _("On iPhone and iPad push only works in the installed app: tap Share and then \"Add to Home Screen\", then open %(app)s from the home screen.", app=brand_name()) }}</p>
             <p id="push-status" class="text-sm font-semibold mb-3" role="status" aria-live="polite"></p>
             <button type="button" data-push-toggle class="bg-kdq-gold text-kdq-deep py-2 px-4 rounded-md hover:bg-kdq-gold-hover transition font-semibold"></button>
           </div>

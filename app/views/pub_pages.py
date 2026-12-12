@@ -20,6 +20,7 @@ For the pub's people (``/quizmaster/pubs``):
 """
 from __future__ import annotations
 
+import json
 from typing import Optional
 
 from fastapi import APIRouter, Depends, Request
@@ -28,7 +29,7 @@ from fastapi.responses import HTMLResponse, RedirectResponse, Response
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
-from .. import admin_audit, custom_domains
+from .. import admin_audit, custom_domains, tenant
 from ..bookings import effective_mode
 from ..db import SessionLocal
 from ..i18n import request_language
@@ -158,6 +159,7 @@ def use_lead_language(request: Request, pub: Pub) -> None:
 
 def _showcase_context(request: Request, db: Session, pub: Pub, *, user, on_own_domain: bool) -> dict:
     use_lead_language(request, pub)
+    theme = tenant.directory.by_slug(pub.slug)
     league = house_league(pub)
     brand = pub_brand(db, pub)
     teams, season = [], None
@@ -189,8 +191,11 @@ def _showcase_context(request: Request, db: Session, pub: Pub, *, user, on_own_d
         "instagram_profile": instagram_profile_embed(pub),
         "news": active_news(pub, local_today()),
         "instagram_handle": instagram_handle(pub.instagram_url),
-        "brand_bg": (brand and valid_color(brand.background_color)) or DEFAULT_BACKGROUND,
-        "brand_accent": (brand and valid_color(brand.accent_color)) or DEFAULT_ACCENT,
+        # The app-wide look (white label) wins over the share-image colours.
+        "brand_bg": (tenant.to_hex(theme.palette.forest) if theme is not None and pub.theme_primary
+                     else (brand and valid_color(brand.background_color)) or DEFAULT_BACKGROUND),
+        "brand_accent": (tenant.to_hex(theme.palette.gold) if theme is not None and pub.theme_accent
+                         else (brand and valid_color(brand.accent_color)) or DEFAULT_ACCENT),
         "has_logo": brand is not None and brand.logo_png is not None,
         "page_url": pub_url(request, pub),
         "og_image": og_image,
@@ -216,6 +221,7 @@ def pub_page(request: Request, slug: str, db: Session = Depends(get_db)):
     on_own_domain = getattr(request.state, "pub_domain_slug", None) == pub.slug
     # On the pub's own domain nobody is logged in (sessions live on the main address).
     user = None if on_own_domain or "session" not in request.scope else current_user(request, db)
+    tenant.enter(request, pub, db=db, user=user)
     return templates.TemplateResponse("pub.html", _showcase_context(request, db, pub, user=user,
                                                                     on_own_domain=on_own_domain))
 
@@ -234,6 +240,7 @@ def pub_embed(request: Request, slug: str, hero: bool = True, social: bool = Fal
     headers = {"Cache-Control": "public, max-age=60"}
     if pub is None:
         return HTMLResponse("<p>Unknown pub.</p>", status_code=404, headers=headers)
+    tenant.enter(request, pub, remember=False)  # the pub's look, but no session in a foreign iframe
     context = _showcase_context(request, db, pub, user=None, on_own_domain=False)
     context.update({"embed": True, "show_hero": hero, "show_social": social})
     response = templates.TemplateResponse("pub.html", context)
@@ -248,6 +255,81 @@ def pub_logo(slug: str, db: Session = Depends(get_db)):
     if brand is None or brand.logo_png is None:
         return Response(status_code=404)
     return Response(content=brand.logo_png, media_type="image/png", headers={"Cache-Control": "public, max-age=3600"})
+
+
+ICON_SIZES = (32, 180, 192, 512)
+
+
+def pub_icon_png(logo_png: bytes, size: int, background: str) -> bytes:
+    """Square app icon: the pub's logo centred on its background colour.
+
+    The logo fills at most 72 % of the square, inside the 80 % safe zone, so the
+    same file also works as a maskable (adaptive) Android icon.
+    """
+    from io import BytesIO
+
+    from PIL import Image
+    logo = Image.open(BytesIO(logo_png)).convert("RGBA")
+    rgb = tenant.parse_hex(background) or (250, 246, 233)
+    canvas = Image.new("RGBA", (size, size), rgb + (255,))
+    inner = max(1, int(size * (0.72 if size >= 64 else 0.92)))
+    logo.thumbnail((inner, inner), Image.LANCZOS)
+    canvas.alpha_composite(logo, ((size - logo.width) // 2, (size - logo.height) // 2))
+    out = BytesIO()
+    canvas.convert("RGB").save(out, format="PNG", optimize=True)
+    return out.getvalue()
+
+
+@router.get("/{slug}/icon-{size}.png")
+async def pub_icon(slug: str, size: int, db: Session = Depends(get_db)):
+    """The pub's app icon (favicon, home screen, installed app)."""
+    if size not in ICON_SIZES:
+        return Response(status_code=404)
+    pub = pub_by_slug(db, slug)
+    brand = pub_brand(db, pub) if pub is not None else None
+    if brand is None or brand.logo_png is None:
+        return RedirectResponse(f"/static/images/favicon/android-chrome-{192 if size <= 192 else 512}x"
+                                f"{192 if size <= 192 else 512}.png", status_code=302)
+    theme = tenant.directory.by_slug(pub.slug)
+    background = tenant.to_hex(theme.palette.paper) if theme is not None else tenant.DEFAULT_PAPER
+    png = await run_in_threadpool(pub_icon_png, brand.logo_png, size, background)
+    return Response(content=png, media_type="image/png", headers={"Cache-Control": "public, max-age=3600"})
+
+
+@router.get("/{slug}/manifest.webmanifest")
+def pub_manifest(request: Request, slug: str, db: Session = Depends(get_db)):
+    """Web App Manifest of the pub's own app: installed from its bubble, it is the pub's app."""
+    from ..views.pwa import build_manifest
+    pub = pub_by_slug(db, slug)
+    theme = tenant.directory.by_slug(slug) if pub is not None else None
+    if theme is None:
+        return Response(status_code=404)
+    use_lead_language(request, pub)
+    manifest = build_manifest(request_language(request))
+    on_own_domain = getattr(request.state, "pub_domain_slug", None) == pub.slug
+    home = "/" if on_own_domain else theme.home_url
+    manifest.update({
+        "id": home,
+        "name": theme.app_name,
+        "short_name": theme.app_name[:12],
+        "start_url": f"{home}?source=pwa" if on_own_domain else f"{home}?source=pwa&pub={theme.slug}",
+        "theme_color": theme.theme_color,
+        "background_color": theme.background_color,
+    })
+    if theme.has_logo:
+        icons = []
+        for size in (192, 512):
+            for purpose in ("any", "maskable"):
+                icons.append({"src": theme.icon_url(size), "sizes": f"{size}x{size}",
+                              "type": "image/png", "purpose": purpose})
+        manifest["icons"] = icons
+        for shortcut in manifest.get("shortcuts", []):
+            shortcut["icons"] = [{"src": theme.icon_url(192), "sizes": "192x192"}]
+    for shortcut in manifest.get("shortcuts", []):
+        if shortcut.get("url", "").startswith("/leaderboard") and theme.table_url:
+            shortcut["url"] = f"{theme.table_url}?source=pwa"
+    return Response(content=json.dumps(manifest, ensure_ascii=False),
+                    media_type="application/manifest+json", headers={"Cache-Control": "no-cache"})
 
 
 def announcement_card(request: Request, pub: Pub, event: Event, lang: str) -> AnnouncementCard:
@@ -334,7 +416,13 @@ def _edit_page(request, db, user, pub, *, values=None, error=None, error_params=
             "hashtags": pub.hashtags or "", "custom_domain": pub.custom_domain or "",
             "custom_domain_verified": bool(pub.custom_domain_verified),
             "lead_language": pub.lead_language or "de",
+            "app_name": pub.app_name or "", "theme_primary": pub.theme_primary or "",
+            "theme_accent": pub.theme_accent or "", "theme_paper": pub.theme_paper or "",
+            "theme_font": pub.theme_font or tenant.DEFAULT_FONT_SET,
         }
+    preview = tenant.build_palette(values.get("theme_primary") or tenant.DEFAULT_PRIMARY,
+                                   values.get("theme_accent") or tenant.DEFAULT_ACCENT,
+                                   values.get("theme_paper") or tenant.DEFAULT_PAPER)
     return templates.TemplateResponse(
         "quizmaster/pub_edit.html",
         {"request": request, "user": user, "pub": pub, "values": values, "error": error,
@@ -345,6 +433,10 @@ def _edit_page(request, db, user, pub, *, values=None, error=None, error_params=
          "cname_target": custom_domains.cname_target(),
          "news_items": pub.news, "news_title_max": NEWS_TITLE_MAX, "news_body_max": NEWS_BODY_MAX,
          "today": local_today(),
+         "font_sets": tenant.FONT_SETS,
+         "defaults": {"primary": tenant.DEFAULT_PRIMARY, "accent": tenant.DEFAULT_ACCENT,
+                      "paper": tenant.DEFAULT_PAPER},
+         "preview": {name: tenant.to_hex(getattr(preview, name)) for name in ("forest", "gold", "paper", "ink", "deep")},
          "main_url": custom_domains.canonical_base()},
         status_code=status_code,
     )
@@ -392,6 +484,12 @@ async def save_showcase(request: Request, pub_id: int, db: Session = Depends(get
         "custom_domain_verified": form.get("custom_domain_verified") == "1",
         "lead_language": form.get("lead_language") if form.get("lead_language") in LEAD_LANGUAGES
         else (pub.lead_language or "de"),
+        # White label: the whole app in the pub's look (app/tenant.py)
+        "app_name": _text(form, "app_name", tenant.APP_NAME_MAX),
+        "theme_primary": tenant.normalize_hex(form.get("theme_primary")),
+        "theme_accent": tenant.normalize_hex(form.get("theme_accent")),
+        "theme_paper": tenant.normalize_hex(form.get("theme_paper")),
+        "theme_font": form.get("theme_font") if form.get("theme_font") in tenant.FONT_SETS else None,
     }
 
     def fail(code: str, status_code: int = 400):
@@ -426,6 +524,11 @@ async def save_showcase(request: Request, pub_id: int, db: Session = Depends(get
     pub.show_instagram_profile = bool(values["show_instagram_profile"] and instagram)
     pub.hashtags = values["hashtags"] or None
     pub.lead_language = values["lead_language"]
+    pub.app_name = values["app_name"] or None
+    pub.theme_primary = values["theme_primary"]
+    pub.theme_accent = values["theme_accent"]
+    pub.theme_paper = values["theme_paper"]
+    pub.theme_font = values["theme_font"]
     domain_before = {"custom_domain": pub.custom_domain, "custom_domain_verified": bool(pub.custom_domain_verified)}
     if user.is_admin:
         # A new or changed domain starts unverified (links keep using /pubs/<slug>);
@@ -443,6 +546,7 @@ async def save_showcase(request: Request, pub_id: int, db: Session = Depends(get
         db.rollback()
         return fail("domain_taken", 409)
     custom_domains.directory.invalidate()
+    tenant.directory.invalidate()
     return RedirectResponse(url=f"/quizmaster/pubs/{pub.id}/edit?msg=saved", status_code=303)
 
 

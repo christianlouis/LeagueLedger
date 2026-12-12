@@ -79,6 +79,43 @@
       <span class="text-xs text-gray-500">{{ _("Your pub page and announcement images use this language unless a visitor picks another one.") }}</span>
     </label>
 
+    <h2 class="font-bold text-lg pt-2">{{ _("Your app's look") }}</h2>
+    <p class="text-sm text-gray-600">{{ _("Your guests see the whole app in your pub's look: name, logo, colours and fonts. The logo comes from the venue page.") }}</p>
+    <label class="block">
+      <span class="text-sm font-semibold text-gray-700">{{ _("App name") }}</span>
+      <input type="text" name="app_name" value="{{ values.app_name }}" maxlength="40" placeholder="{{ pub.name }} Quiz" class="mt-1 w-full border border-gray-300 rounded-md px-3 py-2">
+      <span class="text-xs text-gray-500">{{ _("Shown in the header and as the name of the installed app. Empty: the pub's name.") }}</span>
+    </label>
+    <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
+      <label class="block">
+        <span class="text-sm font-semibold text-gray-700">{{ _("Header colour") }}</span>
+        <input type="color" name="theme_primary" value="{{ values.theme_primary or defaults.primary }}" class="mt-1 w-full h-10 border border-gray-300 rounded-md">
+      </label>
+      <label class="block">
+        <span class="text-sm font-semibold text-gray-700">{{ _("Button colour") }}</span>
+        <input type="color" name="theme_accent" value="{{ values.theme_accent or defaults.accent }}" class="mt-1 w-full h-10 border border-gray-300 rounded-md">
+      </label>
+      <label class="block">
+        <span class="text-sm font-semibold text-gray-700">{{ _("Background colour") }}</span>
+        <input type="color" name="theme_paper" value="{{ values.theme_paper or defaults.paper }}" class="mt-1 w-full h-10 border border-gray-300 rounded-md">
+      </label>
+    </div>
+    <label class="block">
+      <span class="text-sm font-semibold text-gray-700">{{ _("Fonts") }}</span>
+      <select name="theme_font" class="mt-1 w-full border border-gray-300 rounded-md px-3 py-2">
+        {% for key, font in font_sets.items() %}
+        <option value="{{ key }}" {% if values.theme_font == key %}selected{% endif %}>{{ font[0] }}</option>
+        {% endfor %}
+      </select>
+    </label>
+    <div class="rounded-md overflow-hidden border border-gray-300 text-sm" aria-label="{{ _("Preview") }}">
+      <div class="px-4 py-3 font-semibold" style="background: {{ preview.forest }}; color: {{ preview.paper }};">{{ values.app_name or pub.name }}</div>
+      <div class="px-4 py-3 flex items-center justify-between gap-3" style="background: {{ preview.paper }}; color: {{ preview.ink }};">
+        <span>{{ _("Colours are adjusted automatically so every text stays readable.") }}</span>
+        <span class="px-3 py-1 rounded-md font-bold" style="background: {{ preview.gold }}; color: {{ preview.deep }};">{{ _("Button") }}</span>
+      </div>
+    </div>
+
     <h2 class="font-bold text-lg pt-2">{{ _("Own domain") }}</h2>
     {% if user.is_admin %}
     <label class="block">

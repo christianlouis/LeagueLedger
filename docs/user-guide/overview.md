@@ -60,6 +60,16 @@ your username:
 | **Admin**, **Pubs**, **Audit log** | Only for admins; see [Admin Panel](../administration/admin-panel.md). |
 | **Log out** | Ends your session on this device. |
 
+!!! tip "Your pub's app"
+    Once you open a pub's page, a league of a pub, a quiz night or scan one
+    of its QR codes, the whole site appears in that pub's look: its name and
+    logo in the top bar, its colours and fonts. **Home** then opens the pub's
+    page, **League table** its league, and the leaderboard and team lists only
+    show that pub's leagues. The first pub you open while logged in becomes
+    your **home pub** (change it under **Profile → Home pub**). The
+    LeagueLedger link in the footer takes you back to the plain site. See
+    [White Label](../integrations/white-label.md).
+
 On a phone the same links sit behind the menu icon in the top corner. The
 footer repeats the main links and has the language switch, **Contact**,
 **Privacy Policy** and **Imprint**.

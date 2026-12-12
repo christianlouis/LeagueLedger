@@ -5645,3 +5645,54 @@ msgstr "Ergebnisse sind veröffentlicht. Die Tabelle ist aktuell."
 
 msgid "Share the night"
 msgstr "Abend teilen"
+
+msgid "Teams are the heart of %(app)s. Join an existing team or create your own to start tracking your pub quiz triumphs!"
+msgstr "Teams sind das Herz von %(app)s. Tritt einem Team bei oder gründe dein eigenes und halt eure Pubquiz-Erfolge fest!"
+
+msgid "This is not a code of %(app)s."
+msgstr "Das ist kein Code von %(app)s."
+
+msgid "Install %(app)s as an app: tap Share and then \"Add to Home Screen\"."
+msgstr "%(app)s als App installieren: Tippe auf Teilen und dann auf „Zum Home-Bildschirm“."
+
+msgid "On iPhone and iPad push only works in the installed app: tap Share and then \"Add to Home Screen\", then open %(app)s from the home screen."
+msgstr "Auf iPhone und iPad klappt Push nur in der installierten App: Tippe auf Teilen und dann auf „Zum Home-Bildschirm“ und öffne %(app)s danach vom Home-Bildschirm."
+
+msgid "Your app's look"
+msgstr "Der Look Deiner App"
+
+msgid "Your guests see the whole app in your pub's look: name, logo, colours and fonts. The logo comes from the venue page."
+msgstr "Deine Gäste sehen die ganze App im Look Deines Pubs: Name, Logo, Farben und Schriften. Das Logo kommt von der Venue-Seite."
+
+msgid "App name"
+msgstr "App-Name"
+
+msgid "Shown in the header and as the name of the installed app. Empty: the pub's name."
+msgstr "Steht oben in der Kopfzeile und als Name der installierten App. Leer: der Name des Pubs."
+
+msgid "Header colour"
+msgstr "Farbe der Kopfzeile"
+
+msgid "Button colour"
+msgstr "Farbe der Buttons"
+
+msgid "Fonts"
+msgstr "Schriften"
+
+msgid "Colours are adjusted automatically so every text stays readable."
+msgstr "Die Farben werden automatisch so angepasst, dass jeder Text lesbar bleibt."
+
+msgid "Button"
+msgstr "Button"
+
+msgid "Home pub"
+msgstr "Heimpub"
+
+msgid "The app shows itself in your home pub's look and starts on its page."
+msgstr "Die App zeigt sich im Look Deines Heimpubs und startet auf seiner Seite."
+
+msgid "Please choose a pub from the list."
+msgstr "Bitte wähle einen Pub aus der Liste."
+
+msgid "Home pub saved."
+msgstr "Heimpub gespeichert."
