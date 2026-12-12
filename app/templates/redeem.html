@@ -18,7 +18,11 @@
     {% else %}
     <div class="mb-8 p-4 bg-irish-green bg-opacity-10 rounded-lg border border-irish-green text-center">
       <p class="font-bold text-irish-green mb-1">{{ _("Congratulations!") }}</p>
+      {% if ticket.is_achievement_only %}
+      {% if ticket.achievement_name %}<p class="text-lg">{{ ticket.achievement_name }}</p>{% endif %}
+      {% else %}
       <p class="text-lg">{{ _("You've earned %(points)s points", points=ticket.points) }}</p>
+      {% endif %}
       <p class="text-sm text-gray-600 mt-2">{{ _("Code: %(ticket_code)s", ticket_code=ticket.code) }}</p>
     </div>
     {% endif %}

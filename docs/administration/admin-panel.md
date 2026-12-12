@@ -18,12 +18,12 @@ A read-only overview with links into the other sections:
 | **Users** | Total, active, verified, admins, new in the last 30 days; link *Manage Users*. |
 | **Teams** | Total, active, with and without the public flag; link *Manage Teams*. |
 | **Events** | Past and upcoming quiz nights (upcoming ones without cancelled nights), the next one; link *Manage Events*. |
-| **System** | Whether the database answers, and the uptime of the host machine. The *Errors* count and the *System Settings* link are placeholders without function. |
+| **System** | Whether the database answers, and the uptime of the host machine. Link to the *Audit log*. |
 
 Below the cards: new users per month, teams by number of members and the
 next upcoming nights (with *Add Event*). The section *Top Events by
-Attendance* reads the old event-attendee table and stays empty, because
-check-ins are stored as players of a night. The buttons at the top lead to
+Attendance* counts the players on each night's player list (check-in, QR
+scan or score sheet). The buttons at the top lead to
 the **Audit log** and to **Manage All Models**.
 
 ## Generic admin (`/admin/models`)
@@ -46,10 +46,11 @@ Things to know about the generic forms:
 
 - Deleting is a `POST` with the admin CSRF token. Deleting a **team** also
   removes its memberships, join requests, achievements and player rows,
-  detaches its QR redemptions and unbinds its winner cards. Deleting a
+  detaches its QR redemptions and unbinds its winner cards. A team with
+  night results is refused (`409`): merge it instead. Deleting a
   **user** also removes their role grants. See the linked pages for details.
-- Unticking a checkbox in an edit form does not switch the value off; see
-  the warning in [User Management](user-management.md#the-user-list).
+- Create and update forms carry the admin CSRF token as well. Unticking a
+  checkbox and saving switches the value off.
 - Every create, update and delete is written to the audit log. Changing
   `is_admin` is logged as `elevate`/`demote`, creating or deleting a
   quizmaster or publican row as a role grant/revoke.
@@ -57,9 +58,8 @@ Things to know about the generic forms:
 The same page has quick actions: **Manage Leagues**, **Manage Pubs**,
 **Audit log**, **QR Code Dashboard** (`/qr/`), **Generate QR Code (10
 points)** (one single-use code of the default league outside any set,
-returned as an image) and **View Teams**. The **Statistics Dashboard** links
-on this page point to `/admin/dashboard`, which does not exist (`404`); the
-dashboard is at `/admin/`.
+returned as an image) and **View Teams**. **Statistics Dashboard** leads
+back to the dashboard at `/admin/`.
 
 ## Dedicated admin pages
 

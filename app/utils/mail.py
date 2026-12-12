@@ -15,6 +15,7 @@ from dotenv import load_dotenv
 from jinja2 import Environment, FileSystemLoader, select_autoescape
 import logging
 import re
+from ..base_url import public_base_url
 from ..i18n import DEFAULT_LANGUAGE, normalize_language, translate
 from bs4 import BeautifulSoup
 
@@ -27,13 +28,13 @@ load_dotenv()
 # Get mail settings from environment variables or use default values
 MAIL_USERNAME = os.getenv("MAIL_USERNAME", "")
 MAIL_PASSWORD = os.getenv("MAIL_PASSWORD", "")
-MAIL_FROM = os.getenv("MAIL_FROM", "noreply@leagueledger.com")
+MAIL_FROM = os.getenv("MAIL_FROM", "noreply@leagueledger.net")
 MAIL_SERVER = os.getenv("MAIL_SERVER", "smtp.example.com")
 MAIL_PORT = int(os.getenv("MAIL_PORT", "587"))
 MAIL_FROM_NAME = os.getenv("MAIL_FROM_NAME", "LeagueLedger")
 MAIL_STARTTLS = os.getenv("MAIL_STARTTLS", "True").lower() == "true"
 MAIL_SSL_TLS = os.getenv("MAIL_SSL_TLS", "False").lower() == "true"
-APP_BASE_URL = os.getenv("LEAGUELEDGER_BASE_URL", os.getenv("APP_BASE_URL", "http://localhost:8000"))
+APP_BASE_URL = public_base_url()
 
 # Configure Jinja2 for email templates
 template_dir = os.path.join(os.path.dirname(os.path.dirname(__file__)), "templates")

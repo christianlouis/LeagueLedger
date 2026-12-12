@@ -179,8 +179,8 @@ production compose example in [Docker Deployment](deployment/docker.md#example-p
 
 **Printed QR codes or links in mails open the wrong website.**
 Set `LEAGUELEDGER_BASE_URL` to your public address. Without it, point codes
-fall back to `https://rover.leagueledger.net` and mails to
-`http://localhost:8000`.
+use the address of the request that created them (behind a proxy often an
+internal one) and mails use `http://localhost:8000`.
 
 **Forms fail with "CSRF check failed", or a social login reports a wrong `redirect_uri`.**
 Your reverse proxy must pass the original `Host` header and

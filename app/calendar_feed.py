@@ -6,10 +6,11 @@ calendar apps show 19:00 whatever the server's time zone is.
 """
 from __future__ import annotations
 
-import os
 from datetime import date, datetime, timedelta, timezone
 from typing import Iterable, List, Optional
 from urllib.parse import urlsplit
+
+from .base_url import public_base_url  # noqa: F401  (imported from here by the views)
 
 TZID = "Europe/Berlin"
 PRODID = "-//LeagueLedger//Quiz nights//DE"
@@ -37,16 +38,6 @@ VTIMEZONE = [
     "END:STANDARD",
     "END:VTIMEZONE",
 ]
-
-
-def public_base_url(request) -> str:
-    """The configured public base URL (as for e-mail links), else the request's own.
-
-    Behind a TLS-terminating ingress ``request.base_url`` is ``http://`` and the
-    host may be an internal one; feed URLs and event UIDs must stay stable.
-    """
-    configured = (os.getenv("LEAGUELEDGER_BASE_URL") or os.getenv("APP_BASE_URL") or "").strip().rstrip("/")
-    return configured or str(request.base_url).rstrip("/")
 
 
 def uid_host(base_url: str) -> str:

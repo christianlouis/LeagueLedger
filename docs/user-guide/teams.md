@@ -52,8 +52,9 @@ A team is either **closed** (the default) or **open**:
   the same team. Once a captain has approved, the team appears on your
   Dashboard and you are listed on the team page.
 
-Teams created on the teams page or at the table start closed. Only a site
-admin can make a team open.
+Teams created on the teams page or at the table start closed. A team admin
+opens the team with the checkbox on the team page (see
+[Managing the team](#managing-the-team)); a site admin can do it as well.
 
 A third way in is the team's **winner card**: once your team has registered a
 winner card, everyone else at the table scans the same card and joins the
@@ -76,9 +77,9 @@ team admin, or changing the owner, is done by an admin
 
 Team admins see a **Team management** box at the bottom of the team page with
 the **Team name** field and *Save*. The box also has a *Team privacy*
-checkbox labelled "Anyone can join the team (no invitation needed)". It
-currently only stores a flag and does **not** change who can join; whether
-the team is open or closed is set by a site admin, as described above.
+checkbox labelled "Anyone can join the team (no invitation needed)". Tick it
+and save to open the team: players then join directly, without a request.
+Untick it to go back to join requests.
 
 ### Approving join requests
 

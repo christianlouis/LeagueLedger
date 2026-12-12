@@ -72,12 +72,9 @@ def google_enabled() -> bool:
 
 
 def base_url() -> str:
-    from .calendar_feed import public_base_url
+    from .base_url import public_base_url
 
-    class _NoRequest:  # public_base_url falls back to request.base_url only without config
-        base_url = "http://localhost:8000"
-
-    return public_base_url(_NoRequest())
+    return public_base_url()
 
 
 def is_member(db: Session, user_id: int, team_id: int) -> bool:

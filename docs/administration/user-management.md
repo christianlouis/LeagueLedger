@@ -44,13 +44,10 @@ every column of the `users` table. The fields that matter in practice:
 | `display_name` | Public name in tables instead of the username (users set it themselves on their profile). |
 | `language` | `de`, `en` or empty (follow the browser). |
 
-!!! warning "Unticking a box in the edit form"
-    The generic form only sends checkboxes that are ticked, and the update
-    only changes fields that were sent. Unticking `is_active`, `is_admin` or
-    `is_verified` in the browser form therefore does **not** switch the value
-    off. Until the form is fixed, switch such a flag off with a request that
-    sends the value explicitly (for example `is_admin=false`) or directly in
-    the database, and check the result in the user list and the audit log.
+!!! note "Ticking and unticking boxes in the edit form"
+    Unticking `is_active`, `is_admin` or `is_verified` and saving switches the
+    value off. The last active admin cannot be demoted or deactivated: the
+    form answers with an error until another active admin exists.
 
 Do not edit `hashed_password`, `verification_token` or `reset_token` by hand.
 There is no "reset password" button for admins: users reset their password

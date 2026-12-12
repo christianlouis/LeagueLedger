@@ -17,10 +17,10 @@ For the player's view see [Teams](../user-guide/teams.md).
 | Field | Meaning |
 | --- | --- |
 | `teams.owner_id` | The owner. Cannot leave the team. |
-| `team_membership.is_admin` | Team admin: may rename the team on the team page. The team page has no form for description, logo or open/closed; an admin sets those in the generic admin. |
+| `team_membership.is_admin` | Team admin: may rename the team and open or close it on the team page. The team page has no form for description or logo; an admin sets those in the generic admin. |
 | `team_membership.is_captain` | Captain: receives join requests by e-mail and may approve or deny them. |
 | `teams.is_open` | Open teams can be joined directly; closed teams need an approved join request. |
-| `teams.is_public` | Stored flag, set automatically when a team is registered at the table. It currently has no visible effect; joining is controlled by `is_open`. Note: the checkbox "Anyone can join the team (no invitation needed)" next to the team name on the team page sets this flag, not `is_open`, so it does not open the team. |
+| `teams.is_public` | Stored flag, set automatically when a team is registered at the table. It currently has no visible effect; joining is controlled by `is_open`. The checkbox "Anyone can join the team (no invitation needed)" on the team page sets `is_open`, not this flag. |
 
 Whoever creates a team becomes its owner, team admin and captain.
 
@@ -100,9 +100,9 @@ Prefer a merge for duplicates. Deleting a team in `/admin/team` removes its
 memberships, join requests, achievements and the player rows of every night,
 detaches QR redemptions (the audit rows stay, the points no longer count for
 any team) and unbinds winner cards the team registered (the next scan binds
-them again). Results the team scored (`event_results`) are not cleaned up by
-the delete: on MySQL or PostgreSQL the delete fails while the team has
-results, so merge such a team instead.
+them again). A team that has results (`event_results`) cannot be deleted: the
+delete answers `409` and nothing changes, so league history never disappears
+by one click. Merge such a team into another one instead.
 
 ## Related pages
 

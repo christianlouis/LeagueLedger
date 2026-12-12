@@ -20,6 +20,7 @@ from app.models import (
     Base,
     Event,
     EventPlayer,
+    EventResult,
     League,
     LeagueQuizmaster,
     QRCode,
@@ -382,6 +383,13 @@ def test_admin_delete_removes_player_rows(client, factory, rover, monkeypatch):
     db.close()
     login(client, boss)
     assert client.post(f"/admin/user/{rover['matin']}/delete", data={"csrf_token": ADMIN_CSRF}, headers={"Origin": "http://testserver"}).status_code == 303
+    # A team with night results is refused (#299: merge instead); nothing of it is touched
+    assert client.post(f"/admin/team/{nerds}/delete", data={"csrf_token": ADMIN_CSRF}, headers={"Origin": "http://testserver"}).status_code == 409
+    db = factory()
+    assert db.query(EventPlayer).filter_by(team_id=nerds).count() > 0
+    db.query(EventResult).filter_by(team_id=nerds).delete()
+    db.commit()
+    db.close()
     assert client.post(f"/admin/team/{nerds}/delete", data={"csrf_token": ADMIN_CSRF}, headers={"Origin": "http://testserver"}).status_code == 303
     db = factory()
     assert db.query(EventPlayer).filter_by(user_id=rover["matin"]).count() == 0

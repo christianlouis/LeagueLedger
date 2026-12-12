@@ -4,12 +4,15 @@ Generate QR codes for top teams (quiz master).
 """
 import qrcode
 import io
+import math
 import os
 import secrets
 from typing import List, Optional
 from datetime import datetime
 from fastapi import APIRouter, Depends, Request, Form, HTTPException, Query
-from fastapi.responses import StreamingResponse, HTMLResponse, FileResponse
+from fastapi.responses import StreamingResponse, HTMLResponse, FileResponse, RedirectResponse
+from sqlalchemy import or_
+from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 from reportlab.lib.pagesizes import A4
 from reportlab.lib import colors
@@ -20,9 +23,10 @@ from reportlab.lib.enums import TA_CENTER
 from pydantic import BaseModel
 
 from .. import admin_audit
+from ..base_url import public_base_url
 from ..db import SessionLocal
 from ..pubs import league_frozen
-from ..models import QRCode, QRSet, Event, User
+from ..models import QRCode, QRRedemption, QRSet, Event, TeamAchievement, User
 from ..league_context import get_active_leagues, parse_league_id, resolve_selected_league
 from ..quiz_results import STATUS_CANCELLED, is_trial_night, not_trial_night
 from ..templates_config import templates
@@ -63,8 +67,10 @@ def parse_admin_code(admin_code: str) -> int:
         raise HTTPException(status_code=403, detail="Invalid admin code")
     return set_id
 
-# Get base URL from environment variable or use default
-BASE_URL = os.environ.get("LEAGUELEDGER_BASE_URL", "https://rover.leagueledger.net")
+
+def wants_html(request: Request) -> bool:
+    """A plain browser form post (not ``fetch`` / an API client asking for JSON)."""
+    return "text/html" in request.headers.get("accept", "")
 
 
 def get_db():
@@ -129,6 +135,7 @@ async def create_qr_set(
     """Create a new QR set."""
     # Process form data
     form_data = await request.form()
+    verify_csrf_token(request, form_data.get("csrf_token"))
     name = form_data.get("name")
     description = form_data.get("description", "")
     league_id = form_data.get("league_id")
@@ -144,6 +151,8 @@ async def create_qr_set(
     db.commit()
     db.refresh(qr_set)
     
+    if wants_html(request):
+        return RedirectResponse(f"/qr/sets/{qr_set.id}", status_code=303)
     return {"id": qr_set.id, "name": qr_set.name, "message": f"QR Set '{name}' created successfully"}
 
 
@@ -167,7 +176,8 @@ async def view_qr_set(request: Request, set_id: int, db: Session = Depends(get_d
         "request": request,
         "qr_set": qr_set,
         "qr_codes": qr_codes,
-        "base_url": BASE_URL,
+        "csrf_token": get_csrf_token(request),
+        "base_url": public_base_url(request),
         "user": user  # Add user to the context
     })
 
@@ -179,17 +189,25 @@ async def add_qr_code_to_set(
     db: Session = Depends(get_db)
 ):
     """Add a QR code to a set."""
+    form_data = await request.form()
+    verify_csrf_token(request, form_data.get("csrf_token"))
+
     # Check if set exists
     qr_set = db.query(QRSet).filter(QRSet.id == set_id).first()
     if not qr_set:
         raise HTTPException(status_code=404, detail="QR Set not found")
-    
-    # Process form data
-    form_data = await request.form()
+
     title = form_data.get("title")
-    points = float(form_data.get("points", 0))
+    try:
+        points = float(form_data.get("points") or 0)
+    except ValueError:
+        raise HTTPException(status_code=400, detail="Points must be a number")
+    if not math.isfinite(points) or points < 0:
+        raise HTTPException(status_code=400, detail="Points must be zero or more")
     achievement_name = form_data.get("achievement_name")
     is_achievement_only = form_data.get("is_achievement_only", "").lower() in ("true", "yes", "1", "on")
+    if is_achievement_only:
+        points = 0  # the flag means "no points"; redemption enforces it too (app/redemptions.py)
     description = form_data.get("description", "")
     
     # Generate a unique code
@@ -212,7 +230,48 @@ async def add_qr_code_to_set(
     db.commit()
     db.refresh(qr_code)
     
+    if wants_html(request):
+        return RedirectResponse(f"/qr/sets/{set_id}", status_code=303)
     return {"id": qr_code.id, "code": code_str, "message": "QR Code added to set"}
+
+
+@router.post("/sets/{set_id}/delete")
+async def delete_qr_set(request: Request, set_id: int, csrf_token: str = Form(""), db: Session = Depends(get_db)):
+    """Delete a QR set (POST with the admin CSRF token).
+
+    Codes nobody redeemed are deleted with the set: their printed QR codes stop
+    working. Codes that were redeemed, earned an achievement or are bound to a
+    team are kept without a set, so no team loses points by a set being removed.
+    """
+    verify_csrf_token(request, csrf_token)
+    qr_set = db.query(QRSet).filter(QRSet.id == set_id).first()
+    if not qr_set:
+        raise HTTPException(status_code=404, detail="QR Set not found")
+    league_id = qr_set.league_id
+
+    redeemed = db.query(QRRedemption.id).filter(QRRedemption.qr_code_id == QRCode.id).exists()
+    achieved = db.query(TeamAchievement.id).filter(TeamAchievement.qr_code_id == QRCode.id).exists()
+    in_use = or_(redeemed, achieved, QRCode.used == True, QRCode.use_count > 0,  # noqa: E712
+                 QRCode.bound_team_id.isnot(None), QRCode.redeemed_at_team.isnot(None))
+    in_set = QRCode.qr_set_id == set_id
+    try:
+        kept = db.query(QRCode).filter(in_set, in_use).update({"qr_set_id": None}, synchronize_session=False)
+        removed = db.query(QRCode).filter(in_set).delete(synchronize_session=False)
+
+        changes = admin_audit.deleted(qr_set)
+        changes["codes_deleted"] = [removed, None]
+        changes["codes_kept"] = [kept, None]
+        admin_audit.audit(db, request.user, admin_audit.DELETE, qr_set, changes)
+        db.delete(qr_set)
+        db.commit()
+    except IntegrityError:
+        # A code of this set was redeemed in the same moment (its redemption row
+        # arrived between the two statements): nothing is deleted.
+        db.rollback()
+        raise HTTPException(status_code=409, detail="A code of this set was just redeemed. Please try again.")
+
+    target = f"/qr/?league_id={league_id}" if league_id else "/qr/"
+    return RedirectResponse(target, status_code=303)
 
 
 @router.post("/generate/{points}")
@@ -234,7 +293,7 @@ def generate_qr(request: Request, points: int, league_id: Optional[int] = Query(
     db.commit()
     db.refresh(qr_code)
 
-    qr_img = qrcode.make(f"{BASE_URL}/redeem/{code_str}")
+    qr_img = qrcode.make(f"{public_base_url(request)}/redeem/{code_str}")
     buf = io.BytesIO()
     qr_img.save(buf, format="PNG")
     buf.seek(0)
@@ -243,12 +302,12 @@ def generate_qr(request: Request, points: int, league_id: Optional[int] = Query(
 
 
 @public_router.get("/code/{code}")
-def get_qr_image(code: str):
+def get_qr_image(request: Request, code: str):
     """
     Generate a QR code image from a code string without creating a database record.
     Useful for viewing existing codes.
     """
-    qr_img = qrcode.make(f"{BASE_URL}/redeem/{code}")
+    qr_img = qrcode.make(f"{public_base_url(request)}/redeem/{code}")
     buf = io.BytesIO()
     qr_img.save(buf, format="PNG")
     buf.seek(0)
@@ -270,7 +329,7 @@ def generate_admin_qr(request: Request, set_id: int, db: Session = Depends(get_d
     admin_code = make_admin_code(set_id)
     
     # Generate QR code with special admin URL
-    qr_img = qrcode.make(f"{BASE_URL}/qr/admin-link/{admin_code}")
+    qr_img = qrcode.make(f"{public_base_url(request)}/qr/admin-link/{admin_code}")
     buf = io.BytesIO()
     qr_img.save(buf, format="PNG")
     buf.seek(0)
@@ -372,7 +431,7 @@ async def process_admin_link(
 
 
 @router.get("/sets/{set_id}/pdf")
-def generate_pdf(set_id: int, db: Session = Depends(get_db)):
+def generate_pdf(request: Request, set_id: int, db: Session = Depends(get_db)):
     """
     Generate a PDF with QR codes for a set.
     """
@@ -431,7 +490,7 @@ def generate_pdf(set_id: int, db: Session = Depends(get_db)):
     
     # Generate admin QR code
     admin_code = make_admin_code(set_id)
-    admin_qr = qrcode.make(f"{BASE_URL}/qr/admin-link/{admin_code}")
+    admin_qr = qrcode.make(f"{public_base_url(request)}/qr/admin-link/{admin_code}")
     admin_img_io = io.BytesIO()
     admin_qr.save(admin_img_io, format="PNG")
     admin_img_io.seek(0)
@@ -461,7 +520,7 @@ def generate_pdf(set_id: int, db: Session = Depends(get_db)):
     
     for idx, qr_code in enumerate(qr_codes):
         # Generate QR code image
-        qr_img = qrcode.make(f"{BASE_URL}/redeem/{qr_code.code}")
+        qr_img = qrcode.make(f"{public_base_url(request)}/redeem/{qr_code.code}")
         img_io = io.BytesIO()
         qr_img.save(img_io, format="PNG")
         img_io.seek(0)
@@ -477,7 +536,7 @@ def generate_pdf(set_id: int, db: Session = Depends(get_db)):
             Paragraph(title, subtitle_style),
             Paragraph(f"{qr_code.points} Points", styles['Normal']),
             Paragraph(qr_code.code[:8] + "...", code_style),
-            Paragraph(f"{BASE_URL}/redeem/{qr_code.code[:8]}...", code_style)
+            Paragraph(f"{public_base_url(request)}/redeem/{qr_code.code[:8]}...", code_style)
         ]
         
         row.append(cell_content)

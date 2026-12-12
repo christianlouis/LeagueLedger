@@ -52,7 +52,7 @@ The form shows one row per place, with *and below* on the last one. Rules:
 
 - whole numbers, none negative,
 - a lower place never gets more than the place above,
-- at most 30 places.
+- at most 50 places.
 
 The last value applies to every lower place. Left at the default, the league
 uses `10, 8, 6, 5, 4, 3, 2, 1`. A scheme such as `3, 2, 1, 0` gives nothing
