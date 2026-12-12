@@ -29,8 +29,8 @@
     <div class="flex flex-wrap gap-2">
       <form method="post" action="/quizmaster/pubs/{{ pub.id }}/webhooks/{{ hook.id }}/test"><input type="hidden" name="csrf_token" value="{{ csrf_token }}"><button type="submit" class="bg-kdq-gold text-kdq-deep font-bold px-3 py-2 rounded-md hover:bg-kdq-gold-hover text-sm"><i class="fas fa-paper-plane mr-1"></i>{{ _("Send test message") }}</button></form>
       <form method="post" action="/quizmaster/pubs/{{ pub.id }}/webhooks/{{ hook.id }}/toggle"><input type="hidden" name="csrf_token" value="{{ csrf_token }}"><button type="submit" class="border border-kdq-rule px-3 py-2 rounded-md text-sm">{% if hook.is_active %}{{ _("Pause") }}{% else %}{{ _("Resume") }}{% endif %}</button></form>
-      <form method="post" action="/quizmaster/pubs/{{ pub.id }}/webhooks/{{ hook.id }}/rotate"><input type="hidden" name="csrf_token" value="{{ csrf_token }}"><button type="submit" class="border border-kdq-rule px-3 py-2 rounded-md text-sm">{{ _("New secret") }}</button></form>
-      <form method="post" action="/quizmaster/pubs/{{ pub.id }}/webhooks/{{ hook.id }}/delete"><input type="hidden" name="csrf_token" value="{{ csrf_token }}"><button type="submit" class="text-red-700 hover:underline px-3 py-2 text-sm">{{ _("Delete receiver") }}</button></form>
+      <form method="post" action="/quizmaster/pubs/{{ pub.id }}/webhooks/{{ hook.id }}/rotate" data-confirm="{{ _('Create a new secret? The old one stops working at once: the receiving system needs the new secret before it accepts messages again.') }}"><input type="hidden" name="csrf_token" value="{{ csrf_token }}"><button type="submit" class="border border-kdq-rule px-3 py-2 rounded-md text-sm">{{ _("New secret") }}</button></form>
+      <form method="post" action="/quizmaster/pubs/{{ pub.id }}/webhooks/{{ hook.id }}/delete" data-confirm="{{ _('Delete this receiver? It gets no more messages. This cannot be undone.') }}"><input type="hidden" name="csrf_token" value="{{ csrf_token }}"><button type="submit" class="text-red-700 hover:underline px-3 py-2 text-sm">{{ _("Delete receiver") }}</button></form>
     </div>
   </div>
   {% endfor %}

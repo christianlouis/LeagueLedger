@@ -83,7 +83,7 @@
           </span>
         </div>
         {% if not key.revoked_at %}
-        <form method="post" action="/quizmaster/api-keys/{{ key.id }}/revoke">
+        <form method="post" action="/quizmaster/api-keys/{{ key.id }}/revoke" data-confirm="{{ _('Revoke this key? Every website or tool that uses it stops working at once. This cannot be undone.') }}">
           <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
           <button type="submit" class="text-red-700 hover:underline text-sm"><i class="fas fa-ban mr-1"></i>{{ _("Revoke") }}</button>
         </form>

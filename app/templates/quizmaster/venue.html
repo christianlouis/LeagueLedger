@@ -36,7 +36,7 @@
           <label class="text-sm flex items-center gap-1"><input type="checkbox" name="can_merge_teams" value="1" {% if grant.can_merge_teams %}checked{% endif %}> {{ _("may merge teams") }}</label>
           <span class="flex gap-3 sm:ml-auto">
             <button type="submit" name="action" value="save" class="text-irish-green font-semibold hover:underline">{{ _("Save") }}</button>
-            <button type="submit" name="action" value="remove" class="text-red-700 hover:underline">{{ _("Remove") }}</button>
+            <button type="submit" name="action" value="remove" data-confirm="{{ _('Remove this quizmaster? They can no longer enter results for this venue. You can add them again at any time.') }}" class="text-red-700 hover:underline">{{ _("Remove") }}</button>
           </span>
         </form>
         {% else %}

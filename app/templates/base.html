@@ -87,10 +87,14 @@
                     <div>
                         <h3 class="text-kdq-gold text-lg mb-4">{{ _("Account") }}</h3>
                         <ul class="space-y-2">
-                            <li><a href="/auth/login" class="hover:text-golden-ale transition">{{ _("Sign In") }}</a></li>
-                            <li><a href="/register" class="hover:text-golden-ale transition">{{ _("Register") }}</a></li>
+                            {% if user %}
                             <li><a href="/auth/profile" class="hover:text-golden-ale transition">{{ _("Profile") }}</a></li>
                             <li><a href="/dashboard" class="hover:text-golden-ale transition">{{ _("Dashboard") }}</a></li>
+                            <li><a href="/auth/logout" class="hover:text-golden-ale transition">{{ _("Log out") }}</a></li>
+                            {% else %}
+                            <li><a href="/auth/login" class="hover:text-golden-ale transition">{{ _("Sign In") }}</a></li>
+                            <li><a href="/register" class="hover:text-golden-ale transition">{{ _("Register") }}</a></li>
+                            {% endif %}
                         </ul>
                     </div>
                     

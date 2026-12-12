@@ -26,8 +26,9 @@ the league. You get it in one of three ways:
 Only admins grant the role for *every* venue of a league (league-wide
 quizmaster). Rights in an archived league no longer count.
 
-Once you have the role, **Quizmaster** appears in the user menu. It leads to
-the quizmaster page at `/quizmaster/`.
+Once you have the role, **Quizmaster** appears in the main menu (first entry
+on phones) and in the user menu, and signing in takes you straight to the
+quizmaster page at `/quizmaster/`.
 
 ## The quizmaster page
 

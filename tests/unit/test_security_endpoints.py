@@ -305,8 +305,8 @@ def test_same_origin_referer_is_accepted(client, data):
 # --- 6. Open redirect -------------------------------------------------------------------
 
 @pytest.mark.parametrize("target,expected", [
-    ("https://evil.example/phish", "/dashboard"),
-    ("//evil.example", "/dashboard"),
+    ("https://evil.example/phish", "/quizmaster/"),
+    ("//evil.example", "/quizmaster/"),
     ("/teams", "/teams"),
 ])
 def test_login_next_only_allows_relative_paths(client, data, target, expected):
@@ -329,7 +329,18 @@ def test_login_ignores_case_of_username_and_email(client, data, login_name):
         headers={"Origin": ORIGIN},
     )
     assert resp.status_code == 303
-    assert resp.headers["location"] == "/dashboard"
+    assert resp.headers["location"] == "/quizmaster/"  # an admin lands at the quizmaster page
+
+
+def test_login_lands_at_the_next_task_for_each_role(client, data):
+    """Players go to their dashboard; quizmasters, publicans and admins to /quizmaster/ (UX guide, principle 2)."""
+    resp = client.post("/auth/login", data={"username": "player", "password": "player-password-1"},
+                       headers={"Origin": ORIGIN})
+    assert resp.status_code == 303 and resp.headers["location"] == "/dashboard"
+    client.get("/auth/logout")
+    resp = client.post("/auth/login", data={"username": "boss", "password": "correct horse battery"},
+                       headers={"Origin": ORIGIN})
+    assert resp.status_code == 303 and resp.headers["location"] == "/quizmaster/"
 
 
 def test_registration_refuses_a_username_that_differs_only_in_case(client, data):
