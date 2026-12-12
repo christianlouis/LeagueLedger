@@ -5249,7 +5249,7 @@ msgid "Read leagues, tables and quiz nights, like on the website, plus what you 
 msgstr "Ligen, Tabellen und Quizabende lesen, wie auf der Website, plus alles, was Du verwaltest"
 
 msgid "Change data where you are quizmaster, publican or admin (create quiz nights, enter results)"
-msgstr "Daten ändern, wo Du Quizmaster, Wirt oder Admin bist (Quizabende anlegen, Ergebnisse eintragen)"
+msgstr "Daten ändern, wo Du Quizmaster, Publican oder Admin bist (Quizabende anlegen, Ergebnisse eintragen)"
 
 msgid "You manage: %(leagues)s"
 msgstr "Du verwaltest: %(leagues)s"
