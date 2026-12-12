@@ -789,6 +789,57 @@ class NightMailDelivery(Base):
     __table_args__ = (UniqueConstraint("user_id", "event_id", name="uq_night_mail_user_event"),)
 
 
+class PubWebhook(Base):
+    """An outbound webhook receiver of a pub (#231), e.g. Zapier or the pub's website.
+
+    LeagueLedger POSTs a signed JSON message to ``url`` whenever a night at the
+    pub is published, corrected or taken back. ``secret`` signs every delivery
+    (HMAC-SHA256, see docs/integrations/outbound-webhooks.md); the publican
+    copies it into the receiving system.
+    """
+    __tablename__ = "pub_webhooks"
+    id = Column(Integer, primary_key=True, index=True)
+    pub_id = Column(Integer, ForeignKey("pubs.id", ondelete="CASCADE"), nullable=False, index=True)
+    url = Column(String(500), nullable=False)
+    secret = Column(String(80), nullable=False)
+    is_active = Column(Boolean, nullable=False, default=True, server_default="1")
+    created_by = Column(Integer, ForeignKey("users.id", ondelete="SET NULL"), nullable=True)
+    created_at = Column(DateTime, nullable=False, default=lambda: datetime.now(timezone.utc).replace(tzinfo=None))
+    last_success_at = Column(DateTime, nullable=True)
+    last_failure_at = Column(DateTime, nullable=True)
+    last_error = Column(String(200), nullable=True)
+
+    pub = relationship("Pub")
+    deliveries = relationship("WebhookDelivery", back_populates="webhook", cascade="all, delete-orphan",
+                              passive_deletes=True)
+
+
+class WebhookDelivery(Base):
+    """One message to one pub webhook (outbox, #231).
+
+    The body is stored as sent, so retries and the signature use the exact
+    same bytes. A sender claims a row by moving ``next_attempt_at`` forward
+    (lease); a crashed sender's row is picked up again when the lease ends.
+    """
+    __tablename__ = "webhook_deliveries"
+    id = Column(Integer, primary_key=True, index=True)
+    uuid = Column(String(36), nullable=False, unique=True)
+    webhook_id = Column(Integer, ForeignKey("pub_webhooks.id", ondelete="CASCADE"), nullable=False, index=True)
+    event_id = Column(Integer, ForeignKey("events.id", ondelete="SET NULL"), nullable=True, index=True)
+    event_type = Column(String(40), nullable=False)
+    body = Column(Text, nullable=False)
+    status = Column(String(12), nullable=False, default="pending", index=True)  # pending | sent | failed
+    attempts = Column(Integer, nullable=False, default=0, server_default="0")
+    next_attempt_at = Column(DateTime, nullable=False, index=True)
+    created_at = Column(DateTime, nullable=False, default=lambda: datetime.now(timezone.utc).replace(tzinfo=None),
+                        index=True)
+    delivered_at = Column(DateTime, nullable=True)
+    last_status_code = Column(Integer, nullable=True)
+    last_error = Column(String(200), nullable=True)
+
+    webhook = relationship("PubWebhook", back_populates="deliveries")
+
+
 class EventAttendee(Base):
     __tablename__ = "event_attendees"
     id = Column(Integer, primary_key=True, index=True)

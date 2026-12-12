@@ -17,6 +17,7 @@ from sqlalchemy.orm import Session
 
 from ..db import SessionLocal
 from ..models import Event, League, User
+from ..outbound_webhooks import notify_night_change
 from ..pubs import league_frozen
 from ..quiz_results import (
     SIGNATURE_HEADER,
@@ -204,6 +205,7 @@ async def receive_quiz_results(request: Request, db: Session = Depends(get_db)):
     event.quizmaster_name = quizmaster.name or (quizmaster_user.username if quizmaster_user else None)
     event.quizmaster_id = quizmaster_user.id if quizmaster_user else None
     event.payload_hash = fingerprint
+    was_status = None if created else event.status
     event.status = STATUS_PUBLISHED
 
     rows = [
@@ -222,6 +224,7 @@ async def receive_quiz_results(request: Request, db: Session = Depends(get_db)):
     try:
         db.flush()
         replace_results(db, event, league, rows)
+        notify_night_change(db, event, was_status)
         db.commit()
     except ResultValidationError as exc:
         db.rollback()

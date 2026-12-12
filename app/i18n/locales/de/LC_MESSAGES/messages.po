@@ -5154,3 +5154,117 @@ msgstr "Das Foto konnte nicht hochgeladen werden. Versuch es noch einmal oder ni
 
 msgid "The upload could not be read. Please try again or use another browser."
 msgstr "Der Upload konnte nicht gelesen werden. Versuch es noch einmal oder nimm einen anderen Browser."
+
+msgid "Webhooks of %(pub)s"
+msgstr "Webhooks von %(pub)s"
+
+msgid "As soon as a quiz night at your pub is published, corrected or taken back, LeagueLedger sends the results to these addresses, e.g. to Zapier, Make, n8n or your own website."
+msgstr "Sobald ein Quizabend in Deinem Pub veröffentlicht, korrigiert oder zurückgezogen wird, schickt LeagueLedger die Ergebnisse an diese Adressen, z. B. an Zapier, Make, n8n oder Deine eigene Website."
+
+msgid "Every message is signed with the receiver's secret. Only team names, places and points are sent, never player names or e-mail addresses."
+msgstr "Jede Nachricht ist mit dem Geheimnis des Empfängers signiert. Es gehen nur Teamnamen, Plätze und Punkte raus, nie Spielernamen oder E-Mail-Adressen."
+
+msgid "How to check the signature"
+msgstr "So prüfst Du die Signatur"
+
+msgid "paused"
+msgstr "pausiert"
+
+msgid "Signing secret"
+msgstr "Signatur-Geheimnis"
+
+msgid "Last delivered: %(time)s"
+msgstr "Zuletzt zugestellt: %(time)s"
+
+msgid "Nothing delivered yet."
+msgstr "Noch nichts zugestellt."
+
+msgid "Last error: %(time)s, %(error)s"
+msgstr "Letzter Fehler: %(time)s, %(error)s"
+
+msgid "Send test message"
+msgstr "Testnachricht senden"
+
+msgid "Pause"
+msgstr "Pausieren"
+
+msgid "Resume"
+msgstr "Fortsetzen"
+
+msgid "New secret"
+msgstr "Neues Geheimnis"
+
+msgid "Delete receiver"
+msgstr "Empfänger löschen"
+
+msgid "Add receiver"
+msgstr "Empfänger hinzufügen"
+
+msgid "Receiver address (https)"
+msgstr "Adresse des Empfängers (https)"
+
+msgid "Latest deliveries"
+msgstr "Letzte Zustellungen"
+
+msgid "delivered"
+msgstr "zugestellt"
+
+msgid "failed"
+msgstr "fehlgeschlagen"
+
+msgid "waiting (attempt %(n)s)"
+msgstr "wartet (Versuch %(n)s)"
+
+msgid "Send again"
+msgstr "Erneut senden"
+
+msgid "Webhooks (Zapier, website)"
+msgstr "Webhooks (Zapier, Website)"
+
+msgid "Please enter the address of the receiver."
+msgstr "Bitte gib die Adresse des Empfängers ein."
+
+msgid "The address is too long."
+msgstr "Die Adresse ist zu lang."
+
+msgid "This is not a valid web address."
+msgstr "Das ist keine gültige Webadresse."
+
+msgid "Only https addresses are allowed."
+msgstr "Nur https-Adressen sind erlaubt."
+
+msgid "This address points to a private network. Use a public https address."
+msgstr "Diese Adresse zeigt in ein privates Netz. Nimm eine öffentliche https-Adresse."
+
+msgid "The host name of this address could not be found."
+msgstr "Den Hostnamen dieser Adresse gibt es nicht."
+
+msgid "A pub can have at most %(max)s receivers."
+msgstr "Ein Pub kann höchstens %(max)s Empfänger haben."
+
+msgid "This address is already a receiver."
+msgstr "Diese Adresse ist schon als Empfänger eingetragen."
+
+msgid "Receiver added. Copy the signing secret into the receiving system."
+msgstr "Empfänger hinzugefügt. Kopier das Signatur-Geheimnis ins empfangende System."
+
+msgid "New signing secret created. The old one no longer works."
+msgstr "Neues Signatur-Geheimnis erstellt. Das alte gilt nicht mehr."
+
+msgid "Receiver paused."
+msgstr "Empfänger pausiert."
+
+msgid "Receiver active again."
+msgstr "Empfänger wieder aktiv."
+
+msgid "Receiver deleted."
+msgstr "Empfänger gelöscht."
+
+msgid "Test message delivered."
+msgstr "Testnachricht zugestellt."
+
+msgid "The test message was not accepted. See the list of deliveries below."
+msgstr "Die Testnachricht wurde nicht angenommen. Schau in die Liste der Zustellungen unten."
+
+msgid "The delivery will be sent again in a moment."
+msgstr "Die Zustellung geht gleich noch einmal raus."
