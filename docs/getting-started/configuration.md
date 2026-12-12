@@ -1,9 +1,15 @@
 # Configuration
 
-LeagueLedger is configured entirely through environment variables. On start-up
-the app also reads a `.env` file in the working directory (python-dotenv), so
-for a local install you can copy `.env.template` to `.env` and fill it in.
-In Docker and Kubernetes, pass the variables to the container instead.
+LeagueLedger is configured entirely through environment variables. Start from
+`.env.template` in the repository: it lists the common settings with comments.
+In Docker and Kubernetes, pass the variables to the container (`--env-file`,
+`env_file:`, a Kubernetes `Secret`/`ConfigMap`).
+
+The app also loads a `.env` file from its working directory at start-up
+(python-dotenv, existing environment variables win), but only after the
+database settings and some base-URL values were read, and
+`python -m app.migrate` does not load it at all. For a local install, export
+the file into your shell instead: `set -a; . ./.env; set +a`.
 
 Every optional feature is **off** while its variables are empty: the matching
 buttons and pages are simply hidden.
@@ -23,7 +29,8 @@ buttons and pages are simply hidden.
 | `APP_BASE_URL` | – | Older name, only read as a fallback for e-mail links and the calendar feed when `LEAGUELEDGER_BASE_URL` is empty. |
 | `CORS_ALLOWED_ORIGINS` | – | Extra trusted origins, comma-separated (e.g. a site that embeds LeagueLedger). `*` is ignored on purpose. |
 | `SESSION_COOKIE_SECURE` | `true` for `https://` base URLs | Secure flag of the session cookie. |
-| `TZ_LOCAL` | `Europe/Berlin` | Local time zone of the quiz nights. Times are stored as naive local times; this zone is used for booking deadlines, the validity of winner cards and the night mail. The pub showcase and the calendar feed always use Europe/Berlin. |
+| `TZ_LOCAL` | `Europe/Berlin` | Local time zone of the quiz nights. Night times are stored as naive local times; this zone decides "now" for booking deadlines, the validity of winner cards, the night mail and the quiet hours of Web Push. Some outputs always label times as Europe/Berlin, whatever this value: the calendar feed, the `start` field of the Public API, outbound webhooks and the pub showcase. Instances outside that zone are not fully supported yet. |
+| `TZ` | container default (UTC) | Not read by the app itself, but some views (season plan, "upcoming nights") use the process clock to decide what "today" is. Set it to the same zone as `TZ_LOCAL` (e.g. `TZ=Europe/Berlin`) so the day boundary is right. |
 
 !!! warning "Always set `LEAGUELEDGER_BASE_URL`"
     Without it, the parts of the app fall back to different values: the
@@ -39,7 +46,7 @@ These are read by the container command in the `Dockerfile`, not by the app.
 | Variable | Default | Purpose |
 |---|---|---|
 | `FORWARDED_ALLOW_IPS` | `127.0.0.1` | IP(s) of your reverse proxy. Uvicorn runs with `--proxy-headers`; only listed proxies are trusted, so rate limits see the real client IP. |
-| `WEB_CONCURRENCY` | `1` | Uvicorn workers. Rate limits live in process memory, so keep it at 1 unless you scale with more replicas behind a load balancer and accept per-process limits. |
+| `WEB_CONCURRENCY` | `1` | Uvicorn workers per container. Rate limits live in process memory, so each extra worker raises the effective limit; prefer more replicas with one worker each, see [Scaling](../deployment/scaling.md). |
 | `MIGRATE_DB_WAIT_SECONDS` | `120` | How long `python -m app.migrate` waits for the database before giving up. |
 
 ## First admin and demo data
@@ -105,7 +112,7 @@ The boolean `MAIL_*` values are only true when they read `true` (any case).
 | `MCP_ENABLED` | `true` turns on the MCP server (`/mcp`). | [MCP Server](../integrations/mcp.md) |
 | `STRIPE_SECRET_KEY`, `STRIPE_WEBHOOK_SECRET` | Paid table bookings (tickets). | [Table booking](../integrations/table-booking.md) |
 | `APPLE_WALLET_*`, `GOOGLE_WALLET_*` | Team passes for Apple and Google Wallet. PEM values can also be given as a file path in `<NAME>_FILE`. | [Wallet Passes](../integrations/wallet-passes.md) |
-| `CUSTOM_DOMAINS_ENABLED`, `CUSTOM_DOMAIN_PROXY_SECRET`, `CUSTOM_DOMAIN_CNAME_TARGET` | Pubs on their own domain (CNAME target default `pubs.leagueledger.net`). | [Pub Showcase](../integrations/pub-showcase.md) |
+| `CUSTOM_DOMAINS_ENABLED`, `CUSTOM_DOMAIN_PROXY_SECRET`, `CUSTOM_DOMAIN_CNAME_TARGET` | Pubs on their own domain. The CNAME target defaults to the hosted instance's `pubs.leagueledger.net`; self-hosters set their own. | [Pub Showcase](../integrations/pub-showcase.md#own-domain) |
 
 ## Optional features
 
@@ -113,11 +120,12 @@ The boolean `MAIL_*` values are only true when they read `true` (any case).
 |---|---|---|
 | `ANTHROPIC_API_KEY` | – | Lets quizmasters photograph the score sheet instead of typing it ([Quizmaster Results](../user-guide/quizmaster.md)). |
 | `SCORE_SHEET_MODEL` | `claude-sonnet-5-5` | Model for reading score sheets. |
-| `SCORE_SHEET_EFFORT` | `low` | `low`, `medium`, `high`, `xhigh` or `max`. |
+| `SCORE_SHEET_EFFORT` | `low` | `low`, `medium`, `high`, `xhigh` or `max`. Other values fall back to `low`. |
+| `ANTHROPIC_BASE_URL` | Anthropic API | Read by the Anthropic SDK, not by LeagueLedger. Point it at an Anthropic-compatible gateway (for example a LiteLLM proxy) if you do not call the Anthropic API directly. The gateway must support the Messages API with image input, `output_config.effort` and JSON-schema output. |
 | `VAPID_PUBLIC_KEY` / `VAPID_PRIVATE_KEY` | – | Web Push notifications. Create a pair with `python -m app.push --generate-keys`. |
 | `VAPID_SUBJECT` | `mailto:` + `ADMIN_EMAIL` | Contact sent to push services. |
 | `PUSH_MAX_AGE_DAYS` | `2` | Nights older than this get no "results are out" push. |
-| `PUB_GROUPS_ENABLED` | off | Pub groups with a joint group table (`/leaderboard/groups/<slug>`). |
+| `PUB_GROUPS_ENABLED` | off | Pub groups with a joint group table (`/leaderboard/groups/<slug>`, managed at `/admin/pub-groups`). |
 | `MAX_PROFILE_PICTURE_BYTES` | `2097152` (2 MB) | Upload limit for profile pictures. |
 
 Boolean feature switches (`MCP_ENABLED`, `PUB_GROUPS_ENABLED`,
@@ -131,6 +139,10 @@ accept `1`, `true`, `yes` or `on`.
 | `SENTRY_DSN` | – | Enables Sentry. No cookies, request bodies, query strings, auth headers or local variables are sent. |
 | `SENTRY_ENVIRONMENT` | value of `LEAGUELEDGER_ENV` | Environment tag in Sentry. |
 | `SENTRY_TRACES_SAMPLE_RATE` | `0` | Share of requests sent as performance traces (0.0–1.0). |
+| `SENTRY_RELEASE` | – | Read by the Sentry SDK; tags events with a version. |
+
+How each optional feature is switched on, and what it needs besides the
+variables, is described in [Optional Features](../deployment/optional-features.md).
 
 ## Settings that are not environment variables
 

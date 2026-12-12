@@ -17,12 +17,14 @@ A read-only overview with links into the other sections:
 | --- | --- |
 | **Users** | Total, active, verified, admins, new in the last 30 days; link *Manage Users*. |
 | **Teams** | Total, active, with and without the public flag; link *Manage Teams*. |
-| **Events** | Past and upcoming quiz nights (cancelled ones not counted), the next one; link *Manage Events*. |
-| **System** | Whether the database answers, and the uptime of the host machine. |
+| **Events** | Past and upcoming quiz nights (upcoming ones without cancelled nights), the next one; link *Manage Events*. |
+| **System** | Whether the database answers, and the uptime of the host machine. The *Errors* count and the *System Settings* link are placeholders without function. |
 
 Below the cards: new users per month, teams by number of members and the
-next upcoming nights (with *Add Event*). The
-buttons at the top lead to the **Audit log** and to **Manage All Models**.
+next upcoming nights (with *Add Event*). The section *Top Events by
+Attendance* reads the old event-attendee table and stays empty, because
+check-ins are stored as players of a night. The buttons at the top lead to
+the **Audit log** and to **Manage All Models**.
 
 ## Generic admin (`/admin/models`)
 
@@ -52,9 +54,12 @@ Things to know about the generic forms:
   `is_admin` is logged as `elevate`/`demote`, creating or deleting a
   quizmaster or publican row as a role grant/revoke.
 
-The same page has quick actions: **Manage Leagues**, **Pubs**, **Audit log**,
-**QR Code Dashboard** (`/qr/`), **Generate QR Code (10 points)** (one
-single-use code of the default league outside any set, returned as an image) and **View Teams**.
+The same page has quick actions: **Manage Leagues**, **Manage Pubs**,
+**Audit log**, **QR Code Dashboard** (`/qr/`), **Generate QR Code (10
+points)** (one single-use code of the default league outside any set,
+returned as an image) and **View Teams**. The **Statistics Dashboard** links
+on this page point to `/admin/dashboard`, which does not exist (`404`); the
+dashboard is at `/admin/`.
 
 ## Dedicated admin pages
 
@@ -64,14 +69,19 @@ the generic admin where they exist:
 | Page | Path | Content |
 | --- | --- | --- |
 | Leagues | `/admin/leagues` | Leagues, scoring rules, ranks, seasons, invitations. See [League Management](league-management.md). |
-| Pubs | `/admin/pubs` | Pubs (name, slug, city, website, active), their publicans, the leagues they run (link, unlink, or create a house league), and the KaufDeinQuiz subscription reference ([Entitlements](../integrations/entitlements.md)). The pub page, news, bookings and own domain are managed from the quizmaster area; see [Pub Showcase](../integrations/pub-showcase.md) and [Table Booking](../integrations/table-booking.md). |
-| Pub groups | `/admin/pub-groups` | Networks of pubs with a joint group table. Only when `PUB_GROUPS_ENABLED` is set; otherwise `404`. |
+| Pubs | `/admin/pubs` | Pubs, their publicans, the leagues they run and the KaufDeinQuiz subscription. See [Pubs & Pub Groups](pubs.md). The showcase, news, bookings and own domain are edited in the quizmaster area (`/quizmaster/pubs/<id>/edit`); see [Pub Showcase](../integrations/pub-showcase.md) and [Table Booking](../integrations/table-booking.md). |
+| Pub groups | `/admin/pub-groups` | Networks of pubs with a joint group table. Only when `PUB_GROUPS_ENABLED` is set; otherwise `404`. See [Pubs & Pub Groups](pubs.md#pub-groups). |
+| Setup wizard | `/quizmaster/setup` | Create a pub and set it up step by step. See the [Publican Guide](../user-guide/publican.md#setting-up-a-new-pub). |
 | QR codes | `/qr/` | QR sets, point codes, PDFs and admin links. See [QR Code Management](qr-code-management.md). |
 | Audit log | `/admin/audit` | See below. |
 
-Quiz nights, results, the season plan and venue settings are not in the
-admin area: admins use the quizmaster area (`/quizmaster/`) with rights for
-every league. See [Event Management](event-management.md).
+Quiz nights, results, the season plan, venue settings, certificates, API keys
+and pub webhooks are not in the admin area: admins use the quizmaster area
+(`/quizmaster/`) with rights for every active league (group leagues excluded).
+An admin reaches a venue page directly with
+`/quizmaster/venue?league_id=<id>&venue=<name>`. See
+[Event Management](event-management.md) and the
+[Quizmaster Guide](../user-guide/quizmaster.md).
 
 ## Audit log
 
@@ -81,15 +91,30 @@ shows who (user id plus a snapshot of the username, kept when the account is
 deleted), when (UTC), the action, the record (type, id, short label) and a
 compact diff of the changed fields.
 
-Logged actions: create/update/delete in the generic admin and in the league,
-pub and pub-group admin, archive/restore of leagues, admin rights (the one-time
-setup elevation and toggling `is_admin` on a user: "elevate"/"demote"),
-quizmaster and publican grants and revokes (admin, publican venue page and
-accepted invitations; the inviter is kept in `invited_by`), invitations
-sent/resent/revoked, team merges, table bookings (admin cancel of a paid table,
-paid out, refunded), a pub's own domain, QR sets and codes (also `/qr/generate`),
-issued QR admin links and codes linked to a night, and venue renames. The entry
-is written in the same database transaction as the action.
+Logged actions:
+
+- create/update/delete in the generic admin and in the league, pub and
+  pub-group admin; archive/restore of leagues; scoring changes;
+- admin rights: the one-time setup elevation and toggling `is_admin` on a
+  user ("elevate"/"demote");
+- quizmaster and publican grants and revokes (admin pages, venue page, setup
+  wizard and accepted invitations; the inviter is kept in `invited_by`) and
+  changes of a quizmaster's extra rights;
+- invitations sent, resent and revoked;
+- setup wizard: league created, points changed, season created, trial night
+  deleted (with the teams it removed);
+- team merges and venue renames;
+- API keys created and revoked, and nights planned through an API key or the
+  MCP server;
+- table bookings: admin cancel of a paid table, paid out, refunded;
+- a pub's own domain;
+- QR sets and codes (also `/qr/generate`), issued QR admin links and codes
+  linked to a night.
+
+Not logged: entering and correcting results (each night has its own change
+log under **Changes** on its edit page), showcase texts and news, booking
+settings, pub webhooks and the pub's subscription box. The entry is written
+in the same database transaction as the action.
 
 Secrets are never stored: fields named like a password, token, secret, key,
 hash or code (QR codes and invitation links are bearer tokens) appear as `***`,
@@ -111,9 +136,9 @@ python -m app.admin_audit prune            # default: older than 365 days
 python -m app.admin_audit prune --days 180 # shorter retention
 ```
 
-Production runs it as a daily Kubernetes CronJob (app image, same database
-environment as the app, command `python -m app.admin_audit prune`); the
-manifest lives in the cluster state repository.
+Run it daily, for example as a cron job or a Kubernetes CronJob with the app
+image and the same database environment as the app (command
+`python -m app.admin_audit prune`).
 
 ## Backups
 
@@ -128,3 +153,4 @@ The admin area has no backup function. Back up the database as described in
 - [Team Management](team-management.md)
 - [QR Code Management](qr-code-management.md)
 - [Event Management](event-management.md)
+- [Pubs & Pub Groups](pubs.md)

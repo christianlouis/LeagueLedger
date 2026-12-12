@@ -15,6 +15,18 @@ with permission, manage quiz nights (#178).
 Database tables `mcp_oauth_clients`, `mcp_oauth_codes`, `mcp_oauth_grants`
 come with Alembic revision `0018_mcp_oauth`.
 
+Check that it is on:
+
+```bash
+curl -s https://quiz.example.org/.well-known/oauth-protected-resource/mcp
+curl -s https://quiz.example.org/.well-known/oauth-authorization-server/oauth
+curl -si -X POST https://quiz.example.org/mcp | head -1   # 401 without a token
+```
+
+The MCP and OAuth paths bypass the session cookie, the CSRF origin check and
+the app's CORS settings; they use bearer tokens and bring their own CORS
+handling. A reverse proxy must pass the `Authorization` header through.
+
 ## Connect Claude
 
 Add a custom connector with the URL `https://app.leagueledger.net/mcp`. Claude

@@ -88,7 +88,8 @@ ruff check .
 | **Tailwind CSS** | The stylesheet `app/static/css/tailwind.min.css` is prebuilt and committed. After adding or changing Tailwind classes in templates or scripts, run `./scripts/build-css.sh` (needs Node) and commit the result. |
 | **Translations** | German is the default language. Every `_("…")` text in a template needs a German translation in `app/i18n/locales/de/LC_MESSAGES/messages.po`, written with *du*, never *Sie*. `tests/unit/test_i18n_complete.py` checks this. |
 | **Migrations** | Schema changes go into a new Alembic revision; never edit an existing one. CI migrates empty and legacy databases on MySQL 8 and PostgreSQL and runs `alembic check`. See [Database Migrations](development/database-migrations.md). |
-| **Docker image** | Pull requests build the image without publishing it. |
+| **Docker image** | Pull requests build the image without publishing it (workflow `docker-build.yml`). Check `Dockerfile` changes with `docker build .`. |
+| **Docs** | The *Docs* workflow runs `mkdocs build --strict` when `docs/` or `mkdocs.yml` change (see below). |
 
 ## Documentation
 
@@ -105,6 +106,14 @@ errors. `mkdocs serve` gives a live preview on <http://127.0.0.1:8000>. Every
 new page must also be added to `nav` in `mkdocs.yml`. Use relative links to
 `.md` files.
 
+## Where to start
+
+Read [Architecture](development/architecture.md) first: it shows the parts
+of the app, the request path, the permission model and the background jobs.
+[Backend Development](development/backend-dev.md) walks through adding a
+route and a database change, [Frontend Development](development/frontend-dev.md)
+covers templates, the CSP rules, Tailwind and translations.
+
 ## Pull requests
 
 1. Open or pick an issue on
@@ -114,11 +123,14 @@ new page must also be added to `nav` in `mkdocs.yml`. Use relative links to
 3. Add or update tests and documentation with the code change.
 4. Run the tests, `ruff check .` and, for docs changes, the strict docs build.
 5. Open the pull request against `main`. The *Python tests* workflow runs the
-   Tailwind check, Ruff, pytest and the MySQL/PostgreSQL migration jobs; all
-   of them must pass.
+   Tailwind check, Ruff, pytest and the MySQL/PostgreSQL migration jobs; the
+   Docker build and, for documentation changes, the *Docs* workflow run as
+   well. All of them must pass.
 
-Pushes to `main` publish a new Docker image. Deployment to production is a
-separate, manual workflow and not part of a pull request.
+Pushes to `main` and `develop` and `v*` tags publish a Docker image.
+Deployment to production is a separate, manual workflow and not part of a
+pull request. The workflows are described in
+[Testing](development/testing.md#continuous-integration).
 
 Never commit secrets: `.env` stays local, `.env.template` only holds empty
 values or examples.

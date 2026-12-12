@@ -3,8 +3,14 @@
 The morning after a published quiz night, players who opted in get one mail
 with their team's place and quiz points, the league points, the season table
 (top 5 plus their own team), the next planned night and links to the night
-and league pages (issue #229). The app itself runs no background scheduler:
-a Kubernetes CronJob runs `python -m app.night_mail` from the normal app image.
+and league pages (issue #229). The same job also sends the Web Push
+notification "results are out" to players who switched push on (see
+[Optional Features](optional-features.md#web-push-notifications)).
+
+The web app does not send these itself: a scheduled job runs
+`python -m app.night_mail` from the normal app image, for example a
+Kubernetes CronJob, a host cron entry or a small loop container (see the
+examples below).
 
 ## Who gets a mail
 
@@ -25,8 +31,8 @@ a Kubernetes CronJob runs `python -m app.night_mail` from the normal app image.
 
 ## When
 
-A night becomes due at **09:00 Europe/Berlin on the day after** it took
-place. A night published later than that is mailed on the next job run.
+A night becomes due at **09:00 on the day after** it took place
+(`NIGHT_MAIL_SEND_HOUR`, local time in `TZ_LOCAL`, default Europe/Berlin). A night published later than that is mailed on the next job run.
 Nights older than `NIGHT_MAIL_MAX_AGE_DAYS` (default 7) are never mailed, so
 switching the job on does not mail the whole history.
 
@@ -35,8 +41,8 @@ switching the job on does not mail the whole history.
 Before a mail is sent, a row in `night_mail_deliveries` (unique per user and
 night) is claimed. A second run, a retry or a parallel job finds the row and
 skips the mail. If the job dies between claim and send, that one mail is not
-repeated (at most once). SMTP errors mark the row `failed`; later runs retry
-it up to 3 times.
+repeated (at most once). SMTP errors mark the row `failed`; later runs try
+again, up to 3 attempts in total.
 
 Data protection: at the end of every run, delivery rows older than 90 days
 are deleted (they only exist to keep the job idempotent). Deleting an account
@@ -71,17 +77,30 @@ The job needs the same environment as the web deployment:
 
 | Variable | Purpose |
 | --- | --- |
-| `DB_HOST`, `DB_PORT`, `DB_NAME`, `DB_USER`, `DB_PASS` | database |
+| `DATABASE_URL` or `DB_DRIVER`, `DB_HOST`, `DB_PORT`, `DB_NAME`, `DB_USER`, `DB_PASS` | database (the primary, same as the web app) |
 | `MAIL_SERVER`, `MAIL_PORT`, `MAIL_USERNAME`, `MAIL_PASSWORD`, `MAIL_FROM`, `MAIL_FROM_NAME`, `MAIL_STARTTLS`, `MAIL_SSL_TLS` | SMTP (same as invitation and verification mails) |
 | `LEAGUELEDGER_BASE_URL` | links in the mail, e.g. `https://leagueledger.example.com` |
 | `SECRET_KEY` | **must be the web app's key**, otherwise the unsubscribe links do not verify |
 | `NIGHT_MAIL_SEND_HOUR` | optional, default `9` (local hour on the day after the night) |
 | `NIGHT_MAIL_MAX_AGE_DAYS` | optional, default `7` |
 | `TZ_LOCAL` | optional, default `Europe/Berlin` |
+| `VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY`, `VAPID_SUBJECT`, `PUSH_MAX_AGE_DAYS` | optional, for the "results are out" push |
 
-`python -m app.night_mail --dry-run` only logs how many mails are due.
+`python -m app.night_mail --dry-run` only logs how many mails are due; it
+sends no mail and no push.
 
-## CronJob
+## Scheduling
+
+Without Kubernetes, any scheduler works as long as only one run happens at a
+time. Host cron with Docker Compose:
+
+```cron
+*/15 * * * * cd /srv/leagueledger && docker compose exec -T app python -m app.night_mail
+```
+
+or the `jobs` loop service shown in [Docker Deployment](docker.md#example-production-composeyaml-with-postgresql).
+
+### Kubernetes CronJob
 
 Runs every 15 minutes, so a night published after 09:00 goes out shortly
 after publishing. `concurrencyPolicy: Forbid` avoids overlapping runs (the
@@ -113,11 +132,11 @@ spec:
             runAsUser: 10001
           containers:
             - name: night-mail
-              image: ghcr.io/christianlouis/leagueledger:latest  # same tag as the web deployment
+              image: ghcr.io/christianlouis/leagueledger:sha-<commit>  # same tag as the web deployment
               command: ["python", "-m", "app.night_mail"]
               envFrom:
                 - secretRef:
-                    name: leagueledger-env       # DB_*, MAIL_*, SECRET_KEY: same as the web pod
+                    name: leagueledger-env       # DATABASE_URL, MAIL_*, SECRET_KEY: same as the web pod
                 - configMapRef:
                     name: leagueledger-config    # LEAGUELEDGER_BASE_URL etc.
               resources:
@@ -129,6 +148,8 @@ spec:
 ```
 
 The job exits non-zero only when every mail of a run failed (e.g. SMTP down),
-so the failed job shows up in monitoring while single bounces do not.
+so the failed job shows up in monitoring while single bounces do not. Push
+errors never fail the job. The last log line summarises the run:
+`Night mail: <n> nights, <n> sent, <n> failed, <n> skipped, <n> old deliveries pruned`.
 The web pod must have run the migrations (`0013_night_mail`) before the job
 starts; the image's normal start does that.

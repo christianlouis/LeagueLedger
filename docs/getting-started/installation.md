@@ -34,8 +34,13 @@ cp .env.template .env
 Edit `.env` to configure your environment variables (see the
 [Configuration Guide](configuration.md)). The development stack in
 `docker-compose.yml` sets the database and Mailpit settings itself and passes
-`SECRET_KEY`, `ADMIN_EMAIL`, `ADMIN_PASSWORD` and the OAuth credentials through
-from `.env`.
+only a few values through from `.env`: `SECRET_KEY`, `ADMIN_EMAIL`,
+`ADMIN_PASSWORD`, `LEAGUELEDGER_BASE_URL` and the credentials of the Authentik,
+Google, Apple, GitHub, Facebook, LinkedIn and netID logins (Microsoft and
+Discord are commented out). Because the source folder is mounted into the container, the app also loads
+`.env` at start-up; values set in `docker-compose.yml` win. To be sure a
+variable reaches every part of the app (and `python -m app.migrate`), add it
+to the `environment:` block of the `app` service.
 
 ### Step 3: Start with Docker Compose
 
@@ -133,9 +138,11 @@ MAIL_FROM_NAME=LeagueLedger
 psycopg 3 driver, `mysql://` URLs use PyMySQL. All options are described in the
 [Configuration Guide](configuration.md).
 
-The app reads `.env` on start-up, but `python -m app.migrate` only sees real
-environment variables. Export them in your shell first (for example
-`set -a; . ./.env; set +a` on macOS/Linux).
+Export the variables into your shell before running the commands below, for
+example `set -a; . ./.env; set +a` on macOS/Linux. `python -m app.migrate`
+does not read `.env` at all, and the app reads it only after the database
+settings and a few base-URL values have already been taken from the
+environment, so a value that exists only in `.env` can be missed.
 
 ### Step 5: Initialize the Database
 
@@ -153,18 +160,22 @@ uvicorn app.main:app --reload
 ```
 
 `--reload` is for local development only. The production image runs
-`python -m app.migrate` and then `uvicorn app.main:app --host 0.0.0.0 --port 8000 --proxy-headers`
-without `--reload`.
+`python -m app.migrate` and then
+`uvicorn app.main:app --host 0.0.0.0 --port 8000 --proxy-headers --forwarded-allow-ips "$FORWARDED_ALLOW_IPS" --workers "$WEB_CONCURRENCY"`
+without `--reload` (see [Docker Deployment](../deployment/docker.md)).
 
 The application should now be accessible at `http://localhost:8000`.
 
 ## Verifying the Installation
 
-After installation, you can verify that LeagueLedger is working correctly by:
+After installation, check that LeagueLedger is working:
 
-1. Opening your browser and navigating to `http://localhost:8000`
-2. Creating a new user account via the registration page
-3. Logging in with your new credentials
+1. `curl -s http://localhost:8000/healthz` answers `{"status": "ok"}` once the
+   migrations are done and the database answers (`503` with
+   `{"status": "starting"}` or `{"status": "database_unavailable"}` otherwise).
+2. Open `http://localhost:8000` in your browser.
+3. Sign in with the first admin account (see below), or register a new account.
+   Registration sends a verification mail, so SMTP (or Mailpit) must work.
 
 ### First admin account
 

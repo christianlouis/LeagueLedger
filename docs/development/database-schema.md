@@ -8,8 +8,8 @@ All tables are SQLAlchemy models in `app/models.py`, on one declarative
 
 | Database | Status |
 | --- | --- |
-| **PostgreSQL 14+** | Supported (psycopg 3 driver). The target for production, see [PostgreSQL & Replicas](../deployment/postgresql.md). CI tests 16. |
-| **MySQL 8 / MariaDB** | Supported (PyMySQL driver). Still the default when only `DB_*` variables are set (`DB_DRIVER=mysql`), and what `docker-compose.yml` starts. |
+| **PostgreSQL** | Supported (psycopg 3 driver). The target for production, see [PostgreSQL & Replicas](../deployment/postgresql.md). CI tests version 16. |
+| **MySQL 8** | Supported (PyMySQL driver). Still the default when only `DB_*` variables are set (`DB_DRIVER=mysql`), and what `docker-compose.yml` starts. CI tests 8.0. A `mariadb://` URL is mapped to the same driver, but MariaDB is not tested. |
 | **SQLite** | Only for unit tests and quick local experiments. The migration lock is a no-op on SQLite; do not use it with several processes or in production. |
 
 The connection comes from `DATABASE_URL` or `DB_DRIVER` + `DB_HOST`,
@@ -21,12 +21,22 @@ token hashes) never show up in error messages.
 
 The core relations:
 
-* `leagues` 1–n `teams`, `seasons`, `events` (quiz nights), `qr_codes`
+* `leagues` 1–n `teams`, `seasons`, `events` (quiz nights), `qr_sets`, `qr_codes`
 * `users` n–m `teams` through `team_membership`
 * `events` 1–n `event_results` (one row per team) and `event_players`
 * `qr_codes` 1–n `qr_redemptions`
-* `pubs` 1–n `leagues` (house league, `leagues.pub_id`), `pub_tables`
+* `pubs` 1–n `leagues` (house league, `leagues.pub_id`), `pub_tables`,
+  `pub_news`, `pub_publicans`, `pub_webhooks`
 * `pub_tables` × `events` → `table_bookings`
+* `pub_groups` n–m `pubs` through `pub_group_members`; a group league has
+  `leagues.pub_group_id`
+* `users` 1–n `league_quizmasters`, `venue_publicans`, `pub_publicans`
+  (the role grants)
+
+League tables are not stored. They are computed on every request from
+`event_results` and the league's scoring rules, plus `qr_redemptions` for QR
+points, so a change to the rules also changes past tables (that is why
+`league_changes` exists).
 
 A **league** is the central unit: teams, seasons, quiz nights (`events`), QR
 codes, quizmaster grants and API keys all belong to one league. A **pub**
@@ -39,10 +49,10 @@ name (`events.location`, `league_quizmasters.venue`, `venue_publicans.venue`).
 
 | Table | Model | Purpose |
 | --- | --- | --- |
-| `users` | `User` | Accounts: login data, profile, `is_admin`, language, privacy settings, night-mail consent |
+| `users` | `User` | Accounts: login data, profile, `display_name` (public name), `is_admin`, `is_active`, `is_verified`, language, privacy settings (JSON), night-mail consent |
 | `oauth_accounts` | `OAuthAccount` | Social logins linked to a user |
 | `system_settings` | `SystemSettings` | One row; `setup_completed` |
-| `user_points`, `event_attendees` | `UserPoints`, `EventAttendee` | Per-user points records; attendance with check-in time |
+| `user_points`, `event_attendees` | `UserPoints`, `EventAttendee` | Legacy per-user points and attendance records: no code writes them any more, they are only included in the data export and removed with the account. Check-ins and player lists are `event_players` |
 
 ### Leagues, teams and quiz nights
 
@@ -50,7 +60,7 @@ name (`events.location`, `league_quizmasters.venue`, `venue_publicans.venue`).
 | --- | --- | --- |
 | `leagues` | `League` | Name, unique `slug`, scoring rules (`placement_points`, `qr_points_tiebreaker`, `result_rounds`), rank tiers, guest rule, optional `pub_id` / `pub_group_id` |
 | `seasons` | `Season` | Date range per league, optional `halfway_date`; unique `(league_id, name)` |
-| `teams` | `Team` | Belongs to a league; unique `(league_id, name)` |
+| `teams` | `Team` | Belongs to a league; unique `(league_id, name)`; `is_public`, `is_open` (join without approval), optional `owner_id` |
 | `team_aliases` | `TeamAlias` | Other spellings of a team name in a league (used when results come in) |
 | `team_membership` | `TeamMembership` | User ↔ team, with `is_captain` / `is_admin` |
 | `team_join_requests` | `TeamJoinRequest` | Pending join requests with a token for approve/deny links |
@@ -120,7 +130,11 @@ Profile pictures are the exception: they are files on disk (see
   indexes on `lower(...)` (prefix `uq_ci_`) that mirror MySQL's
   case-insensitive collation. They are not in the models.
 * **Timestamps** are naive `DateTime`. Quiz night times are the venue's local
-  time (Europe/Berlin); bookkeeping times such as `hold_until` are UTC.
+  time (Europe/Berlin); bookkeeping times such as `hold_until`, `created_at`
+  of the newer tables and every API-key, MCP, wallet and push timestamp are
+  UTC. A few older logs (`qr_redemptions.redeemed_at`, `event_changes`,
+  `league_changes`) use the server's local time so they read like the quiz
+  night. Check the comment on the column before comparing times.
 
 ## Migrations
 

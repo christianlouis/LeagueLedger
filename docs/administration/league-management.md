@@ -9,8 +9,10 @@ ranks, guest list) apply to every table of the league.
 
 All pages and actions on this page require admin rights (`is_admin`).
 Visitors are sent to the login, other signed-in users get `403 Forbidden`.
-Publicans can set the points scheme in the setup wizard before their first
-night; everything else here is admin-only. See
+Pub publicans can create their pub's first league, set its points scheme
+before the first published night and add a season in the
+[setup wizard](../user-guide/publican.md#setting-up-a-new-pub); everything
+else here is admin-only. See
 [Roles and Permissions](roles-and-permissions.md).
 
 ## The league list
@@ -135,7 +137,17 @@ Limits: the same address cannot be mailed again within 10 minutes, and one
 person sends at most 50 invitation mails per day. Publicans of a pub are
 invited from the pub's admin page instead. See
 [User Management](user-management.md) and
-[Quizmaster Results](../user-guide/quizmaster.md#invitations-by-e-mail).
+[Publican Guide](../user-guide/publican.md#invitations).
+
+## Leagues of a pub or a group
+
+A league can belong to a **pub** (its house league) or to a **pub group**
+(a group league that only carries the seasons of the group table). Both links
+are managed on the pub and group admin pages, not here; see
+[Pubs & Pub Groups](pubs.md). A pub's league uses the pub's name as venue
+for every planned night, its pub publicans get publican rights in it, and it
+is paused when the pub's subscription ends. Group leagues do not appear in
+the quizmaster area.
 
 ## On other websites
 
