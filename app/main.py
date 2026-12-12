@@ -25,12 +25,16 @@ from .views import admin_pubs
 from .views import invitations
 from .views import pub_pages
 from .views import bookings
+from .views import pub_webhooks
 from .views import night_mail as night_mail_views
 from .views import entitlements
 from .views import pub_setup
+from .views import wallet as wallet_views
+from .views import api_v1
+from .views import api_keys as api_keys_view
 from .custom_domains import CustomDomainMiddleware
 from .templates_config import templates
-from .views import qr, redeem, teams, admin, leaderboard, leagues, dashboard, static, pages, auth, convenience, setup, quiz_results, quizmaster, public, checkin, schedule, calendar, health
+from .views import qr, redeem, teams, admin, leaderboard, leagues, dashboard, static, pages, auth, convenience, setup, quiz_results, quizmaster, public, checkin, schedule, calendar, health, pwa
 from .db_init import init_db
 from .auth.middleware import SessionAuthBackend, on_auth_error
 from .csrf import OriginCheckMiddleware
@@ -38,6 +42,8 @@ from .security_headers import SecurityHeadersMiddleware
 from .language import apply_language_switch
 from .security_config import get_allowed_origins, get_secret_key, session_cookie_secure
 from .monitoring import init_sentry
+from .mcp_server import mcp_enabled
+from .views import mcp_consent
 
 # Configure logging
 logging.basicConfig(level=logging.INFO)
@@ -106,6 +112,19 @@ app.add_middleware(
     allow_methods=["GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"],
     allow_headers=["*"],
 )
+
+# MCP server (#178, MCP_ENABLED): /mcp, /oauth/* and the OAuth metadata go to the
+# MCP app before session, CSRF and CORS handling - they use bearer tokens and
+# client credentials, never the session cookie, and bring their own CORS.
+if mcp_enabled():
+    from .db import SessionLocal
+    from .mcp_server.app import McpApp, McpDispatchMiddleware
+    from .security_config import get_base_url
+
+    app.state.mcp = McpApp(SessionLocal, SECRET_KEY, get_base_url(), trusted_origins=ALLOWED_ORIGINS)
+    app.add_middleware(McpDispatchMiddleware, mcp_app=app.state.mcp)
+else:
+    app.state.mcp = None
 
 # Outermost: per-request CSP nonce + security headers on every response
 # (strict Content-Security-Policy; only /embed/ may be framed, see app/security_headers.py).
@@ -188,6 +207,31 @@ async def _booking_housekeeping_loop():
         await asyncio.sleep(300)
 
 
+async def _outbound_webhook_loop():
+    """Every 30 seconds: send due pub webhooks (#231). Safe with several replicas."""
+    from . import outbound_webhooks
+    while True:
+        try:
+            stats = await asyncio.to_thread(outbound_webhooks.run_once)
+            if stats.get("sent") or stats.get("failed"):
+                logger.info("Pub webhooks: %s", stats)
+        except Exception:
+            logger.exception("Pub webhook round failed")
+        await asyncio.sleep(outbound_webhooks.POLL_SECONDS)
+
+
+async def _wallet_refresh_loop():
+    """Every 10 minutes: refresh Apple/Google Wallet passes whose content changed (#180).
+    Does nothing while neither wallet is configured."""
+    from .wallet import run_refresh
+    while True:
+        try:
+            await asyncio.to_thread(run_refresh)
+        except Exception:
+            logger.exception("Wallet refresh round failed")
+        await asyncio.sleep(600)
+
+
 # Initialize database on startup
 @app.on_event("startup")
 async def startup_db_client():
@@ -206,12 +250,24 @@ async def startup_db_client():
         health.mark_ready()
         # Release expired payment holds and delete booking contacts 28 days after the night.
         app.state.booking_housekeeping = asyncio.create_task(_booking_housekeeping_loop())
+        # Outbound webhooks of the pubs (published/corrected nights).
+        app.state.outbound_webhooks = asyncio.create_task(_outbound_webhook_loop())
+        # Wallet passes follow the league table (push to iPhones, PATCH to Google).
+        app.state.wallet_refresh = asyncio.create_task(_wallet_refresh_loop())
         if success:
             logger.info("Database setup completed successfully")
         else:
             logger.warning("Database initialization completed with errors")
     else:
         logger.error("Failed to connect to database, application may not function correctly")
+    if app.state.mcp is not None:
+        await app.state.mcp.start()
+
+
+@app.on_event("shutdown")
+async def stop_mcp():
+    if app.state.mcp is not None:
+        await app.state.mcp.stop()
 
 # Mount static files
 app.mount("/static", StaticFiles(directory="app/static"), name="static")
@@ -257,9 +313,12 @@ app.include_router(bookings.router, prefix="/pubs", tags=["pubs"])  # table book
 app.include_router(bookings.guest_router, prefix="/bookings", tags=["pubs"])  # guest's own booking
 app.include_router(bookings.webhook_router, prefix="/api/stripe", tags=["Payments"])  # Stripe webhook (signed)
 app.include_router(bookings.manage_router, prefix="/quizmaster/pubs", tags=["Quizmaster"])  # seat plan, bookings, payout
+app.include_router(pub_webhooks.manage_router, prefix="/quizmaster/pubs", tags=["Quizmaster"])  # outbound webhooks (#231)
 app.include_router(dashboard.router, prefix="/dashboard", tags=["Dashboard"])
 app.include_router(public.api_router, prefix="/api/public", tags=["Public API"])  # read-only league tables (JSON)
 app.include_router(public.embed_router, tags=["Embed"])  # iframe widget for pub websites
+api_v1.install(app)  # stable public API v1 with API keys and rate limits (#177)
+app.include_router(api_keys_view.router, prefix="/quizmaster/api-keys", tags=["Quizmaster"])  # key management (#177)
 app.include_router(checkin.router, prefix="/checkin", tags=["Check-in"])  # player check-in per quiz night
 app.include_router(quiz_results.router, prefix="/api", tags=["Quiz results"])  # Signed result webhook (#187)
 app.include_router(entitlements.router, prefix="/api", tags=["Entitlements"])  # Pub-Abo from KaufDeinQuiz (#221)
@@ -270,5 +329,10 @@ app.include_router(calendar.router, prefix="/leagues", tags=["Calendar"])  # ICS
 app.include_router(invitations.router, prefix="/invitations", tags=["Invitations"])  # send/resend/revoke (#214)
 app.include_router(invitations.accept_router, prefix="/invite", tags=["Invitations"])  # link from the mail
 app.include_router(night_mail_views.router, prefix="/mail", tags=["Night mail"])  # unsubscribe link (#229)
+app.include_router(pwa.router, tags=["PWA"])  # manifest, /sw.js, offline pages (#181)
+app.include_router(wallet_views.router, prefix="/wallet", tags=["Wallet"])  # add/remove team passes (#180)
+app.include_router(wallet_views.apple_router, prefix="/wallet/apple", tags=["Wallet"])  # PassKit web service
+if mcp_enabled():
+    app.include_router(mcp_consent.router, prefix="/mcp", tags=["MCP"])  # consent + connected apps (#178)
 app.include_router(static.router, tags=["Static"])  # Include the static router
 app.include_router(convenience.router, tags=["Convenience"])  # Include convenience routes

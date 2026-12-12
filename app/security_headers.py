@@ -14,8 +14,10 @@ every other page refuses framing.
 """
 from __future__ import annotations
 
+import re
 import secrets
 from typing import Iterable
+from urllib.parse import urlsplit
 
 from starlette.datastructures import MutableHeaders
 from starlette.requests import Request
@@ -29,7 +31,18 @@ NONCE_STATE_KEY = "csp_nonce"
 SOCIAL_FRAME_SOURCES = ("https://www.instagram.com", "https://www.facebook.com")
 
 
-def build_csp(nonce: str, frameable: bool = False) -> str:
+FORM_ACTION_STATE_KEY = "csp_form_action"
+_SOURCE_RE = re.compile(r"^https?://[A-Za-z0-9.\-\[\]:]+$")
+
+
+def form_action_source(url: str) -> str:
+    """CSP source ``http(s)://host[:port]`` for a redirect target, "" for anything else."""
+    parts = urlsplit(url or "")
+    source = f"{parts.scheme.lower()}://{parts.netloc}"
+    return source if _SOURCE_RE.match(source) else ""
+
+
+def build_csp(nonce: str, frameable: bool = False, form_action: Iterable[str] = ()) -> str:
     directives = [
         "default-src 'self'",
         f"script-src 'self' 'nonce-{nonce}'",
@@ -50,8 +63,10 @@ def build_csp(nonce: str, frameable: bool = False) -> str:
         "object-src 'none'",
         "base-uri 'self'",
         # OAuth logins start with a GET link to /auth/oauth-login/<provider>,
-        # no form posts to the identity provider.
-        "form-action 'self'",
+        # no form posts to the identity provider. The MCP consent page (#178)
+        # adds the client's redirect origin: browsers apply form-action to the
+        # redirect after the form post as well.
+        " ".join(["form-action 'self'", *[src for src in form_action if _SOURCE_RE.match(src)]]),
         "frame-ancestors *" if frameable else "frame-ancestors 'none'",
     ]
     return "; ".join(directives)
@@ -83,7 +98,8 @@ class SecurityHeadersMiddleware:
         async def send_with_headers(message: Message) -> None:
             if message["type"] == "http.response.start":
                 headers = MutableHeaders(scope=message)
-                headers["Content-Security-Policy"] = build_csp(nonce, frameable)
+                extra = scope["state"].get(FORM_ACTION_STATE_KEY) or ()
+                headers["Content-Security-Policy"] = build_csp(nonce, frameable, extra)
                 if not frameable:
                     headers["X-Frame-Options"] = "DENY"
                 headers.setdefault("X-Content-Type-Options", "nosniff")

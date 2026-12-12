@@ -115,6 +115,25 @@ async def join_team_page_view(request: Request, team_id: int, db: Session):
         {"request": request, "team": team, "is_open": team.is_open}
     )
 
+def _wallet_context(request: Request, db: Session, user, team) -> dict:
+    """Wallet pass buttons (#180): only for members, only for configured wallets."""
+    from ... import wallet
+    from ..quizmaster import csrf_token
+
+    apple, google = wallet.apple_enabled(), wallet.google_enabled()
+    if not (apple or google) or not wallet.can_add(db, user, team):
+        return {"show": False}
+    passes = wallet.user_passes(db, user.id, team.id)
+    return {
+        "show": True,
+        "apple": apple,
+        "google": google,
+        "pass": passes[0] if passes else None,
+        "csrf_token": csrf_token(request),
+        "flag": request.query_params.get("wallet") or "",
+    }
+
+
 def team_detail_view(request: Request, team_id: int, db: Session):
     """Render the team detail page"""
     # Get team
@@ -147,6 +166,7 @@ def team_detail_view(request: Request, team_id: int, db: Session):
     overview = team_overview(db, team)
     qr_points = utils.get_team_total_points(db, team_id)
     is_open = getattr(team, 'is_open', False)
+    wallet_ctx = _wallet_context(request, db, user, team)
 
     return templates.TemplateResponse(
         "team_detail.html",
@@ -161,6 +181,7 @@ def team_detail_view(request: Request, team_id: int, db: Session):
             "is_team_member": is_team_member,
             "is_captain": is_captain,
             "user": user,
-            "is_open": is_open
+            "is_open": is_open,
+            "wallet": wallet_ctx,
         }
     )

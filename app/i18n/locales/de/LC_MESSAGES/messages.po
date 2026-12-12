@@ -5218,3 +5218,337 @@ msgstr "Für diesen Abend gibt es keine Fragen und Antworten."
 
 msgid "You checked in at this night, so you can look up the right answers. Available until tomorrow."
 msgstr "Du warst an diesem Abend eingecheckt und kannst nachschauen, was richtig gewesen wäre. Noch bis morgen verfügbar."
+
+msgid "Your pub quiz league: tables, teams and QR points."
+msgstr "Deine Pubquiz-Liga: Tabellen, Teams und QR-Punkte."
+
+msgid "Install app"
+msgstr "App installieren"
+
+msgid "Code detected! Redirecting..."
+msgstr "Code erkannt! Du wirst weitergeleitet ..."
+
+msgid "You are offline. Code saved: you can redeem it as soon as you are back online."
+msgstr "Du bist offline. Code gespeichert: Du kannst ihn einlösen, sobald Du wieder online bist."
+
+msgid "This is not a LeagueLedger code."
+msgstr "Das ist kein LeagueLedger-Code."
+
+msgid "No camera available. Enter the code manually below."
+msgstr "Keine Kamera verfügbar. Gib den Code unten von Hand ein."
+
+msgid "Back camera"
+msgstr "Rückkamera"
+
+msgid "You are offline. You can still scan QR codes; they are saved and redeemed later."
+msgstr "Du bist offline. QR-Codes kannst Du trotzdem scannen, wir merken sie uns zum späteren Einlösen."
+
+msgid "Redeem saved code"
+msgstr "Gespeicherten Code einlösen"
+
+msgid "Finish saved check-in"
+msgstr "Gespeicherten Check-in abschließen"
+
+msgid "Saved offline scans:"
+msgstr "Offline gespeicherte Scans:"
+
+msgid "Install LeagueLedger as an app: tap Share and then \"Add to Home Screen\"."
+msgstr "LeagueLedger als App installieren: Tippe auf Teilen und dann auf „Zum Home-Bildschirm“."
+
+msgid "No connection"
+msgstr "Keine Verbindung"
+
+msgid "This page needs the internet. As soon as your phone is back online, just try again."
+msgstr "Diese Seite braucht Internet. Sobald Dein Handy wieder online ist, versuch es einfach noch einmal."
+
+msgid "Try again"
+msgstr "Nochmal versuchen"
+
+msgid "QR codes scanned offline are saved on this phone and offered for redeeming once you are online again."
+msgstr "Offline gescannte QR-Codes werden auf diesem Handy gespeichert und zum Einlösen angeboten, sobald Du wieder online bist."
+
+msgid "Webhooks of %(pub)s"
+msgstr "Webhooks von %(pub)s"
+
+msgid "As soon as a quiz night at your pub is published, corrected or taken back, LeagueLedger sends the results to these addresses, e.g. to Zapier, Make, n8n or your own website."
+msgstr "Sobald ein Quizabend in Deinem Pub veröffentlicht, korrigiert oder zurückgezogen wird, schickt LeagueLedger die Ergebnisse an diese Adressen, z. B. an Zapier, Make, n8n oder Deine eigene Website."
+
+msgid "Every message is signed with the receiver's secret. Only team names, places and points are sent, never player names or e-mail addresses."
+msgstr "Jede Nachricht ist mit dem Geheimnis des Empfängers signiert. Es gehen nur Teamnamen, Plätze und Punkte raus, nie Spielernamen oder E-Mail-Adressen."
+
+msgid "How to check the signature"
+msgstr "So prüfst Du die Signatur"
+
+msgid "paused"
+msgstr "pausiert"
+
+msgid "Signing secret"
+msgstr "Signatur-Geheimnis"
+
+msgid "Last delivered: %(time)s"
+msgstr "Zuletzt zugestellt: %(time)s"
+
+msgid "Nothing delivered yet."
+msgstr "Noch nichts zugestellt."
+
+msgid "Last error: %(time)s, %(error)s"
+msgstr "Letzter Fehler: %(time)s, %(error)s"
+
+msgid "Send test message"
+msgstr "Testnachricht senden"
+
+msgid "Pause"
+msgstr "Pausieren"
+
+msgid "Resume"
+msgstr "Fortsetzen"
+
+msgid "New secret"
+msgstr "Neues Geheimnis"
+
+msgid "Delete receiver"
+msgstr "Empfänger löschen"
+
+msgid "Add receiver"
+msgstr "Empfänger hinzufügen"
+
+msgid "Receiver address (https)"
+msgstr "Adresse des Empfängers (https)"
+
+msgid "Latest deliveries"
+msgstr "Letzte Zustellungen"
+
+msgid "delivered"
+msgstr "zugestellt"
+
+msgid "failed"
+msgstr "fehlgeschlagen"
+
+msgid "waiting (attempt %(n)s)"
+msgstr "wartet (Versuch %(n)s)"
+
+msgid "Send again"
+msgstr "Erneut senden"
+
+msgid "Webhooks (Zapier, website)"
+msgstr "Webhooks (Zapier, Website)"
+
+msgid "Please enter the address of the receiver."
+msgstr "Bitte gib die Adresse des Empfängers ein."
+
+msgid "The address is too long."
+msgstr "Die Adresse ist zu lang."
+
+msgid "This is not a valid web address."
+msgstr "Das ist keine gültige Webadresse."
+
+msgid "Only https addresses are allowed."
+msgstr "Nur https-Adressen sind erlaubt."
+
+msgid "This address points to a private network. Use a public https address."
+msgstr "Diese Adresse zeigt in ein privates Netz. Nimm eine öffentliche https-Adresse."
+
+msgid "The host name of this address could not be found."
+msgstr "Den Hostnamen dieser Adresse gibt es nicht."
+
+msgid "A pub can have at most %(max)s receivers."
+msgstr "Ein Pub kann höchstens %(max)s Empfänger haben."
+
+msgid "This address is already a receiver."
+msgstr "Diese Adresse ist schon als Empfänger eingetragen."
+
+msgid "Receiver added. Copy the signing secret into the receiving system."
+msgstr "Empfänger hinzugefügt. Kopier das Signatur-Geheimnis ins empfangende System."
+
+msgid "New signing secret created. The old one no longer works."
+msgstr "Neues Signatur-Geheimnis erstellt. Das alte gilt nicht mehr."
+
+msgid "Receiver paused."
+msgstr "Empfänger pausiert."
+
+msgid "Receiver active again."
+msgstr "Empfänger wieder aktiv."
+
+msgid "Receiver deleted."
+msgstr "Empfänger gelöscht."
+
+msgid "Test message delivered."
+msgstr "Testnachricht zugestellt."
+
+msgid "The test message was not accepted. See the list of deliveries below."
+msgstr "Die Testnachricht wurde nicht angenommen. Schau in die Liste der Zustellungen unten."
+
+msgid "The delivery will be sent again in a moment."
+msgstr "Die Zustellung geht gleich noch einmal raus."
+
+msgid "Team pass for your phone"
+msgstr "Team-Pass fürs Handy"
+
+msgid "Your team's place, league points and next quiz night in Apple Wallet or Google Wallet. Updates itself after every quiz night."
+msgstr "Platz, Ligapunkte und nächster Quizabend Deines Teams in Apple Wallet oder Google Wallet. Aktualisiert sich nach jedem Quizabend von selbst."
+
+msgid "Pass removed. It no longer updates; delete it from your wallet."
+msgstr "Pass entfernt. Er aktualisiert sich nicht mehr; lösch ihn noch aus Deiner Wallet."
+
+msgid "That did not work. Please try again."
+msgstr "Das hat nicht geklappt. Versuch es bitte noch einmal."
+
+msgid "Add to Apple Wallet"
+msgstr "Zu Apple Wallet hinzufügen"
+
+msgid "Add to Google Wallet"
+msgstr "Zu Google Wallet hinzufügen"
+
+msgid "The pass shows team data only, no personal data. Its QR code links to this public team page."
+msgstr "Der Pass zeigt nur Teamdaten, keine persönlichen Daten. Sein QR-Code führt auf diese öffentliche Teamseite."
+
+msgid "Remove my pass (stops updates)"
+msgstr "Meinen Pass entfernen (keine Updates mehr)"
+
+msgid "This pass was removed. You can delete it from your wallet."
+msgstr "Dieser Pass wurde entfernt. Du kannst ihn aus Deiner Wallet löschen."
+
+msgid "Not planned yet"
+msgstr "Noch nicht geplant"
+
+msgid "Nights this season"
+msgstr "Abende in dieser Saison"
+
+msgid "This pass shows team data only. The QR code links to the public team page. Remove the pass on the team page to stop updates."
+msgstr "Dieser Pass zeigt nur Teamdaten. Der QR-Code führt auf die öffentliche Teamseite. Entfern den Pass auf der Teamseite, dann gibt es keine Updates mehr."
+
+msgid "New place: %@"
+msgstr "Neuer Platz: %@"
+
+msgid "Rank title"
+msgstr "Rang"
+# Public API v1 / API keys (#177)
+msgid "API keys"
+msgstr "API-Schlüssel"
+
+msgid "With an API key, your website, a script or an AI assistant can read this league's data and, if you allow it, plan quiz nights or create winner cards. A key works only for this league and only with the rights you have yourself."
+msgstr "Mit einem API-Schlüssel kann Deine Website, ein Skript oder ein KI-Assistent die Daten dieser Liga lesen und, wenn Du es erlaubst, Quizabende planen oder Gewinnerkarten erstellen. Ein Schlüssel gilt nur für diese Liga und nur mit den Rechten, die Du selbst hast."
+
+msgid "API address:"
+msgstr "API-Adresse:"
+
+msgid "Reference"
+msgstr "Referenz"
+
+msgid "Your new key. Copy it now: it is shown only this once."
+msgstr "Dein neuer Schlüssel. Kopier ihn jetzt: Er wird nur dieses eine Mal angezeigt."
+
+msgid "Send it as a header:"
+msgstr "Schick ihn als Header mit:"
+
+msgid "New key"
+msgstr "Neuer Schlüssel"
+
+msgid "e.g. pub website"
+msgstr "z. B. Kneipen-Website"
+
+msgid "Allowed"
+msgstr "Erlaubt"
+
+msgid "Valid for"
+msgstr "Gültig für"
+
+msgid "%(days)s days"
+msgstr "%(days)s Tage"
+
+msgid "Until revoked"
+msgstr "Bis zum Widerruf"
+
+msgid "Create key"
+msgstr "Schlüssel erstellen"
+
+msgid "Keys"
+msgstr "Schlüssel"
+
+msgid "No keys yet."
+msgstr "Noch keine Schlüssel."
+
+msgid "Revoked"
+msgstr "Widerrufen"
+
+msgid "Expired"
+msgstr "Abgelaufen"
+
+msgid "by %(name)s"
+msgstr "von %(name)s"
+
+msgid "created %(date)s"
+msgstr "erstellt %(date)s"
+
+msgid "last used %(date)s"
+msgstr "zuletzt benutzt %(date)s"
+
+msgid "Read league data (always included)"
+msgstr "Ligadaten lesen (immer dabei)"
+
+msgid "Plan quiz nights"
+msgstr "Quizabende planen"
+
+msgid "Create winner cards"
+msgstr "Gewinnerkarten erstellen"
+
+msgid "You may not create API keys for this league."
+msgstr "Du darfst für diese Liga keine API-Schlüssel erstellen."
+
+msgid "Please give the key a name, e.g. the website or tool that uses it."
+msgstr "Gib dem Schlüssel bitte einen Namen, z. B. die Website oder das Tool, das ihn benutzt."
+
+msgid "You already have %(max)s active keys for this league. Revoke one first."
+msgstr "Du hast schon %(max)s aktive Schlüssel für diese Liga. Widerruf zuerst einen."
+
+msgid "Please choose a valid expiry."
+msgstr "Bitte wähl eine gültige Laufzeit."
+msgid "Connect an app"
+msgstr "App verbinden"
+
+msgid "wants to use LeagueLedger with your account %(user)s."
+msgstr "möchte LeagueLedger mit Deinem Konto %(user)s nutzen."
+
+msgid "After you allow it, you are sent back to %(host)s."
+msgstr "Wenn Du zustimmst, geht es zurück zu %(host)s."
+
+msgid "Read leagues, tables and quiz nights, like on the website, plus what you manage"
+msgstr "Ligen, Tabellen und Quizabende lesen, wie auf der Website, plus alles, was Du verwaltest"
+
+msgid "Change data where you are quizmaster, publican or admin (create quiz nights, enter results)"
+msgstr "Daten ändern, wo Du Quizmaster, Publican oder Admin bist (Quizabende anlegen, Ergebnisse eintragen)"
+
+msgid "You manage: %(leagues)s"
+msgstr "Du verwaltest: %(leagues)s"
+
+msgid "Allow"
+msgstr "Zulassen"
+
+
+msgid "You can disconnect the app at any time under Connected apps."
+msgstr "Du kannst die App jederzeit unter „Verbundene Apps“ trennen."
+
+msgid "Connected apps"
+msgstr "Verbundene Apps"
+
+msgid "Apps such as Claude that use LeagueLedger with your account."
+msgstr "Apps wie Claude, die LeagueLedger mit Deinem Konto nutzen."
+
+msgid "The app was disconnected."
+msgstr "Die App wurde getrennt."
+
+msgid "Read and change"
+msgstr "Lesen und ändern"
+
+msgid "Read only"
+msgstr "Nur lesen"
+
+msgid "connected on %(date)s"
+msgstr "verbunden am %(date)s"
+
+
+msgid "No app is connected."
+msgstr "Keine App verbunden."
+
+msgid "This connection request is invalid or has expired. Start connecting again in your app."
+msgstr "Diese Verbindungsanfrage ist ungültig oder abgelaufen. Starte das Verbinden in Deiner App neu."

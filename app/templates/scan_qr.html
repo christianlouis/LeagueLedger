@@ -1,7 +1,12 @@
 {% extends "base.html" %}
 {% block content %}
 <div class="max-w-lg mx-auto space-y-6">
-  <div class="bg-kdq-card rounded-lg shadow-sm p-6 text-center border border-kdq-rule">
+  <div id="qr-scan" class="bg-kdq-card rounded-lg shadow-sm p-6 text-center border border-kdq-rule"
+       data-detected="{{ _("Code detected! Redirecting...") }}"
+       data-saved="{{ _("You are offline. Code saved: you can redeem it as soon as you are back online.") }}"
+       data-unknown="{{ _("This is not a LeagueLedger code.") }}"
+       data-no-camera="{{ _("No camera available. Enter the code manually below.") }}"
+       data-back-camera="{{ _("Back camera") }}">
     <h1 class="text-2xl font-garamond font-bold text-irish-green mb-3">{{ _("Scan QR Code") }}</h1>
     <p class="text-gray-600 mb-6">{{ _("Position the QR code from your quiz master in the camera view") }}</p>
     
@@ -16,6 +21,8 @@
       </div>
     </div>
     
+    <p id="scan-status" class="hidden" role="status" aria-live="polite"></p>
+
     <div class="mt-4 text-sm text-gray-500">
       {{ _("Make sure the QR code is well-lit and clearly visible") }}
     </div>
@@ -24,14 +31,14 @@
     <div class="mt-4">
       <label for="camera-select" class="block text-sm font-medium text-gray-700">{{ _("Select Camera:") }}</label>
       <select id="camera-select" class="mt-1 block w-full pl-3 pr-10 py-2 text-base border-gray-300 focus:outline-none focus:ring-kdq-focus focus:border-kdq-focus sm:text-sm rounded-md">
-        <option value="">{{ _("Loading cameras...") }}</option>
+        <option value="">{{ _("Back camera") }}</option>
       </select>
     </div>
     
     <!-- Manual Entry Fallback -->
     <div class="mt-8 border-t pt-6">
       <h3 class="font-bold mb-3">{{ _("Or enter code manually") }}</h3>
-      <form action="/redeem/manual" method="post" class="flex">
+      <form id="manual-code-form" action="/redeem/manual" method="post" class="flex">
         <input type="text" name="code" placeholder="{{ _("Enter code here") }}" required
             class="flex-grow border border-gray-300 rounded-l-md px-3 py-2 focus:outline-none focus:ring-2 focus:ring-kdq-focus">
         <button type="submit" class="bg-kdq-gold text-kdq-deep px-4 py-2 rounded-r-md hover:bg-kdq-gold-hover font-semibold">{{ _("Submit") }}</button>
@@ -83,68 +90,7 @@
   </div>
 </div>
 
-<!-- HTML5 QR Code Scanner Library -->
-<script src="{{ url_for('static', path='vendor/html5-qrcode/2.3.8/html5-qrcode.min.js') }}"></script>
-<script nonce="{{ csp_nonce() }}">
-  document.addEventListener('DOMContentLoaded', async function() {
-    const cameraSelect = document.getElementById('camera-select');
-    const html5QrCode = new Html5Qrcode("qr-reader");
-    const qrOverlay = document.getElementById('scanner-overlay');
-
-    // Fetch available cameras
-    try {
-      const devices = await Html5Qrcode.getCameras();
-      cameraSelect.innerHTML = devices.map(device => `<option value="${device.id}">${device.label || 'Camera'}</option>`).join('');
-    } catch (error) {
-      console.error("Error fetching cameras: ", error);
-      cameraSelect.innerHTML = '<option value="">' + {{ _("No cameras found")|tojson }} + '</option>';
-    }
-
-    // Start scanner on camera selection
-    cameraSelect.addEventListener('change', async function() {
-      const selectedCameraId = cameraSelect.value;
-      if (selectedCameraId) {
-        try {
-          // Stop the scanner if it is running
-          if (html5QrCode && html5QrCode.isScanning) {
-            await html5QrCode.stop();
-          }
-
-          // Start the scanner with the newly selected camera
-          await html5QrCode.start(
-            { deviceId: { exact: selectedCameraId } },
-            { fps: 10, qrbox: { width: 250, height: 250 } },
-            onScanSuccess,
-            (errorMessage) => {
-              if (!errorMessage.includes("No MultiFormat Readers")) {
-                console.log("QR code parse error: ", errorMessage);
-              }
-            }
-          );
-          qrOverlay.style.display = 'none';
-        } catch (err) {
-          console.error("Error switching camera: ", err);
-        }
-      }
-    });
-
-    // Success function
-    function onScanSuccess(decodedText, decodedResult) {
-      if (html5QrCode && html5QrCode.isScanning) {
-        html5QrCode.stop().then(() => {
-          console.log("Scanner stopped successfully.");
-          qrOverlay.innerHTML = '<div class="text-white text-center"><i class="fas fa-circle-notch fa-spin text-3xl mb-3"></i><p>' + {{ _("Code detected!")|tojson }} + '</p><p>' + {{ _("Redirecting...")|tojson }} + '</p></div>';
-          qrOverlay.style.backgroundColor = 'rgba(0, 104, 55, 0.8)';
-          qrOverlay.style.display = 'flex';
-          window.location.href = '/redeem/' + decodedText;
-        }).catch(err => {
-          console.error("Error stopping the scanner: ", err);
-          window.location.href = '/redeem/' + decodedText;
-        });
-      } else {
-        window.location.href = '/redeem/' + decodedText;
-      }
-    }
-  });
-</script>
+<!-- HTML5 QR Code Scanner Library + our scanner (static/js/qr-scan.js) -->
+<script src="{{ static_url('vendor/html5-qrcode/2.3.8/html5-qrcode.min.js') }}"></script>
+<script src="{{ static_url('js/qr-scan.js') }}"></script>
 {% endblock %}
