@@ -1,19 +1,20 @@
 site_name: LeagueLedger Documentation
 site_description: Documentation for LeagueLedger - Team Management and Points Tracking System
 site_author: LeagueLedger Team
-site_url: https://leagueledger.readthedocs.io
+site_url: https://leagueledger.readthedocs.io/en/latest/
 
 # Repository
 repo_name: LeagueLedger
-repo_url: https://github.com/yourusername/leagueledger
+repo_url: https://github.com/christianlouis/LeagueLedger
 edit_uri: edit/main/docs/
 
 # Copyright
-copyright: Copyright &copy; 2025 LeagueLedger Team
+copyright: Copyright &copy; 2025–2026 LeagueLedger
 
 # Configuration
 theme:
   name: material
+  custom_dir: docs/overrides
   language: en
   features:
     - navigation.tabs
@@ -39,7 +40,6 @@ theme:
   font:
     text: Roboto
     code: Roboto Mono
-  favicon: assets/favicon.ico
   icon:
     logo: material/chart-areaspline
 
@@ -47,7 +47,11 @@ theme:
 markdown_extensions:
   - admonition
   - pymdownx.details
-  - pymdownx.superfences
+  - pymdownx.superfences:
+      custom_fences:
+        - name: mermaid
+          class: mermaid
+          format: !!python/name:pymdownx.superfences.fence_code_format
   - pymdownx.highlight:
       anchor_linenums: true
   - pymdownx.tabbed:
@@ -55,8 +59,8 @@ markdown_extensions:
   - pymdownx.tasklist:
       custom_checkbox: true
   - pymdownx.emoji:
-      emoji_index: !!python/name:materialx.emoji.twemoji
-      emoji_generator: !!python/name:materialx.emoji.to_svg
+      emoji_index: !!python/name:material.extensions.emoji.twemoji
+      emoji_generator: !!python/name:material.extensions.emoji.to_svg
   - footnotes
   - toc:
       permalink: true
@@ -64,23 +68,12 @@ markdown_extensions:
 # Plugins
 plugins:
   - search
-  - mkdocstrings:
-      handlers:
-        python:
-          paths: [app]
-          options:
-            show_source: true
 
 # Extra
 extra:
-  version:
-    provider: mike
-    default: latest
   social:
-    - icon: fontawesome/brands/twitter
-      link: https://twitter.com/yourusername
     - icon: fontawesome/brands/github
-      link: https://github.com/yourusername/leagueledger
+      link: https://github.com/christianlouis/LeagueLedger
 
 # Navigation
 nav:
@@ -96,7 +89,7 @@ nav:
     - QR Codes: user-guide/qr-codes.md
     - Points & Achievements: user-guide/points-and-achievements.md
     - Leaderboard: user-guide/leaderboard.md
-    - Events: user-guide/events.md
+    - Quiz Nights & Schedule: user-guide/events.md
     - Quizmaster Results: user-guide/quizmaster.md
     - Seasons & Player Table: user-guide/seasons-and-players.md
     - Winners Image: user-guide/share-images.md
@@ -106,8 +99,8 @@ nav:
     - User Management: administration/user-management.md
     - League Management: administration/league-management.md
     - Team Management: administration/team-management.md
-    - QR Code Management: administration/qr-code-management.md
-    - Event Management: administration/event-management.md
+    - QR Codes & Winner Cards: administration/qr-code-management.md
+    - Quiz Night Management: administration/event-management.md
   - Development:
     - Architecture: development/architecture.md
     - API Reference: development/api-reference.md
@@ -116,6 +109,7 @@ nav:
     - Frontend Development: development/frontend-dev.md
     - Backend Development: development/backend-dev.md
     - Testing: development/testing.md
+    - Roadmap: development/roadmap.md
   - Deployment:
     - Docker Deployment: deployment/docker.md
     - Production Setup: deployment/production.md
@@ -128,6 +122,8 @@ nav:
     - Email Service: integrations/email-service.md
     - Quiz Results Webhook: integrations/quiz-results-webhook.md
     - Night Answers from Quizarium: integrations/night-answers.md
+    - Pub Subscription Unlock: integrations/entitlements.md
+    - Table Booking: integrations/table-booking.md
     - Outbound Webhooks per Pub: integrations/outbound-webhooks.md
     - Public API v1 & API Keys: integrations/public-api.md
     - Website Embed, JSON & WordPress: integrations/embed-and-wordpress.md
@@ -137,3 +133,7 @@ nav:
   - FAQ: faq.md
   - Changelog: changelog.md
   - Contributing: contributing.md
+# Internal working notes that are not user documentation
+exclude_docs: |
+  development/senior-dev-inspection-prompt.md
+  overrides/

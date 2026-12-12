@@ -1,6 +1,14 @@
 # Docker Deployment
 
-This guide covers deploying LeagueLedger using Docker and Docker Compose, which is the recommended approach for both development and production environments.
+This guide covers running LeagueLedger with Docker. The repository contains two
+things that are easy to mix up:
+
+* the `Dockerfile`, which builds the **production image** (Python 3.13, runs as
+  UID 10001, `python -m app.migrate` then uvicorn without `--reload`), and
+* `docker-compose.yml`, which is a **local development stack** (MySQL 8 on
+  `tmpfs`, `--reload`, demo data, phpMyAdmin, Mailpit).
+
+For a production installation read [Production Setup](production.md) as well.
 
 ## Prerequisites
 
@@ -17,16 +25,21 @@ For a quick deployment using default settings:
 
 ```bash
 # Clone the repository
-git clone https://github.com/yourusername/leagueledger.git
-cd leagueledger
+git clone https://github.com/christianlouis/LeagueLedger.git
+cd LeagueLedger
 
 # Create and configure the environment file
-cp .env.example .env
+cp .env.template .env
 # Edit the .env file with your preferred text editor
 
-# Start the containers
-docker-compose up -d
+# Start the development stack
+docker compose up -d
 ```
+
+The app container runs `python -m app.migrate` (Alembic schema migrations) and
+then `uvicorn app.main:app --host 0.0.0.0 --reload`. The stack sets the database
+and mail settings itself and takes `SECRET_KEY`, `ADMIN_EMAIL`,
+`ADMIN_PASSWORD` and the OAuth credentials from `.env`.
 
 ## Docker Compose Configuration
 
@@ -35,7 +48,7 @@ LeagueLedger's Docker setup includes multiple services defined in `docker-compos
 ### Services Overview
 
 - **app**: The main LeagueLedger application
-- **db**: MySQL database for persistent storage
+- **db**: MySQL 8 database. It uses `tmpfs`, so all data is lost when the container stops
 - **phpmyadmin**: Web interface for database management
 - **mailpit**: Email testing service that captures all outgoing emails
 
@@ -58,7 +71,10 @@ app:
     DB_NAME: "pubquiz_db"
     DB_USER: "pubquiz_user"
     DB_PASS: "pubquiz_pass"
-    # ... other environment variables
+    LEAGUELEDGER_ENV: "development"
+    LEAGUELEDGER_SEED_DEMO: "true"
+    # ... mail (Mailpit) and OAuth variables
+  command: sh -c "python -m app.migrate && exec uvicorn app.main:app --host 0.0.0.0 --reload"
   ports:
     - "8000:8000"
   volumes:
@@ -79,16 +95,19 @@ db:
     MYSQL_ROOT_PASSWORD: "root_pass"
   ports:
     - "3306:3306"
-  # ... other settings
+  tmpfs:
+    - /var/lib/mysql  # ephemeral, data is lost on restart
 ```
 
 ## Environment Configuration
 
-The `.env` file contains important configuration options:
+For the production image, pass the configuration as environment variables
+(start from `.env.template`). The most important options:
 
 ```
-# Database Configuration
-DATABASE_URL=mysql+pymysql://pubquiz_user:pubquiz_pass@db:3306/pubquiz_db
+# Database: PostgreSQL (recommended) or MySQL 8. A complete URL ...
+DATABASE_URL=postgresql://<user>:<password>@<db-host>:5432/<database>
+# ... or DB_DRIVER (mysql default, or postgresql), DB_HOST, DB_PORT, DB_NAME, DB_USER, DB_PASS
 
 # Security (see "Security settings" below)
 LEAGUELEDGER_ENV=production
@@ -105,8 +124,8 @@ MAIL_PASSWORD=your-email-password
 MAIL_FROM=noreply@example.com
 MAIL_PORT=587
 MAIL_SERVER=smtp.example.com
-MAIL_TLS=True
-MAIL_SSL=False
+MAIL_STARTTLS=True
+MAIL_SSL_TLS=False
 MAIL_FROM_NAME=LeagueLedger
 
 # OAuth Configuration
@@ -135,10 +154,10 @@ For production deployments, make the following adjustments:
 | `PUB_GROUPS_ENABLED` | `true` switches on pub groups (networks of pubs with a joint group table under `/leaderboard/groups/<slug>`, managed at `/admin/pub-groups`). Off by default. |
 | `OAUTH_TRUSTED_EMAIL_PROVIDERS` | Comma-separated provider ids (e.g. `authentik`) whose e-mail addresses count as verified even without an `email_verified` claim. Only list IdPs you control. See "OAuth account linking" below. |
 | `FORWARDED_ALLOW_IPS` | IP(s) of your reverse proxy. The image runs uvicorn with `--proxy-headers`, so the real client IP is used for rate limits only when the proxy is listed here. Default `127.0.0.1`. |
-| `WEB_CONCURRENCY` | Uvicorn worker count, default `1`. Rate limits are kept in process memory, so keep this at 1 unless you add a shared store. |
+| `WEB_CONCURRENCY` | Uvicorn worker count, default `1`. Rate limits are counted per process, so each extra worker (or replica) raises the effective limit; see [Scaling](scaling.md). |
 | `ANTHROPIC_API_KEY` / `SCORE_SHEET_MODEL` / `SCORE_SHEET_EFFORT` | Optional. Enables reading photographed score sheets into the result form via the Claude API (model default `claude-sonnet-5-5`, effort default `low`). The photo is sent to Anthropic and not stored. Unset key = feature hidden. See the quizmaster guide. |
 | `VAPID_PUBLIC_KEY` / `VAPID_PRIVATE_KEY` / `VAPID_SUBJECT` | Optional. Enables Web Push (#279): players switch it on per device in the profile and get "results are out" after a night they played (sent by the night-mail CronJob, 08:00-23:00 Europe/Berlin) and, as captain, join requests. Create a pair with `python -m app.push --generate-keys`. `VAPID_SUBJECT` defaults to `mailto:` + `ADMIN_EMAIL`. Unset keys = feature hidden. `PUSH_MAX_AGE_DAYS` (default 2) limits how old a night may be. |
-| `NIGHT_ANSWERS_ENABLED` / `NIGHT_ANSWERS_URL` / `NIGHT_ANSWERS_SECRET` | Optional, off by default. Shows checked-in players the questions and answers of a Quizarium night for 14 days; LeagueLedger fetches them from Quizarium per request and never stores them. `NIGHT_ANSWERS_URL` is the Quizarium endpoint base (in-cluster, e.g. `http://quizarium.quizarium.svc:3000/api/leagueledger/v1/night-answers`); without `NIGHT_ANSWERS_SECRET` the first entry of `LEAGUELEDGER_RESULTS_WEBHOOK_SECRET` signs the request. See [Night answers](../integrations/night-answers.md). |
+| `NIGHT_ANSWERS_ENABLED` / `NIGHT_ANSWERS_URL` / `NIGHT_ANSWERS_SECRET` | Optional, off by default. Shows checked-in players the questions and answers of a Quizarium night for 14 days; LeagueLedger fetches them from Quizarium per request and never stores them. `NIGHT_ANSWERS_URL` is the Quizarium endpoint base (e.g. `http://<quizarium-host>:3000/api/leagueledger/v1/night-answers`); without `NIGHT_ANSWERS_SECRET` the first entry of `LEAGUELEDGER_RESULTS_WEBHOOK_SECRET` signs the request. See [Night answers](../integrations/night-answers.md). |
 | `MAX_PROFILE_PICTURE_BYTES` | Upload limit for profile pictures, default 2 MB. Uploads are decoded and re-encoded (JPEG/PNG/WebP only, max. 512x512). |
 
 The production image runs as the unprivileged user `app` (UID 10001) without `--reload`.
@@ -181,7 +200,11 @@ must therefore pass the original `Host` (or `X-Forwarded-Host`) header through.
 
 ### 1. Secure Database Configuration
 
-Update the MySQL environment variables in `docker-compose.yml`:
+Do not run production on the `docker-compose.yml` development stack. Use a
+PostgreSQL (recommended) or MySQL 8 server with persistent storage, see
+[Production Setup](production.md#database) and [PostgreSQL & Replicas](postgresql.md).
+If you build your own compose file around MySQL, at least replace the example
+credentials:
 
 ```yaml
 db:
@@ -194,15 +217,21 @@ db:
 
 ### 2. Persistent Storage
 
-Add volumes for persistent data storage:
+Remove the `tmpfs` entry and add volumes for the database and for the upload
+folder (profile pictures, writable for UID 10001):
 
 ```yaml
-db:
-  volumes:
-    - leagueledger_db_data:/var/lib/mysql
+services:
+  db:
+    volumes:
+      - leagueledger_db_data:/var/lib/mysql
+  app:
+    volumes:
+      - leagueledger_uploads:/app/app/static/uploads
 
 volumes:
   leagueledger_db_data:
+  leagueledger_uploads:
 ```
 
 ### 3. Email Configuration
@@ -215,8 +244,8 @@ MAIL_PASSWORD=your-email-password
 MAIL_FROM=noreply@yourdomain.com
 MAIL_PORT=587
 MAIL_SERVER=smtp.yourdomain.com
-MAIL_TLS=True
-MAIL_SSL=False
+MAIL_STARTTLS=True
+MAIL_SSL_TLS=False
 MAIL_FROM_NAME=LeagueLedger
 ```
 
@@ -283,69 +312,67 @@ when it is active.
 
 ```bash
 # Start all services in the background
-docker-compose up -d
+docker compose up -d
 
 # Start a specific service
-docker-compose up -d app
+docker compose up -d app
 ```
 
 ### Stopping Services
 
 ```bash
 # Stop all services
-docker-compose down
+docker compose down
 
 # Stop services without removing containers
-docker-compose stop
+docker compose stop
 ```
 
 ### Viewing Logs
 
 ```bash
 # View logs for all services
-docker-compose logs
+docker compose logs
 
 # Follow logs for a specific service
-docker-compose logs -f app
+docker compose logs -f app
 
 # See the last 100 lines of logs
-docker-compose logs --tail=100 app
+docker compose logs --tail=100 app
 ```
 
 ### Restarting Services
 
 ```bash
 # Restart all services
-docker-compose restart
+docker compose restart
 
 # Restart a specific service
-docker-compose restart app
+docker compose restart app
 ```
 
 ## Database Management
 
 ### Accessing the Database
 
-You can access the database using phpMyAdmin at:
-```
-http://localhost:8001
-```
+In the development stack you can access the database using phpMyAdmin at
+`http://localhost:8001`.
 
 Or connect directly to MySQL:
 ```bash
-docker-compose exec db mysql -upubquiz_user -ppubquiz_pass pubquiz_db
+docker compose exec db mysql -upubquiz_user -ppubquiz_pass pubquiz_db
 ```
 
 ### Database Backups
 
 Create a backup:
 ```bash
-docker-compose exec db mysqldump -uroot -proot_pass pubquiz_db > backup_$(date +%Y-%m-%d_%H-%M-%S).sql
+docker compose exec db mysqldump -uroot -proot_pass pubquiz_db > backup_$(date +%Y-%m-%d_%H-%M-%S).sql
 ```
 
 Restore a backup:
 ```bash
-cat backup_file.sql | docker-compose exec -T db mysql -uroot -proot_pass pubquiz_db
+cat backup_file.sql | docker compose exec -T db mysql -uroot -proot_pass pubquiz_db
 ```
 
 ## Troubleshooting
@@ -356,29 +383,34 @@ cat backup_file.sql | docker-compose exec -T db mysql -uroot -proot_pass pubquiz
 
 Check the logs:
 ```bash
-docker-compose logs app
+docker compose logs app
 ```
 
 #### Database Connection Issues
 
 Verify the database is running and healthy:
 ```bash
-docker-compose ps db
+docker compose ps db
 ```
 
 Ensure environment variables are correct:
 ```bash
-docker-compose exec app env | grep DB_
+docker compose exec app env | grep DB_
 ```
 
 #### Email Not Working
 
 Check Mailpit interface at `http://localhost:8025` to see if emails are being captured.
 
-If using a real SMTP server, verify credentials and connectivity:
+If using a real SMTP server, check the `MAIL_*` variables inside the container
+and look for SMTP errors in the application log:
 ```bash
-docker-compose exec app python -c "from app.utils.mail import test_mail_connection; test_mail_connection()"
+docker compose exec app env | grep MAIL_
+docker compose logs app | grep -i smtp
 ```
+
+`MAIL_STARTTLS=True` with port 587 and `MAIL_SSL_TLS=True` with port 465 are the
+usual combinations; do not enable both.
 
 ## Updating LeagueLedger
 
@@ -388,44 +420,18 @@ To update to a newer version:
 # Pull the latest changes
 git pull
 
-# Rebuild and restart containers
-docker-compose up -d --build
+# Rebuild and restart containers (migrations run automatically on start)
+docker compose up -d --build
 ```
 
 ## Scaling for Production
 
-For high-traffic production environments, consider:
-
-1. **Horizontal Scaling**: Run multiple instances behind a load balancer
-2. **Database Scaling**: Move the database to a managed service
-3. **Redis Cache**: Add a Redis container for improved performance
-4. **CDN Integration**: Use a CDN for static assets
-
-A more advanced `docker-compose.prod.yml` might include:
-
-```yaml
-version: "3.9"
-
-services:
-  app:
-    deploy:
-      replicas: 3
-    environment:
-      REDIS_URL: "redis://redis:6379/0"
-  
-  redis:
-    image: redis:7.0
-    volumes:
-      - redis_data:/data
-
-  db:
-    volumes:
-      - db_data:/var/lib/mysql
-
-volumes:
-  db_data:
-  redis_data:
-```
+LeagueLedger scales horizontally: run several identical app containers behind
+a load balancer on one shared database. No cache server or message queue is
+needed. The replicas must share the database, the `SECRET_KEY`, the
+configuration and the upload folder; the night mail and the audit-log prune run
+as single scheduled jobs, not in every replica. Details are in
+[Scaling](scaling.md).
 
 ## Next Steps
 

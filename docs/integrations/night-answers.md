@@ -18,7 +18,7 @@ leave it off; the night page then shows no questions box at all.
 | Variable | Required | Meaning |
 |---|---|---|
 | `NIGHT_ANSWERS_ENABLED` | yes | `1`/`true` switches the feature on. Anything else = off. |
-| `NIGHT_ANSWERS_URL` | yes | Base URL of the Quizarium endpoint, without trailing slash, e.g. `http://quizarium.quizarium.svc:3000/api/leagueledger/v1/night-answers` (in-cluster). LeagueLedger requests `<NIGHT_ANSWERS_URL>/<event_id>`. Only plain `http(s)` URLs without credentials, query or fragment are accepted; otherwise the feature stays off. |
+| `NIGHT_ANSWERS_URL` | yes | Base URL of the Quizarium endpoint, without trailing slash, e.g. `http://<quizarium-host>:3000/api/leagueledger/v1/night-answers`. LeagueLedger requests `<NIGHT_ANSWERS_URL>/<event_id>`. Only plain `http(s)` URLs without credentials, query or fragment are accepted; otherwise the feature stays off. |
 | `NIGHT_ANSWERS_SECRET` | no | HMAC secret for these requests. Without it LeagueLedger signs with the **first** entry of `LEAGUELEDGER_RESULTS_WEBHOOK_SECRET` (the secret Quizarium already shares for the results webhook). |
 
 The feature is active only when the switch is on **and** a valid URL **and** a

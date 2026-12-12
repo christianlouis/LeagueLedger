@@ -1,113 +1,79 @@
 # Admin Panel
 
-The LeagueLedger Admin Panel provides administrators with powerful tools to manage all aspects of the system. This guide explains how to access and use the admin panel effectively.
+The admin area is for accounts with admin rights (`users.is_admin`). Every
+admin page checks this on the server: visitors who are not logged in are sent
+to the login, logged-in users without admin rights get `403 Forbidden`. How
+the first admin is created and how rights are granted is described in
+[User Management](user-management.md).
 
-## Accessing the Admin Panel
+Admins reach the admin area from the user menu: **Admin** (`/admin`),
+**Pubs** (`/admin/pubs`) and **Audit log** (`/admin/audit`).
 
-To access the admin panel:
+## Dashboard (`/admin/`)
 
-1. Log in to LeagueLedger using an admin account
-2. Click on your profile icon in the top-right corner
-3. Select "Admin Panel" from the dropdown menu
+A read-only overview with links into the other sections:
 
-!!! note "Admin Privileges"
-    Only users with admin privileges can access the admin panel. If you don't see this option, contact your system administrator.
+| Card | Shows |
+| --- | --- |
+| **Users** | Total, active, verified, admins, new in the last 30 days; link *Manage Users*. |
+| **Teams** | Total, active, with and without the public flag; link *Manage Teams*. |
+| **Events** | Past and upcoming quiz nights (cancelled ones not counted), the next one; link *Manage Events*. |
+| **System** | Whether the database answers, and the uptime of the host machine. |
 
-## Admin Panel Dashboard
+Below the cards: new users per month, teams by number of members and the
+next upcoming nights (with *Add Event*). The
+buttons at the top lead to the **Audit log** and to **Manage All Models**.
 
-The admin dashboard provides an overview of system activity and key metrics:
+## Generic admin (`/admin/models`)
 
-- **User Statistics**: Total users, active users, new registrations
-- **Team Statistics**: Total teams, active teams, team distribution
-- **Event Statistics**: Upcoming events, past events, attendance rates
-- **System Health**: Database status, background tasks, recent errors
+A plain create/read/update/delete interface for the database tables below.
+Each has *Manage* (paginated list, `/admin/<model>`) and *Add New*
+(`/admin/<model>/new`); a record opens at `/admin/<model>/<id>`.
 
-## Main Admin Sections
+| Model | Path | Typical use |
+| --- | --- | --- |
+| Users | `user` | Activate/deactivate, verify, admin rights; see [User Management](user-management.md). |
+| Leagues | `league` | Prefer [League Management](league-management.md). |
+| Teams, Team Memberships, Team Join Requests, Team Achievements | `team`, `team_membership`, `team_join_request`, `team_achievement` | Owner, captains, members, open/closed; see [Team Management](team-management.md). |
+| QR Codes, QR Sets, QR Redemptions (audit) | `qr_code`, `qr_set`, `qr_redemption` | Limits, expiry, deleting codes, redemption history; see [QR Code Management](qr-code-management.md). |
+| Events, Event Results | `event`, `event_result` | Raw edits of quiz nights; see [Event Management](event-management.md). |
+| League Quizmasters, Venue Publicans | `league_quizmaster`, `venue_publican` | Grant or revoke roles directly; see [Roles and Permissions](roles-and-permissions.md). |
+| OAuth Accounts, Event Attendees, User Points | `oauth_account`, `event_attendee`, `user_points` | Older tables, rarely needed. Check-ins are stored as players of a night, not as event attendees. |
 
-### User Management
+Things to know about the generic forms:
 
-In this section, you can manage all user accounts:
+- Deleting is a `POST` with the admin CSRF token. Deleting a **team** also
+  removes its memberships, join requests, achievements and player rows,
+  detaches its QR redemptions and unbinds its winner cards. Deleting a
+  **user** also removes their role grants. See the linked pages for details.
+- Unticking a checkbox in an edit form does not switch the value off; see
+  the warning in [User Management](user-management.md#the-user-list).
+- Every create, update and delete is written to the audit log. Changing
+  `is_admin` is logged as `elevate`/`demote`, creating or deleting a
+  quizmaster or publican row as a role grant/revoke.
 
-- **View Users**: See a list of all registered users with filtering options
-- **Create Users**: Manually create new user accounts
-- **Edit Users**: Modify existing user information
-- **Verify/Unverify Users**: Manually verify or unverify user accounts
-- **Reset Passwords**: Help users recover access to their accounts
-- **Assign Roles**: Grant or revoke admin privileges
-- **Disable Accounts**: Temporarily or permanently disable user accounts
+The same page has quick actions: **Manage Leagues**, **Pubs**, **Audit log**,
+**QR Code Dashboard** (`/qr/`), **Generate QR Code (10 points)** (one
+single-use code of the default league outside any set, returned as an image) and **View Teams**.
 
-### Team Management
+## Dedicated admin pages
 
-Manage teams and their members:
+These have their own forms with validation, and should be used instead of
+the generic admin where they exist:
 
-- **View Teams**: Browse all teams with filtering and sorting options
-- **Create Teams**: Create new teams manually
-- **Edit Teams**: Update team information
-- **Manage Members**: Add or remove team members
-- **Transfer Ownership**: Change team ownership
-- **Archive Teams**: Deactivate teams when needed
+| Page | Path | Content |
+| --- | --- | --- |
+| Leagues | `/admin/leagues` | Leagues, scoring rules, ranks, seasons, invitations. See [League Management](league-management.md). |
+| Pubs | `/admin/pubs` | Pubs (name, slug, city, website, active), their publicans, the leagues they run (link, unlink, or create a house league), and the KaufDeinQuiz subscription reference ([Entitlements](../integrations/entitlements.md)). The pub page, news, bookings and own domain are managed from the quizmaster area; see [Pub Showcase](../integrations/pub-showcase.md) and [Table Booking](../integrations/table-booking.md). |
+| Pub groups | `/admin/pub-groups` | Networks of pubs with a joint group table. Only when `PUB_GROUPS_ENABLED` is set; otherwise `404`. |
+| QR codes | `/qr/` | QR sets, point codes, PDFs and admin links. See [QR Code Management](qr-code-management.md). |
+| Audit log | `/admin/audit` | See below. |
 
-### QR Code Management
+Quiz nights, results, the season plan and venue settings are not in the
+admin area: admins use the quizmaster area (`/quizmaster/`) with rights for
+every league. See [Event Management](event-management.md).
 
-Create and manage QR codes for points and achievements:
-
-- **Create QR Codes**: Generate new QR codes with specified point values
-- **Create QR Sets**: Group QR codes into themed sets for events
-- **View Usage**: Track which QR codes have been redeemed
-- **Print QR Codes**: Generate printable sheets for distribution
-- **Invalidate QR Codes**: Disable QR codes if needed
-
-### Event Management
-
-Create and manage events:
-
-- **Create Events**: Set up new events with date, time, and location
-- **Edit Events**: Modify event details
-- **Assign QR Sets**: Connect QR code sets to specific events
-- **Track Attendance**: Monitor event participation
-- **View Results**: See points and achievements awarded at events
-
-### System Configuration
-
-Configure system-wide settings:
-
-- **Email Settings**: Configure email server details and templates
-- **OAuth Providers**: Set up social login integration
-- **Appearance Settings**: Customize branding and UI elements
-- **General Settings**: Adjust system behavior and defaults
-
-## Administrative Tasks
-
-### Running Reports
-
-Generate reports to analyze system data:
-
-1. Navigate to the "Reports" section in the admin panel
-2. Select the report type (users, teams, events, etc.)
-3. Set the parameters and date range
-4. Click "Generate Report"
-5. View on screen or export to CSV/PDF
-
-### Managing Achievements
-
-Create and assign achievements:
-
-1. Go to the "Achievements" section
-2. Create achievement types with names, descriptions, and icons
-3. Set automatic achievement criteria or assign manually
-4. Link achievements to QR codes if desired
-
-### System Backup
-
-Back up your system data:
-
-1. Navigate to "System Tools"
-2. Select "Backup Database"
-3. Choose backup options (full or partial)
-4. Initiate the backup process
-5. Download the backup file or save to a configured location
-
-### Audit Log
+## Audit log
 
 Every administrative action is recorded in the audit log at **/admin/audit**
 (admins only; also linked in the admin menu and on the admin pages). Each entry
@@ -149,36 +115,16 @@ Production runs it as a daily Kubernetes CronJob (app image, same database
 environment as the app, command `python -m app.admin_audit prune`); the
 manifest lives in the cluster state repository.
 
-## Best Practices
+## Backups
 
-- **Regular Maintenance**: Schedule regular system checks and database optimization
-- **User Audits**: Periodically review user accounts and permissions
-- **QR Security**: Create new QR codes for each event to prevent reuse
-- **Data Backup**: Back up the database before making significant changes
-- **Testing**: Test new configurations in a staging environment before deploying
+The admin area has no backup function. Back up the database as described in
+[Backup & Recovery](../deployment/backup-recovery.md).
 
-## Troubleshooting
+## Related pages
 
-### Common Issues
-
-- **User Can't Log In**: Check account status, verification status, and credentials
-- **QR Codes Not Working**: Verify QR code validity and ensure they're not already redeemed
-- **Email Delivery Problems**: Check email server settings and test mail functionality
-- **Performance Issues**: Monitor database size, optimize queries, check server resources
-
-### Getting Support
-
-If you encounter issues that you can't resolve:
-
-1. Check the [documentation](../index.md) for relevant guidance
-2. Consult the [developer documentation](../development/architecture.md) for technical details
-3. Contact system support with specific error information and screenshots
-
-## Next Steps
-
-For more detailed information about specific administrative functions, please refer to the following guides:
-
+- [Roles and Permissions](roles-and-permissions.md)
 - [User Management](user-management.md)
+- [League Management](league-management.md)
 - [Team Management](team-management.md)
 - [QR Code Management](qr-code-management.md)
 - [Event Management](event-management.md)

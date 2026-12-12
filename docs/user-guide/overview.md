@@ -1,125 +1,73 @@
-# LeagueLedger User Guide
+# User Guide Overview
 
-Welcome to the LeagueLedger User Guide. This section provides detailed instructions on how to use LeagueLedger as an end user.
+LeagueLedger runs pub quiz leagues: quizmasters enter the results of each quiz
+night, LeagueLedger turns the placements into league points and keeps the
+tables, and players follow their team, check in and scan codes on their
+phones. This section is for players and team captains. Quizmasters and
+publicans also read [Quizmaster Results](quizmaster.md).
 
-## Getting Started as a User
+## What you can do without an account
 
-### Creating an Account
+- Read league pages, league tables and the leaderboard, including past
+  seasons and halfway standings.
+- Open the page of every published quiz night and every team.
+- Look at pub pages and, where the pub offers it, book a table.
 
-To use LeagueLedger, you'll first need to create an account:
+## What you need an account for
 
-1. Navigate to the [LeagueLedger homepage](http://localhost:8000)
-2. Click on the "Sign Up" or "Register" button
-3. Fill in the required information:
-   - Username
-   - Email address
-   - Password
-4. Complete the verification process through the email sent to your address
-5. Log in with your new credentials
+Register or log in from the **Sign In** button; see
+[User Accounts](user-accounts.md). With an account you can
 
-### Logging In
+- create a team, join one, or claim a team the quizmaster created from the
+  score sheet ([Teams](teams.md)),
+- check in at a quiz night with the venue's check-in poster
+  ([Seasons & Player Table](seasons-and-players.md)),
+- redeem QR codes and winner cards ([QR Codes](qr-codes.md)),
+- appear in the player table and get the optional mail after every quiz night.
 
-You can log in using:
-- Your username and password
-- Social login (if configured by your administrator) via Google, GitHub, Microsoft, and other supported providers
+## How points work
 
-## Core Features
+League points do **not** come from scanning codes. They come from the score
+sheet:
 
-### User Dashboard
+1. The quizmaster enters each team's quiz points for the night.
+2. LeagueLedger ranks the teams and gives each place the league points of
+   the league's points scheme (by default 10, 8, 6, 5, 4, 3, 2, 1).
+3. The league table adds up the league points of all published nights in the
+   season.
 
-After logging in, you'll see your dashboard with:
+QR-code points are counted separately. They are shown in the table and only
+decide between teams that are otherwise equal if the league uses them as a
+tiebreaker. Details: [Points & Achievements](points-and-achievements.md).
 
-- Your personal points totals
-- Teams you're a member of
-- Recent activities and achievements
-- Upcoming events
-- Quick access to common actions
+## Finding your way
 
-### Teams
+The top bar has **Home**, **Teams**, **Leaderboard** and **Scan QR Code**, a
+language switch, and, once you are logged in, a user menu with:
 
-Teams are the core organizational unit in LeagueLedger:
+| Entry | What it is |
+| --- | --- |
+| **Profile** | Picture, username, display name, language, privacy, night mail, push notifications, connected logins, password, account deletion. |
+| **Dashboard** | Your teams, your QR-code points and a box to scan or type a code. |
+| **Quizmaster** | Only for quizmasters, publicans and admins: results, season plan, venue and pub pages. |
+| **Admin**, **Pubs**, **Audit log** | Only for admins; see [Admin Panel](../administration/admin-panel.md). |
 
-- **Joining Teams**: Find teams through search or receive invitations
-- **Creating Teams**: Start your own team and invite others
-- **Team Management**: View team statistics, achievements, and members
+On a phone the menu sits behind the menu icon in the top corner. LeagueLedger
+can be installed as an app from the browser; QR codes scanned while offline
+are kept and offered again once the phone is back online.
 
-### QR Codes and Points
+## Getting help
 
-Points in LeagueLedger are typically awarded through QR codes:
+Look at the [FAQ](../faq.md) first. For anything about your league, ask your
+quizmaster or the pub; for your account, contact the operator of your
+LeagueLedger site through its **Contact** page.
 
-- **Scanning QR Codes**: Use the scan feature to capture QR codes at events
-- **Points History**: Track all your earned points and achievements
-- **Team Points**: View how your contributions affect team standings
+## Pages in this guide
 
-### Events
-
-LeagueLedger tracks various events:
-
-- **Upcoming Events**: See what events are scheduled
-- **Event Registration**: Sign up for events individually or as a team
-- **Event Attendance**: Check in to events using QR codes
-
-### Leaderboards
-
-Track standings and achievements:
-
-- **Individual Leaderboards**: See how you rank among all participants
-- **Team Leaderboards**: View team rankings
-- **Event-specific Leaderboards**: Standings for particular events
-
-## User Settings
-
-### Profile Management
-
-Customize your experience through the profile settings:
-
-1. Navigate to "My Account" or "Settings"
-2. Update your:
-   - Profile picture
-   - Personal information
-   - Email preferences
-   - Notification settings
-
-### Account Security
-
-Manage your account security:
-
-- Change your password
-- Enable/disable social login connections
-- View active sessions
-
-## Navigation Guide
-
-### Main Menu
-
-The main menu provides access to all major features:
-
-- **Dashboard**: Your personal overview
-- **Teams**: Access to teams you belong to
-- **Events**: Upcoming and past events
-- **QR Scanner**: Tool to scan QR codes
-- **Leaderboards**: Overall standings
-- **Profile**: Your personal settings
-
-### Mobile Navigation
-
-On mobile devices, the menu is accessible through the hamburger icon (≡) in the top corner.
-
-## Getting Help
-
-If you encounter any issues while using LeagueLedger:
-
-- Check the FAQ section
-- Contact your organization's administrator
-- Submit a support request through the "Help" section
-
-## Next Steps
-
-For more detailed information about specific features, please refer to the following guides:
-
-- [User Accounts](user-accounts.md): Detailed account management information
-- [Teams](teams.md): Complete team management guide
-- [QR Codes](qr-codes.md): Everything about the QR code system
-- [Points & Achievements](points-and-achievements.md): How points and achievements work
-- [Leaderboard](leaderboard.md): Understanding the leaderboard system
-- [Events](events.md): Comprehensive events guide
+- [User Accounts](user-accounts.md): registering, logging in, profile, privacy, deleting your account
+- [Teams](teams.md): creating, joining, claiming and managing a team
+- [QR Codes](qr-codes.md): point codes, winner cards and how to scan them
+- [Points & Achievements](points-and-achievements.md): league points, ranks, badges
+- [Leaderboard](leaderboard.md): league pages, tables, night pages, TV view
+- [Quiz Nights & Schedule](events.md): planned nights, calendar feed, table bookings
+- [Seasons & Player Table](seasons-and-players.md): seasons, halfway standings, check-in
