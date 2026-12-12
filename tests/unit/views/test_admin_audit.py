@@ -573,8 +573,8 @@ def test_new_record_form_preticks_columns_that_default_to_true(client, people):
     assert "checked" in active and "checked" not in admin_box
 
 
-def test_team_with_results_is_deleted_with_its_results(client, db, people):
-    """event_results.team_id is NOT NULL: PostgreSQL refused the delete before (#299)."""
+def test_team_with_results_cannot_be_deleted_only_merged(client, db, people):
+    """League history never disappears by one click; PostgreSQL answered 500 before (#299)."""
     from app.models import EventResult
     team = Team(name="Quizzly Bears", league_id=people["league"])
     other = Team(name="Les Quizerables", league_id=people["league"])
@@ -586,13 +586,21 @@ def test_team_with_results_is_deleted_with_its_results(client, db, people):
     db.commit()
     team_id, other_id = team.id, other.id
     login(client, people["boss"])
+    response = admin_delete(client, "team", team_id)
+    assert response.status_code == 409 and "Merge" in response.text
+    db.expire_all()
+    assert db.get(Team, team_id) is not None
+    assert db.query(EventResult).count() == 2
+    assert entries(db, action="delete", target_model="teams") == []
+
+    # Without results the team goes, the other team's results stay
+    db.query(EventResult).filter_by(team_id=team_id).delete()
+    db.commit()
     assert admin_delete(client, "team", team_id).status_code == 303
     db.expire_all()
     assert db.get(Team, team_id) is None
-    assert db.query(EventResult).filter_by(team_id=team_id).count() == 0
     assert db.query(EventResult).filter_by(team_id=other_id).count() == 1
-    (entry,) = entries(db, action="delete", target_model="teams")
-    assert entry.changes["night_results"] == [1, None]
+    assert len(entries(db, action="delete", target_model="teams")) == 1
 
 
 def test_qr_set_and_code_creation_need_the_csrf_token(client, db, people):

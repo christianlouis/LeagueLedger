@@ -100,7 +100,7 @@ def csrf(client):
     return re.search(r'name="csrf_token" value="([^"]+)"', page.text).group(1)
 
 
-def test_team_with_results_players_and_aliases_can_be_deleted(client, factory, world):
+def test_team_with_results_is_refused_and_deleted_once_it_has_none(client, factory, world):
     db = factory()
     team = Team(name="Quizzly Bears", league_id=world["league"])
     other = Team(name="Les Quizerables", league_id=world["league"])
@@ -118,6 +118,14 @@ def test_team_with_results_players_and_aliases_can_be_deleted(client, factory, w
     db.close()
 
     client.get(f"/_test/login/{world['boss']}")
+    response = client.post(f"/admin/team/{team_id}/delete", data={"csrf_token": csrf(client)}, follow_redirects=False)
+    assert response.status_code == 409  # a clean refusal instead of a foreign key error
+    db = factory()
+    assert db.get(Team, team_id) is not None and db.query(EventPlayer).filter_by(team_id=team_id).count() == 1
+    db.query(EventResult).filter_by(team_id=team_id).delete()
+    db.commit()
+    db.close()
+
     response = client.post(f"/admin/team/{team_id}/delete", data={"csrf_token": csrf(client)}, follow_redirects=False)
     assert response.status_code == 303
 

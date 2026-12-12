@@ -605,11 +605,17 @@ async def delete_record(
     
     # Audit entry first, while the record's values can still be read
     action = admin_audit.ROLE_REVOKE if model_name in ROLE_MODELS else admin_audit.DELETE
-    removed = admin_audit.deleted(record)
     if model_name == 'team':
-        # The team's night results go with it (see below); the log says how many
-        removed["night_results"] = [db.query(EventResult).filter(EventResult.team_id == record_id).count(), None]
-    admin_audit.audit(db, request.user, action, record, removed)
+        # A team with night results is league history (#299): it is never deleted
+        # by one click here. Duplicates are merged, which moves the results.
+        nights = db.query(EventResult).filter(EventResult.team_id == record_id).count()
+        if nights:
+            raise HTTPException(
+                status_code=409,
+                detail=(f"This team has results from {nights} quiz night(s) and cannot be deleted. "
+                        "Merge it into another team instead (Quizmaster > Teams)."),
+            )
+    admin_audit.audit(db, request.user, action, record, admin_audit.deleted(record))
 
     # Special handling for different models due to foreign key constraints
     if model_name == 'team':
@@ -643,12 +649,6 @@ async def delete_record(
 
         # Player rows of this team (event_players.team_id is NOT NULL)
         db.query(EventPlayer).filter(EventPlayer.team_id == record_id).delete(
-            synchronize_session=False
-        )
-
-        # Night results of this team (event_results.team_id is NOT NULL, #299):
-        # PostgreSQL/MySQL refuse to delete the team while they exist.
-        db.query(EventResult).filter(EventResult.team_id == record_id).delete(
             synchronize_session=False
         )
     

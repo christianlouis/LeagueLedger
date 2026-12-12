@@ -45,8 +45,9 @@ Each has *Manage* (paginated list, `/admin/<model>`) and *Add New*
 Things to know about the generic forms:
 
 - Deleting is a `POST` with the admin CSRF token. Deleting a **team** also
-  removes its memberships, join requests, achievements, player rows and
-  night results, detaches its QR redemptions and unbinds its winner cards. Deleting a
+  removes its memberships, join requests, achievements and player rows,
+  detaches its QR redemptions and unbinds its winner cards. A team with
+  night results is refused (`409`): merge it instead. Deleting a
   **user** also removes their role grants. See the linked pages for details.
 - Create and update forms carry the admin CSRF token as well. Unticking a
   checkbox and saving switches the value off.

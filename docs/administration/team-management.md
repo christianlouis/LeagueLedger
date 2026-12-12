@@ -97,12 +97,12 @@ ticked checkbox off (see [User Management](user-management.md#the-user-list)).
 ### Deleting a team
 
 Prefer a merge for duplicates. Deleting a team in `/admin/team` removes its
-memberships, join requests, achievements, the player rows and the results
-(`event_results`) of every night, detaches QR redemptions (the audit rows
-stay, the points no longer count for any team) and unbinds winner cards the
-team registered (the next scan binds them again). The team disappears from
-the league table and from every night it played; merge it instead if its
-results should stay.
+memberships, join requests, achievements and the player rows of every night,
+detaches QR redemptions (the audit rows stay, the points no longer count for
+any team) and unbinds winner cards the team registered (the next scan binds
+them again). A team that has results (`event_results`) cannot be deleted: the
+delete answers `409` and nothing changes, so league history never disappears
+by one click. Merge such a team into another one instead.
 
 ## Related pages
 
