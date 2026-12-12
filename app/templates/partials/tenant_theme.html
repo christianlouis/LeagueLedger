@@ -1,0 +1,3 @@
+{# The pub's look (app/tenant.py): colour tokens and fonts override the KDQ defaults in styles.css. #}
+{% set tenant = current_tenant() %}
+{% if tenant %}<style nonce="{{ csp_nonce() }}" data-tenant="{{ tenant.slug }}">{{ tenant.css|safe }}</style>{% endif %}

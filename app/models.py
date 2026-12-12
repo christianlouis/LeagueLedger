@@ -57,6 +57,10 @@ class User(Base, BaseUser):
     night_mail_opt_in_at = Column(DateTime, nullable=True)
     night_mail_opt_in_source = Column(String(20), nullable=True)  # "profile" | "offer"
     night_mail_opt_in_version = Column(String(20), nullable=True)  # consent wording version
+    # White label (app/tenant.py): the player's home pub. The app shows itself in
+    # this pub's look; set on the first visit of a pub's page, changeable in the profile.
+    home_pub_id = Column(Integer, ForeignKey("pubs.id", name="fk_users_home_pub_id", ondelete="SET NULL"),
+                         nullable=True)
 
     # Relationships
     memberships = relationship("TeamMembership", back_populates="user")
@@ -599,6 +603,16 @@ class Pub(Base):
     # master content language, the Irish Rover plays in English. Pub pages render in
     # it unless the visitor chose a language (app.i18n.get_locale_from_request).
     lead_language = Column(String(5), nullable=False, default="de", server_default="de")
+    # White label (app/tenant.py): the whole app appears in the pub's look. Name
+    # shown instead of "LeagueLedger" (installed app, title, header), three colour
+    # picks (corrected to WCAG AA) and a font set (tenant.FONT_SETS).
+    app_name = Column(String(40), nullable=True)
+    theme_primary = Column(String(7), nullable=True)
+    theme_accent = Column(String(7), nullable=True)
+    theme_paper = Column(String(7), nullable=True)
+    theme_font = Column(String(20), nullable=True)
+    # Demo pub (sales showcase, scripts/seed_demo_pubs.py): hidden from public lists and search engines.
+    is_demo = Column(Boolean, nullable=False, default=False, server_default="0")
 
     leagues = relationship("League", back_populates="pub", foreign_keys="League.pub_id")
     publicans = relationship("PubPublican", back_populates="pub", cascade="all, delete-orphan")

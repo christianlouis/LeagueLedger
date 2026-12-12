@@ -117,8 +117,9 @@ static files, `/embed/`, `/api/public/`, `/healthz`, `/livez`) are served
 under that domain, for `GET` and `HEAD` only. Other pubs' and leagues' pages
 and every other path (login, quizmaster, admin, check-in, any `POST`)
 redirect to the main address, so sessions, OAuth and CSRF checks only ever
-run there. Unknown hosts are left alone. The domain list is cached per
-process for 60 seconds.
+run there. Such redirects carry `?pub=<slug>`, so the main address keeps
+showing the pub's look (see [White Label](white-label.md)). Unknown hosts are
+left alone. The domain list is cached per process for 60 seconds.
 
 ## Showcase on the pub's own website
 

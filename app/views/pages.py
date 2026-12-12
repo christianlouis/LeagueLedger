@@ -5,7 +5,7 @@ Router for static content pages like about, contact, privacy, and terms.
 from datetime import datetime
 
 from fastapi import APIRouter, Depends, Request
-from fastapi.responses import HTMLResponse
+from fastapi.responses import HTMLResponse, RedirectResponse
 from sqlalchemy.orm import Session
 
 from .. import models
@@ -16,7 +16,11 @@ router = APIRouter()
 
 @router.get("/", response_class=HTMLResponse)
 def index(request: Request, db: Session = Depends(get_db)):
-    """Home page."""
+    """Home page. Inside a pub's bubble the home page is the pub's showcase (app/tenant.py)."""
+    theme = getattr(request.state, "tenant", None)
+    if theme is not None and request.query_params.get("all") != "1":
+        query = "?source=pwa" if request.query_params.get("source") == "pwa" else ""
+        return RedirectResponse(theme.home_url + query, status_code=302)
     # Get user from session for navbar
     user = None
     user_id = request.session.get("user_id")

@@ -4,140 +4,48 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>{{ _("LeagueLedger - Pub Quiz Tracking") }}</title>
-    
-    <!-- Favicon -->
+    {% set tenant = current_tenant() %}
+    <title>{% block title %}{% if current_tenant() %}{{ current_tenant().app_name }}{% else %}{{ _("LeagueLedger - Pub Quiz Tracking") }}{% endif %}{% endblock %}</title>
+    {% if tenant and tenant.is_demo %}<meta name="robots" content="noindex">{% endif %}
 
+    <!-- Favicon -->
+    {% if tenant and tenant.has_logo %}
+    <link rel="apple-touch-icon" sizes="180x180" href="{{ tenant.icon_url(180) }}">
+    <link rel="icon" type="image/png" sizes="32x32" href="{{ tenant.icon_url(32) }}">
+    {% else %}
     <link rel="apple-touch-icon" sizes="180x180" href="/static/images/favicon/apple-touch-icon.png">
     <link rel="icon" type="image/png" sizes="32x32" href="/static/images/favicon/favicon-32x32.png">
     <link rel="icon" type="image/png" sizes="16x16" href="/static/images/favicon/favicon-16x16.png">
-    <!-- Installable web app (#181): manifest, theme colour, iOS home screen -->
-    <link rel="manifest" href="/manifest.webmanifest">
-    <meta name="theme-color" content="#123c30">
+    {% endif %}
+    <!-- Installable web app (#181): manifest, theme colour, iOS home screen. In a pub's
+         bubble the installed app is the pub's app (name, icon, colours, start page). -->
+    <link rel="manifest" href="{{ tenant.manifest_url if tenant else '/manifest.webmanifest' }}">
+    <meta name="theme-color" content="{{ tenant.theme_color if tenant else '#123c30' }}">
     <meta name="mobile-web-app-capable" content="yes">
     <meta name="apple-mobile-web-app-capable" content="yes">
     <meta name="apple-mobile-web-app-status-bar-style" content="default">
-    <meta name="apple-mobile-web-app-title" content="LeagueLedger">
+    <meta name="apple-mobile-web-app-title" content="{{ brand_name() }}">
 
 
     <!-- Font Awesome for icons (self-hosted, pinned: static/vendor/VENDOR.md) -->
     <link rel="stylesheet" href="{{ url_for('static', path='vendor/fontawesome-free/6.7.2/css/all.min.css') }}">
     
     <!-- Fonts: DM Serif Text + DM Sans, self-hosted (see static/css/styles.css) -->
-    <link rel="preload" href="{{ url_for('static', path='fonts/dm-sans-latin.woff2') }}" as="font" type="font/woff2" crossorigin>
-    <link rel="preload" href="{{ url_for('static', path='fonts/dm-serif-text-latin.woff2') }}" as="font" type="font/woff2" crossorigin>
+    {% for font in (tenant.font_files if tenant else ('fonts/dm-sans-latin.woff2', 'fonts/dm-serif-text-latin.woff2')) %}
+    <link rel="preload" href="{{ url_for('static', path=font) }}" as="font" type="font/woff2" crossorigin>
+    {% endfor %}
     
     <!-- Tailwind CSS, prebuilt from tailwind.config.js (regenerate: scripts/build-css.sh) -->
     <link rel="stylesheet" href="{{ static_url('css/tailwind.min.css') }}">
     
     <!-- Custom CSS -->
     <link rel="stylesheet" href="{{ static_url('css/styles.css') }}">
-    
+    {% include "partials/tenant_theme.html" %}
+
     {% block extra_head %}{% endblock %}
 </head>
 <body class="bg-kdq-paper text-kdq-ink font-sans min-h-screen flex flex-col">
-    <!-- Navigation -->
-    <nav class="bg-kdq-forest text-kdq-paper border-b border-kdq-deep">
-        <div class="container mx-auto px-4 py-3">
-            <div class="flex justify-between items-center">
-                <!-- Logo and site name -->
-                <div class="flex items-center space-x-2">
-                    <a href="/" class="flex items-center">
-                        <img src="{{ url_for('static', path='images/logos/monogram.png') }}" alt="{{ _("LeagueLedger Logo") }}" class="h-12">
-                        <span class="ml-2 text-2xl font-serif tracking-tight">LeagueLedger</span>
-                    </a>
-                </div>
-                
-                <!-- Desktop Navigation -->
-                <div class="hidden md:flex space-x-6 items-center">
-                    <a href="/" class="hover:text-golden-ale transition">{{ _("Home") }}</a>
-                    <a href="/teams" class="hover:text-golden-ale transition">{{ _("Teams") }}</a>
-                    <a href="/leaderboard" class="hover:text-golden-ale transition">{{ _("Leaderboard") }}</a>
-                    <a href="/dashboard/scan" class="hover:text-golden-ale transition">{{ _("Scan QR Code") }}</a>
-                    
-                    <button type="button" data-pwa-install class="hidden hover:text-golden-ale transition">
-                        <i class="fas fa-download mr-1"></i>{{ _("Install app") }}
-                    </button>
-                    {{ language.switch() }}
-                    {% if user %}
-                        <div class="relative dropdown">
-                            <button class="dropdown-toggle flex items-center space-x-1 hover:text-golden-ale transition">
-                                <i class="fas fa-user-circle text-lg"></i>
-                                <span>{{ user.username }}</span>
-                                <i class="fas fa-chevron-down text-xs"></i>
-                            </button>
-                            <div class="dropdown-menu hidden absolute right-0 mt-2 w-48 bg-kdq-card border border-kdq-rule rounded-md shadow-lg py-1 z-50">
-                                <a href="/auth/profile" class="block px-4 py-2 text-sm text-kdq-ink hover:bg-kdq-sage">
-                                    <i class="fas fa-user mr-2"></i> {{ _("Profile") }}
-                                </a>
-                                <a href="/dashboard" class="block px-4 py-2 text-sm text-kdq-ink hover:bg-kdq-sage">
-                                    <i class="fas fa-tachometer-alt mr-2"></i> {{ _("Dashboard") }}
-                                </a>
-                                {% if is_quizmaster is defined and is_quizmaster(user.id) %}
-                                    <a href="/quizmaster/" class="block px-4 py-2 text-sm text-kdq-ink hover:bg-kdq-sage">
-                                        <i class="fas fa-clipboard-list mr-2"></i> {{ _("Quizmaster") }}
-                                    </a>
-                                {% endif %}
-                                {% if user.is_admin %}
-                                    <a href="/admin" class="block px-4 py-2 text-sm text-kdq-ink hover:bg-kdq-sage">
-                                        <i class="fas fa-cog mr-2"></i> Admin
-                                    </a>
-                                    <a href="/admin/pubs" class="block px-4 py-2 text-sm text-kdq-ink hover:bg-kdq-sage">
-                                        <i class="fas fa-beer mr-2"></i> {{ _("Pubs") }}
-                                    </a>
-                                    <a href="/admin/audit" class="block px-4 py-2 text-sm text-kdq-ink hover:bg-kdq-sage">
-                                        <i class="fas fa-history mr-2"></i> {{ _("Audit log") }}
-                                    </a>
-                                {% endif %}
-                                <div class="border-t border-kdq-rule my-1"></div>
-                                <a href="/auth/logout" class="block px-4 py-2 text-sm text-kdq-ink hover:bg-kdq-sage">
-                                    <i class="fas fa-sign-out-alt mr-2"></i> {{ _("Log out") }}
-                                </a>
-                            </div>
-                        </div>
-                    {% else %}
-                        <a href="/auth/login" class="bg-kdq-gold hover:bg-kdq-gold-hover text-kdq-deep font-bold px-4 py-2 rounded-md transition">{{ _("Sign In") }}</a>
-                    {% endif %}
-                </div>
-                
-                <!-- Mobile menu button -->
-                <div class="md:hidden flex items-center space-x-4">
-                    {{ language.switch() }}
-                    <button id="mobile-menu-button" class="text-kdq-paper hover:text-golden-ale transition" aria-label="{{ _("Menu") }}">
-                        <i class="fas fa-bars text-2xl"></i>
-                    </button>
-                </div>
-            </div>
-            
-            <!-- Mobile Navigation -->
-            <div id="mobile-menu" class="hidden md:hidden mt-3 pb-3 border-t border-kdq-paper border-opacity-30">
-                <div class="flex flex-col space-y-2 mt-3">
-                    <a href="/" class="hover:text-golden-ale transition py-2">{{ _("Home") }}</a>
-                    <a href="/teams" class="hover:text-golden-ale transition py-2">{{ _("Teams") }}</a>
-                    <a href="/leaderboard" class="hover:text-golden-ale transition py-2">{{ _("Leaderboard") }}</a>
-                    <a href="/dashboard/scan" class="hover:text-golden-ale transition py-2">{{ _("Scan QR Code") }}</a>
-                    <button type="button" data-pwa-install class="hidden text-left hover:text-golden-ale transition py-2">
-                        <i class="fas fa-download mr-1"></i>{{ _("Install app") }}
-                    </button>
-                    {% if user %}
-                        <a href="/auth/profile" class="hover:text-golden-ale transition py-2">{{ _("Profile") }}</a>
-                        <a href="/dashboard" class="hover:text-golden-ale transition py-2">{{ _("Dashboard") }}</a>
-                        {% if is_quizmaster is defined and is_quizmaster(user.id) %}
-                            <a href="/quizmaster/" class="hover:text-golden-ale transition py-2">{{ _("Quizmaster") }}</a>
-                        {% endif %}
-                        {% if user.is_admin %}
-                            <a href="/admin" class="hover:text-golden-ale transition py-2">Admin</a>
-                            <a href="/admin/pubs" class="hover:text-golden-ale transition py-2">{{ _("Pubs") }}</a>
-                            <a href="/admin/audit" class="hover:text-golden-ale transition py-2">{{ _("Audit log") }}</a>
-                        {% endif %}
-                        <a href="/auth/logout" class="hover:text-golden-ale transition py-2">{{ _("Log out") }}</a>
-                    {% else %}
-                        <a href="/auth/login" class="bg-kdq-gold hover:bg-kdq-gold-hover text-kdq-deep font-bold px-4 py-2 rounded-md transition text-center">{{ _("Sign In") }}</a>
-                    {% endif %}
-                </div>
-            </div>
-        </div>
-    </nav>
+    {% include "partials/site_nav.html" %}
     
     {% include "partials/pwa_banners.html" %}
 
@@ -152,20 +60,27 @@
             <div class="flex flex-col md:flex-row justify-between">
                 <div class="mb-6 md:mb-0">
                     <div class="flex items-center mb-4">
-                        <img src="{{ url_for('static', path='images/logos/monogram.png') }}" alt="{{ _("LeagueLedger Logo") }}" class="h-12">
-                        <span class="ml-2 text-2xl font-serif tracking-tight">LeagueLedger</span>
+                        {% include "partials/brand_mark.html" %}
                     </div>
+                    {% if tenant %}
+                    <p class="text-sm">{% if tenant.address %}<i class="fas fa-map-marker-alt mr-1" aria-hidden="true"></i>{{ tenant.address }}{% elif tenant.city %}{{ tenant.city }}{% endif %}</p>
+                    <p class="text-sm mt-3 flex gap-4">
+                        {% if tenant.instagram_url %}<a href="{{ tenant.instagram_url }}" target="_blank" rel="noopener" class="hover:text-golden-ale" aria-label="Instagram"><i class="fab fa-instagram text-xl"></i></a>{% endif %}
+                        {% if tenant.facebook_url %}<a href="{{ tenant.facebook_url }}" target="_blank" rel="noopener" class="hover:text-golden-ale" aria-label="Facebook"><i class="fab fa-facebook text-xl"></i></a>{% endif %}
+                        {% if tenant.website %}<a href="{{ tenant.website }}" target="_blank" rel="noopener" class="hover:text-golden-ale" aria-label="{{ _("Website") }}"><i class="fas fa-globe text-xl"></i></a>{% endif %}
+                    </p>
+                    {% else %}
                     <p class="text-sm">{{ _("Track your pub quiz team's progress.") }}<br>{{ _("Scan QR codes to earn points.") }}</p>
+                    {% endif %}
                 </div>
                 
                 <div class="grid grid-cols-2 md:grid-cols-3 gap-8">
                     <div>
                         <h3 class="text-kdq-gold text-lg mb-4">{{ _("Navigation") }}</h3>
                         <ul class="space-y-2">
-                            <li><a href="/" class="hover:text-golden-ale transition">{{ _("Home") }}</a></li>
-                            <li><a href="/teams" class="hover:text-golden-ale transition">{{ _("Teams") }}</a></li>
-                            <li><a href="/leaderboard" class="hover:text-golden-ale transition">{{ _("Leaderboard") }}</a></li>
-                            <li><a href="/dashboard/scan" class="hover:text-golden-ale transition">{{ _("Scan QR Code") }}</a></li>
+                            {% for href, label in nav_links() %}
+                            <li><a href="{{ href }}" class="hover:text-golden-ale transition">{{ label }}</a></li>
+                            {% endfor %}
                         </ul>
                     </div>
                     
@@ -194,7 +109,11 @@
             </div>
             <div class="border-t border-kdq-paper border-opacity-20 mt-8 pt-8 flex flex-col md:flex-row justify-between items-center">
                 <div class="flex items-center space-x-4">
+                    {% if tenant %}
+                    <p class="text-sm opacity-75">{{ _("League and results by") }} <a href="{{ leagueledger_url() }}" class="underline hover:text-golden-ale">LeagueLedger</a></p>
+                    {% else %}
                     <p class="text-sm">{{ _("© 2025 LeagueLedger. Licensed under Apache License 2.0") }}</p>
+                    {% endif %}
                 </div>
                 {% set active_lang = current_language() %}
                 <nav class="flex items-center space-x-2 text-sm mt-4 md:mt-0" aria-label="{{ _("Language") }}">

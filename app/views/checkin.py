@@ -19,6 +19,7 @@ from fastapi import APIRouter, Depends, Query, Request
 from fastapi.responses import HTMLResponse, RedirectResponse
 from sqlalchemy.orm import Session
 
+from .. import tenant
 from ..db import SessionLocal
 from ..models import League, User
 from ..players import record_user_attendance
@@ -118,6 +119,7 @@ def checkin_page(request: Request, slug: str, venue: str = Query("", max_length=
     league, venue = _load(db, slug, venue, sig)
     if league is None:
         return _invalid(request, user)
+    tenant.enter_league(request, league, db=db, user=user)  # the login page already wears the pub's look
     if user is None:
         return RedirectResponse(url="/auth/login?next=" + quote(checkin_path(league, venue), safe=""), status_code=303)
     mine = user_teams(db, user, league.id)
@@ -133,6 +135,7 @@ async def checkin_submit(request: Request, slug: str, db: Session = Depends(get_
     user = db.get(User, request.session.get("user_id") or 0)
     form = await request.form()
     league, venue = _load(db, slug, form.get("venue") or "", form.get("sig"))
+    tenant.enter_league(request, league)  # look only: a POST never changes the stored home pub
     if league is None:
         return _invalid(request, user)
     if user is None:
