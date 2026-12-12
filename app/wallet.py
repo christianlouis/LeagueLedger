@@ -24,6 +24,7 @@ import secrets
 from datetime import datetime, timedelta, timezone
 from typing import List, Optional
 
+from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
 from .calendar_feed import local_iso
@@ -100,7 +101,11 @@ def get_or_create(db: Session, user: User, team: Team) -> WalletPass:
     if wallet_pass is None:
         wallet_pass = WalletPass(serial=new_serial(), user_id=user.id, team_id=team.id)
         db.add(wallet_pass)
-        db.flush()
+        try:
+            with db.begin_nested():
+                db.flush()
+        except IntegrityError:  # double click / second replica created it a moment ago
+            wallet_pass = db.query(WalletPass).filter_by(user_id=user.id, team_id=team.id).one()
     return wallet_pass
 
 
