@@ -740,10 +740,11 @@ def home_pub_choices(db: Session, user: User):
     their pubs' world (app/tenant.py).
     """
     from ..models import League, Pub, Team, TeamMembership
-    pubs = (db.query(Pub).join(League, League.pub_id == Pub.id).join(Team, Team.league_id == League.id)
-            .join(TeamMembership, TeamMembership.team_id == Team.id)
-            .filter(TeamMembership.user_id == user.id, Pub.is_active == True)  # noqa: E712
-            .distinct().all())
+    # Ids first: PostgreSQL cannot DISTINCT a row with a JSON column (pubs.feed_posts).
+    pub_ids = (db.query(League.pub_id).join(Team, Team.league_id == League.id)
+               .join(TeamMembership, TeamMembership.team_id == Team.id)
+               .filter(TeamMembership.user_id == user.id, League.pub_id.isnot(None)).distinct())
+    pubs = db.query(Pub).filter(Pub.id.in_(pub_ids), Pub.is_active == True).all()  # noqa: E712
     if user.home_pub_id and all(pub.id != user.home_pub_id for pub in pubs):
         current = db.get(Pub, user.home_pub_id)
         if current is not None and current.is_active:
