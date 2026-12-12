@@ -73,7 +73,7 @@ The job needs the same environment as the web deployment:
 | --- | --- |
 | `DB_HOST`, `DB_PORT`, `DB_NAME`, `DB_USER`, `DB_PASS` | database |
 | `MAIL_SERVER`, `MAIL_PORT`, `MAIL_USERNAME`, `MAIL_PASSWORD`, `MAIL_FROM`, `MAIL_FROM_NAME`, `MAIL_STARTTLS`, `MAIL_SSL_TLS` | SMTP (same as invitation and verification mails) |
-| `LEAGUELEDGER_BASE_URL` | links in the mail, e.g. `https://app.leagueledger.net` |
+| `LEAGUELEDGER_BASE_URL` | links in the mail, e.g. `https://leagueledger.example.com` |
 | `SECRET_KEY` | **must be the web app's key**, otherwise the unsubscribe links do not verify |
 | `NIGHT_MAIL_SEND_HOUR` | optional, default `9` (local hour on the day after the night) |
 | `NIGHT_MAIL_MAX_AGE_DAYS` | optional, default `7` |
@@ -93,7 +93,7 @@ apiVersion: batch/v1
 kind: CronJob
 metadata:
   name: leagueledger-night-mail
-  namespace: leagueledger-prod
+  namespace: <namespace>
 spec:
   schedule: "*/15 * * * *"
   timeZone: "Europe/Berlin"

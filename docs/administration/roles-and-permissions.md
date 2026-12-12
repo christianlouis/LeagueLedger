@@ -69,7 +69,7 @@ page, `403` or `404`; visitors are sent to the login).
 | Pub page and news | `/quizmaster/pubs/{id}/edit`, `/news` | ✓ | – | – | own pub⁴ | own pub | – | – | – |
 | Social kit | `/quizmaster/pubs/{id}/social` | ✓ | own pub⁴ | own pub⁴ | own pub⁴ | own pub | – | – | – |
 | Bookings: list | `/quizmaster/pubs/{id}/bookings` | ✓ | own pub⁴ | own pub⁴ | own pub⁴ | own pub | – | – | – |
-| Bookings: settings, cancel a table | `POST …/bookings`, `…/cancel` | ✓ | – | – | own pub⁴ | own pub | – | – | – |
+| Bookings: settings, cancel a table | `POST …/bookings`, `…/cancel` | ✓ | – | – | own pub⁴⁷ | own pub⁷ | – | – | – |
 | Bookings: paid out, refunded, pub share | `…/paid-out`, `…/refunded` | ✓ | – | – | – | – | – | – | – |
 | Custom domain of a pub | `POST /quizmaster/pubs/{id}/edit` | ✓ | – | – | – | – | – | – | – |
 | CSV: one night | `/leaderboard/nights/{id}/export.csv` | ✓ | own venue | own league | own venue | own pub | – | – | – |
@@ -90,8 +90,10 @@ changed by a new delivery.
 ⁴ The pub's name is the venue name in the pub's own leagues: venue publicans
 and quizmasters of that venue count for the pub.
 ⁵ Admins change teams in the generic admin area (`/admin/team/{id}`).
-⁶ Team admins only (whoever creates a team is its admin and captain); approving
-join requests is also open to captains.
+⁶ Team admins and the team owner only (whoever creates or claims a team is its
+owner, admin and captain); approving join requests is also open to captains.
+⁷ Not a table that was already paid for: only an admin releases it (it
+becomes "refund due"), and only before the pub's share was paid out.
 
 Public and read-only for everyone: league pages and tables, published nights
 and their share images, the TV page (`/leagues/{slug}/tv`, `tv.json`), the

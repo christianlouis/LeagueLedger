@@ -1,0 +1,24 @@
+{% extends "main.html" %}
+
+{% block extrahead %}
+  {{ super() }}
+  <script>
+    // Read the Docs serves this page for every unknown path. Old and shared
+    // links often miss the /<lang>/<version>/ prefix (for example
+    // /user-guide/share-images/). Send those to the same page under /en/latest/.
+    (function () {
+      var path = window.location.pathname;
+      if (window.location.hostname.endsWith(".readthedocs.io") &&
+          !/^\/(en|de)\/[^/]+\//.test(path)) {
+        window.location.replace("/en/latest" + (path.charAt(0) === "/" ? path : "/" + path) +
+                                window.location.search + window.location.hash);
+      }
+    })();
+  </script>
+{% endblock %}
+
+{% block content %}
+  <h1>404 – Page not found</h1>
+  <p>This page does not exist (any more). Use the search or go to the
+     <a href="{{ config.site_url | default('/', true) }}">start page</a>.</p>
+{% endblock %}

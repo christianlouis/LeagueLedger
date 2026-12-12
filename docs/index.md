@@ -41,7 +41,7 @@ This documentation is organized into several sections:
 If you encounter any issues or have questions not covered in this documentation, please:
 
 1. Check the [FAQ section](faq.md)
-2. Search for similar issues in our [GitHub repository](https://github.com/yourusername/leagueledger/issues)
+2. Search for similar issues in our [GitHub repository](https://github.com/christianlouis/LeagueLedger/issues)
 3. Open a new issue if your problem hasn't been addressed
 
 ## Contributing
