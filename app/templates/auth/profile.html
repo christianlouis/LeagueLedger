@@ -130,6 +130,22 @@
             </form>
           </div>
 
+          {# Web Push per device (#279); static/js/pwa.js shows it when the server and browser support push. #}
+          <div class="hidden border-b border-gray-200 pb-4" id="push-settings"
+               data-label-on="{{ _("Switch on push notifications") }}"
+               data-label-off="{{ _("Switch off push notifications") }}"
+               data-on="{{ _("Push notifications are on for this device.") }}"
+               data-off="{{ _("Push notifications are off for this device.") }}"
+               data-blocked="{{ _("Notifications are blocked in this browser. Allow them in the browser or phone settings first.") }}"
+               data-unsupported="{{ _("This browser cannot receive push notifications.") }}"
+               data-error="{{ _("That did not work. Please try again.") }}">
+            <h3 class="text-gray-700 font-medium mb-2">{{ _("Push notifications") }}</h3>
+            <p class="text-sm text-gray-600 mb-3">{{ _("Get a message on this device when the results of a quiz night you played are out, and as captain when somebody wants to join your team. No ads, no newsletter.") }}</p>
+            <p id="push-ios-hint" class="hidden text-sm text-gray-600 mb-3">{{ _("On iPhone and iPad push only works in the installed app: tap Share and then \"Add to Home Screen\", then open LeagueLedger from the home screen.") }}</p>
+            <p id="push-status" class="text-sm font-semibold mb-3" role="status" aria-live="polite"></p>
+            <button type="button" data-push-toggle class="bg-kdq-gold text-kdq-deep py-2 px-4 rounded-md hover:bg-kdq-gold-hover transition font-semibold"></button>
+          </div>
+
           <div class="border-b border-gray-200 pb-4" id="data-export">
             <h3 class="text-gray-700 font-medium mb-2">{{ _("Your data") }}</h3>
             <p class="text-sm text-gray-600 mb-3">{{ _("Download everything we store about you as a JSON file: account, teams, quiz nights, results and privacy settings.") }}</p>

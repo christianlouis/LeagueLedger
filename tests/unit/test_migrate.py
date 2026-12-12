@@ -461,7 +461,7 @@ def test_0003_restores_dropped_indexes_on_sqlite_and_is_a_noop_on_a_fresh_databa
     # and 0009 (league change log) change their tables on top; checked in own tests.
     later = {"invitations", "pubs", "pub_news", "pub_tables", "table_bookings", "league_changes", "admin_audit",
                  "wallet_passes", "wallet_devices", "api_keys", *MCP_OAUTH_TABLES,
-                 *PUB_WEBHOOK_TABLES}
+                 *PUB_WEBHOOK_TABLES, *PUSH_TABLES}
     strip_winner_cards(after)
     strip_night_mail(after)
     assert {k: v for k, v in after.items() if k not in later} == \
@@ -578,6 +578,8 @@ def without_later_tables(drift, tables):
 MCP_OAUTH_TABLES = {"mcp_oauth_clients", "mcp_oauth_codes", "mcp_oauth_grants"}
 # 0019 (outbound pub webhooks) adds these on top; checked in its own test.
 PUB_WEBHOOK_TABLES = {"pub_webhooks", "webhook_deliveries"}
+# 0021 (Web Push, #279) adds these on top; checked in its own test.
+PUSH_TABLES = {"push_subscriptions", "push_deliveries"}
 
 
 def without_admin_audit(drift):
@@ -590,7 +592,8 @@ API_KEY_TABLES = {"api_keys"}  # 0017
 
 
 def without_lead_language(drift):
-    """Drift minus the pubs.lead_language column of 0020."""
+    """Drift minus the pubs.lead_language column of 0020 and the push tables of 0021."""
+    drift = without_later_tables(drift, PUSH_TABLES)
     return [d for d in drift if not (d[0] == "add_column" and d[2] == "pubs" and d[3].name == "lead_language")]
 
 
@@ -974,8 +977,37 @@ def test_0020_adds_lead_language_rover_plays_in_english_and_downgrades(engine):
     with engine.connect() as conn:
         assert dict(conn.execute(text("SELECT slug, lead_language FROM pubs")).all()) == {
             "irish-rover": "en", "other-pub": "de"}
-    assert migrate.schema_drift(engine) == []
+    assert without_later_tables(migrate.schema_drift(engine), PUSH_TABLES) == []
     migrate._run(engine, config, command.downgrade, "0019_pub_webhooks")
     assert "lead_language" not in {c["name"] for c in inspect(engine).get_columns("pubs")}
     migrate._run(engine, config, command.upgrade, "0020_pub_lead_language")
+    assert without_later_tables(migrate.schema_drift(engine), PUSH_TABLES) == []
+
+
+# --- 0021_push_subscriptions ----------------------------------------------------
+
+def test_0021_adds_push_tables_and_downgrades(engine):
+    from alembic import command
+
+    config = migrate.alembic_config()
+    migrate._run(engine, config, command.upgrade, "0020_pub_lead_language")
+    assert not PUSH_TABLES & set(inspect(engine).get_table_names())
+    migrate._run(engine, config, command.upgrade, "0021_push_subscriptions")
+    insp = inspect(engine)
+    assert PUSH_TABLES <= set(insp.get_table_names())
+    fks = {fk["referred_table"]: fk["options"].get("ondelete") for fk in insp.get_foreign_keys("push_deliveries")}
+    assert fks == {"users": "CASCADE", "events": "CASCADE"}
     assert migrate.schema_drift(engine) == []
+    migrate._run(engine, config, command.downgrade, "0020_pub_lead_language")
+    assert not PUSH_TABLES & set(inspect(engine).get_table_names())
+
+
+def test_0021_on_a_create_all_database_is_a_noop(engine):
+    from alembic import command
+
+    config = migrate.alembic_config()
+    Base.metadata.create_all(bind=engine)
+    migrate._run(engine, config, command.stamp, "0020_pub_lead_language")
+    before = schema_snapshot(engine)
+    migrate._run(engine, config, command.upgrade, "0021_push_subscriptions")
+    assert schema_snapshot(engine) == before

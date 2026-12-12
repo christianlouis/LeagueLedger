@@ -1070,3 +1070,36 @@ class McpOAuthGrant(Base):
     refresh_expires_at = Column(DateTime, nullable=False)  # UTC
     created_at = Column(DateTime, nullable=False, default=lambda: datetime.now(timezone.utc).replace(tzinfo=None))  # UTC
     last_used_at = Column(DateTime, nullable=True)  # UTC
+
+
+class PushSubscription(Base):
+    """A browser/device that agreed to Web Push notifications (#279).
+
+    ``endpoint`` is the push service URL of that browser (FCM, Mozilla, Apple);
+    ``p256dh``/``auth`` are the browser's public keys for the encrypted payload.
+    Removed when the user switches push off, deletes the account, or the push
+    service answers 404/410 (the browser dropped the subscription).
+    """
+    __tablename__ = "push_subscriptions"
+    id = Column(Integer, primary_key=True, index=True)
+    user_id = Column(Integer, ForeignKey("users.id", ondelete="CASCADE"), nullable=False, index=True)
+    endpoint = Column(Text, nullable=False)
+    # sha256 of the endpoint: a unique index on the full URL is too long for MySQL.
+    endpoint_hash = Column(String(64), nullable=False, unique=True)
+    p256dh = Column(String(200), nullable=False)
+    auth = Column(String(100), nullable=False)
+    user_agent = Column(String(200), nullable=True)
+    created_at = Column(DateTime, nullable=False, default=lambda: datetime.now(timezone.utc).replace(tzinfo=None))  # UTC
+    last_success_at = Column(DateTime, nullable=True)  # UTC
+    failures = Column(Integer, nullable=False, default=0, server_default="0")
+
+
+class PushDelivery(Base):
+    """One "results are out" push per (user, quiz night) (#279), claimed before sending."""
+    __tablename__ = "push_deliveries"
+    id = Column(Integer, primary_key=True, index=True)
+    user_id = Column(Integer, ForeignKey("users.id", ondelete="CASCADE"), nullable=False, index=True)
+    event_id = Column(Integer, ForeignKey("events.id", ondelete="CASCADE"), nullable=False, index=True)
+    created_at = Column(DateTime, nullable=False, default=lambda: datetime.now(timezone.utc).replace(tzinfo=None))  # UTC
+
+    __table_args__ = (UniqueConstraint("user_id", "event_id", name="uq_push_delivery_user_event"),)

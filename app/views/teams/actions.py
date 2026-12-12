@@ -197,6 +197,9 @@ async def join_team_request(
     if not captains:
         print("No captains found for the team. Unable to send notifications.")
     else:
+        from ...push import notify_join_request_later
+        background_tasks.add_task(notify_join_request_later, [captain.id for captain in captains],
+                                  current_user.username, team.name, team_id)
         # Send email notifications to all captains
         for captain in captains:
             try:

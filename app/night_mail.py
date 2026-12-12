@@ -412,6 +412,15 @@ def main(argv: Optional[List[str]] = None) -> int:
     db = SessionLocal()
     try:
         stats = run(db, dry_run=args.dry_run)
+        if not args.dry_run:
+            # Same job, own opt-in: "results are out" push per device (#279).
+            from .push import run_night_push
+            try:
+                pushed = run_night_push(db)
+                if pushed:
+                    logger.info("Night push: %d devices notified", pushed)
+            except Exception:  # push trouble must not fail the mail job
+                logger.exception("Night push failed")
     finally:
         db.close()
     if args.dry_run:

@@ -35,6 +35,7 @@ from .views import api_keys as api_keys_view
 from .custom_domains import CustomDomainMiddleware
 from .templates_config import templates
 from .views import qr, redeem, teams, admin, leaderboard, leagues, dashboard, static, pages, auth, convenience, setup, quiz_results, quizmaster, public, checkin, schedule, calendar, health, pwa
+from .views import push as push_views
 from .db_init import init_db
 from .auth.middleware import SessionAuthBackend, on_auth_error
 from .csrf import OriginCheckMiddleware
@@ -330,6 +331,7 @@ app.include_router(invitations.router, prefix="/invitations", tags=["Invitations
 app.include_router(invitations.accept_router, prefix="/invite", tags=["Invitations"])  # link from the mail
 app.include_router(night_mail_views.router, prefix="/mail", tags=["Night mail"])  # unsubscribe link (#229)
 app.include_router(pwa.router, tags=["PWA"])  # manifest, /sw.js, offline pages (#181)
+app.include_router(push_views.router, prefix="/push", tags=["PWA"])  # Web Push opt-in (#279)
 app.include_router(wallet_views.router, prefix="/wallet", tags=["Wallet"])  # add/remove team passes (#180)
 app.include_router(wallet_views.apple_router, prefix="/wallet/apple", tags=["Wallet"])  # PassKit web service
 if mcp_enabled():
