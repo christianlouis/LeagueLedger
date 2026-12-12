@@ -127,6 +127,7 @@ nav:
     - Social Login: integrations/social-login.md
     - Email Service: integrations/email-service.md
     - Quiz Results Webhook: integrations/quiz-results-webhook.md
+    - Night Answers from Quizarium: integrations/night-answers.md
     - Outbound Webhooks per Pub: integrations/outbound-webhooks.md
     - Public API v1 & API Keys: integrations/public-api.md
     - Website Embed, JSON & WordPress: integrations/embed-and-wordpress.md

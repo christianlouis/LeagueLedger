@@ -45,6 +45,16 @@
             "maxItems": 20,
             "items": {"type": "string", "maxLength": 100},
             "description": "Optional player names for the individual table. Omit to keep the night's players, [] clears them."
+          },
+          "rounds": {
+            "type": ["array", "null"],
+            "maxItems": 20,
+            "items": {"type": "number", "minimum": 0},
+            "description": "Optional points per round, in the order played. When sent they must add up to points (otherwise 422 invalid_results / sum_mismatch). The night page shows them per team with the average per round."
+          },
+          "tiebreak": {
+            "type": ["number", "null"], "minimum": 0,
+            "description": "Optional deviation in the estimate question; on equal points the smaller deviation ranks better."
           }
         }
       }

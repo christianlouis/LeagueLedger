@@ -5155,6 +5155,70 @@ msgstr "Das Foto konnte nicht hochgeladen werden. Versuch es noch einmal oder ni
 msgid "The upload could not be read. Please try again or use another browser."
 msgstr "Der Upload konnte nicht gelesen werden. Versuch es noch einmal oder nimm einen anderen Browser."
 
+# Round comparison and night answers (#228)
+msgid "vs. average"
+msgstr "ggü. Schnitt"
+
+msgid "%(diff)s compared with the average"
+msgstr "%(diff)s im Vergleich zum Schnitt"
+
+msgid "Average"
+msgstr "Schnitt"
+
+msgid "Rounds: points per round. Green ▴ means above the average of all %(teams)s teams for that round, red ▾ below it."
+msgstr "Runden: Punkte je Runde. Grün ▴ heißt über dem Schnitt aller %(teams)s Teams in dieser Runde, rot ▾ darunter."
+
+msgid "Questions and answers"
+msgstr "Fragen und Antworten"
+
+msgid "You checked in at this night, so you can look up the right answers. Available until the end of today."
+msgstr "Du warst an diesem Abend eingecheckt und kannst nachschauen, was richtig gewesen wäre. Nur noch heute verfügbar."
+
+msgid "You checked in at this night, so you can look up the right answers. Available for %(days)s more days."
+msgstr "Du warst an diesem Abend eingecheckt und kannst nachschauen, was richtig gewesen wäre. Noch %(days)s Tage verfügbar."
+
+msgid "Show questions and answers"
+msgstr "Fragen und Antworten ansehen"
+
+msgid "Were you there? Log in: players who checked in at this night can see its questions and answers for 14 days."
+msgstr "Warst du dabei? Melde dich an: Wer an diesem Abend eingecheckt hat, sieht 14 Tage lang die Fragen und Antworten."
+
+msgid "Only players who checked in at this night with the QR code on the table can see its questions and answers. Next time, scan the code at your table."
+msgstr "Die Fragen und Antworten sehen nur Spieler, die an diesem Abend mit dem QR-Code am Tisch eingecheckt haben. Scann beim nächsten Mal einfach den Code an deinem Tisch."
+
+msgid "The questions and answers of this night were available for 14 days and are no longer shown."
+msgstr "Die Fragen und Antworten dieses Abends waren 14 Tage lang verfügbar und werden jetzt nicht mehr angezeigt."
+
+msgid "The questions and answers will be available here once the results are published."
+msgstr "Die Fragen und Antworten gibt es hier, sobald die Ergebnisse veröffentlicht sind."
+
+msgid "Back to the results"
+msgstr "Zurück zu den Ergebnissen"
+
+msgid "Only for players of this night, until %(date)s. Please don't share the questions: the quiz is played in other pubs too."
+msgstr "Nur für Spieler dieses Abends, bis einschließlich %(date)s. Bitte teil die Fragen nicht weiter: Das Quiz läuft auch in anderen Pubs."
+
+msgid "bonus, %(points)s points"
+msgstr "Bonus, %(points)s Punkte"
+
+msgid "Answer"
+msgstr "Antwort"
+
+msgid "Also accepted"
+msgstr "Auch richtig"
+
+msgid "Quizarium did not send any questions for this night."
+msgstr "Für diesen Abend hat Quizarium keine Fragen geschickt."
+
+msgid "The questions could not be loaded right now. Please try again in a few minutes."
+msgstr "Die Fragen konnten gerade nicht geladen werden. Versuch es in ein paar Minuten noch einmal."
+
+msgid "Questions and answers are not available for this night."
+msgstr "Für diesen Abend gibt es keine Fragen und Antworten."
+
+msgid "You checked in at this night, so you can look up the right answers. Available until tomorrow."
+msgstr "Du warst an diesem Abend eingecheckt und kannst nachschauen, was richtig gewesen wäre. Noch bis morgen verfügbar."
+
 msgid "Your pub quiz league: tables, teams and QR points."
 msgstr "Deine Pubquiz-Liga: Tabellen, Teams und QR-Punkte."
 
@@ -5358,14 +5422,12 @@ msgstr "Neuer Platz: %@"
 
 msgid "Rank title"
 msgstr "Rang"
-<<<<<<< HEAD
 
 msgid "Lead language of the quiz"
 msgstr "Leitsprache des Quiz"
 
 msgid "Your pub page and announcement images use this language unless a visitor picks another one."
 msgstr "Deine Pub-Seite und die Ankündigungsbilder erscheinen in dieser Sprache, solange Besucher keine andere wählen."
-=======
 # Public API v1 / API keys (#177)
 msgid "API keys"
 msgstr "API-Schlüssel"
@@ -5496,4 +5558,3 @@ msgstr "Keine App verbunden."
 
 msgid "This connection request is invalid or has expired. Start connecting again in your app."
 msgstr "Diese Verbindungsanfrage ist ungültig oder abgelaufen. Starte das Verbinden in Deiner App neu."
->>>>>>> origin/main
