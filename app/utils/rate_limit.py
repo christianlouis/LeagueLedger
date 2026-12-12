@@ -5,10 +5,13 @@ several replicas this should move to a shared store (Redis/DB).
 """
 from __future__ import annotations
 
+import math
 import threading
 import time
 from collections import defaultdict, deque
-from typing import Deque, Dict
+from typing import Deque, Dict, Tuple
+
+PRUNE_THRESHOLD = 10_000
 
 
 class RateLimiter:
@@ -30,6 +33,28 @@ class RateLimiter:
                 return False
             hits.append(now)
             return True
+
+    def hit(self, key: str) -> Tuple[bool, int, int]:
+        """Record a hit; return ``(allowed, remaining, retry_after_seconds)``.
+
+        Refused hits are not recorded, so a caller who waits is let in again.
+        Keys whose window has run out are dropped now and then, so many
+        one-off callers (IPs) don't grow the table forever.
+        """
+        now = time.monotonic()
+        cutoff = now - self.window_seconds
+        with self._lock:
+            if len(self._hits) > PRUNE_THRESHOLD:
+                for stale in [k for k, hits in self._hits.items() if not hits or hits[-1] <= cutoff]:
+                    del self._hits[stale]
+            hits = self._hits[key]
+            while hits and hits[0] <= cutoff:
+                hits.popleft()
+            if len(hits) >= self.max_requests:
+                retry = max(1, math.ceil(hits[0] + self.window_seconds - now))
+                return False, 0, retry
+            hits.append(now)
+            return True, self.max_requests - len(hits), 0
 
     def reset(self) -> None:
         with self._lock:

@@ -1312,6 +1312,9 @@ async def delete_account(
         db.query(VenuePublican).filter(VenuePublican.user_id == user_id).delete(synchronize_session=False)
         from ..models import PubPublican
         db.query(PubPublican).filter(PubPublican.user_id == user_id).delete(synchronize_session=False)
+        # API keys act with the account's rights: a deleted account keeps none (#177)
+        from ..models import ApiKey
+        db.query(ApiKey).filter(ApiKey.user_id == user_id).delete(synchronize_session=False)
         db.query(PubPublican).filter(PubPublican.created_by == user_id).update(
             {"created_by": None}, synchronize_session=False
         )
