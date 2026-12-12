@@ -768,6 +768,16 @@ async def scan_event_results(request: Request, event_id: int, db: Session = Depe
 # Winner cards (#261)
 # --------------------------------------------------------------------------- #
 
+def _blocked(request: Request, user, kind: str, status_code: int):
+    """A page with one message and a way back instead of a bare line of text.
+
+    ``kind`` is ``forbidden``, ``expired`` (form token) or ``missing``.
+    """
+    return templates.TemplateResponse(
+        "quizmaster/blocked.html", {"request": request, "user": user, "kind": kind}, status_code=status_code,
+    )
+
+
 @router.post("/events/{event_id}/winner-cards")
 async def winner_cards_pdf(request: Request, event_id: int, db: Session = Depends(get_db)):
     """Create the night's four prize codes (once) and return them as printable business cards."""
@@ -776,10 +786,10 @@ async def winner_cards_pdf(request: Request, event_id: int, db: Session = Depend
         return login_redirect(request)
     event = db.get(Event, event_id)
     if event is None or not can_print_winner_cards(db, user, event):
-        return Response("Not allowed", status_code=403, media_type="text/plain")
+        return _blocked(request, user, "forbidden", 403)
     form = await request.form()
     if not csrf_valid(request, form.get("csrf_token")):
-        return Response("Invalid form token. Please reload the page.", status_code=403, media_type="text/plain")
+        return _blocked(request, user, "expired", 403)
     cards = ensure_winner_cards(db, event)
     brand = Brand.from_venue(venue_brand(db, event.league_id, event.location))
     lang = request_language(request)
@@ -798,13 +808,13 @@ async def winner_card_reset(request: Request, event_id: int, card_id: int, db: S
         return login_redirect(request)
     event = db.get(Event, event_id)
     if event is None or not can_manage_winner_cards(db, user, event):
-        return Response("Not allowed", status_code=403, media_type="text/plain")
+        return _blocked(request, user, "forbidden", 403)
     form = await request.form()
     if not csrf_valid(request, form.get("csrf_token")):
-        return Response("Invalid form token. Please reload the page.", status_code=403, media_type="text/plain")
+        return _blocked(request, user, "expired", 403)
     card = db.get(QRCode, card_id)
     if card is None or card.event_id != event.id or card.prize not in PRIZE_TITLES:
-        return Response("Not found", status_code=404, media_type="text/plain")
+        return _blocked(request, user, "missing", 404)
     reset_card(db, card)
     db.commit()
     return RedirectResponse(url=f"/quizmaster/?card_reset={event.id}", status_code=303)
@@ -831,7 +841,7 @@ async def certificates_page(request: Request, league_id: Optional[int] = None, s
         return login_redirect(request)
     league = db.get(League, league_id) if league_id else None
     if league is None or not can_download_certificates(db, user, league):
-        return Response("Not allowed", status_code=403, media_type="text/plain")
+        return _blocked(request, user, "forbidden", 403)
     seasons = league_seasons(db, league.id)
     selected = resolve_season(db, league.id, season) if seasons else None
     sets = certificate_sets(db, league, selected) if selected is not None else []
@@ -851,15 +861,15 @@ async def certificates_pdf(request: Request, season_id: int, kind: str, team: Op
     season_row = db.get(Season, season_id)
     league = season_row.league if season_row is not None else None
     if not can_download_certificates(db, user, league):
-        return Response("Not allowed", status_code=403, media_type="text/plain")
+        return _blocked(request, user, "forbidden", 403)
     if kind not in CERT_KINDS:
-        return Response("Not found", status_code=404, media_type="text/plain")
+        return _blocked(request, user, "missing", 404)
     cert_set = certificate_set(db, league, season_row, kind)
     certificates = cert_set.certificates
     if team is not None:
         certificates = [cert for cert in certificates if cert.team_id == team]
     if not cert_set.available or not certificates:
-        return Response("Not found", status_code=404, media_type="text/plain")
+        return _blocked(request, user, "missing", 404)
     brand, context = _certificate_context(db, league)
     context.season = season_row.name
     lang = request_language(request)

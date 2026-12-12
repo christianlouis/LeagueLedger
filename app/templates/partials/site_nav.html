@@ -40,6 +40,9 @@
                                     <a href="/quizmaster/" class="block px-4 py-2 text-sm text-kdq-ink hover:bg-kdq-sage">
                                         <i class="fas fa-clipboard-list mr-2"></i> {{ _("Quizmaster") }}
                                     </a>
+                                    <a href="/quizmaster/pubs" class="block px-4 py-2 text-sm text-kdq-ink hover:bg-kdq-sage">
+                                        <i class="fas fa-store mr-2"></i> {{ _("My pub") }}
+                                    </a>
                                 {% endif %}
                                 {% if user.is_admin %}
                                     <a href="/admin" class="block px-4 py-2 text-sm text-kdq-ink hover:bg-kdq-sage">
@@ -75,7 +78,8 @@
             <!-- Mobile Navigation -->
             <div id="mobile-menu" class="hidden md:hidden mt-3 pb-3 border-t border-kdq-paper border-opacity-30">
                 <div class="flex flex-col space-y-2 mt-3">
-                    {% if staff %}<a href="/quizmaster/" class="font-bold text-golden-ale py-2">{{ _("Quizmaster") }}</a>{% endif %}
+                    {% if staff %}<a href="/quizmaster/" class="font-bold text-golden-ale py-2">{{ _("Quizmaster") }}</a>
+                    <a href="/quizmaster/pubs" class="hover:text-golden-ale transition py-2">{{ _("My pub") }}</a>{% endif %}
                     {% for href, label in nav_links() %}
                     <a href="{{ href }}" class="hover:text-golden-ale transition py-2">{{ label }}</a>
                     {% endfor %}

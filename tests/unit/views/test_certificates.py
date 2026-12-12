@@ -158,7 +158,11 @@ def test_everyone_else_gets_403(client, world, today, who):
     for kind in ("season", "halfway"):
         assert client.get(f"/quizmaster/certificates/{world['season']}/{kind}.pdf").status_code == 403
     if who:
-        assert client.get(f"/quizmaster/certificates?league_id={world['rover']}").status_code == 403
+        refused = client.get(f"/quizmaster/certificates?league_id={world['rover']}")
+        assert refused.status_code == 403
+        # A page with a message and a way back, not a bare line of English text.
+        assert 'data-blocked="forbidden"' in refused.text and 'href="/quizmaster/"' in refused.text
+        assert "Das gehört zu einer anderen Liga" in refused.text
 
 
 def test_page_redirects_anonymous_visitors_to_login(client, world):
