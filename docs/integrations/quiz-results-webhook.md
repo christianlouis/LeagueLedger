@@ -93,6 +93,11 @@ Machine-readable: [`quiz-results.schema.json`](quiz-results.schema.json) (JSON S
 
 Unknown extra fields are ignored (forward compatible).
 
+The public night page (`/leaderboard/nights/<id>`) shows `rounds` per team,
+the average of all teams per round and each team's difference to it. The
+questions themselves never come through this webhook; checked-in players read
+them live from Quizarium, see [night-answers.md](night-answers.md).
+
 ## Idempotency
 
 The key is `(source, event_id)`.

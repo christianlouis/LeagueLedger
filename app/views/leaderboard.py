@@ -2,7 +2,8 @@
 """
 Leaderboard views: team table and individual player table, per season.
 """
-from urllib.parse import urlencode
+from datetime import timedelta
+from urllib.parse import quote, urlencode
 
 from fastapi import APIRouter, Depends, Query, Request
 from fastapi.concurrency import run_in_threadpool
@@ -16,7 +17,16 @@ from ..league_tables import build_tables, standings_window
 from ..ranks import league_ranks
 from ..i18n import request_language
 from ..models import Event, EventResult, User
-from ..night_report import night_card, night_rows, share_filename, share_text, table_movement, venue_brand
+from .. import night_answers
+from ..night_report import (
+    night_card,
+    night_rows,
+    round_comparison,
+    share_filename,
+    share_text,
+    table_movement,
+    venue_brand,
+)
 from ..share_image import FORMATS, Brand, render_night
 from ..quiz_results import STATUS_DRAFT, can_edit_event, recent_result_events
 from ..seasons import STAGE_FULL, STAGE_HALFWAY, halfway_date
@@ -139,7 +149,10 @@ async def show_night(request: Request, event_id: int, db: Session = Depends(get_
     if is_draft and not can_edit_event(db, user, event):
         return Response(status_code=404)
     rows = night_rows(event)
+    rounds = max((len(row["rounds"]) for row in rows), default=0)
+    comparison = round_comparison(rows, rounds)
     movement = table_movement(db, event) if not is_draft else {"season": None, "teams": {}}
+    answers_state = night_answers.access_state(db, user, event)
     base = str(request.base_url).rstrip("/")
     league = event.league
     table_url = (f"{base}/leagues/{league.slug}" if league is not None and league.slug and league.is_active
@@ -147,7 +160,9 @@ async def show_night(request: Request, event_id: int, db: Session = Depends(get_
     return templates.TemplateResponse(
         "night.html",
         {"request": request, "user": user, "event": event, "rows": rows, "movement": movement,
-         "rounds": max((len(row["rounds"]) for row in rows), default=0),
+         "rounds": rounds, "comparison": comparison,
+         "answers_state": answers_state,
+         "answers_days_left": night_answers.days_left(event) if answers_state == night_answers.OK else None,
          "has_tiebreak": any(row["tiebreak"] is not None for row in rows),
          "is_draft": is_draft, "table_url": table_url,
          "share_text": share_text(event, rows, f"{base}/leaderboard/nights/{event.id}",
@@ -155,6 +170,42 @@ async def show_night(request: Request, event_id: int, db: Session = Depends(get_
          "image_lang": request_language(request), "page_url": f"{base}/leaderboard/nights/{event.id}",
          "can_export": can_export_night(db, user, event)},
     )
+
+
+@router.get("/nights/{event_id}/answers", response_class=HTMLResponse)
+async def night_answers_page(request: Request, event_id: int, db: Session = Depends(get_db)):
+    """Questions and answers of a night (#228), fetched live from Quizarium.
+
+    Only for players checked in to that night, for 14 days. Nothing is stored
+    in LeagueLedger; every other visitor gets a friendly hint instead.
+    """
+    event = db.get(Event, event_id, options=[selectinload(Event.results)])
+    if event is None or not event.results:
+        return Response(status_code=404)
+    user_id = request.session.get("user_id")
+    user = db.get(User, user_id) if user_id else None
+    if event.status == STATUS_DRAFT and not can_edit_event(db, user, event):
+        return Response(status_code=404)  # like the night page: drafts don't exist for others
+    state = night_answers.access_state(db, user, event)
+    lang = request_language(request)
+    answers = None
+    error = None
+    if state == night_answers.OK:
+        try:
+            answers = await run_in_threadpool(night_answers.fetch_night_answers, event.external_id, lang)
+        except night_answers.NightAnswersUnavailable as exc:
+            error = exc.reason
+    response = templates.TemplateResponse(
+        "night_answers.html",
+        {"request": request, "user": user, "event": event, "state": state, "answers": answers, "error": error,
+         "days_left": night_answers.days_left(event) if state == night_answers.OK else None,
+         "access_until": night_answers.access_until(event) - timedelta(days=1),
+         "login_url": "/auth/login?next=" + quote(f"/leaderboard/nights/{event.id}/answers", safe="")},
+    )
+    # Sold questions: never cache them in shared caches, never index them.
+    response.headers["Cache-Control"] = "private, no-store"
+    response.headers["X-Robots-Tag"] = "noindex, nofollow"
+    return response
 
 
 @router.get("/nights/{event_id}/export.csv")

@@ -25,6 +25,7 @@
           <th class="text-left p-3">{{ _("Team") }}</th>
           {% for number in range(1, rounds + 1) %}<th class="p-2 text-center">{{ _("R%(number)s", number=number) }}</th>{% endfor %}
           <th class="p-3 text-right">{{ _("Quiz points") }}</th>
+          {% if comparison %}<th class="p-3 text-right">{{ _("vs. average") }}</th>{% endif %}
           {% if has_tiebreak %}<th class="p-3 text-right">{{ _("Estimate ±") }}</th>{% endif %}
           <th class="p-3 text-right">{{ _("League points") }}</th>
           {% if not is_draft %}<th class="p-3 text-right">{{ _("Table") }}</th>{% endif %}
@@ -36,8 +37,16 @@
         <tr class="border-b border-gray-100 {% if row.placement == 1 %}bg-golden-ale bg-opacity-10 font-semibold{% endif %}">
           <td class="p-3">{{ row.placement }}.</td>
           <td class="p-3">{{ row.team }}</td>
-          {% for number in range(rounds) %}<td class="p-2 text-center">{{ row.rounds[number] if number < row.rounds|length and row.rounds[number] is not none else "" }}</td>{% endfor %}
+          {% for number in range(rounds) %}
+          {% set value = row.rounds[number] if number < row.rounds|length else none %}
+          {% set diff = row.round_diffs[number] if comparison else none %}
+          <td class="p-2 text-center whitespace-nowrap{% if diff is not none and diff > 0 %} text-green-800{% elif diff is not none and diff < 0 %} text-red-800{% endif %}"
+              {% if diff is not none %}title="{{ _('%(diff)s compared with the average', diff=('%+g' % diff)) }}"{% endif %}>
+            {{ value if value is not none else "" }}{% if diff is not none and diff != 0 %}<span class="text-xs" aria-hidden="true">{{ "▴" if diff > 0 else "▾" }}</span>{% endif %}
+          </td>
+          {% endfor %}
           <td class="p-3 text-right">{{ row.quiz_points }}</td>
+          {% if comparison %}<td class="p-3 text-right text-xs whitespace-nowrap{% if row.points_diff is not none and row.points_diff > 0 %} text-green-800{% elif row.points_diff is not none and row.points_diff < 0 %} text-red-800{% endif %}">{{ ('%+g' % row.points_diff) if row.points_diff is not none else "" }}</td>{% endif %}
           {% if has_tiebreak %}<td class="p-3 text-right">{{ row.tiebreak if row.tiebreak is not none else "" }}</td>{% endif %}
           <td class="p-3 text-right">{{ row.league_points }}</td>
           {% if not is_draft %}
@@ -53,8 +62,44 @@
         </tr>
         {% endfor %}
       </tbody>
+      {% if comparison %}
+      <tfoot>
+        <tr class="text-gray-700 bg-gray-50 border-t-2 border-gray-200">
+          <td class="p-3"></td>
+          <th scope="row" class="p-3 text-left font-semibold">{{ _("Average") }}</th>
+          {% for average in comparison.rounds %}<td class="p-2 text-center">{{ average if average is not none else "" }}</td>{% endfor %}
+          <td class="p-3 text-right">{{ comparison.points if comparison.points is not none else "" }}</td>
+          <td class="p-3"></td>
+          {% if has_tiebreak %}<td class="p-3"></td>{% endif %}
+          <td class="p-3"></td>
+          {% if not is_draft %}<td class="p-3"></td>{% endif %}
+        </tr>
+      </tfoot>
+      {% endif %}
     </table>
   </div>
+  {% if comparison %}
+  <p class="text-xs text-gray-500">{{ _("Rounds: points per round. Green ▴ means above the average of all %(teams)s teams for that round, red ▾ below it.", teams=comparison.teams) }}</p>
+  {% endif %}
+  {% if answers_state not in ("disabled", "not_available") %}
+  <div class="bg-kdq-card rounded-lg shadow-sm p-4 border border-kdq-rule" id="answers">
+    <h2 class="font-bold mb-2"><i class="fas fa-question-circle mr-1"></i>{{ _("Questions and answers") }}</h2>
+    {% if answers_state == "ok" %}
+    <p class="text-sm mb-3">{% if answers_days_left == 0 %}{{ _("You checked in at this night, so you can look up the right answers. Available until the end of today.") }}{% elif answers_days_left == 1 %}{{ _("You checked in at this night, so you can look up the right answers. Available until tomorrow.") }}{% else %}{{ _("You checked in at this night, so you can look up the right answers. Available for %(days)s more days.", days=answers_days_left) }}{% endif %}</p>
+    <a href="/leaderboard/nights/{{ event.id }}/answers" class="inline-block bg-kdq-gold text-kdq-deep font-bold px-4 py-2 rounded-md hover:bg-kdq-gold-hover">{{ _("Show questions and answers") }}</a>
+    {% elif answers_state == "login" %}
+    <p class="text-sm">{{ _("Were you there? Log in: players who checked in at this night can see its questions and answers for 14 days.") }}</p>
+    <a href="/auth/login?next={{ ('/leaderboard/nights/' ~ event.id)|urlencode }}" class="text-irish-green hover:underline font-semibold text-sm">{{ _("Log in") }}</a>
+    {% elif answers_state == "not_checked_in" %}
+    <p class="text-sm">{{ _("Only players who checked in at this night with the QR code on the table can see its questions and answers. Next time, scan the code at your table.") }}</p>
+    {% elif answers_state == "expired" %}
+    <p class="text-sm">{{ _("The questions and answers of this night were available for 14 days and are no longer shown.") }}</p>
+    {% else %}
+    <p class="text-sm">{{ _("The questions and answers will be available here once the results are published.") }}</p>
+    {% endif %}
+  </div>
+  {% endif %}
+
   {% if can_export %}
   <p class="text-sm"><a href="/leaderboard/nights/{{ event.id }}/export.csv" class="text-irish-green hover:underline font-semibold"><i class="fas fa-file-csv mr-1"></i>{{ _("Download results as CSV") }}</a></p>
   {% endif %}

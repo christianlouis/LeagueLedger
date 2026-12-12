@@ -40,6 +40,41 @@ def night_rows(event: Event) -> List[dict]:
     return rows
 
 
+def _mean(values: List[float]) -> Optional[float]:
+    return _number(sum(values) / len(values)) if values else None
+
+
+def round_comparison(rows: List[dict], rounds: int) -> Optional[dict]:
+    """Average per round over all teams and each team's difference to it (#228).
+
+    Only team totals are used (public data, no players). A team without a
+    value for a round is left out of that round's average and gets no
+    difference there. ``None`` when the night has no round scores at all.
+    Adds ``round_diffs`` (one entry per round, ``None`` if unknown) and
+    ``points_diff`` to every row.
+    """
+    if rounds <= 0:
+        return None
+    averages = []
+    for index in range(rounds):
+        values = [row["rounds"][index] for row in rows
+                  if index < len(row["rounds"]) and row["rounds"][index] is not None]
+        averages.append(_mean(values))
+    with_rounds = [row for row in rows if any(value is not None for value in row["rounds"])]
+    average_points = _mean([row["quiz_points"] for row in with_rounds if row["quiz_points"] is not None])
+    counted = {id(row) for row in with_rounds}
+    for row in rows:
+        diffs = []
+        for index in range(rounds):
+            value = row["rounds"][index] if index < len(row["rounds"]) else None
+            average = averages[index]
+            diffs.append(None if value is None or average is None else _number(value - average))
+        row["round_diffs"] = diffs
+        row["points_diff"] = (_number(row["quiz_points"] - average_points)
+                              if id(row) in counted and average_points is not None else None)
+    return {"rounds": averages, "points": average_points, "teams": len(with_rounds)}
+
+
 def table_movement(db: Session, event: Event) -> dict:
     """Season table position per team before and after this night."""
     night_date = event.event_date.date()

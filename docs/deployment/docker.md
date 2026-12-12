@@ -137,6 +137,7 @@ For production deployments, make the following adjustments:
 | `FORWARDED_ALLOW_IPS` | IP(s) of your reverse proxy. The image runs uvicorn with `--proxy-headers`, so the real client IP is used for rate limits only when the proxy is listed here. Default `127.0.0.1`. |
 | `WEB_CONCURRENCY` | Uvicorn worker count, default `1`. Rate limits are kept in process memory, so keep this at 1 unless you add a shared store. |
 | `ANTHROPIC_API_KEY` / `SCORE_SHEET_MODEL` / `SCORE_SHEET_EFFORT` | Optional. Enables reading photographed score sheets into the result form via the Claude API (model default `claude-sonnet-5-5`, effort default `low`). The photo is sent to Anthropic and not stored. Unset key = feature hidden. See the quizmaster guide. |
+| `NIGHT_ANSWERS_ENABLED` / `NIGHT_ANSWERS_URL` / `NIGHT_ANSWERS_SECRET` | Optional, off by default. Shows checked-in players the questions and answers of a Quizarium night for 14 days; LeagueLedger fetches them from Quizarium per request and never stores them. `NIGHT_ANSWERS_URL` is the Quizarium endpoint base (in-cluster, e.g. `http://quizarium.quizarium.svc:3000/api/leagueledger/v1/night-answers`); without `NIGHT_ANSWERS_SECRET` the first entry of `LEAGUELEDGER_RESULTS_WEBHOOK_SECRET` signs the request. See [Night answers](../integrations/night-answers.md). |
 | `MAX_PROFILE_PICTURE_BYTES` | Upload limit for profile pictures, default 2 MB. Uploads are decoded and re-encoded (JPEG/PNG/WebP only, max. 512x512). |
 
 The production image runs as the unprivileged user `app` (UID 10001) without `--reload`.

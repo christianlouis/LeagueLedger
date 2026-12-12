@@ -1,0 +1,48 @@
+{% extends "base.html" %}
+{% block extra_head %}<meta name="robots" content="noindex, nofollow">{% endblock %}
+{% block content %}
+<div class="max-w-3xl mx-auto px-4 space-y-4">
+  <div>
+    <a href="/leaderboard/nights/{{ event.id }}" class="text-irish-green hover:underline text-sm"><i class="fas fa-arrow-left mr-1"></i>{{ _("Back to the results") }}</a>
+    <h1 class="text-2xl md:text-3xl font-garamond font-bold text-irish-green">{{ _("Questions and answers") }}</h1>
+    <p class="text-gray-600">{{ event.name }}{% if event.location %} · {{ event.location }}{% endif %} · {{ event.event_date.strftime("%d.%m.%Y") }}</p>
+  </div>
+
+  {% if state == "ok" and answers %}
+  <p class="text-sm text-gray-600">{{ _("Only for players of this night, until %(date)s. Please don't share the questions: the quiz is played in other pubs too.", date=access_until.strftime("%d.%m.%Y")) }}</p>
+  {% for round in answers.rounds %}
+  <section class="bg-kdq-card rounded-lg shadow-sm border border-kdq-rule p-4">
+    <h2 class="font-bold text-lg mb-2">{{ _("Round %(number)s", number=round.number) }}{% if round.title %}: {{ round.title }}{% endif %}</h2>
+    <ol class="space-y-3">
+      {% for question in round.questions %}
+      <li class="border-b border-gray-100 pb-2">
+        <p class="text-sm"><span class="font-semibold">{{ question.number }}.</span> {{ question.question }}{% if question.bonus %} <span class="text-xs text-gray-500">({{ _("bonus, %(points)s points", points=question.bonus) }})</span>{% endif %}</p>
+        <p class="text-sm text-irish-green font-semibold"><i class="fas fa-check mr-1" aria-hidden="true"></i><span class="sr-only">{{ _("Answer") }}: </span>{{ question.answer }}</p>
+        {% if question.accepted %}<p class="text-xs text-gray-500">{{ _("Also accepted") }}: {{ question.accepted|join(", ") }}</p>{% endif %}
+      </li>
+      {% endfor %}
+    </ol>
+  </section>
+  {% else %}
+  <div class="bg-kdq-card rounded-lg shadow-sm border border-kdq-rule p-4 text-sm">{{ _("Quizarium did not send any questions for this night.") }}</div>
+  {% endfor %}
+  {% else %}
+  <div class="bg-kdq-card rounded-lg shadow-sm border border-kdq-rule p-4 text-sm space-y-2">
+    {% if state == "ok" %}
+    <p>{{ _("The questions could not be loaded right now. Please try again in a few minutes.") }}</p>
+    {% elif state == "login" %}
+    <p>{{ _("Were you there? Log in: players who checked in at this night can see its questions and answers for 14 days.") }}</p>
+    <a href="{{ login_url }}" class="inline-block bg-kdq-gold text-kdq-deep font-bold px-4 py-2 rounded-md hover:bg-kdq-gold-hover">{{ _("Log in") }}</a>
+    {% elif state == "not_checked_in" %}
+    <p>{{ _("Only players who checked in at this night with the QR code on the table can see its questions and answers. Next time, scan the code at your table.") }}</p>
+    {% elif state == "expired" %}
+    <p>{{ _("The questions and answers of this night were available for 14 days and are no longer shown.") }}</p>
+    {% elif state == "not_yet" %}
+    <p>{{ _("The questions and answers will be available here once the results are published.") }}</p>
+    {% else %}
+    <p>{{ _("Questions and answers are not available for this night.") }}</p>
+    {% endif %}
+  </div>
+  {% endif %}
+</div>
+{% endblock %}
