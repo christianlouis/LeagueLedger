@@ -301,7 +301,7 @@ def update_team(
     request: Request,
     team_id: int, 
     team_name: str = Form(...), 
-    is_public: bool = Form(False),
+    is_open: bool = Form(False),
     db: Session = Depends(get_db)
 ):
     """Update team details."""
@@ -322,7 +322,9 @@ def update_team(
     
     # Update team details
     team.name = team_name
-    team.is_public = is_public
+    # "Anyone can join" is ``is_open`` (join without approval); ``is_public`` has
+    # no effect on joining and is left alone (#299).
+    team.is_open = is_open
     db.commit()
     
     return RedirectResponse(f"/teams/{team_id}", status_code=303)

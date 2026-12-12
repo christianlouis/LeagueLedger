@@ -112,9 +112,9 @@ The UI is German by default with a complete English translation
 Translations are edited by hand. Add a `msgid` with the English source text
 and the German `msgstr` to the German catalog. The English catalog needs an
 entry only where the English text should differ from the `msgid`.
-`scripts/compile_translations.py` (a `pybabel extract`/`update` wrapper) is
-not part of the workflow: it expects a `babel.cfg` that is not in the
-repository.
+`scripts/compile_translations.py` (a `pybabel extract`/`update` wrapper using
+`babel.cfg` in the repository root) can list the strings of all templates, but
+it rewrites the whole catalogs and is not part of the usual workflow.
 
 `tests/unit/test_i18n_complete.py` fails when a template string has no German
 translation, when a `%(…)s` placeholder is lost in translation, or when the

@@ -9,7 +9,9 @@
       </div>
       <h1 class="text-2xl font-bold text-irish-green">{{ _("Success!") }}</h1>
       
-      {% if achievement %}
+      {% if achievement and not points %}
+        <p class="text-gray-600 mt-2">{{ _("Your team has earned an achievement!") }}</p>
+      {% elif achievement %}
         <p class="text-gray-600 mt-2">{{ _("Your team has earned an achievement and points!") }}</p>
       {% else %}
         <p class="text-gray-600 mt-2">{{ _("Your team has earned points!") }}</p>
@@ -17,10 +19,12 @@
     </div>
     
     <div class="space-y-4">
+      {% if points or not achievement %}
       <div class="p-4 bg-irish-green bg-opacity-10 rounded-lg border border-irish-green">
         <p class="font-bold text-irish-green mb-1">{{ _("Points Earned:") }}</p>
         <p class="text-3xl">{{ points }}</p>
       </div>
+      {% endif %}
       
       {% if achievement %}
       <div class="p-4 bg-blue-50 rounded-lg border border-blue-200">

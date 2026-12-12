@@ -33,6 +33,13 @@ class RedemptionRefused(Exception):
         self.status_code = status_code
 
 
+def code_points(qr_code: QRCode) -> float:
+    """Points one redemption of ``qr_code`` books: none for achievement-only codes."""
+    if qr_code.is_achievement_only:
+        return 0
+    return qr_code.points or 0
+
+
 def code_capacity(qr_code: QRCode) -> int:
     return qr_code.max_uses if qr_code.max_uses and qr_code.max_uses > 1 else 1
 
@@ -113,7 +120,7 @@ def redeem(
         user_id=user_id,
         team_id=team_id,
         league_id=league_id,
-        points=qr_code.points or 0,
+        points=code_points(qr_code),
         redeemed_at=now,
         source="qr",
         client_ip=(client_ip or None),

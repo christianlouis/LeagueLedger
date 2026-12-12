@@ -15,10 +15,9 @@ covers the first two.
 
 !!! important "Set `LEAGUELEDGER_BASE_URL`"
     Point codes and their PDF encode `LEAGUELEDGER_BASE_URL` + `/redeem/<code>`.
-    Without the variable the URL falls back to `https://rover.leagueledger.net`,
-    so a self-hosted instance prints codes that point to someone else's site.
-    Winner cards use the same variable, or the address of the request if it is
-    not set.
+    Without the variable the codes use the address of the request that
+    creates them, which behind a reverse proxy can be an internal `http://`
+    address that phones cannot open. Winner cards follow the same rule.
 
 ## Point codes and QR sets (admins)
 
@@ -31,9 +30,8 @@ All routes under `/qr/` except the image route `/qr/code/<code>` are admin-only.
 3. Open the set and **Add QR Code**: title (e.g. "1st Place"), points
    (decimals allowed), optional achievement name, "achievement only", and a
    description. The quick templates prefill typical place codes.
-   The "achievement only" box is stored but the redemption still books the
-   code's points: for a code that only grants an achievement, set the points
-   to `0`.
+   A code with the "achievement only" box ticked is saved with `0` points
+   and never books points when it is redeemed.
 4. **Generate PDF** (`/qr/sets/<id>/pdf`): an A4 sheet with the set's *admin
    QR code* at the top and two codes per row, each with title, points and the
    start of the code.
@@ -71,9 +69,10 @@ them.
 
 There is no "inactive" switch. To stop a code, set `expires_at` to a past
 time. **Deleting** a code in `/admin/qr_code` also revokes the points it gave:
-the redemption rows stay as an audit record, but no longer count. The
-*Delete Set* button on the set page is not implemented yet; delete the codes
-and then the set in the generic admin (`/admin/qr_set`).
+the redemption rows stay as an audit record, but no longer count. **Delete Set** on the set page removes the set and every code of it that
+nobody has redeemed; those printed codes stop working. Codes that were
+redeemed, earned an achievement or are bound to a team are kept without a set,
+so no team loses points.
 
 ### Redemption history
 

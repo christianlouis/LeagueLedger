@@ -16,6 +16,7 @@ from sqlalchemy import func
 from sqlalchemy.orm import Session
 from datetime import datetime, timedelta
 
+from ..base_url import public_base_url
 from ..db import get_db
 from ..models import User
 from ..auth.oauth import oauth_manager
@@ -411,9 +412,7 @@ def oauth_redirect_uri(request: Request, provider_id: str) -> str:
     the provider rejects. When LEAGUELEDGER_BASE_URL is set, it is the public
     origin and wins; otherwise (local development) the request URL is used.
     """
-    configured = os.getenv("LEAGUELEDGER_BASE_URL", "").strip().rstrip("/")
-    base = configured or str(request.base_url).rstrip("/")
-    return f"{base}/auth/oauth-callback/{provider_id}"
+    return f"{public_base_url(request)}/auth/oauth-callback/{provider_id}"
 
 
 @router.get("/oauth-login/{provider_id}")
