@@ -42,7 +42,14 @@ from ..pubs import league_frozen
 from ..quiz_results import DEFAULT_PLACEMENT_POINTS, placement_table, published_only
 from ..seasons import SeasonValidationError, validate_season
 from ..templates_config import templates
-from .admin_leagues import MAX_SCHEME_ENTRIES, SEASON_ERRORS, parse_points_scheme, scheme_text
+from .admin_leagues import (
+    MAX_RESULT_ROUNDS,
+    MAX_SCHEME_ENTRIES,
+    SEASON_ERRORS,
+    parse_points_scheme,
+    parse_result_rounds,
+    scheme_text,
+)
 from .admin_pubs import _find_users, _pub_values, _validate
 from .quizmaster import csrf_token, csrf_valid, current_user, login_redirect
 
@@ -255,7 +262,9 @@ def _checklist(request: Request, db: Session, user, pub: Pub, *, league_values=N
         "league_values": league_values or {
             "name": league.name if league else default_league_name(pub, LEAGUE_NAME_MAX),
             "placement_points": scheme_text(placement_table(league)),
+            "result_rounds": str(league.result_rounds) if league and league.result_rounds else "",
         },
+        "rounds_max": MAX_RESULT_ROUNDS,
         "default_league_name": default_league_name(pub, LEAGUE_NAME_MAX),
         "may_create_league": league is None and can_create_league(db, user, pub),
         "may_create_season": league is not None and (status.season is None or bool(user.is_admin)),
@@ -333,8 +342,30 @@ async def save_league(request: Request, pub_id: int, db: Session = Depends(get_d
     lang = request_language(request)
     league = house_league(db, pub)
     values = {"name": " ".join(str(form.get("name") or "").split())[:LEAGUE_NAME_MAX],
-              "placement_points": " ".join(str(form.get("placement_points") or "").split())[:300]}
+              "placement_points": " ".join(str(form.get("placement_points") or "").split())[:300],
+              "result_rounds": " ".join(str(form.get("result_rounds") or "").split())[:4]}
     errors = {}
+    # Rounds on the score sheet: they only shape the entry form (R1, R2 … next
+    # to the total), so they may change at any time, also after the first night.
+    rounds, rounds_error = parse_result_rounds(values["result_rounds"])
+    if rounds_error:
+        errors["result_rounds"] = translate("Please enter a whole number from 0 to %(max)s.", lang) % {
+            "max": MAX_RESULT_ROUNDS}
+    if league is not None and form.get("rounds_only"):
+        if errors:
+            values["placement_points"] = scheme_text(placement_table(league))
+            return _checklist(request, db, user, pub, league_values=values, errors=errors, status_code=400)
+        if rounds == league.result_rounds:
+            _flash(request, "Nothing changed.")
+            return _to(request, pub, "league")
+        before = admin_audit.values(league)
+        league.result_rounds = rounds
+        changes = admin_audit.diff(before, admin_audit.values(league))
+        if changes:
+            admin_audit.audit(db, user, admin_audit.UPDATE, league, changes)
+        db.commit()
+        _flash(request, "Rounds saved.")
+        return _to(request, pub, "league")
     old_scheme = placement_table(league)
     scheme, scheme_error = parse_points_scheme(values["placement_points"], current=old_scheme if league else None)
     if scheme_error:
@@ -362,6 +393,7 @@ async def save_league(request: Request, pub_id: int, db: Session = Depends(get_d
         if errors:
             return _checklist(request, db, user, pub, league_values=values, errors=errors, status_code=400)
         league = League(name=name, slug=slug, publisher_name=pub.name[:100], is_active=True, pub_id=pub.id,
+                        result_rounds=rounds,
                         placement_points=None if new_scheme == DEFAULT_PLACEMENT_POINTS else new_scheme)
         db.add(league)
         try:
@@ -379,8 +411,17 @@ async def save_league(request: Request, pub_id: int, db: Session = Depends(get_d
     # night (later changes rewrite past tables; that stays on the admin league page).
     if errors:
         return _checklist(request, db, user, pub, league_values=values, errors=errors, status_code=400)
-    if new_scheme == old_scheme:
+    if new_scheme == old_scheme and rounds == league.result_rounds:
         _flash(request, "Nothing changed.")
+        return _to(request, pub, "league")
+    if new_scheme == old_scheme:
+        before = admin_audit.values(league)
+        league.result_rounds = rounds
+        changes = admin_audit.diff(before, admin_audit.values(league))
+        if changes:
+            admin_audit.audit(db, user, admin_audit.UPDATE, league, changes)
+        db.commit()
+        _flash(request, "Rounds saved.")
         return _to(request, pub, "league")
     if _published_nights(db, league):
         _flash(request, "The league already has nights. Ask an admin to change its points.", "error")
@@ -389,6 +430,7 @@ async def save_league(request: Request, pub_id: int, db: Session = Depends(get_d
 
     before = admin_audit.values(league)
     league.placement_points = None if new_scheme == DEFAULT_PLACEMENT_POINTS else new_scheme
+    league.result_rounds = rounds
     db.add(LeagueChange(league_id=league.id, user_id=user.id, field="placement_points",
                         old_value=json.dumps(old_scheme), new_value=json.dumps(new_scheme), affected_nights=0))
     changes = admin_audit.diff(before, admin_audit.values(league))

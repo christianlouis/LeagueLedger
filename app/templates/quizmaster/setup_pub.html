@@ -81,6 +81,20 @@
     {% if league and published_nights %}
     <p class="text-sm text-gray-700"><span class="font-semibold">{{ league.name }}</span> · {{ league_values.placement_points }}</p>
     <p class="text-xs text-gray-500 mt-1">{{ _("The league already has nights, so its points can no longer be changed here. Ask an admin if they need to change.") }}</p>
+    <form method="post" action="/quizmaster/setup/{{ pub.id }}/league" class="space-y-2 mt-4">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+      <input type="hidden" name="rounds_only" value="1">
+      {% set suffix = "-only" %}
+      <label class="block" for="result_rounds{{ suffix }}">
+        <span class="text-sm font-semibold text-gray-700">{{ _("Rounds on your score sheet") }}</span>
+      </label>
+      <input type="number" id="result_rounds{{ suffix }}" name="result_rounds" value="{{ league_values.result_rounds }}" min="0" max="{{ rounds_max }}"
+             inputmode="numeric" placeholder="6" aria-describedby="result_rounds-help{{ suffix }}"
+             class="w-24 border {% if errors.result_rounds %}border-red-500{% else %}border-gray-300{% endif %} rounded-md px-3 py-2">
+      <p class="text-xs text-gray-500" id="result_rounds-help{{ suffix }}">{{ _("With a number, the results form has one column per round (R1, R2 …) like your paper sheet, and teams see how they did in each round. Empty = only the total per team. You can change this at any time.") }}</p>
+      {% if errors.result_rounds %}<p class="text-sm text-red-700">{{ errors.result_rounds }}</p>{% endif %}
+      <button type="submit" class="bg-kdq-gold text-kdq-deep font-bold px-5 py-3 rounded-md hover:bg-kdq-gold-hover">{{ _("Save rounds") }}</button>
+    </form>
     {% elif not league and not may_create_league %}
     <p class="text-sm text-gray-700" role="status">{{ _("This pub already had a league or is paused. Ask an admin to set up its league.") }}</p>
     {% else %}
@@ -114,7 +128,16 @@
            data-msg-negative="{{ _("Points must not be negative.") }}"
            data-msg-increasing="{{ _("A lower place must not get more points than the place before.") }}"
            data-msg-too-many="{{ _("At most %(max)s entries, please.", max=scheme_max) }}"></div>
-      <button type="submit" class="bg-kdq-gold text-kdq-deep font-bold px-5 py-3 rounded-md hover:bg-kdq-gold-hover">{% if league %}{{ _("Save points") }}{% else %}{{ _("Create league") }}{% endif %}</button>
+      {% set suffix = "" %}
+      <label class="block" for="result_rounds{{ suffix }}">
+        <span class="text-sm font-semibold text-gray-700">{{ _("Rounds on your score sheet") }}</span>
+      </label>
+      <input type="number" id="result_rounds{{ suffix }}" name="result_rounds" value="{{ league_values.result_rounds }}" min="0" max="{{ rounds_max }}"
+             inputmode="numeric" placeholder="6" aria-describedby="result_rounds-help{{ suffix }}"
+             class="w-24 border {% if errors.result_rounds %}border-red-500{% else %}border-gray-300{% endif %} rounded-md px-3 py-2">
+      <p class="text-xs text-gray-500" id="result_rounds-help{{ suffix }}">{{ _("With a number, the results form has one column per round (R1, R2 …) like your paper sheet, and teams see how they did in each round. Empty = only the total per team. You can change this at any time.") }}</p>
+      {% if errors.result_rounds %}<p class="text-sm text-red-700">{{ errors.result_rounds }}</p>{% endif %}
+      <button type="submit" class="bg-kdq-gold text-kdq-deep font-bold px-5 py-3 rounded-md hover:bg-kdq-gold-hover">{% if league %}{{ _("Save") }}{% else %}{{ _("Create league") }}{% endif %}</button>
     </form>
     {% endif %}
   </section>

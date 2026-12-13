@@ -7,6 +7,13 @@
     <p class="text-gray-600">{{ _("Here's your quiz league status") }}</p>
   </div>
   
+  {% for item in open_requests %}
+  <a href="/teams/{{ item.team_id }}#join-requests" class="block bg-kdq-card rounded-lg shadow-sm p-4 border-2 border-kdq-gold hover:bg-opacity-90">
+    <span class="font-semibold">{{ _("%(count)s join request(s) for %(team)s", count=item.count, team=item.team) }}</span>
+    <span class="block text-sm text-gray-600">{{ _("Tap to accept or decline.") }}</span>
+  </a>
+  {% endfor %}
+
   <!-- Stats Overview -->
   <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
     <div class="bg-kdq-card p-6 rounded-lg shadow-sm text-center border border-kdq-rule">

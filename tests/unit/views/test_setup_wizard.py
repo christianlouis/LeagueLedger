@@ -359,6 +359,44 @@ def test_points_change_only_before_the_first_published_night(client, db, world):
     assert db.get(League, league.id).placement_points == [3, 2, 1]
 
 
+def test_rounds_of_the_score_sheet_are_set_in_the_wizard_at_any_time(client, db, world):
+    login(client, world["ralf"])
+    url = f"/quizmaster/setup/{world['rover']}"
+    token = csrf(client, url)
+    # Created with the league ...
+    assert client.post(f"{url}/league", data={"csrf_token": token, "placement_points": "",
+                                              "result_rounds": "6"}).status_code == 303
+    db.expire_all()
+    league = db.query(League).filter_by(pub_id=world["rover"]).one()
+    assert league.result_rounds == 6
+
+    # ... refused when it is not a sensible number ...
+    bad = client.post(f"{url}/league", data={"csrf_token": token, "placement_points": "", "result_rounds": "99"})
+    assert bad.status_code == 400
+    db.expire_all()
+    assert db.get(League, league.id).result_rounds == 6
+
+    # ... and still changeable after the first published night, when the points are locked.
+    team = Team(name="Quizzly Bears", league_id=league.id)
+    db.add(team)
+    event = Event(name="Quiz", league_id=league.id, location="Irish Rover", event_date=datetime(2027, 1, 7, 19),
+                  source="manual", status=STATUS_PUBLISHED)
+    db.add(event)
+    db.flush()
+    db.add(EventResult(event_id=event.id, team_id=team.id, points=30, rank=1))
+    db.commit()
+    page = client.get(url)
+    assert 'name="rounds_only"' in page.text
+    assert client.post(f"{url}/league", data={"csrf_token": token, "rounds_only": "1",
+                                              "result_rounds": "8"}).status_code == 303
+    db.expire_all()
+    assert db.get(League, league.id).result_rounds == 8
+    assert client.post(f"{url}/league", data={"csrf_token": token, "rounds_only": "1",
+                                              "result_rounds": ""}).status_code == 303
+    db.expire_all()
+    assert db.get(League, league.id).result_rounds is None
+
+
 # --------------------------------------------------------------------------- #
 # Trial night
 # --------------------------------------------------------------------------- #

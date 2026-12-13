@@ -39,6 +39,8 @@
                     {{ _("Join team") }}
                   </button>
                 </form>
+              {% elif own_request_pending %}
+                <p class="mb-0" role="status">{{ _("Your join request is with the team captain. You are in as soon as they accept it.") }}</p>
               {% else %}
                 <p class="mb-3">{{ _("This is a closed team. Send a request and a team captain lets you in.") }}</p>
                 <a href="/teams/{{ team.id }}/join" class="inline-block bg-kdq-gold text-kdq-deep py-2 px-6 rounded-md hover:bg-kdq-gold-hover transition font-semibold">
@@ -221,6 +223,31 @@
     <p class="p-6 pt-2 text-gray-500">{{ _("This team has no booked quiz night yet. As soon as a quizmaster enters a result, it shows up here.") }}</p>
     {% endif %}
   </div>
+
+  {% if notice %}
+  <div class="bg-green-100 border border-green-300 text-green-900 px-4 py-3 rounded-md" role="status">{{ _(notice) }}</div>
+  {% endif %}
+
+  {% if pending_requests %}
+  <div class="bg-kdq-card rounded-lg shadow-sm p-6 border-2 border-kdq-gold" id="join-requests">
+    <h2 class="text-xl font-semibold text-irish-green mb-1">{{ _("Join requests") }}</h2>
+    <p class="text-sm text-gray-600 mb-4">{{ _("These players want to join your team. Accept only people who play with you.") }}</p>
+    <ul class="divide-y divide-kdq-rule">
+      {% for join_request in pending_requests %}
+      <li class="py-3 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+        <div>
+          <p class="font-medium">{{ join_request.user.username if join_request.user else "?" }}</p>
+          {% if join_request.message %}<p class="text-sm text-gray-600">{{ join_request.message }}</p>{% endif %}
+        </div>
+        <div class="flex gap-2">
+          <a href="/teams/approve-request/{{ join_request.request_token }}" class="bg-kdq-gold text-kdq-deep py-2 px-4 rounded-md hover:bg-kdq-gold-hover transition font-semibold">{{ _("Accept") }}</a>
+          <a href="/teams/deny-request/{{ join_request.request_token }}" class="border border-gray-400 text-gray-700 py-2 px-4 rounded-md hover:bg-gray-100 transition">{{ _("Decline") }}</a>
+        </div>
+      </li>
+      {% endfor %}
+    </ul>
+  </div>
+  {% endif %}
 
   <!-- Team Management -->
   {% if is_user_admin %}

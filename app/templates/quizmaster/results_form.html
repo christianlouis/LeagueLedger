@@ -230,7 +230,7 @@
     <h2 class="font-bold mb-2">{{ _("Changes") }}</h2>
     <ul class="text-sm text-gray-700 space-y-1">
       {% for change in changes %}
-      <li>{{ change.created_at.strftime("%d.%m.%Y %H:%M") }} · {{ change.user.username if change.user else "?" }} · {{ _(change.action) }}{% if change.summary %} ({{ change.summary }}){% endif %}</li>
+      <li>{{ local_time(change.created_at) }} · {{ change.user.username if change.user else "?" }} · {{ _(change.action) }}{% if change.summary %} ({{ change.summary }}){% endif %}</li>
       {% endfor %}
     </ul>
   </div>

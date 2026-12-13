@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 from fastapi import APIRouter, Request, Depends
 from sqlalchemy.orm import Session
+from sqlalchemy import or_
 from sqlalchemy.sql import func
 from fastapi.responses import HTMLResponse, RedirectResponse
 
@@ -116,11 +117,27 @@ def user_dashboard(request: Request, db: Session = Depends(get_db)):
         league = scoped_selected_league(db, None)
     table = _table_preview(db, league, {team.id for team in teams}) if league is not None else None
 
+    # Join requests waiting for this captain: without mail (or with the mail in
+    # the spam folder) the dashboard is where they find them.
+    open_requests = (
+        db.query(models.Team.id, models.Team.name, func.count(models.TeamJoinRequest.id))
+        .join(models.TeamJoinRequest, models.TeamJoinRequest.team_id == models.Team.id)
+        .join(models.TeamMembership, models.TeamMembership.team_id == models.Team.id)
+        .filter(models.TeamMembership.user_id == user.id,
+                or_(models.TeamMembership.is_captain == True,  # noqa: E712
+                    models.TeamMembership.is_admin == True),  # noqa: E712
+                models.TeamJoinRequest.status == "pending")
+        .group_by(models.Team.id, models.Team.name)
+        .order_by(models.Team.name)
+        .all()
+    )
+
     return templates.TemplateResponse(
         "dashboard/index.html",
         {
             "request": request,
             "user": user,
+            "open_requests": [{"team_id": row[0], "team": row[1], "count": row[2]} for row in open_requests],
             "team_count": len(user_teams),
             "night_count": night_count,
             "best_rank": min(ranks) if ranks else None,

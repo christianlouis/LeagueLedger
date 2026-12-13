@@ -159,7 +159,7 @@ def build_server(session_factory: Callable[[], Session], base_url: str = "") -> 
         def run(db, caller):
             caller.require_read()
             managed = {scope.league.id for scope in quizmaster_scopes(db, caller.user)}
-            leagues = public_api.visible_leagues_query(db).order_by(League.name).all()
+            leagues = public_api.listed_leagues_query(db).order_by(League.name).all()
             return {"leagues": [
                 {**public_api.league_summary(league, base_url), "managed": league.id in managed}
                 for league in leagues if caller.league_id is None or league.id == caller.league_id
