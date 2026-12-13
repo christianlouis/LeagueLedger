@@ -94,8 +94,15 @@ def league_summary(league: League, base_url: str = "") -> dict:
     }
 
 
+def listed_leagues_query(db: Session):
+    """Leagues for lists: without the sales demo pubs (reachable by slug only)."""
+    from .league_context import not_demo_league
+
+    return visible_leagues_query(db).filter(not_demo_league())
+
+
 def list_leagues(db: Session, base_url: str = "") -> dict:
-    leagues = visible_leagues_query(db).order_by(League.name).all()
+    leagues = listed_leagues_query(db).order_by(League.name).all()
     return {"leagues": [league_summary(league, base_url) for league in leagues]}
 
 

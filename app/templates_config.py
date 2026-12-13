@@ -30,9 +30,35 @@ class MyJinjaTemplates(Jinja2Templates):
             request = context.get("request") if isinstance(context, dict) else None
             if request is None:
                 raise ValueError("TemplateResponse context must include request")
+            _default_user(request, context)
             return super().TemplateResponse(request, name, context, *args[2:], **kwargs)
 
+        if len(args) > 2 and isinstance(args[2], dict):
+            _default_user(args[0], args[2])
+        elif isinstance(kwargs.get("context"), dict):
+            _default_user(kwargs.get("request") or (args[0] if args else None), kwargs["context"])
         return super().TemplateResponse(*args, **kwargs)
+
+
+def _default_user(request: Any, context: dict) -> None:
+    """Give the page the logged-in user unless the view chose one itself.
+
+    The navigation and the footer read ``user`` from the context. Views that
+    forgot to pass it showed "Sign in" to people who were signed in. A view
+    that passes ``user`` explicitly, also ``None`` (offline copies, the
+    register step of an invitation), keeps its choice.
+    """
+    if "user" in context or request is None:
+        return
+    user = getattr(getattr(request, "state", None), "user", None)
+    try:
+        session_user_id = request.session.get("user_id")
+    except (AssertionError, AttributeError):  # no SessionMiddleware
+        session_user_id = None
+    # The view may have signed the user out (logout, account deleted) after the
+    # middleware loaded them: only a user the session still names counts.
+    signed_in = user is not None and session_user_id is not None and session_user_id == getattr(user, "id", None)
+    context["user"] = user if signed_in else None
 
 # Create templates object that can be imported elsewhere
 templates = MyJinjaTemplates(directory=str(BASE_DIR / "templates"))
@@ -165,3 +191,25 @@ def _nav_links(context):
 
 
 templates.env.globals["nav_links"] = _nav_links
+
+
+def _local_time(value) -> str:
+    """A stored UTC timestamp as the pub's wall-clock time, e.g. "13.12.2026 15:12"."""
+    if value is None:
+        return ""
+    from .localtime import from_utc
+
+    return from_utc(value).strftime("%d.%m.%Y %H:%M")
+
+
+templates.env.globals["local_time"] = _local_time
+
+
+def _current_year() -> int:
+    """The year for the footer, at the pub's clock."""
+    from .localtime import local_today
+
+    return local_today().year
+
+
+templates.env.globals["current_year"] = _current_year

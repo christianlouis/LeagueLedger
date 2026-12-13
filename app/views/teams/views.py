@@ -134,6 +134,14 @@ def _wallet_context(request: Request, db: Session, user, team) -> dict:
     }
 
 
+# Messages the join actions put into ``?message=``; anything else is ignored.
+TEAM_NOTICES = (
+    "You have joined the team successfully",
+    "Your join request has been submitted for approval",
+    "Your join request is pending approval",
+)
+
+
 def team_detail_view(request: Request, team_id: int, db: Session):
     """Render the team detail page"""
     # Get team
@@ -170,6 +178,23 @@ def team_detail_view(request: Request, team_id: int, db: Session):
 
     error = request.query_params.get("error")
 
+    # Join requests: captains decide them here (the mail link is only a
+    # shortcut), and the requester sees that the request is on its way.
+    pending_requests = []
+    own_request_pending = False
+    if user and (is_user_admin or is_user_owner or is_captain):
+        pending_requests = (
+            db.query(TeamJoinRequest)
+            .filter(TeamJoinRequest.team_id == team_id, TeamJoinRequest.status == "pending")
+            .order_by(TeamJoinRequest.id)
+            .all()
+        )
+    elif user and not is_team_member:
+        own_request_pending = db.query(TeamJoinRequest.id).filter(
+            TeamJoinRequest.team_id == team_id, TeamJoinRequest.user_id == user.id,
+            TeamJoinRequest.status == "pending").first() is not None
+    notice = request.query_params.get("message")
+
     return templates.TemplateResponse(
         "team_detail.html",
         {
@@ -186,5 +211,8 @@ def team_detail_view(request: Request, team_id: int, db: Session):
             "is_open": is_open,
             "wallet": wallet_ctx,
             "error": error if error in utils.TEAM_NAME_ERRORS else None,
+            "pending_requests": pending_requests,
+            "own_request_pending": own_request_pending,
+            "notice": notice if notice in TEAM_NOTICES else None,
         }
     )

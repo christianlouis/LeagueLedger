@@ -24,7 +24,7 @@
         <div class="content">
             <p>{{ _("Hi %(name)s,", name=booking.contact_name) }}</p>
             <p>{% if paid %}{{ _("thanks for your payment. Your team %(team)s has its own table at the quiz:", team=booking.team_name) }}{% else %}{{ _("your team %(team)s has a table at the quiz:", team=booking.team_name) }}{% endif %}</p>
-            <p><strong>{{ pub.name }}</strong><br>{{ date_label }}{% if time_label %} · {{ time_label }}{% endif %}<br>{{ _("Table") }}: {{ table.label }} ({{ _("%(count)s people", count=booking.persons) }}){% if paid %}<br>{{ _("Price") }}: {{ amount }}{% endif %}{% if pub.address %}<br>{{ pub.address }}{% endif %}</p>
+            <p><strong>{{ pub.name }}</strong><br>{{ date_label }}{% if time_label %} · {{ time_label }}{% endif %}<br>{{ _("Your table") }}: {{ table.label }} ({{ _("%(count)s people", count=booking.persons) }}){% if paid %}<br>{{ _("Price") }}: {{ amount }}{% endif %}{% if pub.address %}<br>{{ pub.address }}{% endif %}</p>
             {% if paid %}
             <p>{{ _("Stripe sends the receipt for the payment in a separate e-mail.") }}</p>
             {% else %}

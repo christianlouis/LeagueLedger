@@ -116,7 +116,7 @@
                     {% if tenant %}
                     <p class="text-sm opacity-75">{{ _("League and results by") }} <a href="{{ leagueledger_url() }}" class="underline hover:text-golden-ale">LeagueLedger</a></p>
                     {% else %}
-                    <p class="text-sm">{{ _("© 2025 LeagueLedger. Licensed under Apache License 2.0") }}</p>
+                    <p class="text-sm">© {{ current_year() }} LeagueLedger. {{ _("Licensed under Apache License 2.0") }}</p>
                     {% endif %}
                 </div>
                 {% set active_lang = current_language() %}

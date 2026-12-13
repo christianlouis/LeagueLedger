@@ -5787,3 +5787,54 @@ msgstr "Zur Sicherheit ausgeblendet. Öffne den Datensatz, um den Wert zu änder
 
 msgid "A pub with this name already exists. Please choose another name."
 msgstr "Einen Pub mit diesem Namen gibt es schon. Bitte wähle einen anderen Namen."
+
+msgid "This team is already registered. Ask its captain to add you, or send a join request from the team page."
+msgstr "Dieses Team ist schon angemeldet. Bitte den Kapitän, Dich aufzunehmen, oder schick auf der Teamseite eine Beitrittsanfrage."
+
+msgid "Your join request is with the team captain. You are in as soon as they accept it."
+msgstr "Deine Beitrittsanfrage liegt beim Teamkapitän. Sobald er sie annimmt, bist Du dabei."
+
+msgid "Join requests"
+msgstr "Beitrittsanfragen"
+
+msgid "These players want to join your team. Accept only people who play with you."
+msgstr "Diese Spieler wollen in Dein Team. Nimm nur Leute an, die wirklich mit Euch spielen."
+
+msgid "Accept"
+msgstr "Annehmen"
+
+msgid "Decline"
+msgstr "Ablehnen"
+
+msgid "You have joined the team successfully"
+msgstr "Du bist jetzt im Team."
+
+msgid "Your join request has been submitted for approval"
+msgstr "Deine Beitrittsanfrage ist raus. Der Teamkapitän muss sie noch annehmen."
+
+msgid "Your join request is pending approval"
+msgstr "Deine Beitrittsanfrage läuft schon. Der Teamkapitän muss sie noch annehmen."
+
+msgid "%(count)s join request(s) for %(team)s"
+msgstr "%(count)s Beitrittsanfrage(n) für %(team)s"
+
+msgid "Tap to accept or decline."
+msgstr "Tippen, um anzunehmen oder abzulehnen."
+
+msgid "Rounds on your score sheet"
+msgstr "Runden auf Deinem Bewertungsbogen"
+
+msgid "With a number, the results form has one column per round (R1, R2 …) like your paper sheet, and teams see how they did in each round. Empty = only the total per team. You can change this at any time."
+msgstr "Mit einer Zahl hat das Ergebnisformular eine Spalte pro Runde (R1, R2 …), wie Dein Papierbogen, und die Teams sehen, wie sie in jeder Runde waren. Leer = nur die Gesamtpunkte pro Team. Das kannst Du jederzeit ändern."
+
+msgid "Please enter a whole number from 0 to %(max)s."
+msgstr "Bitte eine ganze Zahl von 0 bis %(max)s eingeben."
+
+msgid "Save rounds"
+msgstr "Runden speichern"
+
+msgid "Rounds saved."
+msgstr "Runden gespeichert."
+
+msgid "Your table"
+msgstr "Euer Tisch"

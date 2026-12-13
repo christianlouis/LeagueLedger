@@ -464,3 +464,63 @@ def test_admin_list_pages_are_in_a_fixed_order(client, db, world):
     second = client.get("/admin/user?page=2&per_page=5").text
     assert "boss@example.com" in first and "player00" in first and "player01" in first
     assert "boss@example.com" not in second and "player02" in second and "player01" not in second
+
+
+# --- join requests without mail: the captain finds them in the app -------------
+
+def test_captain_sees_join_requests_on_team_page_and_dashboard(client, db, world):
+    db.add(TeamJoinRequest(team_id=world["bears"], user_id=world["carl"], request_token="tok-3",
+                           message="I play with Anna"))
+    db.commit()
+
+    # The requester sees that the request is on its way, but never its token.
+    login(client, world["carl"])
+    own = client.get(f"/teams/{world['bears']}", headers={"accept-language": "en"})
+    assert "Your join request is with the team captain" in own.text
+    assert "tok-3" not in own.text and "Request to join" not in own.text
+    assert "join request" not in client.get("/dashboard/", headers={"accept-language": "en"}).text
+
+    # A visitor sees nothing of it.
+    client.cookies.clear()
+    assert "tok-3" not in client.get(f"/teams/{world['bears']}").text
+
+    login(client, world["anna"])
+    dashboard_page = client.get("/dashboard/", headers={"accept-language": "en"})
+    assert "1 join request(s) for Quizzly Bears" in dashboard_page.text
+    assert f'/teams/{world["bears"]}#join-requests' in dashboard_page.text
+    page = client.get(f"/teams/{world['bears']}", headers={"accept-language": "en"})
+    assert "I play with Anna" in page.text
+    assert "/teams/approve-request/tok-3" in page.text and "/teams/deny-request/tok-3" in page.text
+
+    assert client.get("/teams/approve-request/tok-3").status_code == 200
+    after = client.get(f"/teams/{world['bears']}")
+    assert "tok-3" not in after.text
+
+
+def test_team_page_shows_only_known_notices(client, world):
+    login(client, world["carl"])
+    known = client.get(f"/teams/{world['bears']}?message=Your+join+request+has+been+submitted+for+approval",
+                       headers={"accept-language": "en"})
+    assert 'role="status">Your join request has been submitted for approval' in known.text
+    forged = client.get(f"/teams/{world['bears']}?message=Call+0900+now")
+    assert "Call 0900 now" not in forged.text
+
+
+def test_pages_get_the_signed_in_user_when_the_view_forgets_it():
+    from types import SimpleNamespace
+
+    from app.templates_config import _default_user
+
+    user = SimpleNamespace(id=7, username="anna")
+    request = SimpleNamespace(state=SimpleNamespace(user=user), session={"user_id": 7})
+    forgot, chose_none = {"request": request}, {"request": request, "user": None}
+    _default_user(request, forgot)
+    _default_user(request, chose_none)
+    assert forgot["user"] is user
+    assert chose_none["user"] is None  # offline copies and the invitation register step stay signed out
+
+    # Signed out inside the same request (logout, account deleted): nobody is shown as signed in.
+    request.session.clear()
+    after_logout = {"request": request}
+    _default_user(request, after_logout)
+    assert after_logout["user"] is None

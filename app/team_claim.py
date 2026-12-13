@@ -118,6 +118,6 @@ def resolve_team_choice(db: Session, user: User, league_id: int, team_id: Option
         db.flush()
         return team
     raise TeamChoiceError(
-        f"Team “{team.name}” is already registered. Ask its captain to add you, "
+        "This team is already registered. Ask its captain to add you, "
         "or send a join request from the team page."
     )

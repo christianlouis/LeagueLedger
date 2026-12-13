@@ -921,6 +921,9 @@ def _teams_page(request, db, user, league, *, error=None, merged=None, status_co
             .all()
         )
     leagues = db.query(League).filter(League.is_active == True, League.pub_group_id.is_(None)).order_by(League.name).all()  # noqa: E712
+    # Only the leagues this person may tidy up: a publican does not need the
+    # names of other pubs' leagues in the picker.
+    leagues = [item for item in leagues if can_merge_teams(db, user, item.id)]
     return templates.TemplateResponse(
         "quizmaster/teams.html",
         {"request": request, "user": user, "league": league, "leagues": leagues, "teams": teams,

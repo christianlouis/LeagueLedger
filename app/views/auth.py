@@ -62,7 +62,10 @@ router = APIRouter(tags=["Auth"])
 # Brute-force protection (#68): per targeted account (main defence) and a
 # looser per-client-IP cap. Behind a reverse proxy the IP is only meaningful
 # with uvicorn --proxy-headers and FORWARDED_ALLOW_IPS set (see Dockerfile).
-login_ip_limiter = RateLimiter(max_requests=60, window_seconds=300)
+# A whole pub shares one address (the pub's WiFi), and on a league night many
+# players sign in within minutes: the per-address limit must leave room for a
+# full house. The per-account limit below is what stops password guessing.
+login_ip_limiter = RateLimiter(max_requests=300, window_seconds=300)
 login_account_limiter = RateLimiter(max_requests=5, window_seconds=300)
 # Mail-sending endpoints (password reset) per client IP.
 mail_limiter = RateLimiter(max_requests=5, window_seconds=900)
