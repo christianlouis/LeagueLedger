@@ -144,6 +144,10 @@ def pass_json(cfg: AppleWalletConfig, wallet_pass, content: dict) -> dict:
          "attributedValue": f"<a href='{content['team_url']}'>{content['team_url']}</a>"},
         {"key": "privacy", "label": labels["privacy"], "value": labels["privacy_text"]},
     ]
+    if content.get("news"):
+        # First back field; its changeMessage makes the phone show the line as a notification.
+        back.insert(0, {"key": "news", "label": labels["news"], "value": content["news"]["text"],
+                        "changeMessage": "%@"})
     data["generic"] = {
         "headerFields": [{"key": "place", "label": labels["place"], "value": place,
                           "changeMessage": labels["new_place"]}],

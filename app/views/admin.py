@@ -678,6 +678,13 @@ async def delete_record(
 
     # Special handling for different models due to foreign key constraints
     if model_name == 'team':
+        from ..models import TeamNightSignup, WalletNews
+        db.query(TeamNightSignup).filter(TeamNightSignup.team_id == record_id).delete(
+            synchronize_session=False
+        )
+        db.query(WalletNews).filter(WalletNews.team_id == record_id).delete(
+            synchronize_session=False
+        )
         # First clear any QR code references to this team
         db.query(QRCode).filter(QRCode.redeemed_at_team == record_id).update(
             {"redeemed_at_team": None}, synchronize_session=False
@@ -794,6 +801,14 @@ async def delete_record(
         db.query(NightMailDelivery).filter(NightMailDelivery.user_id == record_id).delete(
             synchronize_session=False
         )
+        # Night sign-ups and wallet news keep the team's entry, not the author
+        from ..models import TeamNightSignup, WalletNews
+        db.query(TeamNightSignup).filter(TeamNightSignup.user_id == record_id).update(
+            {"user_id": None}, synchronize_session=False
+        )
+        db.query(WalletNews).filter(WalletNews.user_id == record_id).update(
+            {"user_id": None}, synchronize_session=False
+        )
     
     elif model_name == 'qr_code':
         # Deleting a code revokes its points; the audit rows stay (code string kept)
@@ -823,6 +838,13 @@ async def delete_record(
             synchronize_session=False
         )
         db.query(NightMailDelivery).filter(NightMailDelivery.event_id == record_id).delete(
+            synchronize_session=False
+        )
+        from ..models import TeamNightSignup, WalletNews
+        db.query(TeamNightSignup).filter(TeamNightSignup.event_id == record_id).delete(
+            synchronize_session=False
+        )
+        db.query(WalletNews).filter(WalletNews.event_id == record_id).delete(
             synchronize_session=False
         )
     

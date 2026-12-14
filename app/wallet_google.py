@@ -117,6 +117,8 @@ def generic_object(cfg: GoogleWalletConfig, wallet_pass, content: dict) -> dict:
         {"id": "nights", "header": labels["nights"], "body": str(content["season_nights"])},
         {"id": "privacy", "header": labels["privacy"], "body": labels["privacy_text"]},
     ]
+    if content.get("news"):
+        obj["textModulesData"].insert(0, {"id": "news", "header": labels["news"], "body": content["news"]["text"]})
     obj["linksModuleData"] = {"uris": [{"id": "team", "uri": content["team_url"], "description": labels["team_page"]}]}
     return obj
 
@@ -175,6 +177,37 @@ def patch_object(wallet_pass, content: dict, cfg: Optional[GoogleWalletConfig] =
             return False
         if response.status_code >= 400:
             logger.info("Google Wallet update: %s %s", response.status_code, response.text[:200])
+            return False
+        return True
+    finally:
+        if own_client:
+            client.close()
+
+
+def add_message(wallet_pass, news: dict, cfg: Optional[GoogleWalletConfig] = None, client=None) -> bool:
+    """Show ``news`` as a Google Wallet message with a notification on the phone.
+
+    Google allows a few notifying messages per pass and day; when it refuses,
+    the line is still on the pass (text module), only without a notification.
+    """
+    import httpx
+
+    cfg = cfg or config()
+    if cfg is None or not news:
+        return False
+    own_client = client is None
+    client = client or httpx.Client(timeout=10)
+    try:
+        body = {"message": {
+            "id": f"news-{news['key']}"[:64],
+            "header": (news.get("title") or "LeagueLedger")[:60],
+            "body": news["text"],
+            "messageType": "TEXT_AND_NOTIFY",
+        }}
+        response = client.post(f"{API}/genericObject/{object_id(cfg, wallet_pass)}/addMessage", json=body,
+                               headers={"Authorization": f"Bearer {access_token(cfg, client)}"})
+        if response.status_code >= 400:
+            logger.info("Google Wallet message: %s %s", response.status_code, response.text[:200])
             return False
         return True
     finally:

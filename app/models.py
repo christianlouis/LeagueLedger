@@ -986,6 +986,8 @@ class WalletPass(Base):
     apple = Column(Boolean, nullable=False, default=False, server_default="0")  # a .pkpass was downloaded
     google = Column(Boolean, nullable=False, default=False, server_default="0")  # a Google save link was made
     revoked_at = Column(DateTime, nullable=True)
+    # Key of the news line last announced to Google (one Google message per news item)
+    news_key = Column(String(64), nullable=True)
 
     user = relationship("User")
     team = relationship("Team")
@@ -1006,6 +1008,50 @@ class WalletDevice(Base):
     wallet_pass = relationship("WalletPass", back_populates="devices")
 
     __table_args__ = (UniqueConstraint('device_id', 'pass_id', name='_wallet_device_pass_uc'),)
+
+
+class TeamNightSignup(Base):
+    """A team says "we will probably come" to a planned quiz night.
+
+    Not a reservation: nothing is held or promised. The pub and the quizmaster
+    see who is likely to come, the team gets a reminder on its wallet pass,
+    and short-notice news for the night (e.g. a cancellation) reaches it.
+    ``user_id`` is the member who signed up (NULL once that account is gone).
+    """
+    __tablename__ = "team_night_signups"
+    id = Column(Integer, primary_key=True)
+    team_id = Column(Integer, ForeignKey("teams.id", ondelete="CASCADE"), nullable=False, index=True)
+    event_id = Column(Integer, ForeignKey("events.id", ondelete="CASCADE"), nullable=False, index=True)
+    user_id = Column(Integer, ForeignKey("users.id", ondelete="SET NULL"), nullable=True)
+    created_at = Column(DateTime, nullable=False, default=_utcnow_naive)
+
+    team = relationship("Team")
+    event = relationship("Event")
+
+    __table_args__ = (UniqueConstraint('team_id', 'event_id', name='_team_night_signup_uc'),)
+
+
+class WalletNews(Base):
+    """A short message shown on wallet passes, with a lock-screen notification.
+
+    ``kind``: ``team`` (a captain to the team's passes), ``night`` (quizmaster
+    or pub to the teams of one quiz night; ``signed_only`` limits it to teams
+    that signed up) or ``cancelled`` (written when a night with sign-ups is
+    cancelled; its text is rendered in each player's language). News shows
+    for ``NEWS_HOURS`` after ``created_at`` (UTC).
+    """
+    __tablename__ = "wallet_news"
+    id = Column(Integer, primary_key=True)
+    kind = Column(String(20), nullable=False)
+    team_id = Column(Integer, ForeignKey("teams.id", ondelete="CASCADE"), nullable=True, index=True)
+    event_id = Column(Integer, ForeignKey("events.id", ondelete="CASCADE"), nullable=True, index=True)
+    league_id = Column(Integer, ForeignKey("leagues.id", ondelete="CASCADE"), nullable=True, index=True)
+    signed_only = Column(Boolean, nullable=False, default=True, server_default="1")
+    text = Column(String(140), nullable=True)
+    user_id = Column(Integer, ForeignKey("users.id", ondelete="SET NULL"), nullable=True)
+    created_at = Column(DateTime, nullable=False, default=_utcnow_naive, index=True)
+
+
 class ApiKey(Base):
     """A key for the public API v1 (#177), bound to exactly one league.
 

@@ -121,6 +121,23 @@
         <p class="text-xs text-kdq-rust"><i class="fas fa-triangle-exclamation mr-1"></i>{{ _("Set #%(set)s was already played by: %(teams)s", set=night.quiz_set, teams=played_by[night.id]|join(", ")) }}</p>
         {% endif %}
         {% if night.status == status_planned %}
+        <p class="text-sm text-gray-700"><i class="fas fa-users mr-1 text-irish-green"></i>
+          {% set signed = signups.get(night.id, []) %}
+          {% if signed %}{{ _("Probably coming (no reservation): %(teams)s", teams=signed|join(", ")) }}{% else %}{{ _("No team has said it is coming yet.") }}{% endif %}
+        </p>
+        <details class="text-sm">
+          <summary class="cursor-pointer text-irish-green font-semibold"><i class="fas fa-bullhorn mr-1"></i>{{ _("Message to the teams") }}</summary>
+          <form method="post" action="/quizmaster/schedule/{{ night.id }}/news" class="mt-2 space-y-2">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+            <input type="text" name="text" required maxlength="{{ news_max }}" placeholder="{{ _('e.g. Tonight starts 30 minutes later.') }}" aria-label="{{ _('Message') }}" class="w-full border border-gray-300 rounded px-2 py-1">
+            <div class="flex flex-wrap items-center gap-3">
+              <label><input type="radio" name="audience" value="signed" checked> {{ _("Teams that plan to come") }}</label>
+              <label><input type="radio" name="audience" value="league"> {{ _("All teams of the league") }}</label>
+              <button type="submit" class="text-irish-green font-semibold hover:underline">{{ _("Send") }}</button>
+            </div>
+            <p class="text-xs text-gray-500">{{ _("Shows on the teams' wallet passes with a notification and goes out as a push message to members who turned them on.") }}</p>
+          </form>
+        </details>
         <div class="flex flex-wrap items-end gap-3 text-sm">
           <form method="post" action="/quizmaster/schedule/{{ night.id }}/move" class="flex flex-wrap items-end gap-2">
             <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
@@ -136,7 +153,7 @@
             <button type="submit" class="text-irish-green font-semibold hover:underline"><i class="fas fa-print mr-1"></i>{{ _("Print winner cards") }}</button>
           </form>
           {% endif %}
-          <form method="post" action="/quizmaster/schedule/{{ night.id }}/cancel" data-confirm="{{ _('Cancel this quiz night? It is marked as cancelled on the public pages and in the calendar. You can restore it until its date has passed.') }}">
+          <form method="post" action="/quizmaster/schedule/{{ night.id }}/cancel" data-confirm="{{ _('Cancel this quiz night? It is marked as cancelled on the public pages and in the calendar, and teams that planned to come get a message. You can restore it until its date has passed.') }}">
             <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
             <button type="submit" class="text-red-700 font-semibold hover:underline">{{ _("Cancel night") }}</button>
           </form>

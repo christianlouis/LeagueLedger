@@ -29,6 +29,7 @@ from .views import pub_webhooks
 from .views import night_mail as night_mail_views
 from .views import entitlements
 from .views import pub_setup
+from .views import night_signups as night_signups_views
 from .views import wallet as wallet_views
 from .views import api_v1
 from .views import api_keys as api_keys_view
@@ -316,6 +317,7 @@ app.include_router(auth.router, prefix="/auth", tags=["auth"])  # Include the au
 app.include_router(qr.router, prefix="/qr", tags=["QR"])  # admin-only
 app.include_router(qr.public_router, prefix="/qr", tags=["QR"])
 app.include_router(redeem.router, prefix="/redeem", tags=["Redeem"])
+app.include_router(night_signups_views.router, prefix="/teams", tags=["teams"])  # night sign-ups, team news
 app.include_router(teams.router, prefix="/teams", tags=["teams"])
 app.include_router(admin_leagues.router, prefix="/admin/leagues", tags=["Admin"])  # before admin.router: its /{model_name} would shadow /admin/leagues
 app.include_router(admin_pubs.router, prefix="/admin/pubs", tags=["Admin"])  # multi-pub (before admin.router)

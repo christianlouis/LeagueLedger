@@ -5838,3 +5838,99 @@ msgstr "Runden gespeichert."
 
 msgid "Your table"
 msgstr "Euer Tisch"
+
+msgid "%(num)s teams plan to come"
+msgstr "%(num)s Teams wollen kommen"
+
+msgid "1 team plans to come"
+msgstr "1 Team will kommen"
+
+msgid "All teams of the league"
+msgstr "Alle Teams der Liga"
+
+msgid "Coming to the next quiz?"
+msgstr "Kommst Du mit Deinem Team zum nächsten Quiz?"
+
+msgid "Let the pub and the quizmaster know that your team will probably come. This is not a sign-up and not a reservation: no table is held for you. On the quiz day your team pass reminds you."
+msgstr "Sag dem Pub und dem Quizmaster Bescheid, dass Dein Team vermutlich kommt. Das ist keine Anmeldung und keine Reservierung: Es wird kein Tisch für Euch freigehalten. Am Quiztag erinnert Euch Euer Team-Pass."
+
+msgid "Message sent to your team."
+msgstr "Nachricht an Dein Team geschickt."
+
+msgid "Message to the teams"
+msgstr "Nachricht an die Teams"
+
+msgid "Message to your team"
+msgstr "Nachricht an Dein Team"
+
+msgid "No team has said it is coming yet."
+msgstr "Noch hat kein Team gesagt, dass es kommt."
+
+msgid "Please write a message."
+msgstr "Bitte schreib eine Nachricht."
+
+msgid "Send"
+msgstr "Senden"
+
+msgid "Shows on the teams' wallet passes with a notification and goes out as a push message to members who turned them on."
+msgstr "Erscheint mit Benachrichtigung auf den Wallet-Pässen der Teams und geht als Push-Nachricht an Mitglieder, die Pushes eingeschaltet haben."
+
+msgid "Shows on your team's wallet passes with a notification, and as a push message for members who turned them on. %(left)s left today."
+msgstr "Erscheint mit Benachrichtigung auf den Wallet-Pässen Deines Teams und als Push-Nachricht für Mitglieder, die Pushes eingeschaltet haben. Heute noch %(left)s."
+
+msgid "Okay, your team is no longer marked as coming."
+msgstr "Okay, Dein Team ist nicht mehr als „kommt vermutlich“ markiert."
+
+msgid "Probably coming (no reservation): %(teams)s"
+msgstr "Kommen vermutlich (keine Reservierung): %(teams)s"
+
+msgid "Teams that plan to come"
+msgstr "Teams, die kommen wollen"
+
+msgid "We will probably come"
+msgstr "Wir kommen vermutlich"
+
+msgid "Withdraw"
+msgstr "Zurückziehen"
+
+msgid "Your team plans to come"
+msgstr "Dein Team kommt vermutlich"
+
+msgid "Your team already got %(count)s messages today. Please try again tomorrow."
+msgstr "Dein Team hat heute schon %(count)s Nachrichten bekommen. Bitte versuch es morgen wieder."
+
+msgid "Noted: your team plans to come. This is not a reservation."
+msgstr "Notiert: Dein Team will kommen. Das ist keine Reservierung."
+
+msgid "Cancel this quiz night? It is marked as cancelled on the public pages and in the calendar, and teams that planned to come get a message. You can restore it until its date has passed."
+msgstr "Diesen Quizabend absagen? Er wird auf den öffentlichen Seiten und im Kalender als abgesagt markiert, und Teams, die kommen wollten, bekommen eine Nachricht. Bis zu seinem Datum kannst Du ihn wiederherstellen."
+
+msgid "e.g. Meet at 18:45 at the bar!"
+msgstr "z. B. Treffpunkt 18:45 an der Bar!"
+
+msgid "e.g. Tonight starts 30 minutes later."
+msgstr "z. B. Heute geht es 30 Minuten später los."
+
+msgid "%(day)s at %(time)s"
+msgstr "%(day)s um %(time)s"
+
+msgid "Cancelled: the quiz night on %(night)s does not take place."
+msgstr "Abgesagt: Der Quizabend am %(night)s fällt aus."
+
+msgid "Today %(when)s: quiz night at %(venue)s. Your team plans to come, see you there!"
+msgstr "Heute %(when)s: Quizabend im %(venue)s. Dein Team will kommen, bis später!"
+
+msgid "Today %(when)s: quiz night at %(venue)s. Coming? Let the pub know on your team page."
+msgstr "Heute %(when)s: Quizabend im %(venue)s. Sag auf Deiner Teamseite Bescheid, wenn Dein Team kommt."
+
+msgid "at %(time)s"
+msgstr "um %(time)s"
+
+msgid "Tomorrow: quiz night at %(venue)s (%(night)s). Your team plans to come."
+msgstr "Morgen: Quizabend im %(venue)s (%(night)s). Dein Team will kommen."
+
+msgid "Message sent to the teams."
+msgstr "Nachricht an die Teams geschickt."
+
+msgid "You have already sent %(max)s messages for this night today."
+msgstr "Du hast heute schon %(max)s Nachrichten für diesen Abend geschickt."

@@ -79,6 +79,8 @@ def _mark_rendered(db: Session, wallet_pass: WalletPass, content: dict) -> None:
     if wallet_pass.content_hash != new_hash:
         wallet_pass.content_hash = new_hash
         wallet_pass.updated_at = wallet.utcnow()
+    news = content.get("news")
+    wallet_pass.news_key = news["key"] if news else None
 
 
 @router.post("/teams/{team_id}/apple")
