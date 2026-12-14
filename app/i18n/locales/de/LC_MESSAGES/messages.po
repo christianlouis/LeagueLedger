@@ -5934,3 +5934,46 @@ msgstr "Nachricht an die Teams geschickt."
 
 msgid "You have already sent %(max)s messages for this night today."
 msgstr "Du hast heute schon %(max)s Nachrichten für diesen Abend geschickt."
+# Installed app navigation (app/app_nav.py, partials/app_bar.html)
+msgid "Scan"
+msgstr "Scannen"
+
+msgid "Reload"
+msgstr "Neu laden"
+
+msgid "App navigation"
+msgstr "App-Navigation"
+
+msgid "More"
+msgstr "Mehr"
+
+# HTML error pages instead of JSON (app/main.py)
+msgid "Bad request"
+msgstr "Ungültige Anfrage"
+
+msgid "Please sign in"
+msgstr "Bitte melde Dich an"
+
+msgid "This page cannot be opened like this"
+msgstr "Diese Seite lässt sich so nicht öffnen"
+
+msgid "Conflict"
+msgstr "Das passt gerade nicht zusammen"
+
+msgid "This link has expired"
+msgstr "Dieser Link ist abgelaufen"
+
+msgid "The file is too large"
+msgstr "Die Datei ist zu groß"
+
+msgid "Too many attempts. Please wait a moment."
+msgstr "Zu viele Versuche. Warte bitte einen Moment."
+
+msgid "An error occurred"
+msgstr "Da ist etwas schiefgegangen"
+
+msgid "Overview"
+msgstr "Übersicht"
+
+msgid "My team"
+msgstr "Mein Team"

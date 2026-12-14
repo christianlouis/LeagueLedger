@@ -1,0 +1,56 @@
+{# Navigation of the installed app (app/app_nav.py, static/js/app-nav.js). Hidden in the
+   browser; shown only in standalone mode, where there is no browser back arrow. #}
+{% set _root = app_is_tab_root() %}
+{% set _signed_in = user and user.id is defined and user.id %}
+<div class="ll-app-only ll-app-bar" data-app-bar>
+    <button type="button" class="ll-app-bar-btn{% if _root %} ll-app-hidden{% endif %}" data-app-back data-fallback="{{ app_back_url() }}" aria-label="{{ _("Back") }}">
+        <i class="fas fa-chevron-left" aria-hidden="true"></i><span>{{ _("Back") }}</span>
+    </button>
+    <span class="ll-app-bar-title" data-app-title></span>
+    <button type="button" class="ll-app-bar-btn" data-app-reload aria-label="{{ _("Reload") }}">
+        <i class="fas fa-rotate-right" aria-hidden="true"></i>
+    </button>
+</div>
+{% if not hide_tab_bar %}
+<nav class="ll-app-only ll-tab-bar" data-tab-bar aria-label="{{ _("App navigation") }}">
+    {% for tab in app_tabs() %}
+    <a href="{{ tab.href }}" class="ll-tab{% if tab.active %} ll-tab-active{% endif %}"{% if tab.active %} aria-current="page"{% endif %}>
+        <i class="fas {{ tab.icon }}" aria-hidden="true"></i><span>{{ tab.label }}</span>
+    </a>
+    {% endfor %}
+    <button type="button" class="ll-tab" data-app-more aria-expanded="false" aria-controls="ll-app-more">
+        <i class="fas fa-ellipsis" aria-hidden="true"></i><span>{{ _("More") }}</span>
+    </button>
+</nav>
+<div id="ll-app-more" class="ll-app-sheet hidden" data-app-sheet>
+    <div class="ll-app-sheet-panel" role="dialog" aria-modal="true" aria-label="{{ _("More") }}">
+        <ul>
+            {% if _signed_in %}
+            <li><a href="/auth/profile"><i class="fas fa-user" aria-hidden="true"></i>{{ _("Profile") }}</a></li>
+            {% if app_is_staff() %}
+            <li><a href="/quizmaster/pubs"><i class="fas fa-store" aria-hidden="true"></i>{{ _("My pub") }}</a></li>
+            {% endif %}
+            {% if user.is_admin %}
+            <li><a href="/admin"><i class="fas fa-cog" aria-hidden="true"></i>Admin</a></li>
+            <li><a href="/admin/pubs"><i class="fas fa-beer" aria-hidden="true"></i>{{ _("Pubs") }}</a></li>
+            <li><a href="/admin/audit"><i class="fas fa-history" aria-hidden="true"></i>{{ _("Audit log") }}</a></li>
+            {% endif %}
+            {% endif %}
+            {% set _tenant = current_tenant() %}
+            {% if _tenant %}<li><a href="{{ tenant_home_url() }}"><i class="fas fa-beer-mug-empty" aria-hidden="true"></i>{{ _tenant.name }}</a></li>{% endif %}
+            <li><a href="/teams/"><i class="fas fa-users" aria-hidden="true"></i>{{ _("All teams") }}</a></li>
+            <li><a href="/contact"><i class="fas fa-envelope" aria-hidden="true"></i>{{ _("Contact") }}</a></li>
+            <li><a href="/privacy"><i class="fas fa-shield-halved" aria-hidden="true"></i>{{ _("Privacy Policy") }}</a></li>
+            <li><a href="/impressum"><i class="fas fa-scale-balanced" aria-hidden="true"></i>{{ _("Imprint") }}</a></li>
+            {% set _lang = current_language() %}
+            <li><a href="{{ request.url.include_query_params(lang='en' if _lang == 'de' else 'de') }}"><i class="fas fa-language" aria-hidden="true"></i>{{ "English" if _lang == 'de' else "Deutsch" }}</a></li>
+            {% if _signed_in %}
+            <li><a href="/auth/logout"><i class="fas fa-sign-out-alt" aria-hidden="true"></i>{{ _("Log out") }}</a></li>
+            {% else %}
+            <li><a href="/auth/login"><i class="fas fa-sign-in-alt" aria-hidden="true"></i>{{ _("Sign In") }}</a></li>
+            {% endif %}
+        </ul>
+        <button type="button" class="ll-app-sheet-close" data-app-more-close>{{ _("Close") }}</button>
+    </div>
+</div>
+{% endif %}

@@ -25,6 +25,9 @@
     <meta name="apple-mobile-web-app-capable" content="yes">
     <meta name="apple-mobile-web-app-status-bar-style" content="default">
     <meta name="apple-mobile-web-app-title" content="{{ brand_name() }}">
+    {# Installed app: mark standalone mode before the first paint, so the app bar
+       (partials/app_bar.html) shows at once instead of popping in. #}
+    <script nonce="{{ csp_nonce() }}">if (window.matchMedia('(display-mode: standalone)').matches || window.navigator.standalone === true) document.documentElement.classList.add('ll-standalone');</script>
 
 
     <!-- Font Awesome for icons (self-hosted, pinned: static/vendor/VENDOR.md) -->
@@ -46,6 +49,7 @@
 </head>
 <body class="bg-kdq-paper text-kdq-ink font-sans min-h-screen flex flex-col">
     {% include "partials/site_nav.html" %}
+    {% include "partials/app_bar.html" %}
     
     {% include "partials/pwa_banners.html" %}
 
@@ -132,6 +136,8 @@
     <script src="{{ static_url('js/main.js') }}"></script>
     <!-- Installable web app: service worker, install button, offline scans (#181) -->
     <script src="{{ static_url('js/pwa.js') }}"></script>
+    <!-- Installed app: back, reload, tab bar, downloads without dead ends -->
+    <script src="{{ static_url('js/app-nav.js') }}"></script>
     {% block extra_scripts %}{% endblock %}
 </body>
 </html>

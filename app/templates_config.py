@@ -213,3 +213,8 @@ def _current_year() -> int:
 
 
 templates.env.globals["current_year"] = _current_year
+
+
+# Installed-app navigation helpers (app_tabs, app_back_url, ...). Imported last:
+# app_nav uses the helpers above, and every app that renders base.html needs them.
+from . import app_nav  # noqa: E402,F401

@@ -634,3 +634,134 @@ summary:focus-visible {
   margin-bottom: 8px;
   text-decoration: none;
 }
+/* ------------------------------------------------------------------
+ * Installed app (standalone mode): app bar with Back/Reload, tab bar,
+ * "More" sheet. partials/app_bar.html, static/js/app-nav.js.
+ * Hidden in a normal browser tab.
+ * ------------------------------------------------------------------ */
+.ll-app-only { display: none; }
+@media (display-mode: standalone) { .ll-app-only { display: flex; } }
+html.ll-standalone .ll-app-only { display: flex; }
+.ll-app-hidden { visibility: hidden; }
+
+.ll-app-bar {
+  position: sticky;
+  top: 0;
+  z-index: 40;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+  min-height: 2.75rem;
+  padding: 0.25rem 0.5rem;
+  background: rgb(var(--kdq-card-rgb));
+  color: rgb(var(--kdq-ink-rgb));
+  border-bottom: 1px solid rgb(var(--kdq-rule-rgb));
+}
+.ll-app-bar-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  min-width: 2.75rem;
+  min-height: 2.75rem;
+  padding: 0 0.5rem;
+  font-weight: 600;
+  color: rgb(var(--kdq-forest-rgb));
+  border-radius: 0.375rem;
+}
+.ll-app-bar-btn:focus-visible { outline: 3px solid rgb(var(--kdq-focus-rgb)); }
+.ll-app-bar-title {
+  flex: 1;
+  min-width: 0;
+  text-align: center;
+  font-weight: 600;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.ll-tab-bar {
+  position: fixed;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  z-index: 45;
+  justify-content: space-around;
+  background: rgb(var(--kdq-forest-rgb));
+  color: rgb(var(--kdq-paper-rgb));
+  border-top: 1px solid rgb(var(--kdq-deep-rgb));
+  padding-bottom: env(safe-area-inset-bottom, 0px);
+}
+.ll-tab {
+  flex: 1 1 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 0.15rem;
+  min-height: 3.5rem;
+  padding: 0.35rem 0.1rem;
+  font-size: 0.7rem;
+  line-height: 1.1;
+  text-align: center;
+  color: inherit;
+  opacity: 0.85;
+}
+.ll-tab i { font-size: 1.25rem; }
+.ll-tab span { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.ll-tab-active { opacity: 1; color: rgb(var(--kdq-gold-rgb)); font-weight: 700; }
+.ll-tab:focus-visible { outline: 3px solid rgb(var(--kdq-gold-rgb)); outline-offset: -3px; }
+
+/* Room for the tab bar, and the browser-style mobile menu is replaced by "More". */
+html.ll-standalone body { padding-bottom: calc(3.5rem + env(safe-area-inset-bottom, 0px)); }
+@media (display-mode: standalone) {
+  body { padding-bottom: calc(3.5rem + env(safe-area-inset-bottom, 0px)); }
+}
+html.ll-standalone #mobile-menu-button,
+html.ll-standalone #mobile-menu { display: none !important; }
+
+.ll-app-sheet {
+  position: fixed;
+  inset: 0;
+  z-index: 50;
+  background: rgb(0 0 0 / 0.4);
+  align-items: flex-end;
+}
+.ll-app-sheet.hidden { display: none; }
+html.ll-standalone .ll-app-sheet:not(.hidden) { display: flex; }
+.ll-app-sheet-panel {
+  width: 100%;
+  max-height: 80vh;
+  overflow-y: auto;
+  background: rgb(var(--kdq-card-rgb));
+  color: rgb(var(--kdq-ink-rgb));
+  border-radius: 1rem 1rem 0 0;
+  padding: 0.5rem 0 calc(0.75rem + env(safe-area-inset-bottom, 0px));
+}
+.ll-app-sheet-panel a {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  min-height: 3rem;
+  padding: 0 1.25rem;
+  border-bottom: 1px solid rgb(var(--kdq-rule-rgb));
+}
+.ll-app-sheet-panel a i { width: 1.25rem; text-align: center; color: rgb(var(--kdq-forest-rgb)); }
+.ll-app-sheet-close {
+  display: block;
+  width: calc(100% - 2.5rem);
+  margin: 0.75rem auto 0;
+  min-height: 2.75rem;
+  border-radius: 0.375rem;
+  font-weight: 700;
+  background: rgb(var(--kdq-gold-rgb));
+  color: rgb(var(--kdq-deep-rgb));
+}
+
+/* On a wide screen (installed on a laptop) the header menu is there: no tab bar. */
+@media (min-width: 768px) {
+  .ll-tab-bar, html.ll-standalone .ll-tab-bar { display: none; }
+  html.ll-standalone body { padding-bottom: 0; }
+  html.ll-standalone #mobile-menu-button { display: none !important; }
+}
+@media (min-width: 768px) and (display-mode: standalone) { body { padding-bottom: 0; } }
+@media print { .ll-app-bar, .ll-tab-bar, .ll-app-sheet { display: none !important; } }
