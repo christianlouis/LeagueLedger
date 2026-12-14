@@ -290,6 +290,64 @@
   </div>
   {% endif %}
   
+  {% if nights.show %}
+  <!-- Night sign-ups: "we will probably come", no reservation -->
+  <div id="nights" class="bg-kdq-card rounded-lg shadow-sm p-6 mt-6 border border-kdq-rule">
+    <h2 class="text-xl font-semibold text-irish-green mb-2">{{ _("Coming to the next quiz?") }}</h2>
+    <p class="mb-4 text-kdq-muted">{{ _("Let the pub and the quizmaster know that your team will probably come. It is not a reservation. On the quiz day your team pass reminds you.") }}</p>
+    {% if nights.flag == "signed" %}<p class="mb-4 text-irish-green">{{ _("Your team is signed up.") }}</p>
+    {% elif nights.flag == "withdrawn" %}<p class="mb-4 text-irish-green">{{ _("Sign-up withdrawn.") }}</p>
+    {% elif nights.flag == "sent" %}<p class="mb-4 text-irish-green">{{ _("Message sent to your team.") }}</p>
+    {% elif nights.flag == "limit" %}<p class="mb-4 text-guinness-red">{{ _("Your team already got %(count)s messages today. Please try again tomorrow.", count=nights.news_per_day) }}</p>
+    {% elif nights.flag == "empty" %}<p class="mb-4 text-guinness-red">{{ _("Please write a message.") }}</p>
+    {% elif nights.flag == "error" %}<p class="mb-4 text-guinness-red">{{ _("That did not work. Please try again.") }}</p>
+    {% endif %}
+    {% if nights.nights %}
+    <ul class="divide-y divide-kdq-rule">
+      {% for night in nights.nights %}
+      <li class="py-3 flex flex-wrap items-center justify-between gap-3">
+        <div>
+          <p class="font-semibold">{{ night.event_date.strftime("%d.%m.%Y") }}{% if night.event_date.strftime("%H:%M") != "00:00" %} · {{ night.event_date.strftime("%H:%M") }}{% endif %} · {{ night.location or night.name }}</p>
+          {% set count = nights.counts.get(night.id, 0) %}
+          {% if count %}<p class="text-sm text-kdq-muted">{% if count == 1 %}{{ _("1 team signed up") }}{% else %}{{ _("%(num)s teams signed up", num=count) }}{% endif %}</p>{% endif %}
+        </div>
+        <div class="flex flex-wrap items-center gap-3">
+          {% if night.id in nights.signed %}
+          <span class="text-irish-green font-semibold"><i class="fas fa-check mr-1"></i>{{ _("You are in") }}</span>
+          <form action="/teams/{{ team.id }}/nights/{{ night.id }}/withdraw" method="post">
+            <input type="hidden" name="csrf_token" value="{{ nights.csrf_token }}">
+            <button type="submit" class="text-sm underline text-kdq-muted">{{ _("Withdraw") }}</button>
+          </form>
+          {% else %}
+          <form action="/teams/{{ team.id }}/nights/{{ night.id }}/signup" method="post">
+            <input type="hidden" name="csrf_token" value="{{ nights.csrf_token }}">
+            <button type="submit" class="bg-kdq-gold text-kdq-deep font-bold py-2 px-4 rounded-md hover:bg-kdq-gold-hover transition">{{ _("We will probably come") }}</button>
+          </form>
+          {% endif %}
+          {% if nights.booking_slug %}
+          <a class="text-sm text-irish-green underline" href="/pubs/{{ nights.booking_slug }}/book/{{ night.id }}">{{ _("Book a table") }}</a>
+          {% endif %}
+        </div>
+      </li>
+      {% endfor %}
+    </ul>
+    {% else %}
+    <p class="text-kdq-muted">{{ _("No quiz nights planned yet.") }}</p>
+    {% endif %}
+    {% if nights.can_lead %}
+    <form action="/teams/{{ team.id }}/news" method="post" class="mt-6 space-y-2">
+      <input type="hidden" name="csrf_token" value="{{ nights.csrf_token }}">
+      <label class="block">
+        <span class="font-semibold">{{ _("Message to your team") }}</span>
+        <input type="text" name="text" maxlength="{{ nights.news_max }}" required class="mt-1 w-full border border-gray-300 rounded-md px-3 py-2" placeholder="{{ _('e.g. Meet at 18:45 at the bar!') }}">
+      </label>
+      <p class="text-sm text-kdq-muted">{{ _("Shows on your team's wallet passes with a notification, and as a push message for members who turned them on. %(left)s left today.", left=nights.news_left) }}</p>
+      <button type="submit" class="bg-irish-green text-white font-medium py-2 px-4 rounded-md" {% if not nights.news_left %}disabled{% endif %}>{{ _("Send") }}</button>
+    </form>
+    {% endif %}
+  </div>
+  {% endif %}
+
   {% if wallet.show %}
   <!-- Wallet pass (#180): opt-in per player, team data only -->
   <div id="wallet" class="bg-kdq-card rounded-lg shadow-sm p-6 mt-6 border border-kdq-rule">

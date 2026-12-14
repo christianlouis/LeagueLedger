@@ -24,6 +24,34 @@ the winner pushes. Passes of players who left the team or deleted their account
 are **voided** (Apple `voided`, Google `INACTIVE`) and deleted 7 days later.
 Players can remove their pass on the team page (same effect).
 
+## News on the pass (night sign-ups)
+
+The pass carries one short news line (`app/night_signups.py`, `current_news`).
+Apple shows it as the first back field with `changeMessage`, so a new line pops
+up on the lock screen; Google gets it as a text module plus an `addMessage`
+call with `TEXT_AND_NOTIFY` (Google allows only a few notifying messages per
+pass and day; beyond that the line is still on the pass, without a buzz).
+`wallet_passes.news_key` remembers the last line sent, so a line notifies once.
+
+The newest of these wins:
+
+| Kind | Who | Who sees it |
+|------|-----|-------------|
+| Team message | captain, team admin, owner (3 a day) | the team |
+| Night message | quizmaster / publican on the season plan (3 a night a day) | signed-up teams, or the whole league |
+| Cancellation | written when a night with sign-ups is cancelled | signed-up teams |
+| Evening before, from 18:00 | computed | signed-up teams |
+| Quiz day, from 10:00 | computed | every team of the league |
+
+Manual lines show for 24 hours, reminders end 3 hours after the start. Manual
+lines also go out as Web Push to members who turned push on, and refresh the
+affected passes at once (no wait for the loop).
+
+Sign-up ("we will probably come") is not a reservation: members click it on
+the team page (`POST /teams/{id}/nights/{event_id}/signup|withdraw`); the
+quizmaster sees the teams on the season plan, the pub on its booking page.
+Table: `team_night_signups`; news: `wallet_news` (Alembic 0023).
+
 ## Routes
 
 | Route | Who |

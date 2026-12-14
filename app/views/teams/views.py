@@ -134,6 +134,42 @@ def _wallet_context(request: Request, db: Session, user, team) -> dict:
     }
 
 
+NIGHT_FLAGS = ("signed", "withdrawn", "sent", "limit", "empty", "error")
+
+
+def _nights_context(request: Request, db: Session, user, team, is_member: bool) -> dict:
+    """Sign-up for the next quiz nights (members) and the captain's news box."""
+    from ... import night_signups
+    from ..quizmaster import csrf_token
+
+    if not user or not is_member or not team.league_id:
+        return {"show": False}
+    nights = night_signups.open_nights(db, team)
+    signed = night_signups.signed_event_ids(db, team.id, [night.id for night in nights])
+    counts = {event_id: len(names) for event_id, names in
+              night_signups.signups_by_event(db, [night.id for night in nights]).items()}
+    league = team.league
+    pub = getattr(league, "pub", None) if league else None
+    booking = None
+    if pub is not None and (getattr(pub, "booking_mode", "none") or "none") != "none":
+        booking = pub.slug
+    can_lead = night_signups.can_lead_team(db, user, team)
+    flag = request.query_params.get("nights") or ""
+    return {
+        "show": True,
+        "nights": nights,
+        "signed": signed,
+        "counts": counts,
+        "booking_slug": booking,
+        "can_lead": can_lead,
+        "news_left": night_signups.team_news_left(db, team) if can_lead else 0,
+        "news_max": night_signups.NEWS_MAX,
+        "news_per_day": night_signups.TEAM_NEWS_PER_DAY,
+        "csrf_token": csrf_token(request),
+        "flag": flag if flag in NIGHT_FLAGS else "",
+    }
+
+
 # Messages the join actions put into ``?message=``; anything else is ignored.
 TEAM_NOTICES = (
     "You have joined the team successfully",
@@ -175,6 +211,7 @@ def team_detail_view(request: Request, team_id: int, db: Session):
     qr_points = utils.get_team_total_points(db, team_id)
     is_open = getattr(team, 'is_open', False)
     wallet_ctx = _wallet_context(request, db, user, team)
+    nights_ctx = _nights_context(request, db, user, team, is_team_member)
 
     error = request.query_params.get("error")
 
@@ -210,6 +247,7 @@ def team_detail_view(request: Request, team_id: int, db: Session):
             "user": user,
             "is_open": is_open,
             "wallet": wallet_ctx,
+            "nights": nights_ctx,
             "error": error if error in utils.TEAM_NAME_ERRORS else None,
             "pending_requests": pending_requests,
             "own_request_pending": own_request_pending,

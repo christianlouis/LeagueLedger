@@ -307,12 +307,17 @@ def _manage_page(request, db, user, pub, *, values=None, error=None, message=Non
                   "pub_share_percent": "" if pub.pub_share_percent is None else str(pub.pub_share_percent),
                   "booking_note": pub.booking_note or ""}
     nights = []
-    for event in upcoming_pub_nights(db, pub, limit=12):
+    pub_nights = upcoming_pub_nights(db, pub, limit=12)
+    from ..night_signups import signups_by_event
+
+    signed = signups_by_event(db, [event.id for event in pub_nights])
+    for event in pub_nights:
         held = bk.night_bookings(db, event.id)
         # Tables taken out of the plan still show while they hold a booking.
         tables = [table for table in pub.tables if table.is_active or table.id in held]
         nights.append({"event": event, "rows": [(table, held.get(table.id)) for table in tables],
-                       "count": len(held), "persons": sum(b.persons for b in held.values())})
+                       "count": len(held), "persons": sum(b.persons for b in held.values()),
+                       "signed": signed.get(event.id, [])})
     table_ids = [table.id for table in pub.tables]
     money = []
     if table_ids:

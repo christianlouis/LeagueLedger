@@ -156,6 +156,17 @@ def merge_teams(db: Session, source: Team, target: Team) -> Team:
             membership.team_id = target.id
             membership.is_captain = False
     db.query(TeamJoinRequest).filter(TeamJoinRequest.team_id == source.id).delete(synchronize_session=False)
+    # Night sign-ups move over (one per night); the source's own news go.
+    from .models import TeamNightSignup, WalletNews
+    target_nights = {row[0] for row in db.query(TeamNightSignup.event_id).filter(
+        TeamNightSignup.team_id == target.id)}
+    for signup in db.query(TeamNightSignup).filter(TeamNightSignup.team_id == source.id).all():
+        if signup.event_id in target_nights:
+            db.delete(signup)
+        else:
+            signup.team_id = target.id
+            target_nights.add(signup.event_id)
+    db.query(WalletNews).filter(WalletNews.team_id == source.id).delete(synchronize_session=False)
     if target.owner_id is None and source.owner_id is not None:
         # The inherited owner must be able to manage the team, which checks
         # for a captain membership, not just owner_id.

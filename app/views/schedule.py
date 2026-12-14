@@ -4,6 +4,8 @@
 * ``GET  /quizmaster/schedule`` - planned nights of a league and the series form.
 * ``POST /quizmaster/schedule/series`` - plan a night every N days.
 * ``POST /quizmaster/schedule/{event_id}/move|cancel|restore`` - change one night.
+* ``POST /quizmaster/schedule/{event_id}/news`` - short message to the teams of
+  one night (wallet pass + Web Push), e.g. a short-notice cancellation.
 
 Rights are those for entering results at the venue (``can_enter_results``):
 quizmasters with a grant for the venue (or the whole league), the venue's
@@ -16,8 +18,9 @@ from urllib.parse import urlencode
 from fastapi import APIRouter, Depends, Request
 from fastapi.responses import HTMLResponse, RedirectResponse
 from sqlalchemy.orm import Session
+from starlette.background import BackgroundTask
 
-from .. import admin_audit, localtime
+from .. import admin_audit, localtime, night_signups
 from ..calendar_feed import public_base_url
 from ..db import SessionLocal
 from ..models import Event, League
@@ -58,6 +61,7 @@ MESSAGES = {
     "cancelled": "Quiz night cancelled.",
     "restored": "Quiz night restored.",
     "renamed": "Venue renamed on %(created)s quiz nights.",
+    "news_sent": "Message sent to the teams.",
 }
 ERRORS = {
     "csrf": "Your form expired. Please try again.",
@@ -80,6 +84,8 @@ ERRORS = {
     "has_checkins_move": "Players have already checked in for this night, so only its time can be changed, not its day.",
     "past_night": "This night is in the past and can no longer be restored.",
     "venue_collision": "Some nights fall on a day that already has a night under the new name. Cancel the duplicates first.",
+    "news_empty": "Please write a message.",
+    "news_limit": "You have already sent %(max)s messages for this night today.",
     "frozen": "This pub's league is paused because its subscription ended. Existing nights stay visible, but no new nights can be planned.",
 }
 
@@ -201,6 +207,9 @@ def _page(request: Request, db: Session, user, scopes, league_id: Optional[int],
             "can_print_cards": {night.id: can_print_winner_cards(db, user, night)
                                 for night in nights if night.status == STATUS_PLANNED},
             "status_planned": STATUS_PLANNED,
+            "signups": night_signups.signups_by_event(
+                db, [night.id for night in nights if night.status == STATUS_PLANNED]),
+            "news_max": night_signups.NEWS_MAX,
             "feed_url": f"{base}/leagues/{scope.league.slug}/calendar.ics" if scope else None,
             "max_interval": MAX_INTERVAL_DAYS,
             "max_nights": MAX_SERIES_NIGHTS,
@@ -219,6 +228,8 @@ def _redirect(league_id: int, done: str, **extra) -> RedirectResponse:
 
 
 def _error_params(code: str) -> dict:
+    if code == "news_limit":
+        return {"max": night_signups.NIGHT_NEWS_PER_DAY}
     return {"max": MAX_SERIES_NIGHTS if code in ("invalid_count", "too_many") else MAX_INTERVAL_DAYS}
 
 
@@ -351,8 +362,19 @@ async def _night_action(request: Request, db: Session, event_id: int, action: st
 
     if not csrf_valid(request, form.get("csrf_token")):
         return fail("csrf", 403)
+    news = None
     try:
-        if action == "move":
+        if action == "news":
+            if event.status != STATUS_PLANNED:
+                return fail("not_changeable", 409)
+            if not night_signups.clean_text(form.get("text")):
+                return fail("news_empty")
+            news = night_signups.post_night_news(db, event, user, form.get("text"),
+                                                 signed_only=form.get("audience") != "league")
+            if news is None:
+                return fail("news_limit", 429)
+            done = "news_sent"
+        elif action == "move":
             day = _parse_date(form.get("date"))
             if day is None:
                 return fail("invalid_date")
@@ -369,6 +391,7 @@ async def _night_action(request: Request, db: Session, event_id: int, action: st
             done = "moved"
         elif action == "cancel":
             cancel_night(db, event)
+            news = night_signups.note_cancellation(db, event, user)
             done = "cancelled"
         else:
             restore_night(db, event)
@@ -377,7 +400,15 @@ async def _night_action(request: Request, db: Session, event_id: int, action: st
         db.rollback()
         return fail(str(exc), 409)
     db.commit()
-    return _redirect(event.league_id, done)
+    response = _redirect(event.league_id, done)
+    if news is not None:
+        response.background = BackgroundTask(night_signups.push_news_later, news.id)
+    return response
+
+
+@router.post("/{event_id}/news", response_class=HTMLResponse)
+async def night_news(request: Request, event_id: int, db: Session = Depends(get_db)):
+    return await _night_action(request, db, event_id, "news")
 
 
 @router.post("/{event_id}/move", response_class=HTMLResponse)

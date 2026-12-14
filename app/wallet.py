@@ -177,6 +177,9 @@ def pass_content(db: Session, wallet_pass: WalletPass) -> dict:
     pub = getattr(league, "pub", None)
     upcoming = upcoming_nights(db, team.league_id, limit=1) if team.league_id else []
     next_night = upcoming[0] if upcoming else None
+    from .night_signups import current_news
+
+    news = current_news(db, team, lang)
     if standing:
         place = f"{standing['rank']}/{overview['table_size']}"
         points = _number(standing["league_points"])
@@ -199,7 +202,9 @@ def pass_content(db: Session, wallet_pass: WalletPass) -> dict:
         "next_night": local_iso(next_night.event_date) if next_night else None,
         "next_venue": (next_night.location or "") if next_night else "",
         "team_url": team_url,
+        "news": news,
         "labels": {
+            "news": _("News"),
             "place": _("Place"),
             "team": _("Team"),
             "points": _("League points"),
@@ -234,13 +239,15 @@ def _still_valid(db: Session, wallet_pass: WalletPass) -> bool:
                 and is_member(db, user.id, team.id))
 
 
-def refresh_passes(db: Session, push=None, patch_google=None) -> dict:
+def refresh_passes(db: Session, push=None, patch_google=None, team_ids=None, add_google_message=None) -> dict:
     """Recompute every pass; push/patch the ones whose content changed.
 
     Two app replicas run this loop: the content hash is swapped with a
     compare-and-set UPDATE, so only the replica that wins sends the push.
-    ``push(tokens)`` and ``patch_google(wallet_pass, content)`` are injected
-    for tests; by default the configured wallets are used.
+    ``push(tokens)``, ``patch_google(wallet_pass, content)`` and
+    ``add_google_message(wallet_pass, news)`` are injected for tests; by
+    default the configured wallets are used. ``team_ids`` limits the round to
+    those teams (news just written: no need to wait for the loop).
     """
     from . import wallet_apple, wallet_google
 
@@ -248,10 +255,17 @@ def refresh_passes(db: Session, push=None, patch_google=None) -> dict:
         push = wallet_apple.push_updates
     if patch_google is None:
         patch_google = wallet_google.patch_object
+    if add_google_message is None:
+        add_google_message = wallet_google.add_message
     stats = {"checked": 0, "changed": 0, "revoked": 0, "deleted": 0}
     now = utcnow()
 
-    for wallet_pass in db.query(WalletPass).order_by(WalletPass.id).all():
+    query = db.query(WalletPass)
+    if team_ids is not None:
+        if not team_ids:
+            return stats
+        query = query.filter(WalletPass.team_id.in_(list(team_ids)))
+    for wallet_pass in query.order_by(WalletPass.id).all():
         stats["checked"] += 1
         if wallet_pass.revoked_at is None and not _still_valid(db, wallet_pass):
             revoke(db, wallet_pass)
@@ -283,6 +297,12 @@ def refresh_passes(db: Session, push=None, patch_google=None) -> dict:
             continue  # the other replica got there first
         db.refresh(wallet_pass)
         stats["changed"] += 1
+        news = content.get("news")
+        news_key = news["key"] if news else None
+        new_news = news_key is not None and news_key != wallet_pass.news_key
+        if news_key != wallet_pass.news_key:
+            wallet_pass.news_key = news_key
+            db.commit()
         if old_hash is None:
             continue  # first computation: the phone already has exactly this content
         tokens = [device.push_token for device in wallet_pass.devices]
@@ -297,7 +317,9 @@ def refresh_passes(db: Session, push=None, patch_google=None) -> dict:
                 logger.exception("Wallet pass %s: Apple push failed", wallet_pass.id)
         if wallet_pass.google:
             try:
-                patch_google(wallet_pass, content)
+                saved = patch_google(wallet_pass, content)
+                if saved and new_news:
+                    add_google_message(wallet_pass, news)
             except Exception:
                 logger.exception("Wallet pass %s: Google update failed", wallet_pass.id)
     return stats
