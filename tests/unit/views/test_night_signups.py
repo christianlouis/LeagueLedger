@@ -108,9 +108,9 @@ def test_reminders_day_and_eve(db_session, setup):
     # Quiz day from 10:00: every team of the league.
     morning = datetime.combine(day, time(10, 5))
     assert night_signups.current_news(db_session, bears, "de", now_local=morning)["text"] == (
-        "Heute um 19:00: Quizabend im Irish Rover. Euer Team ist angemeldet, bis später!")
+        "Heute um 19:00: Quizabend im Irish Rover. Dein Team will kommen, bis später!")
     other = night_signups.current_news(db_session, fiction, "en", now_local=morning)
-    assert other["key"] == f"d{nxt.id}" and "Sign up your team" in other["text"]
+    assert other["key"] == f"d{nxt.id}" and "Coming? Let the pub know" in other["text"]
     # Over three hours after the start: gone.
     assert night_signups.current_news(db_session, fiction, "en",
                                       now_local=datetime.combine(day, time(22, 30))) is None

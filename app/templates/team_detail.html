@@ -294,9 +294,9 @@
   <!-- Night sign-ups: "we will probably come", no reservation -->
   <div id="nights" class="bg-kdq-card rounded-lg shadow-sm p-6 mt-6 border border-kdq-rule">
     <h2 class="text-xl font-semibold text-irish-green mb-2">{{ _("Coming to the next quiz?") }}</h2>
-    <p class="mb-4 text-kdq-muted">{{ _("Let the pub and the quizmaster know that your team will probably come. It is not a reservation. On the quiz day your team pass reminds you.") }}</p>
-    {% if nights.flag == "signed" %}<p class="mb-4 text-irish-green">{{ _("Your team is signed up.") }}</p>
-    {% elif nights.flag == "withdrawn" %}<p class="mb-4 text-irish-green">{{ _("Sign-up withdrawn.") }}</p>
+    <p class="mb-4 text-kdq-muted">{{ _("Let the pub and the quizmaster know that your team will probably come. This is not a sign-up and not a reservation: no table is held for you. On the quiz day your team pass reminds you.") }}</p>
+    {% if nights.flag == "signed" %}<p class="mb-4 text-irish-green">{{ _("Noted: your team plans to come. This is not a reservation.") }}</p>
+    {% elif nights.flag == "withdrawn" %}<p class="mb-4 text-irish-green">{{ _("Okay, your team is no longer marked as coming.") }}</p>
     {% elif nights.flag == "sent" %}<p class="mb-4 text-irish-green">{{ _("Message sent to your team.") }}</p>
     {% elif nights.flag == "limit" %}<p class="mb-4 text-guinness-red">{{ _("Your team already got %(count)s messages today. Please try again tomorrow.", count=nights.news_per_day) }}</p>
     {% elif nights.flag == "empty" %}<p class="mb-4 text-guinness-red">{{ _("Please write a message.") }}</p>
@@ -309,11 +309,11 @@
         <div>
           <p class="font-semibold">{{ night.event_date.strftime("%d.%m.%Y") }}{% if night.event_date.strftime("%H:%M") != "00:00" %} · {{ night.event_date.strftime("%H:%M") }}{% endif %} · {{ night.location or night.name }}</p>
           {% set count = nights.counts.get(night.id, 0) %}
-          {% if count %}<p class="text-sm text-kdq-muted">{% if count == 1 %}{{ _("1 team signed up") }}{% else %}{{ _("%(num)s teams signed up", num=count) }}{% endif %}</p>{% endif %}
+          {% if count %}<p class="text-sm text-kdq-muted">{% if count == 1 %}{{ _("1 team plans to come") }}{% else %}{{ _("%(num)s teams plan to come", num=count) }}{% endif %}</p>{% endif %}
         </div>
         <div class="flex flex-wrap items-center gap-3">
           {% if night.id in nights.signed %}
-          <span class="text-irish-green font-semibold"><i class="fas fa-check mr-1"></i>{{ _("You are in") }}</span>
+          <span class="text-irish-green font-semibold"><i class="fas fa-check mr-1"></i>{{ _("Your team plans to come") }}</span>
           <form action="/teams/{{ team.id }}/nights/{{ night.id }}/withdraw" method="post">
             <input type="hidden" name="csrf_token" value="{{ nights.csrf_token }}">
             <button type="submit" class="text-sm underline text-kdq-muted">{{ _("Withdraw") }}</button>

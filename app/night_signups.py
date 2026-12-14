@@ -254,15 +254,15 @@ def current_news(db: Session, team: Team, lang: str, now_local: Optional[datetim
         is_signed = event.id in signed
         if day == now_local.date() and now_local.time() >= DAY_REMINDER_AT:
             if is_signed:
-                text = translate("Today %(when)s: quiz night at %(venue)s. Your team is signed up, see you there!", lang)
+                text = translate("Today %(when)s: quiz night at %(venue)s. Your team plans to come, see you there!", lang)
             else:
-                text = translate("Today %(when)s: quiz night at %(venue)s. Sign up your team on the team page.", lang)
+                text = translate("Today %(when)s: quiz night at %(venue)s. Coming? Let the pub know on your team page.", lang)
             when = translate("at %(time)s", lang) % {"time": event.event_date.strftime("%H:%M")} if has_time(event) else ""
             moment = localtime.to_utc(datetime.combine(day, DAY_REMINDER_AT))
             candidates.append((moment, f"d{event.id}{'s' if is_signed else ''}",
                                " ".join((text % {"when": when, "venue": venue}).split()).replace(" :", ":")))
         elif is_signed and day == now_local.date() + timedelta(days=1) and now_local.time() >= EVE_REMINDER_AT:
-            text = translate("Tomorrow: quiz night at %(venue)s (%(night)s). Your team is signed up.", lang)
+            text = translate("Tomorrow: quiz night at %(venue)s (%(night)s). Your team plans to come.", lang)
             moment = localtime.to_utc(datetime.combine(now_local.date(), EVE_REMINDER_AT))
             candidates.append((moment, f"e{event.id}", text % {"venue": venue, "night": _night_label(event, lang)}))
     if not candidates:

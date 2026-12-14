@@ -69,7 +69,7 @@
     {% for night in nights %}
     <h3 class="font-semibold mt-4">{{ date_label(night.event) }}{% if time_label(night.event) %} · {{ time_label(night.event) }}{% endif %}
       <span class="text-sm text-gray-500 font-normal">· {{ _("%(tables)s tables, %(people)s people", tables=night.count, people=night.persons) }}</span></h3>
-    {% if night.signed %}<p class="text-sm text-gray-700"><i class="fas fa-users mr-1 text-irish-green"></i>{{ _("Signed up (probably coming): %(teams)s", teams=night.signed|join(", ")) }}</p>{% endif %}
+    {% if night.signed %}<p class="text-sm text-gray-700"><i class="fas fa-users mr-1 text-irish-green"></i>{{ _("Probably coming (no reservation): %(teams)s", teams=night.signed|join(", ")) }}</p>{% endif %}
     {% if night.rows %}
     <table class="w-full text-sm mt-1">
       <tbody>
