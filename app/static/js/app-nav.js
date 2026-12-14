@@ -18,8 +18,13 @@
 
   const DEPTH_KEY = 'll-app-depth';
 
+  // The store app (mobile/) is a web view with "LeagueLedgerApp/<version>" in the user agent.
+  function isNativeApp() {
+    return /LeagueLedgerApp\//.test(window.navigator.userAgent || '');
+  }
+
   function isStandalone() {
-    return window.matchMedia('(display-mode: standalone)').matches || window.navigator.standalone === true;
+    return isNativeApp() || window.matchMedia('(display-mode: standalone)').matches || window.navigator.standalone === true;
   }
 
   function isIos() {
@@ -94,6 +99,7 @@
 
   function isFileLink(link) {
     if (!(link instanceof HTMLAnchorElement)) return false;
+    if (isNativeApp()) return false; // the store app handles downloads itself
     if (link.dataset.appInline !== undefined) return false;
     let url;
     try { url = new URL(link.href, window.location.href); } catch (e) { return false; }

@@ -27,7 +27,7 @@
     <meta name="apple-mobile-web-app-title" content="{{ brand_name() }}">
     {# Installed app: mark standalone mode before the first paint, so the app bar
        (partials/app_bar.html) shows at once instead of popping in. #}
-    <script nonce="{{ csp_nonce() }}">if (window.matchMedia('(display-mode: standalone)').matches || window.navigator.standalone === true) document.documentElement.classList.add('ll-standalone');</script>
+    <script nonce="{{ csp_nonce() }}">if (window.matchMedia('(display-mode: standalone)').matches || window.navigator.standalone === true || /LeagueLedgerApp\//.test(navigator.userAgent)) document.documentElement.classList.add('ll-standalone');</script>
 
 
     <!-- Font Awesome for icons (self-hosted, pinned: static/vendor/VENDOR.md) -->
