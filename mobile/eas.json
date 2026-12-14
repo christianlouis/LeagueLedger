@@ -1,0 +1,33 @@
+{
+  "cli": {
+    "version": ">= 16.0.0",
+    "appVersionSource": "remote"
+  },
+  "build": {
+    "development": {
+      "developmentClient": false,
+      "distribution": "internal",
+      "node": "22.23.4"
+    },
+    "preview": {
+      "distribution": "internal",
+      "node": "22.23.4",
+      "android": { "buildType": "apk" }
+    },
+    "production": {
+      "autoIncrement": true,
+      "node": "22.23.4"
+    }
+  },
+  "submit": {
+    "production": {
+      "ios": {
+        "appleTeamId": "975U2ZESBM"
+      },
+      "android": {
+        "serviceAccountKeyPath": "./google-play-service-account.json",
+        "track": "internal"
+      }
+    }
+  }
+}

@@ -1163,3 +1163,39 @@ class PushDelivery(Base):
     created_at = Column(DateTime, nullable=False, default=lambda: datetime.now(timezone.utc).replace(tzinfo=None))  # UTC
 
     __table_args__ = (UniqueConstraint("user_id", "event_id", name="uq_push_delivery_user_event"),)
+
+
+class MobileDevice(Base):
+    """A phone running the native LeagueLedger app that agreed to push (mobile/).
+
+    ``token`` is the Expo push token (``ExponentPushToken[...]``); Expo's push
+    service forwards to APNs/FCM, so the server needs no Apple/Google push keys.
+    Removed when the user switches push off, signs out on that phone, deletes the
+    account, or Expo answers ``DeviceNotRegistered``.
+    """
+    __tablename__ = "mobile_devices"
+    id = Column(Integer, primary_key=True, index=True)
+    user_id = Column(Integer, ForeignKey("users.id", ondelete="CASCADE"), nullable=False, index=True)
+    token = Column(String(200), nullable=False, unique=True)
+    platform = Column(String(10), nullable=True)  # ios / android
+    app_version = Column(String(20), nullable=True)
+    created_at = Column(DateTime, nullable=False, default=lambda: datetime.now(timezone.utc).replace(tzinfo=None))  # UTC
+    last_success_at = Column(DateTime, nullable=True)  # UTC
+    failures = Column(Integer, nullable=False, default=0, server_default="0")
+
+
+class MobileLoginCode(Base):
+    """One-time hand-over from the system browser login to the app's web view.
+
+    Google and Apple refuse sign-ins inside an embedded web view, so the app
+    signs in in the system browser, gets this code back through its URL scheme
+    and trades it (plus the PKCE verifier only the app knows) for a session in
+    its web view. Valid for two minutes, used once; only hashes are stored.
+    """
+    __tablename__ = "mobile_login_codes"
+    id = Column(Integer, primary_key=True, index=True)
+    code_hash = Column(String(64), nullable=False, unique=True)
+    challenge = Column(String(64), nullable=False)
+    user_id = Column(Integer, ForeignKey("users.id", ondelete="CASCADE"), nullable=False, index=True)
+    expires_at = Column(DateTime, nullable=False)  # UTC
+    used_at = Column(DateTime, nullable=True)  # UTC

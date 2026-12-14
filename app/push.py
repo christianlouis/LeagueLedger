@@ -12,7 +12,9 @@ Two kinds of messages:
 * **Join request** - the captains of a team get a push right away when
   somebody asks to join (winner card or team page).
 
-Switched off unless ``VAPID_PUBLIC_KEY`` and ``VAPID_PRIVATE_KEY`` are set
+Every message also goes to the native app (app/mobile.py, Expo push).
+
+Web Push is switched off unless ``VAPID_PUBLIC_KEY`` and ``VAPID_PRIVATE_KEY`` are set
 (``python -m app.push --generate-keys`` prints a fresh pair). ``VAPID_SUBJECT``
 is the contact the push services see (default ``mailto:`` + ``ADMIN_EMAIL``).
 
@@ -34,11 +36,12 @@ from datetime import datetime, time, timedelta, timezone
 from typing import Iterable, List, Optional
 from urllib.parse import urlsplit
 
+from sqlalchemy import exists, or_
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
 from .i18n import DEFAULT_LANGUAGE, translate, user_language
-from .models import Event, EventPlayer, League, PushDelivery, PushSubscription, User
+from .models import Event, EventPlayer, League, MobileDevice, PushDelivery, PushSubscription, User
 
 logger = logging.getLogger(__name__)
 
@@ -169,8 +172,18 @@ def remove_subscription(db: Session, user: User, endpoint: Optional[str]) -> int
 
 def delete_user_push(db: Session, user_id: int) -> None:
     """Account deletion: no device and no delivery record stays behind."""
+    from . import mobile
+
     db.query(PushSubscription).filter(PushSubscription.user_id == user_id).delete(synchronize_session=False)
     db.query(PushDelivery).filter(PushDelivery.user_id == user_id).delete(synchronize_session=False)
+    mobile.delete_user(db, user_id)
+
+
+def any_enabled() -> bool:
+    """Web Push or the native app's push (app/mobile.py) can deliver."""
+    from . import mobile
+
+    return enabled() or mobile.push_enabled()
 
 
 def has_subscription(db: Session, user_id: int) -> bool:
@@ -209,13 +222,15 @@ SEND = _webpush  # tests replace this
 
 
 def send_to_user(db: Session, user_id: int, title: str, body: str, url: str, tag: str) -> int:
-    """Send to every device of ``user_id``. Returns how many devices accepted it."""
-    if not enabled():
-        return 0
+    """Send to every device of ``user_id`` (browsers and the native app). Returns how many accepted it."""
     if not url.startswith("/") or url.startswith("//"):
         url = "/"
+    from . import mobile
+
+    delivered = mobile.send(db, user_id, title, body, url, tag)
+    if not enabled():
+        return delivered
     payload = json.dumps({"title": title[:120], "body": body[:240], "url": url, "tag": tag[:64]})
-    delivered = 0
     for subscription in db.query(PushSubscription).filter(PushSubscription.user_id == user_id).all():
         status = SEND(subscription, payload)
         if 200 <= status < 300:
@@ -258,7 +273,7 @@ def notify_join_request(db: Session, captains: Iterable[User], requester_name: s
 
 def notify_join_request_later(captain_ids: List[int], requester_name: str, team_name: str, team_id: int) -> None:
     """BackgroundTasks entry: own session, so the request is answered before the push goes out."""
-    if not enabled() or not captain_ids:
+    if not any_enabled() or not captain_ids:
         return
     from .db import SessionLocal
 
@@ -304,7 +319,7 @@ def _claim(db: Session, user_id: int, event_id: int) -> bool:
 
 def run_night_push(db: Session, now: Optional[datetime] = None) -> int:
     """Push "results are out" once per (player, night). ``now`` is local (Europe/Berlin) time."""
-    if not enabled():
+    if not any_enabled():
         return 0
     if now is None:
         from .night_mail import localnow
@@ -317,10 +332,13 @@ def run_night_push(db: Session, now: Optional[datetime] = None) -> int:
     for event in due_push_events(db, now):
         rows = {row["team_id"]: row for row in night_rows(event)}
         done = {row.user_id for row in db.query(PushDelivery.user_id).filter(PushDelivery.event_id == event.id)}
+        reachable = or_(
+            exists().where(PushSubscription.user_id == EventPlayer.user_id),
+            exists().where(MobileDevice.user_id == EventPlayer.user_id),
+        )
         players = (
             db.query(EventPlayer.user_id, EventPlayer.team_id)
-            .join(PushSubscription, PushSubscription.user_id == EventPlayer.user_id)
-            .filter(EventPlayer.event_id == event.id, EventPlayer.user_id.isnot(None))
+            .filter(EventPlayer.event_id == event.id, EventPlayer.user_id.isnot(None), reachable)
             .distinct()
             .all()
         )

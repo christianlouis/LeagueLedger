@@ -22,7 +22,7 @@
   {% if not embed %}<link rel="manifest" href="/pubs/{{ pub.slug }}/manifest.webmanifest">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-title" content="{{ brand_name() }}">
-  <script nonce="{{ csp_nonce() }}">if (window.matchMedia('(display-mode: standalone)').matches || window.navigator.standalone === true) document.documentElement.classList.add('ll-standalone');</script>{% endif %}
+  <script nonce="{{ csp_nonce() }}">if (window.matchMedia('(display-mode: standalone)').matches || window.navigator.standalone === true || /LeagueLedgerApp\//.test(navigator.userAgent)) document.documentElement.classList.add('ll-standalone');</script>{% endif %}
   {% if tenant and tenant.is_demo %}<meta name="robots" content="noindex">{% endif %}
   <link rel="stylesheet" href="{{ url_for('static', path='vendor/fontawesome-free/6.7.2/css/all.min.css') }}">
   {% for font in (tenant.font_files if tenant else ('fonts/dm-sans-latin.woff2', 'fonts/dm-serif-text-latin.woff2')) %}

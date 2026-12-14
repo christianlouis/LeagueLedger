@@ -461,7 +461,7 @@ def test_0003_restores_dropped_indexes_on_sqlite_and_is_a_noop_on_a_fresh_databa
     # and 0009 (league change log) change their tables on top; checked in own tests.
     later = {"invitations", "pubs", "pub_news", "pub_tables", "table_bookings", "league_changes", "admin_audit",
                  "wallet_passes", "wallet_devices", "api_keys", *MCP_OAUTH_TABLES,
-                 *PUB_WEBHOOK_TABLES, *PUSH_TABLES, *SIGNUP_TABLES}
+                 *PUB_WEBHOOK_TABLES, *PUSH_TABLES, *SIGNUP_TABLES, *MOBILE_TABLES}
     strip_winner_cards(after)
     strip_night_mail(after)
     strip_white_label(after)
@@ -617,11 +617,13 @@ def without_white_label(drift):
 
 # 0023 (night sign-ups + wallet news) adds these on top; checked in its own test.
 SIGNUP_TABLES = {"team_night_signups", "wallet_news"}
+# 0024 (native app) adds these on top; checked in its own test.
+MOBILE_TABLES = {"mobile_devices", "mobile_login_codes"}
 
 
 def without_signups(drift):
-    """Drift minus the tables of 0023 and wallet_passes.news_key."""
-    drift = without_later_tables(drift, SIGNUP_TABLES)
+    """Drift minus the tables of 0023/0024 and wallet_passes.news_key."""
+    drift = without_later_tables(without_later_tables(drift, SIGNUP_TABLES), MOBILE_TABLES)
     return [d for d in drift
             if not (d[0] == "add_column" and d[2] == "wallet_passes" and d[3].name == "news_key")]
 
@@ -1096,7 +1098,7 @@ def test_0023_adds_signups_and_wallet_news_and_downgrades(engine):
     assert "news_key" in {c["name"] for c in insp.get_columns("wallet_passes")}
     fks = {fk["referred_table"]: fk["options"].get("ondelete") for fk in insp.get_foreign_keys("team_night_signups")}
     assert fks == {"teams": "CASCADE", "events": "CASCADE", "users": "SET NULL"}
-    assert migrate.schema_drift(engine) == []
+    assert without_later_tables(migrate.schema_drift(engine), MOBILE_TABLES) == []
     migrate._run(engine, config, command.downgrade, "0022_pub_white_label")
     insp = inspect(engine)
     assert not SIGNUP_TABLES & set(insp.get_table_names())
@@ -1111,4 +1113,33 @@ def test_0023_on_a_create_all_database_is_a_noop(engine):
     migrate._run(engine, config, command.stamp, "0022_pub_white_label")
     before = schema_snapshot(engine)
     migrate._run(engine, config, command.upgrade, "0023_night_signups_wallet_news")
+    assert schema_snapshot(engine) == before
+
+
+# --- 0024_mobile_app ------------------------------------------------------------
+
+def test_0024_adds_mobile_tables_and_downgrades(engine):
+    from alembic import command
+
+    config = migrate.alembic_config()
+    migrate._run(engine, config, command.upgrade, "0023_night_signups_wallet_news")
+    assert not MOBILE_TABLES & set(inspect(engine).get_table_names())
+    migrate._run(engine, config, command.upgrade, "0024_mobile_app")
+    insp = inspect(engine)
+    assert MOBILE_TABLES <= set(insp.get_table_names())
+    fks = {fk["referred_table"]: fk["options"].get("ondelete") for fk in insp.get_foreign_keys("mobile_devices")}
+    assert fks == {"users": "CASCADE"}
+    assert migrate.schema_drift(engine) == []
+    migrate._run(engine, config, command.downgrade, "0023_night_signups_wallet_news")
+    assert not MOBILE_TABLES & set(inspect(engine).get_table_names())
+
+
+def test_0024_on_a_create_all_database_is_a_noop(engine):
+    from alembic import command
+
+    config = migrate.alembic_config()
+    Base.metadata.create_all(bind=engine)
+    migrate._run(engine, config, command.stamp, "0023_night_signups_wallet_news")
+    before = schema_snapshot(engine)
+    migrate._run(engine, config, command.upgrade, "0024_mobile_app")
     assert schema_snapshot(engine) == before

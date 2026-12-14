@@ -5,6 +5,7 @@
  * - shows an "install app" button where the browser offers it, and a short
  *   hint on iPhone/iPad (Share -> Add to Home Screen), which has no prompt
  * - shows an offline banner while the network is gone
+ * - inside the native store app (mobile/): push through the app instead of Web Push
  * - keeps QR codes scanned offline (window.LLScanQueue) and offers them as
  *   soon as the device is back online. A code leaves the list only once its
  *   redeem page was opened, so no scan is lost; redeeming twice is harmless
@@ -108,8 +109,14 @@
   /* ---------- install ---------- */
   let deferredPrompt = null;
 
+  // The native store app (mobile/) is a web view that adds "LeagueLedgerApp/<version>"
+  // to the user agent: it counts as installed, and push goes through the app.
+  function isNativeApp() {
+    return /LeagueLedgerApp\//.test(window.navigator.userAgent || '') && !!window.ReactNativeWebView;
+  }
+
   function isStandalone() {
-    return window.matchMedia('(display-mode: standalone)').matches || window.navigator.standalone === true;
+    return isNativeApp() || window.matchMedia('(display-mode: standalone)').matches || window.navigator.standalone === true;
   }
 
   function isIos() {
@@ -176,9 +183,93 @@
     return response.json();
   }
 
+  /* ---------- push inside the native app ---------- */
+  // The app asks the phone for permission and answers with its Expo push token
+  // (event "llapp:push", detail {token, status}); the server keeps the token
+  // for the signed-in user (app/mobile.py).
+  function askNative(type) {
+    return new Promise((resolve) => {
+      const done = (event) => {
+        window.removeEventListener('llapp:push', done);
+        resolve((event && event.detail) || {});
+      };
+      window.addEventListener('llapp:push', done);
+      window.setTimeout(() => done(null), 60000);
+      window.ReactNativeWebView.postMessage(JSON.stringify({ type: type }));
+    });
+  }
+
+  function nativeDevice(token) {
+    const app = window.LLApp || {};
+    return { token: token, platform: app.platform || '', appVersion: app.version || '' };
+  }
+
+  // Called by the app after sign-in when the phone already allows notifications.
+  window.LLNativePush = {
+    async register(token) {
+      if (!isNativeApp() || typeof token !== 'string') return false;
+      try { await postJson('/mobile/push', nativeDevice(token)); return true; } catch (e) { return false; }
+    },
+  };
+
+  async function initNativePush(box) {
+    const status = document.getElementById('push-status');
+    const button = box.querySelector('[data-push-toggle]');
+    const say = (key) => { if (status) status.textContent = box.dataset[key] || ''; };
+    let token = (window.LLApp && window.LLApp.pushToken) || '';
+    let state;
+    try {
+      state = await (await fetch('/mobile/push?token=' + encodeURIComponent(token),
+        { credentials: 'same-origin' })).json();
+    } catch (e) {
+      return;
+    }
+    if (!state.enabled || !state.signedIn) return;
+    box.classList.remove('hidden');
+    let on = !!state.subscribed;
+
+    function render() {
+      if (button) button.textContent = on ? box.dataset.labelOff : box.dataset.labelOn;
+      say(on ? 'on' : 'off');
+    }
+    render();
+    if (!button) return;
+    button.addEventListener('click', async () => {
+      button.disabled = true;
+      try {
+        if (on) {
+          await postJson('/mobile/push/remove', { token: token });
+          on = false;
+        } else {
+          const answer = await askNative('push:enable');
+          if (answer.status === 'denied') {
+            say('blocked');
+            button.disabled = false;
+            return;
+          }
+          if (!answer.token) throw new Error('no token');
+          token = answer.token;
+          await postJson('/mobile/push', nativeDevice(token));
+          on = true;
+        }
+      } catch (error) {
+        console.warn('App push settings failed', error);
+        say('error');
+        button.disabled = false;
+        return;
+      }
+      button.disabled = false;
+      render();
+    });
+  }
+
   async function initPush() {
     const box = document.getElementById('push-settings');
     if (!box) return;
+    if (isNativeApp()) {
+      await initNativePush(box);
+      return;
+    }
     const status = document.getElementById('push-status');
     const button = box.querySelector('[data-push-toggle]');
     const iosHint = document.getElementById('push-ios-hint');
@@ -263,7 +354,7 @@
   window.addEventListener('offline', renderOnline);
   window.addEventListener('storage', (event) => { if (event.key === QUEUE_KEY) renderQueue(); });
 
-  if ('serviceWorker' in navigator && window.isSecureContext) {
+  if ('serviceWorker' in navigator && window.isSecureContext && !isNativeApp()) {
     window.addEventListener('load', () => {
       navigator.serviceWorker.register('/sw.js', { scope: '/' }).catch((error) => {
         console.warn('Service worker registration failed', error);
