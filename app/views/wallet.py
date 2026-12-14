@@ -16,6 +16,7 @@ from __future__ import annotations
 
 import hmac
 import logging
+import time
 from datetime import datetime, timezone
 from email.utils import format_datetime, parsedate_to_datetime
 from typing import Optional
@@ -27,6 +28,7 @@ from sqlalchemy.orm import Session
 from .. import wallet, wallet_apple, wallet_google
 from ..db import SessionLocal
 from ..models import Team, User, WalletDevice, WalletPass
+from ..security_config import get_secret_key, sign_value
 from ..utils.rate_limit import RateLimiter, client_key
 from .quizmaster import csrf_valid
 
@@ -93,16 +95,38 @@ async def add_apple(request: Request, team_id: int, db: Session = Depends(get_db
     wallet_pass = wallet.get_or_create(db, user, team)
     wallet_pass.apple = True
     db.commit()
-    return RedirectResponse(url=f"/wallet/passes/{wallet_pass.serial}.pkpass", status_code=303)
+    return RedirectResponse(url=f"/wallet/passes/{wallet_pass.serial}.pkpass?t={download_token(wallet_pass.serial)}",
+                            status_code=303)
+
+
+DOWNLOAD_PURPOSE = "wallet-download"
+DOWNLOAD_SECONDS = 600
+
+
+def download_token(serial: str, now: Optional[float] = None) -> str:
+    """Short-lived link to one pass, so the native app can hand it to Safari's "Add to Wallet"
+    sheet (Safari has no session cookie). Bound to the serial, valid ten minutes."""
+    expires = int((now if now is not None else time.time()) + DOWNLOAD_SECONDS)
+    return f"{expires}.{sign_value(get_secret_key(), DOWNLOAD_PURPOSE, f'{serial}:{expires}')[:40]}"
+
+
+def _download_token_ok(serial: str, token: Optional[str]) -> bool:
+    expires, _, signature = (token or "").partition(".")
+    if not expires.isdigit() or int(expires) < time.time() or len(signature) != 40:
+        return False
+    expected = sign_value(get_secret_key(), DOWNLOAD_PURPOSE, f"{serial}:{expires}")[:40]
+    return hmac.compare_digest(expected, signature)
 
 
 @router.get("/passes/{serial}.pkpass")
-def download_pkpass(request: Request, serial: str, db: Session = Depends(get_db)):
+def download_pkpass(request: Request, serial: str, t: Optional[str] = None, db: Session = Depends(get_db)):
     cfg = wallet_apple.config()
     user = _user(request, db)
     wallet_pass = wallet.find_pass(db, serial)
-    if cfg is None or user is None or wallet_pass is None or wallet_pass.user_id != user.id \
-            or wallet_pass.revoked_at is not None:
+    if cfg is None or wallet_pass is None or wallet_pass.revoked_at is not None:
+        return Response(status_code=404)
+    owner = user is not None and wallet_pass.user_id == user.id
+    if not owner and not _download_token_ok(serial, t):
         return Response(status_code=404)
     content = wallet.pass_content(db, wallet_pass)
     data = wallet_apple.build_pkpass(cfg, wallet_pass, content)

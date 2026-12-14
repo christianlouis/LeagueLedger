@@ -308,7 +308,7 @@ def _web_push(db: Session, news: WalletNews, team_ids: List[int]) -> int:
     from . import push
     from .i18n import user_language
 
-    if not push.enabled() or not team_ids:
+    if not push.any_enabled() or not team_ids:
         return 0
     event = db.get(Event, news.event_id) if news.event_id else None
     sent = 0

@@ -1,0 +1,75 @@
+{
+  "expo": {
+    "name": "LeagueLedger",
+    "slug": "leagueledger",
+    "version": "1.0.0",
+    "orientation": "default",
+    "icon": "./assets/icon.png",
+    "scheme": "leagueledger",
+    "owner": "christianlouis",
+    "ios": {
+      "bundleIdentifier": "net.leagueledger.app",
+      "appleTeamId": "975U2ZESBM",
+      "supportsTablet": true,
+      "buildNumber": "1",
+      "associatedDomains": ["applinks:app.leagueledger.net", "webcredentials:app.leagueledger.net"],
+      "infoPlist": {
+        "NSCameraUsageDescription": "LeagueLedger uses the camera to photograph score sheets and to scan the QR codes of quiz nights.",
+        "NSPhotoLibraryUsageDescription": "LeagueLedger lets you pick a score sheet photo or a logo from your photos.",
+        "ITSAppUsesNonExemptEncryption": false,
+        "UIBackgroundModes": ["remote-notification"]
+      }
+    },
+    "android": {
+      "package": "net.leagueledger.app",
+      "versionCode": 1,
+      "adaptiveIcon": {
+        "foregroundImage": "./assets/adaptive-icon.png",
+        "backgroundColor": "#fef4e0"
+      },
+      "permissions": ["CAMERA", "VIBRATE"],
+      "blockedPermissions": ["android.permission.RECORD_AUDIO"],
+      "intentFilters": [
+        {
+          "action": "VIEW",
+          "autoVerify": true,
+          "data": [
+            { "scheme": "https", "host": "app.leagueledger.net", "pathPrefix": "/teams/" },
+            { "scheme": "https", "host": "app.leagueledger.net", "pathPrefix": "/leagues/" },
+            { "scheme": "https", "host": "app.leagueledger.net", "pathPrefix": "/pubs/" },
+            { "scheme": "https", "host": "app.leagueledger.net", "pathPrefix": "/leaderboard" },
+            { "scheme": "https", "host": "app.leagueledger.net", "pathPrefix": "/qr/" },
+            { "scheme": "https", "host": "app.leagueledger.net", "pathPrefix": "/redeem/" },
+            { "scheme": "https", "host": "app.leagueledger.net", "pathPrefix": "/checkin/" },
+            { "scheme": "https", "host": "app.leagueledger.net", "pathPrefix": "/invite/" },
+            { "scheme": "https", "host": "app.leagueledger.net", "pathPrefix": "/dashboard" },
+            { "scheme": "https", "host": "app.leagueledger.net", "pathPrefix": "/quizmaster" }
+          ],
+          "category": ["BROWSABLE", "DEFAULT"]
+        }
+      ]
+    },
+    "plugins": [
+      [
+        "expo-splash-screen",
+        {
+          "image": "./assets/splash-icon.png",
+          "imageWidth": 160,
+          "resizeMode": "contain",
+          "backgroundColor": "#fef4e0"
+        }
+      ],
+      [
+        "expo-notifications",
+        {
+          "color": "#123c30"
+        }
+      ],
+      "expo-localization",
+      "expo-web-browser"
+    ],
+    "extra": {
+      "baseUrl": "https://app.leagueledger.net"
+    }
+  }
+}

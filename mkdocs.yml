@@ -136,6 +136,7 @@ nav:
     - Pub Showcase, Social Posts & Own Domains: integrations/pub-showcase.md
     - White Label (Pub Branding): integrations/white-label.md
     - Wallet Passes (Apple/Google): integrations/wallet-passes.md
+    - Store App (iOS & Android): integrations/mobile-app.md
     - MCP Server (Claude etc.): integrations/mcp.md
   - FAQ: faq.md
   - Changelog: changelog.md

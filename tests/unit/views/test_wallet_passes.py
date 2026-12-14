@@ -192,7 +192,11 @@ def test_member_adds_apple_pass_and_downloads_signed_pkpass(wallet_client, db_se
 
     added = wallet_client.post(f"/wallet/teams/{bears.id}/apple", data={"csrf_token": token},
                                follow_redirects=False)
-    assert added.status_code == 303 and added.headers["location"].endswith(".pkpass")
+    assert added.status_code == 303 and ".pkpass?t=" in added.headers["location"]
+    # The signed link also works without the session (the app hands it to Safari) ...
+    assert TestClient(wallet_client.app).get(added.headers["location"]).status_code == 200
+    # ... but not without the token.
+    assert TestClient(wallet_client.app).get(added.headers["location"].split("?")[0]).status_code == 404
     download = wallet_client.get(added.headers["location"])
     assert download.status_code == 200
     assert download.headers["content-type"] == wallet_apple.CONTENT_TYPE
@@ -219,7 +223,7 @@ def test_member_adds_apple_pass_and_downloads_signed_pkpass(wallet_client, db_se
     assert stored.apple and stored.content_hash  # baseline for the refresh loop
 
     wallet_client.get(f"/_test/login/{bob.id}")
-    assert wallet_client.get(added.headers["location"]).status_code == 404  # only the owner
+    assert wallet_client.get(added.headers["location"].split("?")[0]).status_code == 404  # only the owner
 
 
 def test_google_save_link_is_a_signed_jwt_with_the_object(wallet_client, db_session, member, wallets_on,

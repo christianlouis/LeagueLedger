@@ -5977,3 +5977,19 @@ msgstr "Übersicht"
 
 msgid "My team"
 msgstr "Mein Team"
+
+
+msgid "Back to the app"
+msgstr "Zurück zur App"
+
+msgid "You are signed in as %(name)s."
+msgstr "Du bist angemeldet als %(name)s."
+
+msgid "Open the app"
+msgstr "App öffnen"
+
+msgid "Not you? Close this window and sign in again in the app."
+msgstr "Nicht Du? Schließ dieses Fenster und melde Dich in der App neu an."
+
+msgid "Login expired. Please try again."
+msgstr "Anmeldung abgelaufen. Bitte versuch es noch einmal."
