@@ -1,5 +1,7 @@
 #!/usr/bin/env python3
 from fastapi import FastAPI, Request, Depends, Form
+from fastapi.exception_handlers import http_exception_handler
+from starlette.exceptions import HTTPException as StarletteHTTPException
 from fastapi.staticfiles import StaticFiles
 from fastapi.responses import HTMLResponse, RedirectResponse
 from fastapi.middleware.cors import CORSMiddleware
@@ -307,6 +309,46 @@ async def not_found_exception_handler(request: Request, exc):
         "error.html",
         {"request": request, "error": "Page not found"},
         status_code=404
+    )
+
+
+# Pages opened in the browser or the installed app get an HTML error page with
+# the navigation, not raw JSON: in the app there is no back arrow, so a bare
+# {"detail": ...} was a dead end (e.g. /admin for a non-admin). API clients
+# (no text/html in Accept, or an API path) keep the JSON answer.
+_JSON_ERROR_PREFIXES = ("/api/", "/mcp", "/oauth", "/push/", "/wallet/", "/.well-known/")
+_ERROR_TITLES = {
+    400: "Bad request",
+    401: "Please sign in",
+    403: "Access denied",
+    405: "This page cannot be opened like this",
+    409: "Conflict",
+    410: "This link has expired",
+    413: "The file is too large",
+    429: "Too many attempts. Please wait a moment.",
+}
+
+
+def _wants_html(request: Request) -> bool:
+    if request.method not in ("GET", "HEAD", "POST"):
+        return False
+    path = request.url.path
+    if path.startswith(_JSON_ERROR_PREFIXES) or path.endswith(".json"):
+        return False
+    return "text/html" in request.headers.get("accept", "")
+
+
+@app.exception_handler(StarletteHTTPException)
+async def html_http_exception_handler(request: Request, exc: StarletteHTTPException):
+    if exc.status_code < 400 or exc.status_code == 404 or not _wants_html(request):
+        return await http_exception_handler(request, exc)
+    detail = exc.detail if isinstance(exc.detail, str) else None
+    title = _ERROR_TITLES.get(exc.status_code, "An error occurred")
+    return templates.TemplateResponse(
+        "error.html",
+        {"request": request, "error": title, "details": detail if detail and detail != title else None},
+        status_code=exc.status_code,
+        headers=getattr(exc, "headers", None),
     )
 
 # Routers

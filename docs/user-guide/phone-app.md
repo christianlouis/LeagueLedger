@@ -18,7 +18,33 @@ There is nothing to download from an app store.
   close it with ×.
 
 The installed app opens without the browser bars and starts on the same
-pages as the website. You stay logged in as on the website.
+pages as the website. You stay logged in as on the website. On an iPhone each
+app on the home screen has its own login, so you sign in once inside the app.
+
+## Finding your way in the app
+
+Without browser bars there is no back arrow and no reload button, so the app
+brings its own (only in the installed app; the website in a browser tab looks
+as before):
+
+- **Top bar**: **Back** returns to the page you came from. If you opened the
+  app from a push message or a link, it goes to the page one level up
+  instead (from a quiz night to the table, from a team's join page to the
+  team), never out of the app. The circular arrow reloads the page. On the
+  iPhone the swipe from the left edge works as well.
+- **Tab bar at the bottom** (phones): **Overview** (your dashboard),
+  **Table**, **Scan**, **My team** (or **Teams** while you are in none) and
+  **More** (profile, pub page, all teams, contact, language, log out).
+  Quizmasters and publicans get one more tab, **Quizmaster**, for entering
+  results, the season plan and the pub; everything else stays the same, so a
+  quizmaster who also plays finds the player tabs where everybody has them.
+  Admin pages are under **More**.
+- **Downloads** (CSV tables, certificates, calendar, images): on the iPhone
+  they open in a separate viewer with **Done**, which brings you back to the
+  app. From there you can share or save the file. Android downloads them as
+  usual.
+- **Error pages** ("Access denied", expired links) keep the bars, so there
+  is always a way on.
 
 Installed from a pub's pages, the app is that pub's app: it carries the pub's
 name and logo as icon, uses its colours and starts on the pub's page

@@ -41,6 +41,7 @@ PRECACHE_STATIC = (
     "css/styles.css",
     "js/main.js",
     "js/pwa.js",
+    "js/app-nav.js",
     "js/qr-scan.js",
     "vendor/html5-qrcode/2.3.8/html5-qrcode.min.js",
     "vendor/fontawesome-free/6.7.2/css/all.min.css",

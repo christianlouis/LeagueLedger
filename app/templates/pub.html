@@ -21,7 +21,8 @@
   <link rel="icon" type="image/png" sizes="32x32" href="/static/images/favicon/favicon-32x32.png">{% endif %}
   {% if not embed %}<link rel="manifest" href="/pubs/{{ pub.slug }}/manifest.webmanifest">
   <meta name="apple-mobile-web-app-capable" content="yes">
-  <meta name="apple-mobile-web-app-title" content="{{ brand_name() }}">{% endif %}
+  <meta name="apple-mobile-web-app-title" content="{{ brand_name() }}">
+  <script nonce="{{ csp_nonce() }}">if (window.matchMedia('(display-mode: standalone)').matches || window.navigator.standalone === true) document.documentElement.classList.add('ll-standalone');</script>{% endif %}
   {% if tenant and tenant.is_demo %}<meta name="robots" content="noindex">{% endif %}
   <link rel="stylesheet" href="{{ url_for('static', path='vendor/fontawesome-free/6.7.2/css/all.min.css') }}">
   {% for font in (tenant.font_files if tenant else ('fonts/dm-sans-latin.woff2', 'fonts/dm-serif-text-latin.woff2')) %}
@@ -34,7 +35,8 @@
   <base target="_blank">{% endif %}
 </head>
 <body class="bg-kdq-paper text-kdq-ink font-sans {% if embed %}flex flex-col{% else %}min-h-screen flex flex-col{% endif %}"{% if embed %} data-embed-resize{% endif %}>
-  {% if not embed %}{% include "partials/site_nav.html" %}{% endif %}
+  {% if not embed %}{% include "partials/site_nav.html" %}
+  {% include "partials/app_bar.html" %}{% endif %}
   {% if show_hero %}
   <!-- Hero in the pub's colours -->
   <header style="background: {{ brand_bg }}; color: #fff;">
@@ -221,5 +223,7 @@
     </div>
   </footer>
   <script src="{{ static_url('js/main.js') }}"></script>
+  {% if not embed %}<script src="{{ static_url('js/pwa.js') }}"></script>
+  <script src="{{ static_url('js/app-nav.js') }}"></script>{% endif %}
 </body>
 </html>

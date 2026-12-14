@@ -49,6 +49,7 @@ def client(session_factory, monkeypatch):
 
     # The navbar helper opens its own (MySQL) session; keep tests offline.
     monkeypatch.setitem(templates.env.globals, "is_quizmaster", lambda user_id: False)
+    monkeypatch.setitem(templates.env.globals, "app_my_team_id", lambda user_id: None)
 
     app = FastAPI()
     app.add_middleware(SessionMiddleware, secret_key="test-secret")
