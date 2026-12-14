@@ -69,7 +69,10 @@
       "expo-web-browser"
     ],
     "extra": {
-      "baseUrl": "https://app.leagueledger.net"
+      "baseUrl": "https://app.leagueledger.net",
+      "eas": {
+        "projectId": "a7814574-d890-4e2d-8d41-7dc030b41e5a"
+      }
     }
   }
 }

@@ -22,7 +22,8 @@
   "submit": {
     "production": {
       "ios": {
-        "appleTeamId": "975U2ZESBM"
+        "appleTeamId": "975U2ZESBM",
+        "ascAppId": "6847152703"
       },
       "android": {
         "serviceAccountKeyPath": "./google-play-service-account.json",

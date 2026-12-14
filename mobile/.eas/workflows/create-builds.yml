@@ -1,7 +1,7 @@
-# EAS Workflow (runs on expo.dev once the GitHub repo is linked to the Expo
-# project): every merge to main that touches mobile/ builds iOS + Android and
-# sends the iOS build to TestFlight. Server-only changes need no new build,
-# because the app shows the live web app.
+# EAS Workflow (runs on expo.dev; GitHub repo linked, base directory /mobile):
+# every merge to main that touches mobile/ builds iOS and sends it to
+# TestFlight. Android joins once the Play Console app and the upload key exist. Server-only changes need no new
+# build, because the app shows the live web app.
 name: Build and submit
 
 on:
@@ -12,15 +12,6 @@ on:
       - mobile/**
 
 jobs:
-  build_android:
-    name: Build Android app
-    type: build
-    env:
-      NODE_NO_WARNINGS: "1"
-    params:
-      platform: android
-      profile: production
-
   build_ios:
     name: Build iOS app
     type: build
