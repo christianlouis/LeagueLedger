@@ -17,6 +17,7 @@ from urllib.parse import quote, urlencode
 import qrcode
 from fastapi import APIRouter, Depends, Query, Request
 from fastapi.responses import HTMLResponse, RedirectResponse
+from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
 from .. import localtime, sheet_codes, tenant
@@ -199,10 +200,18 @@ async def sheet_checkin_submit(request: Request, slug: str, db: Session = Depend
         error = "Please enter your name."
     if error is None:
         try:
-            event = find_or_create_quiz_night(db, league, venue, day)
-            checkin = sheet_codes.record_checkin(db, event, team_code, name, user=user, team_name=team_name,
-                                                 claim_id=request.session.get(SHEET_SESSION_KEY))
-            db.commit()
+            # Team mates scan at the same moment: a lost race on the per-night name key is retried once.
+            for attempt in (1, 2):
+                try:
+                    event = find_or_create_quiz_night(db, league, venue, day)
+                    checkin = sheet_codes.record_checkin(db, event, team_code, name, user=user, team_name=team_name,
+                                                         claim_id=request.session.get(SHEET_SESSION_KEY))
+                    db.commit()
+                    break
+                except IntegrityError:
+                    db.rollback()
+                    if attempt == 2:
+                        raise
             # Logging in afterwards ("Was hatte ich falsch?") takes this check-in over.
             if user is None:
                 request.session[SHEET_SESSION_KEY] = checkin.id
