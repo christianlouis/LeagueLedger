@@ -78,6 +78,7 @@ from ..share_image import (
     render_night,
     valid_color,
 )
+from ..sheet_codes import night_checkins, parse_codes
 from ..showcase import can_post_for_pub
 from ..team_merge import SIMILARITY_THRESHOLD, TeamMergeError, find_by_alias, merge_teams, similar_teams, similarity
 from ..templates_config import templates
@@ -182,6 +183,7 @@ def parse_rows(form, rounds: int = 0) -> List[dict]:
     points = form.getlist("points")
     players = form.getlist("players")
     tiebreaks = form.getlist("tiebreak")
+    codes = form.getlist("sheet_codes")
     scan_flags = form.getlist("scan_flags")
     round_columns = [form.getlist(f"round_{number}") for number in range(1, rounds + 1)]
 
@@ -195,11 +197,64 @@ def parse_rows(form, rounds: int = 0) -> List[dict]:
             "points": pick(points, index).strip(),
             "players": pick(players, index).strip(),
             "tiebreak": pick(tiebreaks, index).strip(),
+            "codes": pick(codes, index).strip()[:40],
             "rounds": [pick(column, index).strip() for column in round_columns],
             # Fields a score sheet photo could not read reliably (issue #223).
             "flags": score_sheet_scan.flags_from_form(pick(scan_flags, index)),
         })
     return rows
+
+
+def merge_sheet_rows(rows: List[dict]) -> List[dict]:
+    """One team on two answer-sheet sets: "Team ABC played on HTZ and MGX".
+
+    A team that got a replacement set shows up twice on the score sheet, once
+    per sheet code. Rows with the same team name are merged when they hold
+    round scores: each round may only be filled on one of them (else the
+    quizmaster has to look again), the total is added up from the rounds,
+    codes and players are joined. Rows with only a total stay separate and
+    are reported as a team listed twice.
+    """
+    groups: dict = {}
+    order: List[str] = []
+    for row in rows:
+        name = " ".join((row.get("team_name") or "").split())
+        key = name.casefold() if name else f"#row{len(order)}"
+        if key not in groups:
+            groups[key] = []
+            order.append(key)
+        groups[key].append(row)
+    merged = []
+    for key in order:
+        group = groups[key]
+        if len(group) == 1 or not all(any(value.strip() for value in (row.get("rounds") or [])) for row in group):
+            merged.extend(group)
+            continue
+        name = " ".join(group[0]["team_name"].split())
+        rounds = []
+        for number in range(len(group[0].get("rounds") or [])):
+            filled = [row["rounds"][number] for row in group if row["rounds"][number].strip()]
+            if len(filled) > 1:
+                raise ResultValidationError(f"round_conflict:{name} (R{number + 1})")
+            rounds.append(filled[0] if filled else "")
+        for row in group:
+            # A total typed on one sheet must still match that sheet's rounds.
+            try:
+                typed = _parse_float(row.get("points") or "")
+                parts = [_parse_float(value) for value in row["rounds"]]
+            except ValueError as err:
+                raise ResultValidationError(f"invalid_number:{name}") from err
+            if typed is not None and abs(typed - sum(value or 0 for value in parts)) > 1e-6:
+                raise ResultValidationError(f"sum_mismatch:{name}")
+        tiebreaks = {row.get("tiebreak", "").strip() for row in group} - {""}
+        if len(tiebreaks) > 1:
+            raise ResultValidationError(f"tiebreak_conflict:{name}")
+        players = ", ".join(row.get("players", "").strip() for row in group if row.get("players", "").strip())
+        codes = " ".join(row.get("codes", "").strip() for row in group if row.get("codes", "").strip())
+        flags = sorted({flag for row in group for flag in (row.get("flags") or [])})
+        merged.append({**group[0], "team_name": name, "points": "", "rounds": rounds, "players": players,
+                       "tiebreak": next(iter(tiebreaks), ""), "codes": codes, "flags": flags})
+    return merged
 
 
 def rows_to_results(rows: List[dict]) -> List[ResultRow]:
@@ -219,7 +274,8 @@ def rows_to_results(rows: List[dict]) -> List[ResultRow]:
             raise ResultValidationError(f"invalid_number:{row['team_name']}") from err
         results.append(ResultRow(team_name=row["team_name"], points=points,
                                  players=parse_player_names(row.get("players", "")),
-                                 round_scores=round_scores, tiebreak=tiebreak))
+                                 round_scores=round_scores, tiebreak=tiebreak,
+                                 sheet_codes=parse_codes(row.get("codes", ""))))
     return results
 
 
@@ -238,6 +294,11 @@ ERROR_MESSAGES = {
     "invalid_date": "Please enter a valid date.",
     "csrf": "Your form expired. Please check the entries and save again.",
     "frozen": "This pub's league is paused because its subscription ended. Existing nights stay visible, but no new nights can be entered.",
+    "round_conflict": "Team %(team)s has points for the same round on two answer-sheet codes. Check the slips.",
+    "tiebreak_conflict": "Team %(team)s has two different estimates. Keep only one.",
+    "invalid_code": "%(team)s is not an answer-sheet code (2 to 6 letters or digits, e.g. PZX).",
+    "too_many_codes": "Too many answer-sheet codes in one row (%(team)s).",
+    "code_twice": "The answer-sheet code %(team)s is listed for two teams.",
 }
 
 
@@ -310,7 +371,21 @@ def _form_context(request, db, user, scopes, *, event=None, values=None, rows=No
                         else "/quizmaster/results/scan"),
         "scan": scan,
         "scan_error": scan_error,
+        # Players who scanned a team card tonight, by answer-sheet code (app.sheet_codes).
+        "sheet_checkins": night_checkins(db, event if event is not None
+                                         else _night_of_form(db, selected_scope, values)),
     }
+
+
+def _night_of_form(db: Session, scope, values: dict) -> Optional[Event]:
+    """The night the new-results form will fill (opened by check-ins), if it exists yet."""
+    if scope is None or not values.get("venue"):
+        return None
+    try:
+        day = datetime.strptime(values.get("event_date") or "", "%Y-%m-%d").date()
+    except ValueError:
+        return None
+    return find_quiz_night(db, scope.league.id, values["venue"], day, manual_only=False)
 
 
 def _default_values(user: User, scopes, league_id: Optional[int], db: Optional[Session] = None) -> dict:
@@ -493,7 +568,7 @@ def _save(db, user, event, values, rows):
     db.flush()
     known_teams = ({team_id for (team_id,) in db.query(Team.id).filter(Team.league_id == league.id)}
                    if trial else set())
-    booked = replace_results(db, event, league, rows_to_results(rows), entered_by=user.id)
+    booked = replace_results(db, event, league, rows_to_results(merge_sheet_rows(rows)), entered_by=user.id)
     if trial:
         # Remember the teams this trial created: deleting the trial removes exactly those.
         from ..pub_setup import record_trial_teams
@@ -610,6 +685,7 @@ def _event_rows(event: Event) -> List[dict]:
         {"team_name": result.team.name, "points": fmt(result.points),
          "players": ", ".join(players.get(result.team_id, [])),
          "tiebreak": fmt(result.tiebreak),
+         "codes": result.sheet_codes or "",
          "rounds": [fmt(value) for value in (result.round_scores or [])]}
         for result in event.results
     ]

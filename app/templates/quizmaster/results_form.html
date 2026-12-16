@@ -129,6 +129,18 @@
       </label>
     </div>
 
+    {% if sheet_checkins %}
+    <div class="bg-kdq-card rounded-lg shadow-sm p-4 border border-kdq-rule" id="sheet-checkins">
+      <h2 class="font-bold mb-1">{{ _("Checked in with the team card") }}</h2>
+      <p class="text-xs text-gray-500 mb-2">{{ _("Write the answer-sheet code next to the team: these players are then booked for it. A team on two sets (replacement sheets) gets both codes, e.g. HTZ MGX.") }}</p>
+      <ul class="text-sm space-y-1">
+        {% for group in sheet_checkins %}
+        <li><span class="font-mono font-bold">{{ group.code }}</span>{% if group.team_names %} · „{{ group.team_names|join('“, „') }}“{% endif %}: {{ group.names|join(', ') }}{% if group.booked %} <i class="fas fa-check text-irish-green" aria-label="{{ _('booked') }}"></i>{% endif %}</li>
+        {% endfor %}
+      </ul>
+    </div>
+    {% endif %}
+
     <div class="bg-kdq-card rounded-lg shadow-sm p-4 border border-kdq-rule overflow-x-auto">
       {% if rounds %}
       <table class="w-full text-sm" id="score-sheet">
@@ -152,6 +164,9 @@
               <input type="text" name="players" value="{{ row.players or '' }}" maxlength="1000" autocomplete="off"
                      aria-label="{{ _('Players (optional)') }}" placeholder="{{ _('Players (optional)') }}"
                      class="mt-1 w-full border border-gray-200 rounded-md px-2 py-1 text-xs focus:outline-none focus:ring-2 focus:ring-kdq-focus">
+              <input type="text" name="sheet_codes" value="{{ row.codes or '' }}" maxlength="40" autocomplete="off" autocapitalize="characters"
+                     aria-label="{{ _('Answer-sheet code(s)') }}" placeholder="{{ _('Sheet code(s), e.g. PZX') }}"
+                     class="mt-1 w-full border border-gray-200 rounded-md px-2 py-1 text-xs uppercase focus:outline-none focus:ring-2 focus:ring-kdq-focus">
               {% if 'new' in flags %}<span class="scan-new-badge inline-block mt-1 text-xs font-semibold uppercase bg-yellow-100 text-yellow-800 px-2 py-1 rounded">{{ _("new team") }}</span>{% endif %}
             </td>
             {% for value in row.rounds %}
@@ -192,7 +207,10 @@
                    aria-label="{{ _('Estimate deviation') }}" class="{% if 'tiebreak' in flags %}scan-uncertain {% endif %}col-span-3 border border-gray-300 rounded-md px-2 py-3 text-right focus:outline-none focus:ring-2 focus:ring-kdq-focus">
             <input type="text" name="players" value="{{ row.players or '' }}" maxlength="1000" autocomplete="off"
                    aria-label="{{ _('Players (optional)') }}" placeholder="{{ _('Players (optional), e.g. Anna, Ben, Chris') }}"
-                   class="col-span-12 border border-gray-200 rounded-md px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-kdq-focus">
+                   class="col-span-8 border border-gray-200 rounded-md px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-kdq-focus">
+            <input type="text" name="sheet_codes" value="{{ row.codes or '' }}" maxlength="40" autocomplete="off" autocapitalize="characters"
+                   aria-label="{{ _('Answer-sheet code(s)') }}" placeholder="{{ _('Sheet code(s), e.g. PZX') }}"
+                   class="col-span-4 border border-gray-200 rounded-md px-3 py-2 text-sm uppercase focus:outline-none focus:ring-2 focus:ring-kdq-focus">
             {% if 'new' in flags %}<span class="scan-new-badge col-span-12 justify-self-start text-xs font-semibold uppercase bg-yellow-100 text-yellow-800 px-2 py-1 rounded">{{ _("new team") }}</span>{% endif %}
           </div>
         {% endfor %}
@@ -206,6 +224,7 @@
       </button>
       <p class="text-xs text-gray-500 mt-2">{{ _("New team names are created in the league automatically.") }}</p>
       <p class="text-xs text-gray-500 mt-1">{{ _("Players are optional and feed the individual player table. Separate names with commas; use the same spelling every week. Players who checked in with the QR code are added automatically.") }}</p>
+      <p class="text-xs text-gray-500 mt-1">{{ _("Sheet codes are optional: the short code on the team's answer sheets. A team that played on two sets gets two rows or both codes; rows of the same team are merged round by round.") }}</p>
     </div>
 
     {% if warnings %}

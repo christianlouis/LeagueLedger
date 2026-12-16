@@ -10,6 +10,7 @@ for other leagues or venues.
 import base64
 import hmac
 import io
+from datetime import date
 from typing import Optional
 from urllib.parse import quote, urlencode
 
@@ -18,12 +19,12 @@ from fastapi import APIRouter, Depends, Query, Request
 from fastapi.responses import HTMLResponse, RedirectResponse
 from sqlalchemy.orm import Session
 
-from .. import localtime, tenant
+from .. import localtime, sheet_codes, tenant
 from ..db import SessionLocal
 from ..models import League, User
-from ..players import record_user_attendance
+from ..players import clean_name, record_user_attendance
 from ..pubs import LeagueFrozenError
-from ..quiz_results import can_enter_results, find_or_create_quiz_night, normalize_venue
+from ..quiz_results import ResultValidationError, can_enter_results, find_or_create_quiz_night, normalize_venue
 from ..security_config import get_secret_key, sign_value
 from ..team_claim import TeamChoiceError, claimable_teams, resolve_team_choice, user_teams
 from ..templates_config import templates
@@ -33,6 +34,7 @@ from .quizmaster import csrf_token, csrf_valid
 router = APIRouter()
 
 PURPOSE = "checkin"
+SHEET_SESSION_KEY = "sheet_checkin_id"
 checkin_limiter = RateLimiter(max_requests=10, window_seconds=60)
 SIG_LENGTH = 24
 
@@ -108,6 +110,120 @@ def checkin_poster(request: Request, league_id: int = Query(...), venue: str = Q
     return templates.TemplateResponse(
         "checkin/poster.html",
         {"request": request, "user": user, "league": league, "venue": venue, "url": url, "qr_data_uri": data_uri},
+    )
+
+
+# --------------------------------------------------------------------------- #
+# Team card: check in by answer-sheet code (app.sheet_codes)                   #
+# --------------------------------------------------------------------------- #
+
+def _load_sheet(db: Session, slug: str, venue: str, night: str, sig: Optional[str]):
+    league = db.query(League).filter(League.slug == slug.lower(), League.is_active == True,
+                                     League.pub_group_id.is_(None)).first()
+    venue = " ".join((venue or "").split())
+    try:
+        day = date.fromisoformat((night or "")[:10])
+    except ValueError:
+        return None, venue, None
+    if league is None or not venue or not sheet_codes.signature_ok(league.id, venue, day, sig):
+        return None, venue, None
+    return league, venue, day
+
+
+def _sheet_context(request, user, league, venue, day, sig, code, **extra):
+    ctx = {
+        "request": request,
+        "user": user,
+        "league": league,
+        "venue": venue,
+        "night": day,
+        "sig": sig,
+        "code": code,
+        "valid_until": sheet_codes.valid_until(day),
+        "csrf_token": csrf_token(request),
+        "name": "",
+        "team_name": "",
+    }
+    ctx.update(extra)
+    return ctx
+
+
+def _sheet_closed(request, user, league, venue, day, sig, code, today):
+    message = ("Check-in opens on the quiz day." if today < day else
+               "This team card has expired: check-in is open for 7 days after the quiz night.")
+    return templates.TemplateResponse(
+        "checkin/sheet.html", _sheet_context(request, user, league, venue, day, sig, code, closed=message),
+        status_code=410 if today > day else 400,
+    )
+
+
+@router.get("/{slug}/team", response_class=HTMLResponse)
+def sheet_checkin_page(request: Request, slug: str, venue: str = Query("", max_length=200),
+                       night: str = Query("", max_length=10), code: str = Query("", max_length=12),
+                       sig: Optional[str] = Query(None, max_length=64), db: Session = Depends(get_db)):
+    """Team card QR: players check in for their team's answer-sheet code, an account is optional."""
+    user = db.get(User, request.session.get("user_id") or 0)
+    league, venue, day = _load_sheet(db, slug, venue, night, sig)
+    team_code = sheet_codes.clean_code(code)
+    if league is None or team_code is None:
+        return _invalid(request, user)
+    tenant.enter_league(request, league, db=db, user=user)
+    today = localtime.local_today()
+    if not sheet_codes.window_open(day, today):
+        return _sheet_closed(request, user, league, venue, day, sig, team_code, today)
+    return templates.TemplateResponse(
+        "checkin/sheet.html", _sheet_context(request, user, league, venue, day, sig, team_code))
+
+
+@router.post("/{slug}/team", response_class=HTMLResponse)
+async def sheet_checkin_submit(request: Request, slug: str, db: Session = Depends(get_db)):
+    user = db.get(User, request.session.get("user_id") or 0)
+    form = await request.form()
+    league, venue, day = _load_sheet(db, slug, form.get("venue") or "", form.get("night") or "", form.get("sig"))
+    team_code = sheet_codes.clean_code(form.get("code"))
+    if league is None or team_code is None:
+        return _invalid(request, user)
+    tenant.enter_league(request, league)  # look only: a POST never changes the stored home pub
+    sig = form.get("sig")
+    today = localtime.local_today()
+    if not sheet_codes.window_open(day, today):
+        return _sheet_closed(request, user, league, venue, day, sig, team_code, today)
+    name = clean_name(form.get("name"))
+    team_name = clean_name(form.get("team_name"))
+    error = None
+    if not csrf_valid(request, form.get("csrf_token")):
+        error = "Your form expired. Please try again."
+    elif not checkin_limiter.allow(client_key(request)):
+        error = "Too many attempts. Please wait a minute and try again."
+    elif user is None and not name:
+        error = "Please enter your name."
+    if error is None:
+        try:
+            event = find_or_create_quiz_night(db, league, venue, day)
+            checkin = sheet_codes.record_checkin(db, event, team_code, name, user=user, team_name=team_name,
+                                                 claim_id=request.session.get(SHEET_SESSION_KEY))
+            db.commit()
+            # Logging in afterwards ("Was hatte ich falsch?") takes this check-in over.
+            if user is None:
+                request.session[SHEET_SESSION_KEY] = checkin.id
+            else:
+                request.session.pop(SHEET_SESSION_KEY, None)
+            return templates.TemplateResponse(
+                "checkin/sheet_success.html",
+                _sheet_context(request, user, league, venue, day, sig, team_code,
+                               name=user.username if user else name, event=event,
+                               login_next=quote(sheet_codes.checkin_path(league, venue, day, team_code), safe="")),
+            )
+        except ResultValidationError:
+            db.rollback()
+            error = "Someone with an account already checked in under this name. Log in, or add your last name."
+        except LeagueFrozenError:
+            db.rollback()
+            error = "Check-in is closed: this pub's league is paused."
+    return templates.TemplateResponse(
+        "checkin/sheet.html",
+        _sheet_context(request, user, league, venue, day, sig, team_code, error=error, name=name, team_name=team_name),
+        status_code=400,
     )
 
 

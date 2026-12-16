@@ -38,6 +38,7 @@ from .models import (
     QRCode,
     QRRedemption,
     Season,
+    SheetCheckin,
     TableBooking,
     Team,
     TeamAchievement,
@@ -486,7 +487,7 @@ def delete_trial_night(db: Session, event: Event, user: Optional[User] = None) -
     event_id = event.id
     for card in cards:
         db.delete(card)
-    for model in (EventChange, TableBooking, NightMailDelivery):
+    for model in (EventChange, TableBooking, NightMailDelivery, SheetCheckin):
         db.query(model).filter(model.event_id == event.id).delete(synchronize_session=False)
     db.delete(event)  # results and players go with it (ORM cascade)
     db.flush()

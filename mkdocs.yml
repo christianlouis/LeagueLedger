@@ -128,6 +128,7 @@ nav:
     - Email Service: integrations/email-service.md
     - Quiz Results Webhook: integrations/quiz-results-webhook.md
     - Night Answers from Quizarium: integrations/night-answers.md
+    - Team Card on Answer Sheets: integrations/team-card.md
     - Pub Subscription Unlock: integrations/entitlements.md
     - Table Booking: integrations/table-booking.md
     - Outbound Webhooks per Pub: integrations/outbound-webhooks.md

@@ -1,0 +1,19 @@
+{% extends "base.html" %}
+{% block content %}
+<div class="max-w-lg mx-auto px-4">
+  <div class="bg-kdq-card rounded-lg shadow-sm p-6 border border-kdq-rule text-center space-y-3">
+    <i class="fas fa-check-circle text-irish-green text-6xl"></i>
+    <h1 class="text-2xl font-bold text-irish-green">{{ _("You're checked in!") }}</h1>
+    <p class="text-lg">{{ _("%(user)s plays on the sheets %(code)s.", user=name, code=code) }}</p>
+    <p class="text-gray-600">{{ league.name }} · {{ venue }} · {{ night.strftime("%d.%m.%Y") }}</p>
+    <p class="text-sm text-gray-600">{{ _("As soon as the quizmaster enters the results, you are in the player table.") }}</p>
+    <div class="pt-2 flex flex-col sm:flex-row gap-3 justify-center">
+      <a href="/leagues/{{ league.slug }}" class="bg-kdq-gold text-kdq-deep font-bold px-5 py-3 rounded-md hover:bg-kdq-gold-hover transition">{{ _("League table and dates") }}</a>
+      {% if not user %}
+      <a href="/auth/login?next={{ login_next }}" class="border border-irish-green text-irish-green font-bold px-5 py-3 rounded-md hover:bg-gray-50 transition">{{ _("Log in or create an account") }}</a>
+      {% endif %}
+    </div>
+    {% if not user %}<p class="text-xs text-gray-500">{{ _("With an account you also see after the night which answers you got wrong.") }}</p>{% endif %}
+  </div>
+</div>
+{% endblock %}

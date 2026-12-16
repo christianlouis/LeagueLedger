@@ -85,7 +85,7 @@ def find_user_for_name(db: Session, name: str) -> Optional[User]:
     return db.query(User).filter(func.lower(User.username) == name.casefold()).first()
 
 
-SELF_REGISTERED = ("checkin", "qr")
+SELF_REGISTERED = ("checkin", "qr", "sheet")  # "sheet": team card check-in (app.sheet_codes)
 
 
 def _player_hidden(user: Optional[User]) -> bool:

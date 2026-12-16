@@ -462,6 +462,10 @@ class EventResult(Base):
     source = Column(String(30), nullable=False, default="manual")  # "manual" or webhook sender, e.g. "quizarium"
     entered_by = Column(Integer, ForeignKey("users.id"), nullable=True)
     created_at = Column(DateTime, server_default=func.now())
+    # Answer-sheet codes the team played on this night, e.g. "HTZ" or "HTZ MGX"
+    # (a replacement set). Players who scanned the team card of such a code
+    # are booked for this team (quizarium answer sheets, team card).
+    sheet_codes = Column(String(40), nullable=True)
 
     event = relationship("Event", back_populates="results")
     team = relationship("Team")
@@ -494,6 +498,32 @@ class EventPlayer(Base):
     user = relationship("User")
 
     __table_args__ = (UniqueConstraint('event_id', 'name_key', name='_event_player_name_uc'),)
+
+
+class SheetCheckin(Base):
+    """A player who scanned the team card of an answer-sheet code at a quiz night.
+
+    The printed answer sheets give every team a short code ("PZX"); the team
+    card handed out with them carries a QR code for that code and night.
+    Players check in by name (an account is optional). The code only means
+    something for this one night: once the quizmaster books the team's result
+    with its sheet code(s), these players are booked for that team.
+    """
+    __tablename__ = "sheet_checkins"
+    id = Column(Integer, primary_key=True, index=True)
+    event_id = Column(Integer, ForeignKey("events.id", ondelete="CASCADE"), nullable=False, index=True)
+    sheet_code = Column(String(8), nullable=False)
+    name = Column(String(100), nullable=False)
+    name_key = Column(String(100), nullable=False)
+    user_id = Column(Integer, ForeignKey("users.id", ondelete="SET NULL"), nullable=True, index=True)
+    # Team name as typed by the player (a hint for the quizmaster, never booked as is).
+    team_name = Column(String(100), nullable=True)
+    created_at = Column(DateTime, server_default=func.now())
+
+    event = relationship("Event")
+    user = relationship("User")
+
+    __table_args__ = (UniqueConstraint('event_id', 'name_key', name='_sheet_checkin_name_uc'),)
 
 
 class LeagueQuizmaster(Base):
