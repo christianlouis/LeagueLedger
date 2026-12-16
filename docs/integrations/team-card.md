@@ -80,5 +80,5 @@ Response (`200`):
   (season plan, `/quizmaster/schedule`), at most `nights` (1–10, default 5).
   `quizmaster` is the planned quizmaster of the night, `null` when nobody is
   planned yet (the card then says "wird noch bekannt gegeben").
-- Errors: `401` bad signature, `422` unknown league or invalid body, `503`
+- Errors: `401` bad signature, `409` the league plays in seasons and none covers the date (no card is printed), `422` unknown league or invalid body, `503`
   webhook secret not configured.
