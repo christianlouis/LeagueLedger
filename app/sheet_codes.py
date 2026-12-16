@@ -87,6 +87,25 @@ def window_open(day: date, today: date) -> bool:
     return day <= today <= valid_until(day)
 
 
+def lock_night(db: Session, event: Event) -> None:
+    """Serialise check-ins and result saves of one night (row lock on the event)."""
+    if event.id is not None:
+        db.query(Event).filter(Event.id == event.id).with_for_update().populate_existing().one()
+
+
+def typed_keys(name: str) -> set:
+    """A typed name and its first word ("Matin K." -> matin k., matin)."""
+    words = clean_name(name).split()
+    return {name_key(clean_name(name)), name_key(words[0])} if words else set()
+
+
+def own_name_keys(user: User) -> set:
+    """Names a person with this account would type: username, display name, first name."""
+    names = [user.username, user.display_name, getattr(user, "first_name", None)]
+    names += [(n or "").split()[0] for n in names if (n or "").split()]
+    return {name_key(clean_name(n)) for n in names if clean_name(n)}
+
+
 def record_checkin(db: Session, event: Event, code: str, name: str, user: Optional[User] = None,
                    team_name: Optional[str] = None, claim_id: Optional[int] = None) -> SheetCheckin:
     """Idempotent per person and night: checking in again moves the person to the new code.
@@ -94,6 +113,7 @@ def record_checkin(db: Session, event: Event, code: str, name: str, user: Option
     ``claim_id``: the name-only check-in this browser made before logging in;
     the account takes it over instead of being listed a second time.
     """
+    lock_night(db, event)
     name = clean_name(user.username if user is not None else name)
     key = name_key(name)
     checkin = None
@@ -103,6 +123,8 @@ def record_checkin(db: Session, event: Event, code: str, name: str, user: Option
         if checkin is None and claim_id:
             checkin = db.query(SheetCheckin).filter(SheetCheckin.id == claim_id, SheetCheckin.event_id == event.id,
                                                     SheetCheckin.user_id.is_(None)).first()
+            if checkin is not None and not typed_keys(checkin.name) & own_name_keys(user):
+                checkin = None  # a shared phone: the name typed before is somebody else's
             if checkin is not None:
                 if db.query(SheetCheckin.id).filter(SheetCheckin.event_id == event.id, SheetCheckin.name_key == key,
                                                     SheetCheckin.id != checkin.id).first():
@@ -122,6 +144,9 @@ def record_checkin(db: Session, event: Event, code: str, name: str, user: Option
     elif checkin.user_id is not None and (user is None or checkin.user_id != user.id):
         # The name belongs to an account that checked in: nobody else takes it over.
         raise ResultValidationError("name_taken")
+    elif checkin.user_id is None and user is None and checkin.id != claim_id:
+        # Another person (another browser) already checked in under this name tonight.
+        raise ResultValidationError("name_checked_in")
     checkin.sheet_code = code
     checkin.user_id = user.id if user is not None else checkin.user_id
     checkin.team_name = clean_name(team_name) or checkin.team_name
@@ -181,9 +206,10 @@ def attach_checkins(db: Session, event: Event) -> int:
         if player is None:
             db.add(EventPlayer(event_id=event.id, team_id=team_id, name=checkin.name,
                                name_key=checkin.name_key, source=SOURCE))
-        elif player.user_id is None:
+        elif player.user_id is None and player.source == SOURCE:
             player.team_id = team_id
-            player.source = SOURCE
+        else:
+            continue  # a row the quizmaster typed (or an account's) wins: the check-in stays waiting
         booked += 1
     db.flush()
     db.expire(event, ["players"])

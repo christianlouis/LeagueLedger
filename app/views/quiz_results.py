@@ -334,7 +334,7 @@ async def team_card(request: Request, db: Session = Depends(get_db)):
             {
                 "date": event.event_date.date().isoformat(),
                 "time": event.event_date.strftime("%H:%M") if has_time(event) else None,
-                "quizmaster": event.quizmaster_name or (event.quizmaster.username if event.quizmaster else None),
+                "quizmaster": event.quizmaster_name or None,  # planned name only, never an account name
             }
             for event in nights
         ],

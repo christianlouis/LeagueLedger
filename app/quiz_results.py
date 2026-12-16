@@ -301,10 +301,11 @@ def replace_results(
     entered_by: Optional[int] = None,
 ) -> List[EventResult]:
     """Replace all results of ``event`` with ``rows`` (caller commits)."""
-    from .sheet_codes import attach_checkins, check_unique_codes, format_codes
+    from .sheet_codes import attach_checkins, check_unique_codes, format_codes, lock_night
 
     rows = validate_rows(rows)
     check_unique_codes(rows)
+    lock_night(db, event)  # a team card scan at the same moment waits for this save
     teams = [resolve_team(db, league, row) for row in rows]
     if len({team.id for team in teams}) != len(teams):
         raise ResultValidationError("duplicate_team")

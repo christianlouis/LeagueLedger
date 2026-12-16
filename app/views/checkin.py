@@ -223,9 +223,11 @@ async def sheet_checkin_submit(request: Request, slug: str, db: Session = Depend
                                name=user.username if user else name, event=event,
                                login_next=quote(sheet_codes.checkin_path(league, venue, day, team_code), safe="")),
             )
-        except ResultValidationError:
+        except ResultValidationError as exc:
             db.rollback()
-            error = "Someone with an account already checked in under this name. Log in, or add your last name."
+            error = ("Someone already checked in under this name tonight. Add your last initial, e.g. \"Anna M.\"."
+                     if str(exc) == "name_checked_in" else
+                     "Someone with an account already checked in under this name. Log in, or add your last name.")
         except LeagueFrozenError:
             db.rollback()
             error = "Check-in is closed: this pub's league is paused."

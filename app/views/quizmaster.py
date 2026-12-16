@@ -373,13 +373,16 @@ def _form_context(request, db, user, scopes, *, event=None, values=None, rows=No
         "scan_error": scan_error,
         # Players who scanned a team card tonight, by answer-sheet code (app.sheet_codes).
         "sheet_checkins": night_checkins(db, event if event is not None
-                                         else _night_of_form(db, selected_scope, values)),
+                                         else _night_of_form(db, user, selected_scope, values)),
     }
 
 
-def _night_of_form(db: Session, scope, values: dict) -> Optional[Event]:
-    """The night the new-results form will fill (opened by check-ins), if it exists yet."""
-    if scope is None or not values.get("venue"):
+def _night_of_form(db: Session, user: User, scope, values: dict) -> Optional[Event]:
+    """The night the new-results form will fill (opened by check-ins), if it exists yet.
+
+    Only for a venue this quizmaster may enter: check-in names stay inside the venue.
+    """
+    if scope is None or not values.get("venue") or not can_enter_results(db, user, scope.league.id, values["venue"]):
         return None
     try:
         day = datetime.strptime(values.get("event_date") or "", "%Y-%m-%d").date()

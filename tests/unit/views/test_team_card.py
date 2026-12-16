@@ -296,3 +296,53 @@ def test_team_card_data_lists_next_nights_with_planned_quizmaster(client, factor
     ]
     unknown = json.dumps({"league": "nope", "venue": "Irish Rover", "date": "2027-01-07"}).encode()
     assert client.post("/api/v1/team-card", content=unknown, headers=signed(unknown)).status_code == 422
+
+
+# --- review fixes: namesakes, shared phones, typed rows, scope --------------------
+
+def test_a_namesake_on_another_phone_cannot_move_a_check_in(client, factory, rover):
+    today = localtime.local_today()
+    assert checkin(client, rover["league"], today, "Ben", code="HTZ").status_code == 200
+    # Same phone may correct its own code.
+    assert checkin(client, rover["league"], today, "Ben", code="MGX").status_code == 200
+    other = TestClient(main.app, follow_redirects=False)
+    response = checkin(other, rover["league"], today, "ben", code="PZX")
+    assert response.status_code == 400
+    db = factory()
+    assert [(c.name, c.sheet_code) for c in db.query(SheetCheckin)] == [("Ben", "MGX")]
+    db.close()
+
+
+def test_logging_in_on_a_shared_phone_does_not_take_over_a_team_mate(client, factory, rover):
+    today = localtime.local_today()
+    assert checkin(client, rover["league"], today, "Ben", code="HTZ").status_code == 200
+    payload = json.loads(base64.b64decode(TimestampSigner(main.SECRET_KEY).unsign(client.cookies.get("session"))))
+    payload["user_id"] = rover["matin"]
+    client.cookies.clear()
+    client.cookies.set("session", TimestampSigner(main.SECRET_KEY).sign(
+        base64.b64encode(json.dumps(payload).encode())).decode())
+    assert checkin(client, rover["league"], today, "", code="HTZ").status_code == 200
+    db = factory()
+    assert sorted((c.name, c.user_id) for c in db.query(SheetCheckin)) == [("Ben", None), ("matin", rover["matin"])]
+    db.close()
+
+
+def test_a_name_typed_by_the_quizmaster_is_never_taken_over(client, factory, rover):
+    today = localtime.local_today()
+    login(client, rover["ralf"])
+    form = client.get(f"/quizmaster/results/new?league_id={rover['league']}")
+    response = client.post("/quizmaster/results/new", data={
+        "csrf_token": csrf_from(form.text), "league_id": str(rover["league"]), "venue": "Irish Rover",
+        "name": "Rover Quiz", "event_date": today.isoformat(), "quizmaster_name": "Christian",
+        "team_name": ["Bears", "Nerds"], "sheet_codes": ["HTZ", "MGX"], "players": ["Anna", ""],
+        "points": ["30", "20"], "tiebreak": ["", ""], "action": "publish",
+        **{f"round_{n}": ["", ""] for n in range(1, 7)},
+    }, headers={"Origin": ORIGIN})
+    assert response.status_code in (200, 303), response.text
+    stranger = TestClient(main.app, follow_redirects=False)
+    assert checkin(stranger, rover["league"], today, "Anna", code="MGX").status_code == 200
+    db = factory()
+    anna = db.query(EventPlayer).filter_by(name_key="anna").one()
+    bears = db.query(EventResult).filter_by(sheet_codes="HTZ").one()
+    assert (anna.team_id, anna.source) == (bears.team_id, "manual")
+    db.close()

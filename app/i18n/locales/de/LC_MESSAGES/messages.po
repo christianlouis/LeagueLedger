@@ -6074,3 +6074,6 @@ msgstr "Diese Teamkarte ist abgelaufen: Der Check-in ist 7 Tage nach dem Quizabe
 
 msgid "Someone with an account already checked in under this name. Log in, or add your last name."
 msgstr "Unter diesem Namen hat schon jemand mit Konto eingecheckt. Melde Dich an oder ergänze Deinen Nachnamen."
+
+msgid "Someone already checked in under this name tonight. Add your last initial, e.g. \"Anna M.\"."
+msgstr "Unter diesem Namen hat heute schon jemand eingecheckt. Häng Deinen Nachnamen-Anfangsbuchstaben an, z. B. „Anna M.“."
