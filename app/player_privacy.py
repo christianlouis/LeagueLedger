@@ -25,6 +25,7 @@ from .models import (
     NightMailDelivery,
     PubPublican,
     QRRedemption,
+    SheetCheckin,
     TeamJoinRequest,
     TeamMembership,
     User,
@@ -310,6 +311,8 @@ def anonymise_player_rows(db: Session, user: User, anonymous_name: str) -> None:
       it was this person, and public pages only show "Anna M." anyway.
     """
     keys = user_name_keys(user)
+    # Team card check-ins waiting for a result only hold the name: they go.
+    db.query(SheetCheckin).filter(SheetCheckin.user_id == user.id).delete(synchronize_session=False)
     linked = db.query(EventPlayer).filter(EventPlayer.user_id == user.id).all()
     night_teams = {(player.event_id, player.team_id) for player in linked if player.team_id is not None}
     for player in linked:

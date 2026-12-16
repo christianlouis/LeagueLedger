@@ -5,7 +5,8 @@ Contract: docs/integrations/quiz-results-webhook.md
 """
 import json
 import logging
-from datetime import datetime
+from datetime import date as date_type
+from datetime import datetime, timedelta
 from typing import List, Optional
 
 from fastapi import APIRouter, Depends, Request
@@ -15,6 +16,8 @@ from sqlalchemy import func
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
+from .. import sheet_codes
+from ..base_url import public_base_url
 from ..db import SessionLocal
 from ..models import Event, League, User
 from ..outbound_webhooks import notify_night_change
@@ -28,11 +31,12 @@ from ..quiz_results import (
     adoptable_checkin_night,
     configured_secrets,
     event_placements,
+    normalize_venue,
     payload_fingerprint,
     replace_results,
     verify_signature,
 )
-from ..schedule import clean_quiz_set
+from ..schedule import clean_quiz_set, has_time, upcoming_nights
 from ..winner_cards import sync_card_expiry
 
 logger = logging.getLogger(__name__)
@@ -267,3 +271,71 @@ def _ok(status: int, state: str, event: Event) -> JSONResponse:
             ],
         },
     )
+
+
+# --------------------------------------------------------------------------- #
+# Team card data for printed answer sheets (quizarium team card)               #
+# --------------------------------------------------------------------------- #
+
+TEAM_CARD_NIGHTS = 5
+
+
+class TeamCardRequest(BaseModel):
+    league: str = Field(min_length=1, max_length=120)
+    venue: str = Field(min_length=1, max_length=200)
+    date: date_type
+    nights: int = Field(default=TEAM_CARD_NIGHTS, ge=1, le=10)
+
+
+@router.post("/v1/team-card")
+async def team_card(request: Request, db: Session = Depends(get_db)):
+    """What the answer-sheet generator prints on the team card of one quiz night.
+
+    Signed like the result webhook (same secret, same headers); read-only.
+    Returns the check-in link (the generator appends each team's sheet code)
+    and the next planned nights at the venue with their planned quizmaster.
+    Contract: docs/integrations/team-card.md
+    """
+    secrets = configured_secrets()
+    if not secrets:
+        return error(503, "webhook_disabled")
+    body = await request.body()
+    if len(body) > 4096:
+        return error(413, "payload_too_large")
+    signature_error = verify_signature(secrets, request.headers.get(TIMESTAMP_HEADER),
+                                       request.headers.get(SIGNATURE_HEADER), body)
+    if signature_error:
+        return error(401, signature_error)
+    try:
+        payload = TeamCardRequest.model_validate(json.loads(body))
+    except (ValueError, ValidationError):
+        return error(422, "invalid_payload")
+    league = db.query(League).filter(League.slug == payload.league.lower(), League.is_active == True,
+                                     League.pub_group_id.is_(None)).first()
+    if league is None:
+        return error(422, "unknown_league")
+    venue = " ".join(payload.venue.split())
+    day = payload.date
+    key = normalize_venue(venue)
+    since = datetime.combine(day + timedelta(days=1), datetime.min.time())
+    nights = [event for event in upcoming_nights(db, league.id, limit=None, since=since)
+              if normalize_venue(event.location) == key][:payload.nights]
+    base = public_base_url(request)
+    return JSONResponse({
+        "status": "ok",
+        "league": {"slug": league.slug, "name": league.name},
+        "venue": venue,
+        "date": day.isoformat(),
+        "checkin_url": base + sheet_codes.checkin_path(league, venue, day),
+        "valid_until": sheet_codes.valid_until(day).isoformat(),
+        "league_url": f"{base}/leagues/{league.slug}",
+        "calendar_url": f"{base}/leagues/{league.slug}/calendar.ics",
+        "schedule": [
+            {
+                "date": event.event_date.date().isoformat(),
+                "time": event.event_date.strftime("%H:%M") if has_time(event) else None,
+                "quizmaster": event.quizmaster_name or None,  # planned name only, never an account name
+            }
+            for event in nights
+        ],
+    })

@@ -57,6 +57,9 @@ class ResultRow:
     round_scores: Optional[List[float]] = None
     # Estimate-question deviation; the smaller one wins a tie on points.
     tiebreak: Optional[float] = None
+    # Answer-sheet codes the team played on ("HTZ", or "HTZ", "MGX" after a
+    # replacement set); None = keep what the result had (webhook deliveries).
+    sheet_codes: Optional[List[str]] = None
 
 
 # --------------------------------------------------------------------------- #
@@ -298,10 +301,15 @@ def replace_results(
     entered_by: Optional[int] = None,
 ) -> List[EventResult]:
     """Replace all results of ``event`` with ``rows`` (caller commits)."""
+    from .sheet_codes import attach_checkins, check_unique_codes, format_codes, lock_night
+
     rows = validate_rows(rows)
+    check_unique_codes(rows)
+    lock_night(db, event)  # a team card scan at the same moment waits for this save
     teams = [resolve_team(db, league, row) for row in rows]
     if len({team.id for team in teams}) != len(teams):
         raise ResultValidationError("duplicate_team")
+    kept_codes = {result.team_id: result.sheet_codes for result in event.results}
     for existing in list(event.results):
         db.delete(existing)
     db.flush()
@@ -317,6 +325,8 @@ def replace_results(
             tiebreak=row.tiebreak,
             source=event.source or MANUAL_SOURCE,
             entered_by=entered_by,
+            sheet_codes=(format_codes(row.sheet_codes) if row.sheet_codes is not None
+                         else kept_codes.get(team.id)),
         )
         db.add(result)
         booked.append(result)
@@ -333,6 +343,8 @@ def replace_results(
         source=event.source or MANUAL_SOURCE,
         result_team_ids=[team.id for team in teams],
     )
+    # Players who scanned a team card of one of these sheet codes join that team.
+    attach_checkins(db, event)
     db.expire(event, ["results", "players"])
     return booked
 

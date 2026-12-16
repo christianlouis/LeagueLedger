@@ -5993,3 +5993,87 @@ msgstr "Nicht Du? Schließ dieses Fenster und melde Dich in der App neu an."
 
 msgid "Login expired. Please try again."
 msgstr "Anmeldung abgelaufen. Bitte versuch es noch einmal."
+
+msgid "Answer-sheet code(s)"
+msgstr "Bogen-Kürzel"
+
+msgid "Sheet code(s), e.g. PZX"
+msgstr "Bogen-Kürzel, z. B. PZX"
+
+msgid "Checked in with the team card"
+msgstr "Per Teamkarte eingecheckt"
+
+msgid "Write the answer-sheet code next to the team: these players are then booked for it. A team on two sets (replacement sheets) gets both codes, e.g. HTZ MGX."
+msgstr "Trag das Bogen-Kürzel beim Team ein: Dann werden diese Spieler für das Team gebucht. Ein Team auf zwei Sätzen (Ersatzbögen) bekommt beide Kürzel, z. B. HTZ MGX."
+
+msgid "Sheet codes are optional: the short code on the team's answer sheets. A team that played on two sets gets two rows or both codes; rows of the same team are merged round by round."
+msgstr "Bogen-Kürzel sind optional: das kurze Kürzel auf den Antwortbögen des Teams. Hat ein Team auf zwei Sätzen gespielt, bekommt es zwei Zeilen oder beide Kürzel; Zeilen desselben Teams werden Runde für Runde zusammengelegt."
+
+msgid "Team %(team)s has points for the same round on two answer-sheet codes. Check the slips."
+msgstr "Team %(team)s hat für dieselbe Runde Punkte auf zwei Bogen-Kürzeln. Schau bitte noch mal auf die Zettel."
+
+msgid "Team %(team)s has two different estimates. Keep only one."
+msgstr "Team %(team)s hat zwei verschiedene Schätzwerte. Lass bitte nur einen stehen."
+
+msgid "%(team)s is not an answer-sheet code (2 to 6 letters or digits, e.g. PZX)."
+msgstr "%(team)s ist kein Bogen-Kürzel (2 bis 6 Buchstaben oder Ziffern, z. B. PZX)."
+
+msgid "Too many answer-sheet codes in one row (%(team)s)."
+msgstr "Zu viele Bogen-Kürzel in einer Zeile (%(team)s)."
+
+msgid "The answer-sheet code %(team)s is listed for two teams."
+msgstr "Das Bogen-Kürzel %(team)s steht bei zwei Teams."
+
+msgid "Team card"
+msgstr "Teamkarte"
+
+msgid "Team code"
+msgstr "Team-Kürzel"
+
+msgid "You check in as %(user)s."
+msgstr "Du checkst ein als %(user)s."
+
+msgid "e.g. Anna M."
+msgstr "z. B. Anna M."
+
+msgid "Team name (optional)"
+msgstr "Teamname (optional)"
+
+msgid "Helps the quizmaster. The team name on your score sheet counts."
+msgstr "Hilft dem Quizmaster. Es zählt der Teamname auf Eurem Bogen."
+
+msgid "No account needed. With an account you also see after the night which answers you got wrong."
+msgstr "Kein Konto nötig. Mit Konto siehst Du nach dem Abend auch, was Du falsch hattest."
+
+msgid "Everyone in the team scans once. You get the league points your team scores this night and a place in the player table. Your name appears there as first name and initial."
+msgstr "Jeder im Team scannt einmal. Du bekommst die Ligapunkte, die Dein Team an diesem Abend holt, und einen Platz in der Spielertabelle. Dort steht Dein Vorname mit Initial."
+
+msgid "Valid until %(day)s."
+msgstr "Gilt bis %(day)s."
+
+msgid "%(user)s plays on the sheets %(code)s."
+msgstr "%(user)s spielt auf den Bögen %(code)s."
+
+msgid "As soon as the quizmaster enters the results, you are in the player table."
+msgstr "Sobald der Quizmaster die Ergebnisse einträgt, stehst Du in der Spielertabelle."
+
+msgid "League table and dates"
+msgstr "Ligatabelle und Termine"
+
+msgid "Log in or create an account"
+msgstr "Anmelden oder Konto anlegen"
+
+msgid "With an account you also see after the night which answers you got wrong."
+msgstr "Mit Konto siehst Du nach dem Abend auch, was Du falsch hattest."
+
+msgid "Check-in opens on the quiz day."
+msgstr "Der Check-in öffnet am Quiztag."
+
+msgid "This team card has expired: check-in is open for 7 days after the quiz night."
+msgstr "Diese Teamkarte ist abgelaufen: Der Check-in ist 7 Tage nach dem Quizabend offen."
+
+msgid "Someone with an account already checked in under this name. Log in, or add your last name."
+msgstr "Unter diesem Namen hat schon jemand mit Konto eingecheckt. Melde Dich an oder ergänze Deinen Nachnamen."
+
+msgid "Someone already checked in under this name tonight. Add your last initial, e.g. \"Anna M.\"."
+msgstr "Unter diesem Namen hat heute schon jemand eingecheckt. Häng Deinen Nachnamen-Anfangsbuchstaben an, z. B. „Anna M.“."

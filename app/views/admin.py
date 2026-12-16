@@ -19,7 +19,7 @@ from ..db import SessionLocal, Base
 from ..models import (
     User, League, Team, TeamMembership, QRCode, QRSet, TeamAchievement, Event,
     OAuthAccount, TeamJoinRequest, EventAttendee, UserPoints, QRRedemption,
-    EventResult, LeagueQuizmaster, EventPlayer, VenuePublican, EventChange, LeagueChange, PubPublican,
+    EventResult, LeagueQuizmaster, EventPlayer, SheetCheckin, VenuePublican, EventChange, LeagueChange, PubPublican,
     NightMailDelivery, TableBooking,
 )
 from .. import admin_audit, bookings
@@ -791,6 +791,9 @@ async def delete_record(
         db.query(EventPlayer).filter(EventPlayer.user_id == record_id).delete(
             synchronize_session=False
         )
+        db.query(SheetCheckin).filter(SheetCheckin.user_id == record_id).delete(
+            synchronize_session=False
+        )
         
         # Remove user points
         db.query(UserPoints).filter(UserPoints.user_id == record_id).delete(
@@ -835,6 +838,9 @@ async def delete_record(
             synchronize_session=False
         )
         db.query(EventPlayer).filter(EventPlayer.event_id == record_id).delete(
+            synchronize_session=False
+        )
+        db.query(SheetCheckin).filter(SheetCheckin.event_id == record_id).delete(
             synchronize_session=False
         )
         db.query(NightMailDelivery).filter(NightMailDelivery.event_id == record_id).delete(
