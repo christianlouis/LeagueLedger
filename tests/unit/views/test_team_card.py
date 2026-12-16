@@ -346,3 +346,17 @@ def test_a_name_typed_by_the_quizmaster_is_never_taken_over(client, factory, rov
     bears = db.query(EventResult).filter_by(sheet_codes="HTZ").one()
     assert (anna.team_id, anna.source) == (bears.team_id, "manual")
     db.close()
+
+
+def test_no_team_card_outside_the_league_season(client, factory, rover):
+    from app.models import Season
+    db = factory()
+    db.add(Season(league_id=rover["league"], name="Rover League 2027",
+                  start_date=date(2027, 1, 1), end_date=date(2027, 12, 31)))
+    db.commit()
+    db.close()
+    december = json.dumps({"league": "irish-rover", "venue": "Irish Rover", "date": "2026-12-17"}).encode()
+    response = client.post("/api/v1/team-card", content=december, headers=signed(december))
+    assert response.status_code == 409
+    january = json.dumps({"league": "irish-rover", "venue": "Irish Rover", "date": "2027-01-14"}).encode()
+    assert client.post("/api/v1/team-card", content=january, headers=signed(january)).status_code == 200

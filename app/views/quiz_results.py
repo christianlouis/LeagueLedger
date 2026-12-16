@@ -19,7 +19,7 @@ from sqlalchemy.orm import Session
 from .. import sheet_codes
 from ..base_url import public_base_url
 from ..db import SessionLocal
-from ..models import Event, League, User
+from ..models import Event, League, Season, User
 from ..outbound_webhooks import notify_night_change
 from ..pubs import league_frozen
 from ..quiz_results import (
@@ -314,8 +314,13 @@ async def team_card(request: Request, db: Session = Depends(get_db)):
                                      League.pub_group_id.is_(None)).first()
     if league is None:
         return error(422, "unknown_league")
-    venue = " ".join(payload.venue.split())
     day = payload.date
+    # A league that plays in seasons prints the team card only for nights inside one
+    # (e.g. no card in December before "Rover League 2027" starts).
+    seasons = db.query(Season.start_date, Season.end_date).filter(Season.league_id == league.id).all()
+    if seasons and not any(start <= day <= end for start, end in seasons):
+        return error(409, "no_season")
+    venue = " ".join(payload.venue.split())
     key = normalize_venue(venue)
     since = datetime.combine(day + timedelta(days=1), datetime.min.time())
     nights = [event for event in upcoming_nights(db, league.id, limit=None, since=since)
