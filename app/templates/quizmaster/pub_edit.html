@@ -79,6 +79,12 @@
       <span class="text-xs text-gray-500">{{ _("Your pub page and announcement images use this language unless a visitor picks another one.") }}</span>
     </label>
 
+    <label class="flex items-start gap-2">
+      <input type="checkbox" name="qr_enabled" value="1" class="mt-1" {% if values.qr_enabled %}checked{% endif %}>
+      <span><span class="text-sm font-semibold text-gray-700">{{ _("QR codes for players") }}</span><br>
+      <span class="text-xs text-gray-500">{{ _("Scan tab, QR codes for points, check-in poster and winner cards. Off: you enter the results, players need no QR code.") }}</span></span>
+    </label>
+
     <h2 class="font-bold text-lg pt-2">{{ _("Your app's look") }}</h2>
     <p class="text-sm text-gray-600">{{ _("Your guests see the whole app in your pub's look: name, logo, colours and fonts. The logo comes from the venue page.") }}</p>
     <label class="block">

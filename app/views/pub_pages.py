@@ -421,6 +421,7 @@ def _edit_page(request, db, user, pub, *, values=None, error=None, error_params=
             "app_name": pub.app_name or "", "theme_primary": pub.theme_primary or "",
             "theme_accent": pub.theme_accent or "", "theme_paper": pub.theme_paper or "",
             "theme_font": pub.theme_font or tenant.DEFAULT_FONT_SET,
+            "qr_enabled": pub.qr_enabled is not False,
         }
     preview = tenant.build_palette(values.get("theme_primary") or tenant.DEFAULT_PRIMARY,
                                    values.get("theme_accent") or tenant.DEFAULT_ACCENT,
@@ -492,6 +493,7 @@ async def save_showcase(request: Request, pub_id: int, db: Session = Depends(get
         "theme_accent": tenant.normalize_hex(form.get("theme_accent")),
         "theme_paper": tenant.normalize_hex(form.get("theme_paper")),
         "theme_font": form.get("theme_font") if form.get("theme_font") in tenant.FONT_SETS else None,
+        "qr_enabled": form.get("qr_enabled") == "1",
     }
 
     def fail(code: str, status_code: int = 400):
@@ -531,6 +533,7 @@ async def save_showcase(request: Request, pub_id: int, db: Session = Depends(get
     pub.theme_accent = values["theme_accent"]
     pub.theme_paper = values["theme_paper"]
     pub.theme_font = values["theme_font"]
+    pub.qr_enabled = values["qr_enabled"]
     domain_before = {"custom_domain": pub.custom_domain, "custom_domain_verified": bool(pub.custom_domain_verified)}
     if user.is_admin:
         # A new or changed domain starts unverified (links keep using /pubs/<slug>);

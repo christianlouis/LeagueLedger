@@ -635,8 +635,13 @@ SHEET_TABLES = {"sheet_checkins"}
 
 def without_sheet_checkins(drift):
     """Drift minus the sheet_checkins table and event_results.sheet_codes of 0025."""
-    return [d for d in without_later_tables(drift, SHEET_TABLES)
-            if not (d[0] == "add_column" and d[2] == "event_results" and d[3].name == "sheet_codes")]
+    return without_pub_qr([d for d in without_later_tables(drift, SHEET_TABLES)
+                           if not (d[0] == "add_column" and d[2] == "event_results" and d[3].name == "sheet_codes")])
+
+
+def without_pub_qr(drift):
+    """Drift minus pubs.qr_enabled of 0026."""
+    return [d for d in drift if not (d[0] == "add_column" and d[2] == "pubs" and d[3].name == "qr_enabled")]
 
 
 def strip_white_label(snapshot):
@@ -1170,7 +1175,7 @@ def test_0025_adds_sheet_checkins_and_downgrades(engine):
     assert "sheet_codes" in {c["name"] for c in insp.get_columns("event_results")}
     fks = {fk["referred_table"]: fk["options"].get("ondelete") for fk in insp.get_foreign_keys("sheet_checkins")}
     assert fks == {"events": "CASCADE", "users": "SET NULL"}
-    assert migrate.schema_drift(engine) == []
+    assert without_pub_qr(migrate.schema_drift(engine)) == []
     migrate._run(engine, config, command.downgrade, "0024_mobile_app")
     insp = inspect(engine)
     assert not SHEET_TABLES & set(insp.get_table_names())
@@ -1186,3 +1191,21 @@ def test_0025_on_a_create_all_database_is_a_noop(engine):
     before = schema_snapshot(engine)
     migrate._run(engine, config, command.upgrade, "0025_sheet_checkins")
     assert schema_snapshot(engine) == before
+
+
+# --- 0026_pub_qr_enabled ----------------------------------------------------------
+
+def test_0026_adds_pub_qr_enabled_default_on_and_downgrades(engine):
+    from alembic import command
+
+    config = migrate.alembic_config()
+    migrate._run(engine, config, command.upgrade, "0025_sheet_checkins")
+    with engine.begin() as conn:
+        conn.execute(text("INSERT INTO pubs (name, slug) VALUES ('Rover', 'rover')"))
+    assert "qr_enabled" not in {c["name"] for c in inspect(engine).get_columns("pubs")}
+    migrate._run(engine, config, command.upgrade, "0026_pub_qr_enabled")
+    with engine.connect() as conn:
+        assert bool(conn.execute(text("SELECT qr_enabled FROM pubs WHERE slug = 'rover'")).scalar()) is True
+    assert migrate.schema_drift(engine) == []
+    migrate._run(engine, config, command.downgrade, "0025_sheet_checkins")
+    assert "qr_enabled" not in {c["name"] for c in inspect(engine).get_columns("pubs")}

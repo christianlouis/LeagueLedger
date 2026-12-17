@@ -195,6 +195,7 @@ class PubTheme:
     league_ids: FrozenSet[int] = field(default_factory=frozenset)
     custom_domain: Optional[str] = None
     is_demo: bool = False
+    qr_enabled: bool = True
 
     @property
     def palette(self) -> Palette:
@@ -262,6 +263,7 @@ def theme_from_pub(pub, has_logo: bool = False) -> PubTheme:
         league_ids=frozenset(league.id for league in leagues),
         custom_domain=pub.custom_domain if pub.custom_domain_verified else None,
         is_demo=bool(getattr(pub, "is_demo", False)),
+        qr_enabled=getattr(pub, "qr_enabled", True) is not False,
     )
 
 

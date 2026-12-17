@@ -89,6 +89,12 @@ def _is_staff(context) -> bool:
     return _cached(context, "staff", lambda: bool(is_quizmaster and is_quizmaster(user.id)))
 
 
+def _qr_on(context) -> bool:
+    """No Scan tab in the bubble of a pub that switched QR features off."""
+    theme = _current_tenant(context)
+    return theme is None or bool(getattr(theme, "qr_enabled", True))
+
+
 def _start_url(context) -> str:
     return "/dashboard/" if _user(context) else _tenant_home_url(context)
 
@@ -120,8 +126,11 @@ def app_tabs(context) -> list[dict]:
          "prefixes": ("/dashboard/",) if user else (_norm(_tenant_home_url(context)),)},
         {"key": "table", "href": table, "label": gettext("Table"), "icon": "fa-trophy",
          "prefixes": ("/leaderboard/", "/leagues/")},
-        {"key": "scan", "href": "/dashboard/scan", "label": gettext("Scan"), "icon": "fa-qrcode",
-         "prefixes": ("/dashboard/scan/", "/redeem/", "/checkin/")},
+    ]
+    if _qr_on(context):
+        tabs.append({"key": "scan", "href": "/dashboard/scan", "label": gettext("Scan"), "icon": "fa-qrcode",
+                     "prefixes": ("/dashboard/scan/", "/redeem/", "/checkin/")})
+    tabs += [
         {"key": "team", "href": team_href, "label": gettext("My team") if team_id else gettext("Teams"), "icon": "fa-users",
          "prefixes": ("/teams/",)},
     ]

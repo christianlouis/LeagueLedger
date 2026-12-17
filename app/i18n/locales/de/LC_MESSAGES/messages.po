@@ -6077,3 +6077,18 @@ msgstr "Unter diesem Namen hat schon jemand mit Konto eingecheckt. Melde Dich an
 
 msgid "Someone already checked in under this name tonight. Add your last initial, e.g. \"Anna M.\"."
 msgstr "Unter diesem Namen hat heute schon jemand eingecheckt. Häng Deinen Nachnamen-Anfangsbuchstaben an, z. B. „Anna M.“."
+
+msgid "QR codes for players"
+msgstr "QR-Codes für Spieler"
+
+msgid "Scan tab, QR codes for points, check-in poster and winner cards. Off: you enter the results, players need no QR code."
+msgstr "Scan-Tab, QR-Codes für Punkte, Check-in-Poster und Gewinnerkarten. Aus: Du trägst die Ergebnisse ein, Spieler brauchen keinen QR-Code."
+
+msgid "This pub does not use QR codes at the moment. Your quizmaster enters the results."
+msgstr "Dieser Pub nutzt im Moment keine QR-Codes. Euer Quizmaster trägt die Ergebnisse ein."
+
+msgid "No QR check-in here"
+msgstr "Hier gibt es keinen QR-Check-in"
+
+msgid "No QR codes here"
+msgstr "Hier gibt es keine QR-Codes"

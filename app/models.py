@@ -1,4 +1,5 @@
 #!/usr/bin/env python3
+from sqlalchemy import true as sa_true
 from sqlalchemy import Column, Integer, String, ForeignKey, Boolean, Date, DateTime, Text, Float, UniqueConstraint, JSON, LargeBinary, Index
 from sqlalchemy.orm import deferred, relationship
 from sqlalchemy.sql import func
@@ -643,6 +644,9 @@ class Pub(Base):
     theme_font = Column(String(20), nullable=True)
     # Demo pub (sales showcase, scripts/seed_demo_pubs.py): hidden from public lists and search engines.
     is_demo = Column(Boolean, nullable=False, default=False, server_default="0")
+    # QR features (scan tab, QR claim codes, check-in poster, winner cards) for this pub's
+    # bubble; off = results only by the quizmaster. Default on.
+    qr_enabled = Column(Boolean, nullable=False, default=True, server_default=sa_true())
 
     leagues = relationship("League", back_populates="pub", foreign_keys="League.pub_id")
     publicans = relationship("PubPublican", back_populates="pub", cascade="all, delete-orphan")
