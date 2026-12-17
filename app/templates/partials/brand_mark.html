@@ -2,8 +2,8 @@
 {% set tenant = current_tenant() %}
 {% if tenant %}
 <a href="{{ tenant_home_url() }}" class="flex items-center min-w-0">
-    {% if tenant.logo_url %}<img src="{{ tenant.logo_url }}" alt="{{ tenant.name }}" class="h-12 w-auto max-w-[9rem] object-contain">{% endif %}
-    <span class="{% if tenant.logo_url %}ml-3 {% endif %}text-2xl font-serif tracking-tight truncate">{{ tenant.app_name }}</span>
+    {% if tenant.logo_url %}<img src="{{ tenant.logo_url }}" alt="{{ tenant.name }}" class="h-9 sm:h-12 w-auto max-w-[6.5rem] sm:max-w-[9rem] object-contain flex-shrink-0">{% endif %}
+    <span class="{% if tenant.logo_url %}ml-3 {% endif %}text-lg sm:text-2xl font-serif tracking-tight truncate min-w-0">{{ tenant.app_name }}</span>
 </a>
 {% else %}
 <a href="/" class="flex items-center">

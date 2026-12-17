@@ -68,7 +68,7 @@
         <h2 class="font-bold text-lg" id="league-{{ scope.league.id }}">{{ scope.league.name }}</h2>
         <p class="text-sm text-gray-600">{% if scope.all_venues %}{{ _("All venues") }}{% else %}{{ scope.venues|join(", ") }}{% endif %}</p>
       </div>
-      {% set poster_venues = checkin_venues[scope.league.id] %}
+      {% set poster_venues = checkin_venues[scope.league.id] if (not scope.league.pub or scope.league.pub.qr_enabled is not false) else [] %}
       <div class="grid grid-cols-2 sm:grid-cols-3 gap-2 text-sm">
         <a class="{{ tile }}" href="/quizmaster/results/new?league_id={{ scope.league.id }}"><i class="fas fa-plus w-5 text-center"></i>{{ _("Enter results") }}</a>
         <a class="{{ tile }}" href="/quizmaster/schedule?league_id={{ scope.league.id }}"><i class="fas fa-calendar-alt w-5 text-center"></i>{{ _("Season plan") }}</a>
@@ -83,13 +83,15 @@
       <details class="text-sm text-gray-700 border-t border-kdq-rule pt-2">
         <summary class="cursor-pointer py-2 font-semibold text-irish-green">{{ _("More: posters, exports, interfaces") }}</summary>
         <div class="space-y-3 pt-1 pb-1">
+          {% if poster_venues %}
           <p>
             <i class="fas fa-qrcode mr-1"></i>{{ _("Player check-in poster:") }}
             {% for venue in poster_venues %}
               <a class="text-irish-green underline ml-1" target="_blank" rel="noopener" href="/checkin/poster?league_id={{ scope.league.id }}&amp;venue={{ venue|urlencode }}">{{ venue }}</a>{% if not loop.last %},{% endif %}
             {% endfor %}
           </p>
-          {% if scope.all_venues %}
+          {% endif %}
+          {% if scope.all_venues and poster_venues %}
           <form method="get" action="/checkin/poster" target="_blank" class="flex gap-2">
             <input type="hidden" name="league_id" value="{{ scope.league.id }}">
             <input type="text" name="venue" required maxlength="200" aria-label="{{ _('Venue') }}" placeholder="{{ _('Venue') }}" class="flex-1 min-w-0 border border-gray-300 rounded px-2 py-2 text-sm">
@@ -136,7 +138,7 @@
                   <a href="/quizmaster/events/{{ event.id }}/edit" class="py-2 font-semibold text-irish-green hover:underline"><i class="fas fa-pen mr-1"></i>{{ _("Edit") }}</a>
                 {% endif %}
                 <a href="/leaderboard/nights/{{ event.id }}" class="py-2 text-irish-green hover:underline"><i class="fab fa-whatsapp mr-1"></i>{{ _("Night page") }}</a>
-                {% if can_print_cards[event.id] %}
+                {% if can_print_cards[event.id] and (not event.league or not event.league.pub or event.league.pub.qr_enabled is not false) %}
                   <form method="post" action="/quizmaster/events/{{ event.id }}/winner-cards" target="_blank">
                     <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
                     <button type="submit" class="py-2 text-irish-green hover:underline" title="{{ _('Business cards with one QR code each for 1st, 2nd and 3rd place and the estimate question') }}"><i class="fas fa-print mr-1"></i>{{ _("Print winner cards") }}</button>

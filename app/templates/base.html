@@ -54,7 +54,7 @@
     {% include "partials/pwa_banners.html" %}
 
     <!-- Main Content -->
-    <main class="flex-grow py-6">
+    <main class="flex-grow py-6 px-3 md:px-0">
         {% block content %}{% endblock %}
     </main>
     
@@ -74,7 +74,7 @@
                         {% if tenant.website %}<a href="{{ tenant.website }}" target="_blank" rel="noopener" class="hover:text-golden-ale" aria-label="{{ _("Website") }}"><i class="fas fa-globe text-xl"></i></a>{% endif %}
                     </p>
                     {% else %}
-                    <p class="text-sm">{{ _("Track your pub quiz team's progress.") }}<br>{{ _("Scan QR codes to earn points.") }}</p>
+                    <p class="text-sm">{{ _("Track your pub quiz team's progress.") }}{% if qr_enabled() %}<br>{{ _("Scan QR codes to earn points.") }}{% endif %}</p>
                     {% endif %}
                 </div>
                 

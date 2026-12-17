@@ -7,7 +7,7 @@
         <div class="container mx-auto px-4 py-3">
             <div class="flex justify-between items-center">
                 <!-- Logo and site name -->
-                <div class="flex items-center space-x-2">
+                <div class="flex items-center space-x-2 min-w-0 flex-1 mr-3">
                     {% include "partials/brand_mark.html" %}
                 </div>
                 
@@ -67,7 +67,7 @@
                 </div>
                 
                 <!-- Mobile menu button -->
-                <div class="md:hidden flex items-center space-x-4">
+                <div class="md:hidden flex items-center space-x-4 flex-shrink-0">
                     {{ language.switch() }}
                     <button id="mobile-menu-button" class="text-kdq-paper hover:text-golden-ale transition" aria-label="{{ _("Menu") }}">
                         <i class="fas fa-bars text-2xl"></i>

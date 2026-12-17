@@ -89,7 +89,8 @@
     {% endif %}
   </div>
 
-  <!-- Redeem a code -->
+  <!-- Redeem a code (not in the bubble of a pub without QR codes) -->
+  {% if qr_enabled() %}
   <div class="bg-kdq-card p-6 rounded-lg shadow-sm border border-kdq-rule">
     <h2 class="text-xl font-garamond font-semibold text-irish-green mb-4">{{ _("Redeem Code") }}</h2>
     <p class="mb-4">{{ _("Have a QR code from your quiz master? Scan or enter it here to claim points!") }}</p>
@@ -104,6 +105,7 @@
       </form>
     </div>
   </div>
+  {% endif %}
 
   <!-- Table of the league the user plays in (real standings, current season) -->
   {% if table and table.rows %}

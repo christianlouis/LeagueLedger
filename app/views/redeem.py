@@ -16,6 +16,7 @@ from ..models import League, QRCode, User, Team, TeamMembership, TeamAchievement
 from .. import tenant
 from ..templates_config import templates
 from ..league_context import get_default_league, qr_code_league_id
+from .checkin import qr_off as checkin_qr_off
 from ..utils.rate_limit import RateLimiter, client_key
 from ..redemptions import RedemptionRefused, code_exhausted, redeem
 from ..players import record_user_attendance
@@ -144,6 +145,9 @@ def redeem_code(code: str, request: Request, db: Session = Depends(get_db)):
     if not effective_league_id:
         effective_league_id = get_default_league(db).id
     tenant.enter_league(request, db.get(League, effective_league_id), db=db, user=user)
+    if checkin_qr_off(db.get(League, effective_league_id)):
+        return _error(request, user, "No QR codes here",
+                      "This pub does not use QR codes at the moment. Your quizmaster enters the results.", 404)
 
     # Not logged in: log in (or register) first and come straight back here.
     if not user:
@@ -240,6 +244,9 @@ async def apply_code(
     if not effective_league_id:
         effective_league_id = get_default_league(db).id
     tenant.enter_league(request, db.get(League, effective_league_id))
+    if checkin_qr_off(db.get(League, effective_league_id)):
+        return _error(request, user, "No QR codes here",
+                      "This pub does not use QR codes at the moment. Your quizmaster enters the results.", 404)
 
     if is_winner_card(qr_code):
         if night_cancelled(qr_code):

@@ -82,6 +82,22 @@ def _load(db: Session, slug: str, venue: str, sig: Optional[str]):
     return league, venue
 
 
+def qr_off(league: Optional[League]) -> bool:
+    """The league's pub switched QR features off (Pub.qr_enabled): no check-in by QR code."""
+    pub = getattr(league, "pub", None)
+    return pub is not None and pub.qr_enabled is False
+
+
+def _qr_off_page(request, user, league):
+    tenant.enter_league(request, league)
+    return templates.TemplateResponse(
+        "error.html",
+        {"request": request, "user": user, "error_title": "No QR check-in here",
+         "error_message": "This pub does not use QR codes at the moment. Your quizmaster enters the results."},
+        status_code=404,
+    )
+
+
 def _invalid(request, user):
     return templates.TemplateResponse(
         "error.html",
@@ -101,7 +117,7 @@ def checkin_poster(request: Request, league_id: int = Query(...), venue: str = Q
     if user is None:
         return RedirectResponse(url="/auth/login?next=" + quote(str(request.url.path) + "?" + request.url.query),
                                 status_code=303)
-    if league is None or not venue or not can_enter_results(db, user, league.id, venue):
+    if league is None or not venue or not can_enter_results(db, user, league.id, venue) or qr_off(league):
         return RedirectResponse(url="/quizmaster/", status_code=303)
     url = str(request.base_url).rstrip("/") + checkin_path(league, venue)
     image = qrcode.make(url, box_size=12, border=2)
@@ -168,6 +184,8 @@ def sheet_checkin_page(request: Request, slug: str, venue: str = Query("", max_l
     team_code = sheet_codes.clean_code(code)
     if league is None or team_code is None:
         return _invalid(request, user)
+    if qr_off(league):
+        return _qr_off_page(request, user, league)
     tenant.enter_league(request, league, db=db, user=user)
     today = localtime.local_today()
     if not sheet_codes.window_open(day, today):
@@ -184,6 +202,8 @@ async def sheet_checkin_submit(request: Request, slug: str, db: Session = Depend
     team_code = sheet_codes.clean_code(form.get("code"))
     if league is None or team_code is None:
         return _invalid(request, user)
+    if qr_off(league):
+        return _qr_off_page(request, user, league)
     tenant.enter_league(request, league)  # look only: a POST never changes the stored home pub
     sig = form.get("sig")
     today = localtime.local_today()
@@ -245,6 +265,8 @@ def checkin_page(request: Request, slug: str, venue: str = Query("", max_length=
     league, venue = _load(db, slug, venue, sig)
     if league is None:
         return _invalid(request, user)
+    if qr_off(league):
+        return _qr_off_page(request, user, league)
     tenant.enter_league(request, league, db=db, user=user)  # the login page already wears the pub's look
     if user is None:
         return RedirectResponse(url="/auth/login?next=" + quote(checkin_path(league, venue), safe=""), status_code=303)
@@ -264,6 +286,8 @@ async def checkin_submit(request: Request, slug: str, db: Session = Depends(get_
     tenant.enter_league(request, league)  # look only: a POST never changes the stored home pub
     if league is None:
         return _invalid(request, user)
+    if qr_off(league):
+        return _qr_off_page(request, user, league)
     if user is None:
         return RedirectResponse(url="/auth/login?next=" + quote(checkin_path(league, venue), safe=""), status_code=303)
     sig = form.get("sig")

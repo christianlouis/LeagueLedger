@@ -134,6 +134,16 @@ templates.env.globals["current_tenant"] = _current_tenant
 
 
 @pass_context
+def _qr_enabled(context) -> bool:
+    """QR features on this page: off in the bubble of a pub that switched them off."""
+    theme = _current_tenant(context)
+    return theme is None or bool(getattr(theme, "qr_enabled", True))
+
+
+templates.env.globals["qr_enabled"] = _qr_enabled
+
+
+@pass_context
 def _brand_name(context) -> str:
     """What the player sees as the app's name: the pub's app name, else LeagueLedger."""
     theme = _current_tenant(context)
