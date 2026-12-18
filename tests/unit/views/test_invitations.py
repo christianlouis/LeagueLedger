@@ -169,7 +169,7 @@ def test_admin_invites_publican_who_registers_in_one_step(client, db, world, out
     opened = client.get(f"/invite/{token}")
     assert opened.status_code == 200
     assert "Irish Rover" in opened.text and "neil@example.com" in opened.text
-    assert opened.headers["referrer-policy"] == "no-referrer"
+    assert opened.headers["referrer-policy"] == "same-origin"
     done = client.post(f"/invite/{token}", data={"username": "neil", "password": PASSWORD,
                                                  "confirm_password": PASSWORD})
     assert done.status_code == 200, done.text

@@ -9,8 +9,10 @@ blocks cross-site form posts and credentialed cross-origin ``fetch`` calls.
 Rules for POST/PUT/PATCH/DELETE requests that carry the session cookie:
   * ``Origin`` (or, if absent, the origin of ``Referer``) must be the request's
     own host or one of the configured trusted origins.
-  * If neither header is present the request is rejected (fail closed). All
-    current browsers send ``Origin`` on POST requests.
+  * If neither header gives a usable origin (``Origin: null`` after a
+    ``no-referrer`` page), ``Sec-Fetch-Site: same-origin`` is accepted; it is
+    set by the browser and cannot be forged by a page.
+  * Otherwise the request is rejected (fail closed).
 Requests without the session cookie cannot ride on a victim's login and are
 passed through unchanged (e.g. future server-to-server webhooks).
 
@@ -72,6 +74,14 @@ class OriginCheckMiddleware:
             source = _origin(referer) if referer else None
 
         if source and self._is_trusted(source, headers):
+            await self.app(scope, receive, send)
+            return
+
+        # Pages served with ``Referrer-Policy: no-referrer`` (invitation links,
+        # booking pages) make browsers post ``Origin: null`` and no Referer even
+        # for same-origin forms. Fetch Metadata tells us the truth there: the
+        # browser sets ``Sec-Fetch-Site`` itself and pages cannot forge it.
+        if source is None and headers.get("sec-fetch-site") == "same-origin":
             await self.app(scope, receive, send)
             return
 
