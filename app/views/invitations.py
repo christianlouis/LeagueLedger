@@ -353,7 +353,9 @@ def _page(request: Request, context: dict, status_code: int = 200) -> HTMLRespon
     response = templates.TemplateResponse("auth/invitation.html", {"request": request, **context},
                                           status_code=status_code)
     # The token is in the URL: never send it on to other sites, never cache the page.
-    response.headers["Referrer-Policy"] = "no-referrer"
+    # "same-origin" (not "no-referrer") so our own form posts keep a real Origin
+    # header; with no-referrer browsers send Origin: null and the CSRF check fails.
+    response.headers["Referrer-Policy"] = "same-origin"
     response.headers["Cache-Control"] = "no-store"
     return response
 
