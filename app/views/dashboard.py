@@ -9,6 +9,7 @@ from ..db import get_db
 from ..league_context import scoped_selected_league
 from ..league_tables import all_time_record, split_guests
 from ..quiz_results import league_standings, published_only
+from ..schedule import upcoming_nights
 from ..seasons import current_season, season_window
 from ..team_stats import team_overview
 from ..tenant import league_ids_in_scope
@@ -116,6 +117,8 @@ def user_dashboard(request: Request, db: Session = Depends(get_db)):
     if league is None:
         league = scoped_selected_league(db, None)
     table = _table_preview(db, league, {team.id for team in teams}) if league is not None else None
+    # #326: what comes next, the next planned quiz night of that league.
+    upcoming = upcoming_nights(db, league.id, limit=1) if league is not None else []
 
     # Join requests waiting for this captain: without mail (or with the mail in
     # the spam folder) the dashboard is where they find them.
@@ -139,7 +142,10 @@ def user_dashboard(request: Request, db: Session = Depends(get_db)):
             "user": user,
             "open_requests": [{"team_id": row[0], "team": row[1], "count": row[2]} for row in open_requests],
             "team_count": len(user_teams),
-            "night_count": night_count,
+            # Nights of the user's teams; the user's own sheet entries can be fewer (#326).
+            "night_count": max([night_count] + [team["nights"] for team in user_teams]),
+            "next_night": upcoming[0] if upcoming else None,
+            "league": league,
             "best_rank": min(ranks) if ranks else None,
             "user_teams": user_teams,
             "recent_nights": recent_nights,

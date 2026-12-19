@@ -25,7 +25,7 @@ msgstr "Teams"
 
 #: app/templates/base.html:45
 msgid "Leaderboard"
-msgstr "Bestenliste"
+msgstr "Tabelle"
 
 #: app/templates/base.html:46
 msgid "Scan QR Code"
@@ -37,7 +37,7 @@ msgstr "Profil"
 
 #: app/templates/base.html:58
 msgid "Dashboard"
-msgstr "Dashboard"
+msgstr "Übersicht"
 
 #: app/templates/base.html:61
 msgid "Admin"
@@ -237,7 +237,7 @@ msgid "Showing %(timeframe)s rankings"
 msgstr "Rangliste: %(timeframe)s"
 
 msgid "Change"
-msgstr "Veränderung"
+msgstr "Ändern"
 
 msgid "No teams found. Start a quiz league to see rankings here!"
 msgstr "Keine Teams gefunden. Starte eine Quiz-Liga, um hier Ranglisten zu sehen!"
@@ -2091,7 +2091,7 @@ msgid "Track your team's triumphs across quiz nights and climb the leaderboard."
 msgstr "Halt die Erfolge deines Teams über alle Quizabende fest und kletter in der Bestenliste nach oben."
 
 msgid "My Dashboard"
-msgstr "Mein Dashboard"
+msgstr "Meine Übersicht"
 
 msgid "How It Works"
 msgstr "So funktioniert's"
@@ -6092,3 +6092,132 @@ msgstr "Hier gibt es keinen QR-Check-in"
 
 msgid "No QR codes here"
 msgstr "Hier gibt es keine QR-Codes"
+
+msgid "Your name in tables"
+msgstr "Dein Name in Tabellen"
+
+msgid "This is how your team mates and the player table see you. Empty: %(username)s."
+msgstr "So sehen Dich Dein Team und die Spielertabelle. Leer: %(username)s."
+
+msgid "Your team's place, the table and the next date, the morning after. One click in the mail ends it."
+msgstr "Platz Deines Teams, Tabelle und nächster Termin am Morgen danach. Ein Klick in der Mail beendet das."
+
+msgid "Save profile"
+msgstr "Profil speichern"
+
+msgid "Profile saved."
+msgstr "Profil gespeichert."
+
+msgid "Account and data"
+msgstr "Konto und Daten"
+
+msgid "You log in with this name or your e-mail address."
+msgstr "Mit diesem Namen oder Deiner E-Mail-Adresse meldest Du Dich an."
+
+msgid "Three steps and you are in the league"
+msgstr "Drei Schritte, dann bist Du in der Liga"
+
+msgid "Find your team"
+msgstr "Finde Dein Team"
+
+msgid "Join the team you play with, or start a new one."
+msgstr "Tritt dem Team bei, mit dem Du spielst, oder gründe ein neues."
+
+msgid "Play the quiz"
+msgstr "Quiz spielen"
+
+msgid "Your quizmaster enters the results after the quiz. You do not have to do anything."
+msgstr "Der Quizmaster trägt die Ergebnisse nach dem Quiz ein. Du musst nichts tun."
+
+msgid "Follow the table"
+msgstr "Tabelle verfolgen"
+
+msgid "Here you see your team's place after every quiz night."
+msgstr "Hier siehst Du nach jedem Quizabend den Platz Deines Teams."
+
+msgid "%(count)s quiz nights"
+msgstr "%(count)s Quizabende"
+
+msgid "Join or start another team"
+msgstr "Weiterem Team beitreten oder eines gründen"
+
+msgid "Tell the pub on your team's page whether you are coming."
+msgstr "Sag dem Pub auf Deiner Teamseite, ob Dein Team kommt."
+
+msgid "Your pub quiz as a league: every quiz night counts for the table."
+msgstr "Dein Pubquiz als Liga: Jeder Quizabend zählt für die Tabelle."
+
+msgid "See how my team is doing"
+msgstr "So steht mein Team"
+
+msgid "Join with your team"
+msgstr "Mit Deinem Team mitmachen"
+
+msgid "Where do you play?"
+msgstr "Wo spielst Du?"
+
+msgid "Create an account and join your quiz team, or start a new one."
+msgstr "Leg ein Konto an und tritt Deinem Quizteam bei oder gründe ein neues."
+
+msgid "After every quiz night you see your team's place in the league."
+msgstr "Nach jedem Quizabend siehst Du den Platz Deines Teams in der Liga."
+
+msgid "Join our quiz team %(team)s:"
+msgstr "Komm in unser Quizteam %(team)s:"
+
+msgid "Invite team mates"
+msgstr "Mitspieler einladen"
+
+msgid "Tell the pub that your team will probably come. This is not a reservation."
+msgstr "Sag dem Pub, dass Euer Team vermutlich kommt. Das ist keine Reservierung."
+
+msgid "Send a message to your team"
+msgstr "Nachricht an Dein Team schicken"
+
+msgid "Send message"
+msgstr "Nachricht senden"
+
+msgid "No badge yet. The first one comes with the first quiz night."
+msgstr "Noch kein Abzeichen. Das erste gibt es mit dem ersten Quizabend."
+
+msgid "Show the %(count)s badges still open"
+msgstr "Die %(count)s offenen Abzeichen zeigen"
+
+msgid "Team settings"
+msgstr "Team-Einstellungen"
+
+msgid "Save team settings"
+msgstr "Team-Einstellungen speichern"
+
+msgid "You can join again later, your team keeps its points."
+msgstr "Du kannst später wieder beitreten, Dein Team behält seine Punkte."
+
+msgid "Leave this team?"
+msgstr "Dieses Team verlassen?"
+
+msgid "Tap your team to join it, or start a new one."
+msgstr "Tipp auf Dein Team, um beizutreten, oder gründe ein neues."
+
+msgid "Other teams"
+msgstr "Weitere Teams"
+
+msgid "Teams in this league"
+msgstr "Teams in dieser Liga"
+
+msgid "Search for a team"
+msgstr "Team suchen"
+
+msgid "No team with this name. Start it below."
+msgstr "Kein Team mit diesem Namen. Gründe es unten."
+
+msgid "No teams here yet. Start the first one, your team mates can join it afterwards."
+msgstr "Noch keine Teams. Gründe das erste, Dein Team kann danach beitreten."
+
+msgid "No other teams yet."
+msgstr "Noch keine weiteren Teams."
+
+msgid "Your team is not listed? Start a new team"
+msgstr "Dein Team ist nicht dabei? Neues Team gründen"
+
+msgid "Use the name you write on the answer sheet. You become the captain."
+msgstr "Nimm den Namen, der auf Eurem Antwortbogen steht. Du wirst Captain."

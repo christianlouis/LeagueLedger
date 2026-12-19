@@ -48,73 +48,77 @@
         </div>
       </div>
       
-      <!-- User Info -->
-      <div class="flex-grow">
-        <h1 class="text-2xl font-bold text-irish-green">{{ user.username }}</h1>
+      <!-- #328: one form with one button; rare things folded away below -->
+      <div class="flex-grow w-full">
+        <h1 class="text-2xl font-bold text-irish-green">{{ user.display_name }}</h1>
         <p class="text-gray-600 mb-4">{{ user.email }}</p>
-        
-        <div class="grid grid-cols-1 md:grid-cols-2 gap-4 mb-6">
-          <div class="bg-cream-white p-4 rounded-md">
-            <h3 class="font-semibold text-irish-green mb-1">{{ _("Account Type") }}</h3>
-            <p>{% if user.is_admin %}{{ _("Administrator") }}{% else %}{{ _("User") }}{% endif %}</p>
-          </div>
-          
-          <div class="bg-cream-white p-4 rounded-md">
-            <h3 class="font-semibold text-irish-green mb-1">{{ _("Member Since") }}</h3>
-            <p>{{ user.created_at.strftime('%Y-%m-%d') }}</p>
-          </div>
-        </div>
-        
-        <div class="space-y-4">
-          <h2 class="text-xl font-semibold text-irish-green">{{ _("Account Settings") }}</h2>
-          
-          <div class="border-b border-gray-200 pb-4">
-            <h3 class="text-gray-700 font-medium mb-2">{{ _("Username") }}</h3>
-            <form action="/auth/update-username" method="post" class="flex">
-              <input type="text" name="username" value="{{ user.username }}" class="flex-grow border border-gray-300 rounded-l-md px-3 py-2">
-              <button type="submit" class="bg-kdq-gold text-kdq-deep px-4 py-2 rounded-r-md hover:bg-kdq-gold-hover font-semibold">{{ _("Update") }}</button>
-            </form>
-            <p class="text-xs text-gray-500 mt-1">{{ _("Change your username (must be unique)") }}</p>
-          </div>
-          
-          <div class="border-b border-gray-200 pb-4" id="display-name">
-            <h3 class="text-gray-700 font-medium mb-2">{{ _("Display name") }}</h3>
-            <form action="/auth/update-display-name" method="post" class="flex">
-              <input type="text" name="display_name" value="{{ user.chosen_display_name or '' }}" maxlength="40" placeholder="{{ user.username }}" class="flex-grow border border-gray-300 rounded-l-md px-3 py-2">
-              <button type="submit" class="bg-kdq-gold text-kdq-deep px-4 py-2 rounded-r-md hover:bg-kdq-gold-hover font-semibold">{{ _("Save") }}</button>
-            </form>
-            <p class="text-xs text-gray-500 mt-1">{{ _("Shown in the player table and on public pages instead of your username. Leave empty to use your username.") }}</p>
-          </div>
 
-          <div class="border-b border-gray-200 pb-4" id="language">
-            <h3 class="text-gray-700 font-medium mb-2"><label for="profile-language">{{ _("Language") }}</label></h3>
+        <form action="/auth/save-profile" method="post" class="space-y-4 border-b border-gray-200 pb-6" id="profile-form">
+          <div id="display-name">
+            <label for="profile-display-name" class="block text-gray-700 font-medium mb-1">{{ _("Your name in tables") }}</label>
+            <input id="profile-display-name" type="text" name="display_name" value="{{ user.chosen_display_name or '' }}" maxlength="40" placeholder="{{ user.username }}" class="w-full border border-gray-300 rounded-md px-3 py-2">
+            <p class="text-xs text-gray-500 mt-1">{{ _("This is how your team mates and the player table see you. Empty: %(username)s.", username=user.username) }}</p>
+          </div>
+          <div id="language">
             {% set profile_lang = user.language or current_language() %}
-            <form action="/auth/update-language" method="post" class="flex">
-              <select id="profile-language" name="language" class="flex-grow border border-gray-300 rounded-l-md px-3 py-2">
-                <option value="de" lang="de"{% if profile_lang == 'de' %} selected{% endif %}>Deutsch</option>
-                <option value="en" lang="en"{% if profile_lang == 'en' %} selected{% endif %}>English</option>
-              </select>
-              <button type="submit" class="bg-kdq-gold text-kdq-deep px-4 py-2 rounded-r-md hover:bg-kdq-gold-hover font-semibold">{{ _("Save") }}</button>
-            </form>
-            <p class="text-xs text-gray-500 mt-1">{{ _("Used for the pages and for e-mails we send you, e.g. when someone wants to join your team.") }}</p>
+            <label for="profile-language" class="block text-gray-700 font-medium mb-1">{{ _("Language") }}</label>
+            <select id="profile-language" name="language" class="w-full border border-gray-300 rounded-md px-3 py-2">
+              <option value="de" lang="de"{% if profile_lang == 'de' %} selected{% endif %}>Deutsch</option>
+              <option value="en" lang="en"{% if profile_lang == 'en' %} selected{% endif %}>English</option>
+            </select>
           </div>
-
           {% if home_pub_choices %}
-          <div class="border-b border-gray-200 pb-4" id="home-pub">
-            <h3 class="text-gray-700 font-medium mb-2"><label for="profile-home-pub">{{ _("Home pub") }}</label></h3>
-            <form action="/auth/home-pub" method="post" class="flex">
-              <select id="profile-home-pub" name="pub_id" class="flex-grow border border-gray-300 rounded-l-md px-3 py-2">
-                {% for pub in home_pub_choices %}
-                <option value="{{ pub.id }}"{% if user.home_pub_id == pub.id %} selected{% endif %}>{{ pub.name }}</option>
-                {% endfor %}
-                <option value=""{% if not user.home_pub_id %} selected{% endif %}>{{ _("None") }}</option>
-              </select>
-              <button type="submit" class="bg-kdq-gold text-kdq-deep px-4 py-2 rounded-r-md hover:bg-kdq-gold-hover font-semibold">{{ _("Save") }}</button>
-            </form>
+          <div id="home-pub">
+            <input type="hidden" name="has_home_pub" value="1">
+            <label for="profile-home-pub" class="block text-gray-700 font-medium mb-1">{{ _("Home pub") }}</label>
+            <select id="profile-home-pub" name="pub_id" class="w-full border border-gray-300 rounded-md px-3 py-2">
+              {% for pub in home_pub_choices %}
+              <option value="{{ pub.id }}"{% if user.home_pub_id == pub.id %} selected{% endif %}>{{ pub.name }}</option>
+              {% endfor %}
+              <option value=""{% if not user.home_pub_id %} selected{% endif %}>{{ _("None") }}</option>
+            </select>
             <p class="text-xs text-gray-500 mt-1">{{ _("The app shows itself in your home pub's look and starts on its page.") }}</p>
           </div>
           {% endif %}
+          <div id="night-mail">
+            <label class="flex items-start gap-2">
+              <input type="checkbox" name="night_mail" value="1" class="mt-1"{% if user.night_mail_opt_in %} checked{% endif %}>
+              <span><span class="font-medium text-gray-700">{{ _("Mail after every quiz night") }}</span>
+              <span class="block text-xs text-gray-500">{{ _("Your team's place, the table and the next date, the morning after. One click in the mail ends it.") }}</span></span>
+            </label>
+          </div>
+          <button type="submit" class="w-full sm:w-auto bg-kdq-gold text-kdq-deep px-6 py-3 rounded-md hover:bg-kdq-gold-hover font-semibold">{{ _("Save profile") }}</button>
+        </form>
 
+        <div class="space-y-4 mt-4">
+          {# Web Push per device (#279); static/js/pwa.js shows it when the server and browser support push. #}
+          <div class="hidden border-b border-gray-200 pb-4" id="push-settings"
+               data-label-on="{{ _("Switch on push notifications") }}"
+               data-label-off="{{ _("Switch off push notifications") }}"
+               data-on="{{ _("Push notifications are on for this device.") }}"
+               data-off="{{ _("Push notifications are off for this device.") }}"
+               data-blocked="{{ _("Notifications are blocked in this browser. Allow them in the browser or phone settings first.") }}"
+               data-unsupported="{{ _("This browser cannot receive push notifications.") }}"
+               data-error="{{ _("That did not work. Please try again.") }}">
+            <h3 class="text-gray-700 font-medium mb-2">{{ _("Push notifications") }}</h3>
+            <p class="text-sm text-gray-600 mb-3">{{ _("Get a message on this device when the results of a quiz night you played are out, and as captain when somebody wants to join your team. No ads, no newsletter.") }}</p>
+            <p id="push-ios-hint" class="hidden text-sm text-gray-600 mb-3">{{ _("On iPhone and iPad push only works in the installed app: tap Share and then \"Add to Home Screen\", then open %(app)s from the home screen.", app=brand_name()) }}</p>
+            <p id="push-status" class="text-sm font-semibold mb-3" role="status" aria-live="polite"></p>
+            <button type="button" data-push-toggle class="bg-kdq-gold text-kdq-deep py-2 px-4 rounded-md hover:bg-kdq-gold-hover transition font-semibold"></button>
+          </div>
+
+
+          <details class="border-b border-gray-200 pb-4" id="account-and-data"{% if error %} open{% endif %}>
+            <summary class="text-lg font-semibold text-irish-green cursor-pointer py-2">{{ _("Account and data") }}</summary>
+            <div class="space-y-4 mt-3">
+          <div class="border-b border-gray-200 pb-4">
+            <h3 class="text-gray-700 font-medium mb-2">{{ _("Username") }}</h3>
+            <form action="/auth/update-username" method="post" class="flex">
+              <input type="text" name="username" value="{{ user.username }}" aria-label="{{ _("Username") }}" class="flex-grow min-w-0 border border-gray-300 rounded-l-md px-3 py-2">
+              <button type="submit" class="bg-kdq-gold text-kdq-deep px-4 py-2 rounded-r-md hover:bg-kdq-gold-hover font-semibold">{{ _("Change") }}</button>
+            </form>
+            <p class="text-xs text-gray-500 mt-1">{{ _("You log in with this name or your e-mail address.") }}</p>
+          </div>
           <div class="border-b border-gray-200 pb-4" id="player-table">
             <h3 class="text-gray-700 font-medium mb-2">{{ _("Player table") }}</h3>
             {% set listed = (user.get_privacy_settings() or {}).get("points", "public") == "public" %}
@@ -131,35 +135,6 @@
               <button type="submit" class="bg-kdq-gold text-kdq-deep py-2 px-4 rounded-md hover:bg-kdq-gold-hover transition font-semibold">{{ _("Show me in the player table") }}</button>
             </form>
             {% endif %}
-          </div>
-
-          <div class="border-b border-gray-200 pb-4" id="night-mail">
-            <h3 class="text-gray-700 font-medium mb-2">{{ _("Mail after every quiz night") }}</h3>
-            <p class="text-sm text-gray-600 mb-3">{{ _("The morning after a quiz night you played we send you your team's place, the league table and the next date. You can unsubscribe with one click in every mail.") }}</p>
-            <form action="/auth/night-mail" method="post" class="space-y-3">
-              <input type="hidden" name="source" value="profile">
-              <label class="flex items-start gap-2 text-sm">
-                <input type="checkbox" name="enabled" value="1" class="mt-1"{% if user.night_mail_opt_in %} checked{% endif %}>
-                <span>{{ _("Mail after every quiz night") }}</span>
-              </label>
-              <button type="submit" class="bg-kdq-gold text-kdq-deep py-2 px-4 rounded-md hover:bg-kdq-gold-hover transition font-semibold">{{ _("Save") }}</button>
-            </form>
-          </div>
-
-          {# Web Push per device (#279); static/js/pwa.js shows it when the server and browser support push. #}
-          <div class="hidden border-b border-gray-200 pb-4" id="push-settings"
-               data-label-on="{{ _("Switch on push notifications") }}"
-               data-label-off="{{ _("Switch off push notifications") }}"
-               data-on="{{ _("Push notifications are on for this device.") }}"
-               data-off="{{ _("Push notifications are off for this device.") }}"
-               data-blocked="{{ _("Notifications are blocked in this browser. Allow them in the browser or phone settings first.") }}"
-               data-unsupported="{{ _("This browser cannot receive push notifications.") }}"
-               data-error="{{ _("That did not work. Please try again.") }}">
-            <h3 class="text-gray-700 font-medium mb-2">{{ _("Push notifications") }}</h3>
-            <p class="text-sm text-gray-600 mb-3">{{ _("Get a message on this device when the results of a quiz night you played are out, and as captain when somebody wants to join your team. No ads, no newsletter.") }}</p>
-            <p id="push-ios-hint" class="hidden text-sm text-gray-600 mb-3">{{ _("On iPhone and iPad push only works in the installed app: tap Share and then \"Add to Home Screen\", then open %(app)s from the home screen.", app=brand_name()) }}</p>
-            <p id="push-status" class="text-sm font-semibold mb-3" role="status" aria-live="polite"></p>
-            <button type="button" data-push-toggle class="bg-kdq-gold text-kdq-deep py-2 px-4 rounded-md hover:bg-kdq-gold-hover transition font-semibold"></button>
           </div>
 
           <div class="border-b border-gray-200 pb-4" id="data-export">
@@ -221,6 +196,8 @@
               </button>
             </form>
           </div>
+            </div>
+          </details>
         </div>
       </div>
     </div>

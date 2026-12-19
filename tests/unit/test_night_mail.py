@@ -144,14 +144,27 @@ def test_profile_checkbox_switches_the_mail_on_and_off(client, factory, world):
     page = client.get("/auth/profile")
     assert page.status_code == 200
     assert 'id="night-mail"' in page.text and "Mail nach jedem Quizabend" in page.text
-    assert 'name="enabled" value="1" class="mt-1">' in page.text  # not ticked
+    assert 'name="night_mail" value="1" class="mt-1">' in page.text  # not ticked
+    # One form, one button (#328): the profile form switches the mail on, and saving
+    # it again without a change keeps the consent time.
+    saved = client.post("/auth/save-profile", data={"night_mail": "1", "language": "de"}, headers={"Origin": ORIGIN})
+    assert saved.status_code == 303
+    db.expire_all()
+    first = db.get(User, world["carl"]).night_mail_opt_in_at
+    assert db.get(User, world["carl"]).night_mail_opt_in is True and first is not None
+    client.post("/auth/save-profile", data={"night_mail": "1", "language": "de"}, headers={"Origin": ORIGIN})
+    db.expire_all()
+    assert db.get(User, world["carl"]).night_mail_opt_in_at == first
+    client.post("/auth/save-profile", data={"language": "de"}, headers={"Origin": ORIGIN})
+    db.expire_all()
+    assert db.get(User, world["carl"]).night_mail_opt_in is False
 
     on = client.post("/auth/night-mail", data={"enabled": "1"}, headers={"Origin": ORIGIN})
     assert on.status_code == 303
     db.expire_all()
     carl = db.get(User, world["carl"])
     assert carl.night_mail_opt_in is True and carl.night_mail_opt_in_at is not None
-    assert "checked" in client.get("/auth/profile").text.split('id="night-mail"')[1].split("</form>")[0]
+    assert "checked" in client.get("/auth/profile").text.split('id="night-mail"')[1].split("</label>")[0]
 
     off = client.post("/auth/night-mail", data={}, headers={"Origin": ORIGIN})
     assert off.status_code == 303
@@ -439,7 +452,7 @@ def test_opt_in_records_source_and_wording_version(client, factory, world):
 
 def test_opt_in_forms_name_their_source():
     assert 'name="source" value="offer"' in (TEMPLATES / "partials" / "night_mail_optin.html").read_text()
-    assert 'name="source" value="profile"' in (TEMPLATES / "auth" / "profile.html").read_text()
+    assert 'action="/auth/save-profile"' in (TEMPLATES / "auth" / "profile.html").read_text()  # source "profile"
 
 
 def test_export_contains_consent_source_and_version(db, world):

@@ -146,7 +146,7 @@ def test_typed_names_are_shortened_everywhere_public(client, factory, quiz):
 def test_display_name_and_hide_switch(client, factory, quiz):
     login(client, quiz["anna"])
     profile = client.get("/auth/profile")
-    assert profile.status_code == 200 and "Anzeigename" in profile.text
+    assert profile.status_code == 200 and "Dein Name in Tabellen" in profile.text
 
     bad = client.post("/auth/update-display-name", data={"display_name": "<b>x</b>"}, headers={"Origin": ORIGIN})
     assert bad.status_code == 400

@@ -263,7 +263,7 @@ def test_dashboard_shows_the_players_real_standing(client, db, world):
 
     assert page.status_code == 200
     assert "Quizzly Bears" in page.text
-    assert "Place 1 of 2" in page.text
+    assert ">1.<" in page.text and "/ 2<" in page.text  # place 1 of 2, big on the team card (#326)
     assert f'/leaderboard/nights/{world["event"]}' in page.text
     # The league table is the real one: both teams of the night, nobody invented.
     assert "Nerds" in page.text
@@ -276,7 +276,8 @@ def test_dashboard_without_a_team_or_results(client, db, world):
     login(client, world["carl"])
     page = client.get("/dashboard/", headers={"accept-language": "en"})
     assert page.status_code == 200
-    assert "You haven&#39;t joined any teams yet." in page.text or "You haven't joined any teams yet." in page.text
+    # #326: no team yet = three guided steps with one main button.
+    assert "Three steps and you are in the league" in page.text and 'href="/teams/"' in page.text
     assert "Quizzly Bears" in page.text  # the league's table, read-only
 
     # A league without any result shows no table at all.
