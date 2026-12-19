@@ -9,9 +9,10 @@
 
 {% block content %}
 <div class="container mx-auto px-4">
-    <div class="flex justify-between items-center mb-6">
-        <h1 class="text-3xl font-garamond text-irish-green font-bold">{{ _("Admin Dashboard") }}</h1>
-        <div class="flex items-center space-x-2">
+    <div class="flex flex-wrap gap-3 justify-between items-center mb-6">
+        <h1 class="text-3xl font-garamond text-irish-green font-bold">{{ _("Statistics and system status") }}</h1>
+        <div class="flex flex-wrap items-center gap-2">
+            <a href="/admin/" class="text-irish-green hover:underline mr-2"><i class="fas fa-arrow-left mr-1"></i> {{ _("Back to Admin Dashboard") }}</a>
             <a href="/admin/audit" class="bg-white border border-irish-green text-irish-green hover:bg-irish-green hover:text-white px-4 py-2 rounded-md transition flex items-center">
                 <i class="fas fa-history mr-2"></i> {{ _("Audit log") }}
             </a>

@@ -6308,3 +6308,150 @@ msgstr "Wer macht hier das Quiz? Lad Deine Quizmaster ein. Jeder trägt die Erge
 
 msgid "They already have an account? Add them directly"
 msgstr "Die Person hat schon ein Konto? Direkt hinzufügen"
+
+msgid "Statistics and system status"
+msgstr "Statistik und Systemzustand"
+
+msgid "What do you want to do?"
+msgstr "Was willst Du tun?"
+
+msgid "Admin: pubs, people and leagues of the whole platform."
+msgstr "Admin: Pubs, Leute und Ligen der ganzen Plattform."
+
+msgid "Waiting for you"
+msgstr "Wartet auf Dich"
+
+msgid "%(pub)s has no publican yet"
+msgstr "%(pub)s hat noch keinen Wirt"
+
+msgid "Invite one so the pub can run its quiz itself."
+msgstr "Lade einen ein, dann kann der Pub sein Quiz selbst führen."
+
+msgid "1 invitation is still open"
+msgstr "1 Einladung ist noch offen"
+
+msgid "%(num)s invitations are still open"
+msgstr "%(num)s Einladungen sind noch offen"
+
+msgid "Remind the people or send a new link."
+msgstr "Erinnere die Leute oder schick einen neuen Link."
+
+msgid "Draft, not published: %(night)s"
+msgstr "Entwurf, noch nicht veröffentlicht: %(night)s"
+
+msgid "Set up a new pub"
+msgstr "Neuen Pub einrichten"
+
+msgid "Pub, league, season and quiz nights, step by step."
+msgstr "Pub, Liga, Saison und Quizabende, Schritt für Schritt."
+
+msgid "Pubs and publicans"
+msgstr "Pubs und Wirte"
+
+msgid "Who runs which pub, subscription, leagues of a pub."
+msgstr "Wer führt welchen Pub, Abo, Ligen eines Pubs."
+
+msgid "Find a person"
+msgstr "Jemanden finden"
+
+msgid "Search by name or e-mail, unlock or correct an account."
+msgstr "Nach Name oder E-Mail suchen, Konto freischalten oder korrigieren."
+
+msgid "Leagues and seasons"
+msgstr "Ligen und Saisons"
+
+msgid "Points, rounds, season dates, quizmasters."
+msgstr "Punkte, Runden, Saisondaten, Quizmaster."
+
+msgid "Enter or correct a quiz night"
+msgstr "Quizabend eintragen oder korrigieren"
+
+msgid "The same place the quizmasters use."
+msgstr "Derselbe Ort, den die Quizmaster nutzen."
+
+msgid "Who changed what?"
+msgstr "Wer hat was geändert?"
+
+msgid "The audit log of all admin and role changes."
+msgstr "Das Protokoll aller Admin- und Rollenänderungen."
+
+msgid "People"
+msgstr "Leute"
+
+msgid "%(num)s new this week"
+msgstr "%(num)s neu diese Woche"
+
+msgid "For professionals: raw data and statistics"
+msgstr "Für Profis: Rohdaten und Statistik"
+
+msgid "Every table of the database, row by row. You rarely need this: the pages above do the same with guard rails."
+msgstr "Jede Tabelle der Datenbank, Zeile für Zeile. Das brauchst Du selten: Die Seiten oben können dasselbe, nur mit Leitplanken."
+
+msgid "QR codes"
+msgstr "QR-Codes"
+
+msgid "QR Codes"
+msgstr "QR-Codes"
+
+msgid "Raw data"
+msgstr "Rohdaten"
+
+msgid "%(total)s found for \"%(q)s\""
+msgstr "%(total)s gefunden für „%(q)s“"
+
+msgid "Search"
+msgstr "Suchen"
+
+msgid "Show all"
+msgstr "Alle zeigen"
+
+msgid "Team achievements"
+msgstr "Team-Abzeichen"
+
+msgid "Results per team"
+msgstr "Ergebnisse je Team"
+
+msgid "Quizmaster roles"
+msgstr "Quizmaster-Rollen"
+
+msgid "Publican roles (per league)"
+msgstr "Wirt-Rollen (je Liga)"
+
+msgid "Night attendance"
+msgstr "Anwesenheit am Quizabend"
+
+msgid "Player points"
+msgstr "Spielerpunkte"
+
+msgid "QR redemptions (log)"
+msgstr "QR-Einlösungen (Protokoll)"
+
+msgid "E-mail confirmed"
+msgstr "E-Mail bestätigt"
+
+msgid "Last login"
+msgstr "Letzte Anmeldung"
+
+msgid "Short name"
+msgstr "Kurzname"
+
+msgid "Person"
+msgstr "Person"
+
+msgid "Founder"
+msgstr "Gründer"
+
+msgid "Open to join"
+msgstr "Offen für Beitritt"
+
+msgid "Roles"
+msgstr "Rollen"
+
+msgid "Team captain"
+msgstr "Team-Admin"
+
+msgid "Search this list ..."
+msgstr "In dieser Liste suchen ..."
+
+msgid "%(total)s in total. Tap a name to see everything and change it."
+msgstr "%(total)s insgesamt. Tippe auf einen Namen, um alles zu sehen und zu ändern."

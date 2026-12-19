@@ -271,3 +271,20 @@ def test_demo_pub_never_becomes_a_home_pub(wl_client, db_session):
     assert page.status_code == 200 and 'name="robots" content="noindex"' in page.text
     db_session.expire_all()
     assert db_session.get(User, user.id).home_pub_id is None
+
+
+def test_admin_area_stays_neutral_inside_a_bubble(wl_client, two_pubs):
+    """#336: /admin never wears a pub's look; the bubble itself survives the visit."""
+    from types import SimpleNamespace
+
+    wl_client.get("/pubs/irish-rover")
+    assert 'data-tenant="irish-rover"' in wl_client.get("/teams/").text
+    for path in ("/admin", "/admin/", "/admin/user"):
+        request = SimpleNamespace(state=SimpleNamespace(), scope={"session": {tenant.SESSION_KEY: "irish-rover"}},
+                                  url=SimpleNamespace(path=path), query_params={})
+        assert tenant.resolve(request) is None and request.state.tenant is None, path
+        assert request.scope["session"] == {tenant.SESSION_KEY: "irish-rover"}
+    # A path that only starts like it is not the admin area.
+    request = SimpleNamespace(state=SimpleNamespace(), scope={"session": {tenant.SESSION_KEY: "irish-rover"}},
+                              url=SimpleNamespace(path="/administration"), query_params={}, path_params={})
+    assert tenant.resolve(request) is not None

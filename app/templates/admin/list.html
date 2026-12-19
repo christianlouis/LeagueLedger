@@ -5,8 +5,8 @@
         <!-- Header -->
         <div class="flex flex-col md:flex-row justify-between items-start md:items-center mb-6">
             <div>
-                <h1 class="text-2xl font-bold text-irish-green">{{ display_name }}</h1>
-                <p class="text-gray-600">{{ _("Manage your %(name)s data", name=display_name.lower()) }}</p>
+                <h1 class="text-2xl font-bold text-irish-green">{{ _(display_name) }}</h1>
+                <p class="text-gray-600 text-sm">{% if q %}{{ _("%(total)s found for \"%(q)s\"", total=total_records, q=q) }}{% else %}{{ _("%(total)s in total. Tap a name to see everything and change it.", total=total_records) }}{% endif %}</p>
             </div>
             <div class="mt-4 md:mt-0">
                 <a href="/admin/{{ model_name }}/new" class="bg-kdq-gold hover:bg-kdq-gold-hover text-kdq-deep font-medium py-2 px-4 rounded-md transition">
@@ -15,6 +15,16 @@
             </div>
         </div>
         
+        {% if searchable or q %}
+        <form method="get" action="/admin/{{ model_name }}" class="flex flex-wrap gap-2 mb-4" role="search">
+            <label for="admin-q" class="sr-only">{{ _("Search") }}</label>
+            <input id="admin-q" type="search" name="q" value="{{ q }}" maxlength="100" placeholder="{{ _("Search this list ...") }}"
+                   class="flex-1 min-w-0 border border-kdq-rule rounded-md px-3 py-2">
+            <button type="submit" class="bg-irish-green text-white px-4 py-2 rounded-md font-semibold">{{ _("Search") }}</button>
+            {% if q %}<a href="/admin/{{ model_name }}" class="px-3 py-2 text-irish-green hover:underline">{{ _("Show all") }}</a>{% endif %}
+        </form>
+        {% endif %}
+
         <!-- Records Table -->
         <div class="overflow-x-auto">
             <table class="w-full border-collapse">
@@ -23,7 +33,7 @@
                         <th class="p-3 text-left">ID</th>
                         {% for column in columns %}
                             {% if column != 'id' %}
-                                <th class="p-3 text-left">{{ (column[:-3] if column in fk_labels and column.endswith('_id') else column)|replace('_', ' ')|title }}</th>
+                                <th class="p-3 text-left whitespace-nowrap">{% if column in column_labels %}{{ _(column_labels[column]) }}{% else %}{{ (column[:-3] if column in fk_labels and column.endswith('_id') else column)|replace('_', ' ')|title }}{% endif %}</th>
                             {% endif %}
                         {% endfor %}
                         <th class="p-3 text-center">{{ _("Actions") }}</th>
@@ -40,6 +50,10 @@
                                             <span class="text-gray-400" title="{{ _("Not set") }}">–</span>
                                         {% elif column in hidden_columns %}
                                             <span class="text-gray-400" title="{{ _("Hidden for safety. Open the record to change it.") }}">•••</span>
+                                        {% elif column == 'roles' %}
+                                            {% for role in record[column] %}<span class="inline-block bg-kdq-sage text-kdq-ink px-2 py-0.5 rounded-full text-xs mr-1">{{ _(role) }}</span>{% else %}<span class="text-gray-400">–</span>{% endfor %}
+                                        {% elif record[column].strftime is defined %}
+                                            <span class="whitespace-nowrap">{{ record[column].strftime('%d.%m.%Y %H:%M') }}</span>
                                         {% elif column in fk_labels %}
                                             <a href="/admin/{{ fk_labels[column].model }}/{{ record[column] }}" class="text-irish-green hover:underline">{{ fk_labels[column].labels.get(record[column], '#' ~ record[column])|truncate(40) }}</a>
                                         {% elif columns_info[column].foreign_key %}
@@ -50,6 +64,8 @@
                                             {% else %}
                                                 <span class="bg-red-100 text-red-800 px-2 py-1 rounded-full text-xs">{{ _("No") }}</span>
                                             {% endif %}
+                                        {% elif column == columns[1] %}
+                                            <a href="/admin/{{ model_name }}/{{ record.id }}" class="text-irish-green font-semibold hover:underline">{{ record[column]|string|truncate(50) }}</a>
                                         {% else %}
                                             {{ record[column]|string|truncate(50) }}
                                         {% endif %}
@@ -92,7 +108,7 @@
                 </div>
                 <div class="flex space-x-1">
                     {% if page > 1 %}
-                        <a href="?page={{ page - 1 }}&per_page={{ per_page }}" class="px-3 py-1 bg-gray-100 hover:bg-gray-200 rounded">
+                        <a href="?page={{ page - 1 }}&per_page={{ per_page }}{% if q %}&q={{ q|urlencode }}{% endif %}" class="px-3 py-1 bg-gray-100 hover:bg-gray-200 rounded">
                             {{ _("« Prev") }}
                         </a>
                     {% endif %}
@@ -101,7 +117,7 @@
                         {% if p == page %}
                             <span class="px-3 py-1 bg-irish-green text-white rounded">{{ p }}</span>
                         {% elif p <= 3 or p >= total_pages - 2 or (p >= page - 1 and p <= page + 1) %}
-                            <a href="?page={{ p }}&per_page={{ per_page }}" class="px-3 py-1 bg-gray-100 hover:bg-gray-200 rounded">
+                            <a href="?page={{ p }}&per_page={{ per_page }}{% if q %}&q={{ q|urlencode }}{% endif %}" class="px-3 py-1 bg-gray-100 hover:bg-gray-200 rounded">
                                 {{ p }}
                             </a>
                         {% elif p == 4 and page > 5 or p == total_pages - 3 and page < total_pages - 4 %}
@@ -110,7 +126,7 @@
                     {% endfor %}
                     
                     {% if page < total_pages %}
-                        <a href="?page={{ page + 1 }}&per_page={{ per_page }}" class="px-3 py-1 bg-gray-100 hover:bg-gray-200 rounded">
+                        <a href="?page={{ page + 1 }}&per_page={{ per_page }}{% if q %}&q={{ q|urlencode }}{% endif %}" class="px-3 py-1 bg-gray-100 hover:bg-gray-200 rounded">
                             {{ _("Next »") }}
                         </a>
                     {% endif %}
