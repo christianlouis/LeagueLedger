@@ -1,12 +1,11 @@
 {% extends "base.html" %}
 {% block content %}
 <div class="max-w-4xl mx-auto space-y-6">
-  <!-- User Welcome -->
-  <div class="bg-kdq-card rounded-lg shadow-sm p-6 border border-kdq-rule">
-    <h1 class="text-2xl md:text-3xl font-garamond text-irish-green mb-2">{{ _("Welcome, %(user_username)s!", user_username=user.username) }}</h1>
-    <p class="text-gray-600">{{ _("Here's your quiz league status") }}</p>
+  <!-- #326: the first screen says what to do next, not three counters -->
+  <div class="px-4 md:px-0">
+    <h1 class="text-2xl md:text-3xl font-garamond text-irish-green">{{ _("Welcome, %(user_username)s!", user_username=user.display_name) }}</h1>
   </div>
-  
+
   {% for item in open_requests %}
   <a href="/teams/{{ item.team_id }}#join-requests" class="block bg-kdq-card rounded-lg shadow-sm p-4 border-2 border-kdq-gold hover:bg-opacity-90">
     <span class="font-semibold">{{ _("%(count)s join request(s) for %(team)s", count=item.count, team=item.team) }}</span>
@@ -14,62 +13,69 @@
   </a>
   {% endfor %}
 
-  <!-- Stats Overview -->
-  <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
-    <div class="bg-kdq-card p-6 rounded-lg shadow-sm text-center border border-kdq-rule">
-      <i class="fas fa-users text-irish-green text-2xl mb-2"></i>
-      <h3 class="font-semibold text-lg mb-1">{{ _("Your Teams") }}</h3>
-      <p class="text-3xl font-bold">{{ team_count }}</p>
-    </div>
-    <div class="bg-kdq-card p-6 rounded-lg shadow-sm text-center border border-kdq-rule">
-      <i class="fas fa-calendar-check text-kdq-rust text-2xl mb-2"></i>
-      <h3 class="font-semibold text-lg mb-1">{{ _("Quiz nights played") }}</h3>
-      <p class="text-3xl font-bold">{{ night_count }}</p>
-    </div>
-    <div class="bg-kdq-card p-6 rounded-lg shadow-sm text-center border border-kdq-rule">
-      <i class="fas fa-trophy text-irish-green text-2xl mb-2"></i>
-      <h3 class="font-semibold text-lg mb-1">{{ _("Best place this season") }}</h3>
-      <p class="text-3xl font-bold">{% if best_rank %}{{ best_rank }}.{% else %}-{% endif %}</p>
-    </div>
-  </div>
-
-  <!-- Teams Section -->
+  {% if not user_teams %}
   <div class="bg-kdq-card p-6 rounded-lg shadow-sm border border-kdq-rule">
-    <div class="flex justify-between items-center mb-6">
-      <h2 class="text-xl md:text-2xl font-garamond font-semibold text-irish-green">{{ _("Your Teams") }}</h2>
-      <a href="/teams/" class="text-irish-green hover:underline">{{ _("All teams") }}</a>
-    </div>
-
-    {% if user_teams %}
-      <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
-        {% for team in user_teams %}
-          <div class="border rounded-lg p-4 hover:bg-gray-50">
-            <h3 class="font-medium">{{ team.name }}</h3>
-            {% if team.league_name %}<p class="text-xs text-gray-500 mb-2">{{ team.league_name }}</p>{% endif %}
-            <p class="text-sm">
-              {% if team.rank %}
-                {{ _("Place %(rank)s of %(total)s", rank=team.rank, total=team.table_size) }} · {{ _("%(points)s league points", points=team.league_points) }}
-              {% elif team.is_guest %}
-                {{ _("Guest in this season (no place yet)") }}
-              {% else %}
-                {{ _("No result in this season yet") }}
-              {% endif %}
-            </p>
-            <a href="/teams/{{ team.id }}" class="block w-full bg-irish-green bg-opacity-10 text-irish-green text-center mt-3 py-1 rounded">
-              {{ _("View Team") }}
-            </a>
-          </div>
-        {% endfor %}
-      </div>
-    {% else %}
-      <p class="text-gray-500 mb-4">{{ _("You haven't joined any teams yet.") }}</p>
-      <a href="/teams/" class="inline-block bg-kdq-gold text-kdq-deep py-2 px-4 rounded-md hover:bg-kdq-gold-hover transition font-semibold">
-        {{ _("Join a Team") }}
-      </a>
-    {% endif %}
+    <h2 class="text-xl font-garamond font-semibold text-irish-green mb-4">{{ _("Three steps and you are in the league") }}</h2>
+    <ol class="space-y-4">
+      <li class="flex gap-3">
+        <span class="shrink-0 w-8 h-8 rounded-full bg-irish-green text-white flex items-center justify-center font-bold">1</span>
+        <div class="flex-1">
+          <p class="font-semibold">{{ _("Find your team") }}</p>
+          <p class="text-sm text-gray-600 mb-3">{{ _("Join the team you play with, or start a new one.") }}</p>
+          <a href="/teams/" class="block text-center bg-kdq-gold text-kdq-deep py-3 px-4 rounded-md hover:bg-kdq-gold-hover font-semibold">{{ _("Find your team") }}</a>
+        </div>
+      </li>
+      <li class="flex gap-3 opacity-70">
+        <span class="shrink-0 w-8 h-8 rounded-full border border-irish-green text-irish-green flex items-center justify-center font-bold">2</span>
+        <div>
+          <p class="font-semibold">{{ _("Play the quiz") }}</p>
+          <p class="text-sm text-gray-600">{{ _("Your quizmaster enters the results after the quiz. You do not have to do anything.") }}</p>
+        </div>
+      </li>
+      <li class="flex gap-3 opacity-70">
+        <span class="shrink-0 w-8 h-8 rounded-full border border-irish-green text-irish-green flex items-center justify-center font-bold">3</span>
+        <div>
+          <p class="font-semibold">{{ _("Follow the table") }}</p>
+          <p class="text-sm text-gray-600">{{ _("Here you see your team's place after every quiz night.") }}</p>
+        </div>
+      </li>
+    </ol>
   </div>
+  {% else %}
+  {% for team in user_teams %}
+  <div class="bg-kdq-card p-6 rounded-lg shadow-sm border border-kdq-rule">
+    <div class="flex items-start justify-between gap-3">
+      <div class="min-w-0">
+        <h2 class="text-xl font-garamond font-semibold text-irish-green">{{ team.name }}</h2>
+        {% if team.league_name %}<p class="text-sm text-gray-600">{{ team.league_name }}</p>{% endif %}
+      </div>
+      {% if team.rank %}<p class="shrink-0 text-3xl font-bold text-irish-green">{{ team.rank }}.<span class="text-sm font-normal text-gray-600"> / {{ team.table_size }}</span></p>{% endif %}
+    </div>
+    <p class="text-sm mt-1">
+      {% if team.rank %}
+        {{ _("%(points)s league points", points=team.league_points) }} · {{ _("%(count)s quiz nights", count=team.nights) }}
+      {% elif team.is_guest %}
+        {{ _("Guest in this season (no place yet)") }}
+      {% else %}
+        {{ _("No result in this season yet") }}
+      {% endif %}
+    </p>
+    <a href="/teams/{{ team.id }}" class="block text-center bg-kdq-gold text-kdq-deep mt-4 py-3 px-4 rounded-md hover:bg-kdq-gold-hover font-semibold">{{ _("View Team") }}</a>
+  </div>
+  {% endfor %}
+  <p class="px-4 md:px-0 text-sm"><a href="/teams/" class="text-irish-green underline">{{ _("Join or start another team") }}</a></p>
+  {% endif %}
+
+  {% if next_night %}
+  <div class="bg-kdq-card p-6 rounded-lg shadow-sm border border-kdq-rule">
+    <h2 class="text-xl font-garamond font-semibold text-irish-green mb-1">{{ _("Next quiz night") }}</h2>
+    <p class="font-medium">{{ next_night.event_date.strftime("%d.%m.%Y") }}{% if next_night.event_date.strftime("%H:%M") != "00:00" %} · {{ next_night.event_date.strftime("%H:%M") }}{% endif %}{% if next_night.location %} · {{ next_night.location }}{% endif %}</p>
+    {% if user_teams %}<p class="text-sm text-gray-600 mt-1">{{ _("Tell the pub on your team's page whether you are coming.") }}</p>{% endif %}
+  </div>
+  {% endif %}
 
   <!-- Latest quiz nights of the user's teams -->
+  {% if recent_nights %}
   <div class="bg-kdq-card p-6 rounded-lg shadow-sm border border-kdq-rule">
     <h2 class="text-xl md:text-2xl font-garamond font-semibold text-irish-green mb-4">{{ _("Your latest quiz nights") }}</h2>
     {% if recent_nights %}
@@ -88,6 +94,7 @@
       <p class="text-gray-500 italic">{{ _("No quiz night with a result for your teams yet.") }}</p>
     {% endif %}
   </div>
+  {% endif %}
 
   <!-- Redeem a code (not in the bubble of a pub without QR codes) -->
   {% if qr_enabled() %}

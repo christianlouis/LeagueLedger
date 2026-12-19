@@ -68,7 +68,7 @@ async def show_leaderboard(
     if season in ("all", "week", "month"):
         timeframe, season = season, None
     # In a pub's bubble the table shows that pub's leagues only (app/tenant.py).
-    selected_league = scoped_selected_league(db, league_id)
+    selected_league = scoped_selected_league(db, league_id, user_id)
     leagues = scoped_active_leagues(db)
 
     window = standings_window(db, selected_league, timeframe, season, stage)

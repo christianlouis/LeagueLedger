@@ -1,53 +1,48 @@
 {% extends "base.html" %}
 {% block content %}
-<div class="max-w-4xl mx-auto">
-  <!-- Hero Section -->
+{# #327: one way in per state; the steps say what really happens (the quizmaster enters the results). #}
+<div class="max-w-4xl mx-auto px-4">
   <section class="w-full py-10 md:py-16 px-6 text-center bg-kdq-forest text-kdq-paper rounded-lg">
     <h1 class="text-4xl md:text-6xl font-bold text-kdq-paper mb-4">{{ _("PubQuiz League Tracker") }}</h1>
-    <p class="text-xl md:text-2xl mb-8 max-w-3xl mx-auto">{{ _("Track your team's triumphs across quiz nights and climb the leaderboard.") }}</p>
+    <p class="text-xl md:text-2xl mb-8 max-w-3xl mx-auto">{{ _("Your pub quiz as a league: every quiz night counts for the table.") }}</p>
     <div class="flex flex-col sm:flex-row justify-center gap-4">
-      <a href="/teams/" class="bg-kdq-gold text-kdq-deep font-semibold px-6 py-3 rounded-md shadow-md hover:bg-kdq-gold-hover transition">{{ _("Join a Team") }}</a>
-      <a href="/dashboard" class="border-2 border-kdq-paper border-opacity-60 text-kdq-paper font-semibold px-6 py-3 rounded-md hover:bg-kdq-paper hover:bg-opacity-10 transition">{{ _("My Dashboard") }}</a>
+      {% if user and has_team %}
+        <a href="/dashboard/" class="bg-kdq-gold text-kdq-deep font-semibold px-6 py-3 rounded-md shadow-md hover:bg-kdq-gold-hover transition">{{ _("See how my team is doing") }}</a>
+      {% elif user %}
+        <a href="/teams/" class="bg-kdq-gold text-kdq-deep font-semibold px-6 py-3 rounded-md shadow-md hover:bg-kdq-gold-hover transition">{{ _("Find your team") }}</a>
+      {% else %}
+        <a href="/register" class="bg-kdq-gold text-kdq-deep font-semibold px-6 py-3 rounded-md shadow-md hover:bg-kdq-gold-hover transition">{{ _("Join with your team") }}</a>
+        <a href="/auth/login" class="border-2 border-kdq-paper border-opacity-60 text-kdq-paper font-semibold px-6 py-3 rounded-md hover:bg-kdq-paper hover:bg-opacity-10 transition">{{ _("Log In") }}</a>
+      {% endif %}
     </div>
   </section>
-  
-  <!-- Features -->
-  <section class="w-full py-12 bg-kdq-card border border-kdq-rule rounded-lg my-8">
-    <div class="container mx-auto px-4">
-      <h2 class="text-3xl font-bold text-irish-green text-center mb-10">{{ _("How It Works") }}</h2>
-      <div class="grid grid-cols-1 md:grid-cols-3 gap-8">
-        <div class="flex flex-col items-center text-center">
-          <div class="bg-cream-white p-4 rounded-full mb-4">
-            <i class="fas fa-users text-irish-green text-3xl"></i>
-          </div>
-          <h3 class="text-xl font-semibold mb-2">{{ _("Create or Join Teams") }}</h3>
-          <p>{{ _("Join existing quiz teams or create your own to start competing.") }}</p>
-        </div>
-        
-        <div class="flex flex-col items-center text-center">
-          <div class="bg-cream-white p-4 rounded-full mb-4">
-            <i class="fas fa-qrcode text-irish-green text-3xl"></i>
-          </div>
-          <h3 class="text-xl font-semibold mb-2">{{ _("Scan QR Codes") }}</h3>
-          <p>{{ _("Earn points by scanning QR codes distributed by quiz masters.") }}</p>
-        </div>
-        
-        <div class="flex flex-col items-center text-center">
-          <div class="bg-cream-white p-4 rounded-full mb-4">
-            <i class="fas fa-trophy text-irish-green text-3xl"></i>
-          </div>
-          <h3 class="text-xl font-semibold mb-2">{{ _("Climb the Leaderboard") }}</h3>
-          <p>{{ _("Track your progress and compete to be the top team in the league.") }}</p>
-        </div>
-      </div>
-    </div>
+
+  {% if pubs %}
+  <section class="w-full p-6 bg-kdq-card border border-kdq-rule rounded-lg my-6">
+    <h2 class="text-2xl font-bold text-irish-green mb-3">{{ _("Where do you play?") }}</h2>
+    <ul class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+      {% for pub in pubs %}
+      <li><a href="/pubs/{{ pub.slug }}" class="flex items-center justify-between gap-3 min-h-[44px] px-4 py-3 rounded-md border border-kdq-rule bg-white font-semibold hover:bg-kdq-paper">
+        <span>{{ pub.name }}{% if pub.city %}<span class="font-normal text-gray-600"> · {{ pub.city }}</span>{% endif %}</span><span aria-hidden="true">→</span></a></li>
+      {% endfor %}
+    </ul>
   </section>
-  
-  <!-- Call to Action -->
-  <section class="w-full py-12 bg-irish-green rounded-lg shadow-md my-8 text-center">
-    <h2 class="text-3xl font-bold text-white mb-4">{{ _("Ready to Join the League?") }}</h2>
-    <p class="text-white text-xl mb-6">{{ _("Get started now and track your pub quiz achievements!") }}</p>
-    <a href="/register" class="bg-golden-ale text-black-stout font-semibold px-8 py-3 rounded-md shadow-md hover:bg-kdq-gold-hover transition">{{ _("Sign Up Now") }}</a>
+  {% endif %}
+
+  <section class="w-full p-6 bg-kdq-card border border-kdq-rule rounded-lg my-6">
+    <h2 class="text-2xl font-bold text-irish-green mb-4">{{ _("How It Works") }}</h2>
+    <ol class="space-y-4">
+      {% for title, text in [
+        (_("Find your team"), _("Create an account and join your quiz team, or start a new one.")),
+        (_("Play the quiz"), _("Your quizmaster enters the results after the quiz. You do not have to do anything.")),
+        (_("Follow the table"), _("After every quiz night you see your team's place in the league.")),
+      ] %}
+      <li class="flex gap-3">
+        <span class="shrink-0 w-8 h-8 rounded-full bg-irish-green text-white flex items-center justify-center font-bold">{{ loop.index }}</span>
+        <div><p class="font-semibold">{{ title }}</p><p class="text-gray-600">{{ text }}</p></div>
+      </li>
+      {% endfor %}
+    </ol>
   </section>
 </div>
 {% endblock %}

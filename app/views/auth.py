@@ -969,9 +969,10 @@ async def update_username(
             {"request": request, "user": user, "error": "An error occurred while updating your username"}
         )
 
-def _profile_message(request: Request, message: str) -> RedirectResponse:
+def _profile_message(request: Request, message: str, error: bool = False) -> RedirectResponse:
     text = quote_plus(translate(message, request_language(request)))
-    return RedirectResponse(f"/auth/profile?message={text}", status_code=HTTP_303_SEE_OTHER)
+    key = "error" if error else "message"
+    return RedirectResponse(f"/auth/profile?{key}={text}", status_code=HTTP_303_SEE_OTHER)
 
 
 def _session_user(request: Request, db: Session) -> Optional[User]:
@@ -1007,6 +1008,50 @@ async def update_display_name(
     if clean is None:
         return _profile_message(request, "Display name removed. Public tables show your username again.")
     return _profile_message(request, "Display name saved.")
+
+
+@router.post("/save-profile", response_class=HTMLResponse)
+async def save_profile(
+    request: Request,
+    display_name: str = Form("", max_length=200),
+    language: str = Form("", max_length=10),
+    pub_id: str = Form("", max_length=12),
+    has_home_pub: str = Form("", max_length=1),
+    night_mail: str = Form("", max_length=5),
+    db: Session = Depends(get_db),
+):
+    """One form, one button (#328): name, language, home pub and the mail after the quiz night."""
+    from .. import tenant
+    from ..night_mail import set_opt_in
+    from ..player_privacy import validate_display_name
+
+    user = _session_user(request, db)
+    if user is None:
+        return RedirectResponse("/auth/login", status_code=HTTP_303_SEE_OTHER)
+    clean, error = validate_display_name(display_name, db=db, user=user)
+    if error:
+        return _profile_message(request, error, error=True)
+    choices = {str(pub.id): pub for pub in home_pub_choices(db, user)}
+    if has_home_pub and pub_id and pub_id not in choices:
+        return _profile_message(request, "Please choose a pub from the list.", error=True)
+    if language and not set_user_language(request, user, language):
+        return _profile_message(request, "Please choose a language from the list.", error=True)
+    user.chosen_display_name = clean
+    if has_home_pub:
+        pub = choices.get(pub_id)
+        if (pub.id if pub is not None else None) != user.home_pub_id:
+            user.home_pub_id = pub.id if pub is not None else None
+            if pub is not None:
+                request.session[tenant.SESSION_KEY] = pub.slug
+                request.session.pop("tenant_off", None)
+            else:
+                request.session.pop(tenant.SESSION_KEY, None)
+                request.session["tenant_off"] = True
+    wants_mail = night_mail == "1"
+    if wants_mail != bool(user.night_mail_opt_in):  # a consent record only when it changes
+        set_opt_in(user, wants_mail, source="profile")
+    db.commit()
+    return _profile_message(request, "Profile saved.")
 
 
 @router.post("/update-language", response_class=HTMLResponse)

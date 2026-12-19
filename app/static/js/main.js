@@ -277,3 +277,37 @@ document.addEventListener('DOMContentLoaded', () => {
   if ('ResizeObserver' in window) new ResizeObserver(report).observe(document.body);
   window.addEventListener('load', report);
 });
+
+/**
+ * List filter: <input data-filter="#list-id"> hides the entries of that list whose
+ * data-filter-text does not contain what was typed; [data-filter-empty] inside the
+ * list shows when nothing is left.
+ */
+document.addEventListener('input', (e) => {
+  const el = e.target;
+  if (!(el instanceof HTMLInputElement) || !el.dataset.filter) return;
+  const list = document.querySelector(el.dataset.filter);
+  if (!list) return;
+  const needle = el.value.trim().toLowerCase();
+  let shown = 0;
+  list.querySelectorAll('[data-filter-text]').forEach((row) => {
+    const hit = !needle || row.dataset.filterText.toLowerCase().includes(needle);
+    row.classList.toggle('hidden', !hit);
+    if (hit) shown += 1;
+  });
+  const empty = list.querySelector('[data-filter-empty]');
+  if (empty) empty.classList.toggle('hidden', shown > 0);
+});
+
+/** A link to something inside a folded <details> opens it (e.g. /auth/profile#connected-logins). */
+function openDetailsForHash() {
+  if (!window.location.hash) return;
+  let target = null;
+  try { target = document.querySelector(window.location.hash); } catch (err) { return; }
+  for (let el = target; el; el = el.parentElement) {
+    if (el.tagName === 'DETAILS') el.open = true;
+  }
+  if (target) target.scrollIntoView();
+}
+document.addEventListener('DOMContentLoaded', openDetailsForHash);
+window.addEventListener('hashchange', openDetailsForHash);

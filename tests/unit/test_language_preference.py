@@ -233,7 +233,10 @@ def test_profile_language_select(client, db_factory):
     user_id = add_user(db_factory, language="de")
     forge_session(client, user_id=user_id)
     profile = client.get("/auth/profile")
-    assert 'name="language"' in profile.text and 'action="/auth/update-language"' in profile.text
+    assert 'name="language"' in profile.text and 'action="/auth/save-profile"' in profile.text
+    saved = client.post("/auth/save-profile", data={"language": "de", "display_name": ""}, headers={"Origin": ORIGIN})
+    assert saved.status_code == 303 and "/auth/profile?message=" in saved.headers["location"]
+    assert stored_language(db_factory, user_id) == "de"
     response = client.post("/auth/update-language", data={"language": "en"}, headers={"Origin": ORIGIN})
     assert response.status_code == 303
     assert "Language+saved." in response.headers["location"]

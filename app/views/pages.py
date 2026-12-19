@@ -27,10 +27,18 @@ def index(request: Request, db: Session = Depends(get_db)):
     if user_id:
         user = db.query(models.User).get(user_id)
     
+    # #327: the way in is the pub you play at. Demo pubs stay out of the list.
+    pubs = (db.query(models.Pub)
+            .filter(models.Pub.is_active == True, models.Pub.is_demo != True)  # noqa: E712
+            .order_by(models.Pub.name).all())
+    has_team = bool(user_id and db.query(models.TeamMembership.id)
+                    .filter(models.TeamMembership.user_id == user_id).first())
     return templates.TemplateResponse("index.html", {
         "request": request, 
         "now": datetime.now,
-        "user": user
+        "user": user,
+        "pubs": pubs,
+        "has_team": has_team,
     })
 
 @router.get("/about", response_class=HTMLResponse)

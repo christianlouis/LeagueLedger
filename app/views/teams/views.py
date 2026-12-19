@@ -14,9 +14,10 @@ from . import utils
 def list_teams_view(request: Request, db: Session):
     """Render the teams list view"""
     league_id = request.query_params.get("league_id")
-    selected_league = scoped_selected_league(db, parse_league_id(league_id))
+    selected_league = scoped_selected_league(db, parse_league_id(league_id), request.session.get("user_id"))
     leagues = scoped_active_leagues(db)
-    teams = db.query(Team).filter(Team.league_id == selected_league.id).all()
+    teams = (db.query(Team).filter(Team.league_id == selected_league.id, Team.is_active != False)  # noqa: E712
+             .order_by(Team.name).all())
     
     # Get the user's teams to highlight teams they're already in
     user_team_ids = []
