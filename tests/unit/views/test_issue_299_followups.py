@@ -453,8 +453,42 @@ def test_admin_lists_show_names_instead_of_raw_ids_and_null(client, db, world):
     assert f'href="/admin/team/{world["bears"]}"' in page.text and ">Quizzly Bears</a>" in page.text
     assert "FK:" not in page.text and "NULL" not in page.text
     users = client.get("/admin/user")
-    assert users.status_code == 200 and "•••" in users.text  # password hashes stay out of the list
+    # The list shows what matters; password hashes stay out of it (#335).
+    assert users.status_code == 200 and "hashed_password" not in users.text and "Hashed Password" not in users.text
     assert "NULL" not in users.text
+
+
+def test_admin_start_is_sorted_by_task_and_keeps_raw_data_folded(client, db, world):
+    """#334: tasks first, raw tables in a folded block, the old numbers under /admin/stats."""
+    login(client, world["boss"])
+    home = client.get("/admin/", headers={"accept-language": "en"})
+    assert home.status_code == 200
+    text = home.text
+    assert "What do you want to do?" in text
+    for href in ("/quizmaster/setup", "/admin/pubs", "/admin/user", "/admin/leagues", "/admin/audit"):
+        assert f'href="{href}"' in text, href
+    assert text.index("What do you want to do?") < text.index('id="raw-data"')
+    assert '<details id="raw-data"' in text and 'href="/admin/stats"' in text
+    assert client.get("/admin/stats").status_code == 200
+    login(client, world["anna"])
+    assert client.get("/admin/stats").status_code == 403
+
+
+def test_admin_user_list_can_be_searched_and_shows_roles(client, db, world):
+    """#335: find a person by name or e-mail; wildcards in the search are literal."""
+    db.add_all([User(username=f"player{n:02d}", email=f"p{n}@example.com", hashed_password="x") for n in range(12)])
+    db.commit()
+    login(client, world["boss"])
+    page = client.get("/admin/user", headers={"accept-language": "en"}).text
+    assert 'name="q"' in page and "Roles" in page and "Admin</span>" in page
+    found = client.get("/admin/user?q=ANNA", headers={"accept-language": "en"}).text
+    assert ">anna</a>" in found and "player00" not in found and "Team captain" in found
+    by_mail = client.get("/admin/user?q=p7@example").text
+    assert "player07" in by_mail and "player08" not in by_mail
+    assert "player0" not in client.get("/admin/user?q=%25").text  # "%" is not a wildcard
+    # The search term travels with the page links.
+    paged = client.get("/admin/user?q=player&per_page=5").text
+    assert "page=2&per_page=5&q=player" in paged
 
 
 def test_admin_list_pages_are_in_a_fixed_order(client, db, world):

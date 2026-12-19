@@ -5,7 +5,7 @@ Admin interface for managing database records.
 from fastapi import APIRouter, Depends, Request, Form, HTTPException, Query
 from fastapi.responses import HTMLResponse, RedirectResponse
 from sqlalchemy.orm import Session
-from sqlalchemy import inspect, func, desc, text
+from sqlalchemy import inspect, func, desc, text, String, Enum, or_
 import json
 from typing import Dict, Any, List, Type, Optional
 import inspect as py_inspect
@@ -20,7 +20,7 @@ from ..models import (
     User, League, Team, TeamMembership, QRCode, QRSet, TeamAchievement, Event,
     OAuthAccount, TeamJoinRequest, EventAttendee, UserPoints, QRRedemption,
     EventResult, LeagueQuizmaster, EventPlayer, SheetCheckin, VenuePublican, EventChange, LeagueChange, PubPublican,
-    NightMailDelivery, TableBooking,
+    NightMailDelivery, TableBooking, Pub, Invitation,
 )
 from .. import admin_audit, bookings
 from ..templates_config import templates
@@ -35,20 +35,64 @@ MODELS = {
     'user': (User, "Users"),
     'league': (League, "Leagues"),
     'team': (Team, "Teams"),
-    'team_membership': (TeamMembership, "Team Memberships"),
+    'team_membership': (TeamMembership, "Team members"),
     'qr_code': (QRCode, "QR Codes"),
     'qr_set': (QRSet, "QR Sets"),
-    'team_achievement': (TeamAchievement, "Team Achievements"),
-    'event': (Event, "Events"),
-    'event_result': (EventResult, "Event Results"),
-    'league_quizmaster': (LeagueQuizmaster, "League Quizmasters"),
-    'venue_publican': (VenuePublican, "Venue Publicans"),
-    'oauth_account': (OAuthAccount, "OAuth Accounts"),
-    'team_join_request': (TeamJoinRequest, "Team Join Requests"),
-    'event_attendee': (EventAttendee, "Event Attendees"),
-    'user_points': (UserPoints, "User Points"),
-    'qr_redemption': (QRRedemption, "QR Redemptions (audit)"),
+    'team_achievement': (TeamAchievement, "Team achievements"),
+    'event': (Event, "Quiz nights"),
+    'event_result': (EventResult, "Results per team"),
+    'league_quizmaster': (LeagueQuizmaster, "Quizmaster roles"),
+    'venue_publican': (VenuePublican, "Publican roles (per league)"),
+    'oauth_account': (OAuthAccount, "Connected logins"),
+    'team_join_request': (TeamJoinRequest, "Join requests"),
+    'event_attendee': (EventAttendee, "Night attendance"),
+    'user_points': (UserPoints, "Player points"),
+    'qr_redemption': (QRRedemption, "QR redemptions (log)"),
 }
+
+# #335: what a list shows. Without an entry every column (masked where needed).
+LIST_COLUMNS = {
+    'user': ["username", "email", "is_active", "is_verified", "last_login"],
+    'league': ["name", "slug", "is_active", "pub_id", "created_at"],
+    'team': ["name", "league_id", "owner_id", "is_open", "is_active", "created_at"],
+    'event': ["event_date", "name", "location", "league_id", "status", "quizmaster_name"],
+    'event_result': ["event_id", "team_id", "rank", "quiz_points", "league_points"],
+    'qr_code': ["code", "points", "league_id", "event_id", "is_active"],
+}
+SEARCH_MIN_ROWS = 10
+
+# #335: column headings a person understands. Anything else: the column name in title case.
+COLUMN_LABELS = {
+    "username": "Name", "email": "E-mail", "is_active": "Active", "is_verified": "E-mail confirmed",
+    "is_admin": "Admin", "last_login": "Last login", "name": "Name", "slug": "Short name",
+    "pub_id": "Pub", "league_id": "League", "team_id": "Team", "user_id": "Person", "owner_id": "Founder",
+    "event_id": "Quiz night", "created_at": "Created", "is_open": "Open to join", "event_date": "Date",
+    "location": "Pub", "status": "Status", "quizmaster_name": "Quizmaster", "rank": "Rank",
+    "quiz_points": "Quiz points", "league_points": "League points", "code": "Code", "points": "Points",
+    "roles": "Roles",
+}
+
+
+def user_roles(db: Session, user_ids: List[int]) -> Dict[int, List[str]]:
+    """#335: the roles of the users on this page, as English msgids. One query per role table."""
+    roles: Dict[int, List[str]] = {user_id: [] for user_id in user_ids}
+    if not user_ids:
+        return roles
+    checks = [
+        ("Admin", db.query(User.id).filter(User.id.in_(user_ids), User.is_admin == True)),  # noqa: E712
+        ("Publican", db.query(PubPublican.user_id).filter(PubPublican.user_id.in_(user_ids))),
+        ("Publican", db.query(VenuePublican.user_id).filter(VenuePublican.user_id.in_(user_ids))),
+        ("Quizmaster", db.query(LeagueQuizmaster.user_id).filter(LeagueQuizmaster.user_id.in_(user_ids))),
+        ("Team captain", db.query(TeamMembership.user_id).filter(
+            TeamMembership.user_id.in_(user_ids),
+            (TeamMembership.is_admin == True) | (TeamMembership.is_captain == True))),  # noqa: E712
+        ("Player", db.query(TeamMembership.user_id).filter(TeamMembership.user_id.in_(user_ids))),
+    ]
+    for label, query in checks:
+        for (user_id,) in query.distinct():
+            if label not in roles[user_id] and not (label == "Player" and "Team captain" in roles[user_id]):
+                roles[user_id].append(label)
+    return roles
 
 # Rows that are role grants: creating/deleting them is logged as a grant/revoke.
 ROLE_MODELS = {'league_quizmaster', 'venue_publican'}
@@ -311,26 +355,64 @@ def get_relationships(model_class: Type[Base]) -> Dict[str, str]:
             relationships[name] = rel.prop.target.name
     return relationships
 
+def admin_open_points(db: Session) -> Dict[str, Any]:
+    """#334: what is waiting for the admin. Small counts and the rows behind them."""
+    now = datetime.utcnow()
+    pubs = db.query(Pub).filter(Pub.is_active == True, Pub.is_demo == False).order_by(Pub.name).all()  # noqa: E712
+    with_publican = {pub_id for (pub_id,) in db.query(PubPublican.pub_id).distinct()}
+    open_invitations = (
+        db.query(func.count(Invitation.id))
+        .filter(Invitation.accepted_at == None, Invitation.revoked_at == None, Invitation.expires_at > now)  # noqa: E711
+        .scalar() or 0
+    )
+    drafts = (
+        db.query(Event).filter(Event.status == "draft").order_by(Event.event_date.desc()).limit(5).all()
+    )
+    return {
+        "pubs_without_publican": [pub for pub in pubs if pub.id not in with_publican][:5],
+        "open_invitations": open_invitations,
+        "draft_nights": drafts,
+    }
+
+
 @router.get("/", response_class=HTMLResponse)
 @require_admin(redirect_url="/auth/login?next=/admin/")
 async def admin_home(request: Request, db: Session = Depends(get_db)):
-    """Admin dashboard home."""
-    # Get statistics
-    user_stats = get_user_statistics(db)
-    team_stats = get_team_statistics(db)
-    event_stats = get_event_statistics(db)
-    system_health = get_system_health(db)
-    
+    """#334: the admin start, sorted by what an admin wants to do."""
+    week_ago = datetime.utcnow() - timedelta(days=7)
+    numbers = {
+        "pubs": db.query(Pub).filter(Pub.is_active == True, Pub.is_demo == False).count(),  # noqa: E712
+        "leagues": db.query(League).filter(League.is_active == True).count(),  # noqa: E712
+        "teams": db.query(Team).filter(Team.is_active == True).count(),  # noqa: E712
+        "users": db.query(User).count(),
+        "new_users": db.query(User).filter(User.created_at >= week_ago).count(),
+    }
     return templates.TemplateResponse(
-        "admin/dashboard.html", 
+        "admin/home.html",
         {
-            "request": request, 
+            "request": request,
             "user": request.user,
-            "user_stats": user_stats,
-            "team_stats": team_stats,
-            "event_stats": event_stats,
-            "system_health": system_health
-        }
+            "numbers": numbers,
+            "open_points": admin_open_points(db),
+            "models": [(key, name) for key, (_, name) in MODELS.items()],
+        },
+    )
+
+
+@router.get("/stats", response_class=HTMLResponse)
+@require_admin(redirect_url="/auth/login?next=/admin/stats")
+async def admin_stats(request: Request, db: Session = Depends(get_db)):
+    """The numbers and charts (the admin start until #334)."""
+    return templates.TemplateResponse(
+        "admin/dashboard.html",
+        {
+            "request": request,
+            "user": request.user,
+            "user_stats": get_user_statistics(db),
+            "team_stats": get_team_statistics(db),
+            "event_stats": get_event_statistics(db),
+            "system_health": get_system_health(db),
+        },
     )
 
 @router.get("/models", response_class=HTMLResponse)
@@ -350,7 +432,8 @@ async def list_records(
     request: Request, 
     model_name: str, 
     page: int = Query(1, ge=1),
-    per_page: int = Query(10, ge=5, le=100),
+    per_page: int = Query(25, ge=5, le=100),
+    q: str = Query("", max_length=100),
     db: Session = Depends(get_db)
 ):
     """List records for a model with pagination."""
@@ -358,21 +441,31 @@ async def list_records(
         raise HTTPException(status_code=404, detail=f"Model {model_name} not found")
     
     model_class, display_name = MODELS[model_name]
-    
+    columns_info = get_model_info(model_class)
+    mapper = inspect(model_class)
+
+    # #335: search over the text columns, e.g. a name or an e-mail address.
+    q = " ".join((q or "").split())[:100]
+    query = db.query(model_class)
+    text_columns = [column for column in mapper.columns
+                    if isinstance(column.type, String) and not isinstance(column.type, Enum) and not any(part in column.key.lower() for part in HIDDEN_PARTS)]
+    if q and text_columns:
+        needle = "%" + q.lower().replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_") + "%"
+        query = query.filter(or_(*[func.lower(column).like(needle, escape="\\") for column in text_columns]))
+    all_records = db.query(model_class).count()
+
     # Get total count for pagination
-    total_records = db.query(model_class).count()
+    total_records = query.count()
     total_pages = (total_records + per_page - 1) // per_page
     
     # Get records with pagination
     # A fixed order, otherwise Postgres may repeat or skip rows between pages.
-    primary_key = inspect(model_class).primary_key[0]
-    records = db.query(model_class).order_by(primary_key).offset((page - 1) * per_page).limit(per_page).all()
+    primary_key = mapper.primary_key[0]
+    records = query.order_by(primary_key).offset((page - 1) * per_page).limit(per_page).all()
     
-    # Get column information
-    columns_info = get_model_info(model_class)
-    
-    # Prepare column names for display
-    column_names = list(columns_info.keys())
+    # The list shows the columns that matter; the record page has them all.
+    shown = [column for column in LIST_COLUMNS.get(model_name, []) if column in columns_info]
+    column_names = ["id"] + shown if shown and "id" in columns_info else (shown or list(columns_info.keys()))
     
     # Extract values for each record
     records_data = []
@@ -381,6 +474,13 @@ async def list_records(
         for col in column_names:
             record_data[col] = getattr(record, col)
         records_data.append(record_data)
+
+    if model_name == "user":
+        roles = user_roles(db, [row["id"] for row in records_data])
+        for row in records_data:
+            row["roles"] = roles.get(row["id"], [])
+        column_names = [col for col in column_names if col != "is_admin"]
+        column_names.insert(min(3, len(column_names)), "roles")
     
     return templates.TemplateResponse(
         "admin/list.html", 
@@ -397,6 +497,9 @@ async def list_records(
             "per_page": per_page,
             "total_pages": total_pages,
             "total_records": total_records,
+            "q": q,
+            "column_labels": COLUMN_LABELS,
+            "searchable": bool(text_columns) and all_records >= SEARCH_MIN_ROWS,
             "csrf_token": get_csrf_token(request),
             "user": request.user  # Add user to the context
         }

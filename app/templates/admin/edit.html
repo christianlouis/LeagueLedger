@@ -4,7 +4,7 @@
     <div class="bg-kdq-card rounded-lg shadow-sm p-6 border border-kdq-rule">
         <!-- Header -->
         <h1 class="text-2xl font-bold text-irish-green mb-6">
-            {% if is_new %}{{ _("Create") }}{% else %}{{ _("Edit") }}{% endif %} {{ display_name[:-1] if display_name.endswith('s') else display_name }}
+            {{ _(display_name) }}: {% if is_new %}{{ _("Create") }}{% else %}{{ _("Edit") }}{% endif %}
         </h1>
         
         <!-- Form -->
@@ -93,7 +93,7 @@
     <!-- Back links -->
     <div class="mt-6 text-center">
         <a href="/admin/{{ model_name }}" class="text-irish-green hover:underline mr-4">
-            <i class="fas fa-list mr-1"></i> {{ _("Back to %(display_name)s", display_name=display_name) }}
+            <i class="fas fa-list mr-1"></i> {{ _("Back to %(display_name)s", display_name=_(display_name)) }}
         </a>
         <a href="/admin/" class="text-irish-green hover:underline">
             <i class="fas fa-tachometer-alt mr-1"></i> {{ _("Back to Admin Dashboard") }}

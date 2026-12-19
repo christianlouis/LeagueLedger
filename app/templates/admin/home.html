@@ -1,0 +1,68 @@
+{% extends "base.html" %}
+{% block title %}{{ _("Admin") }}{% endblock %}
+{% block content %}
+{% set tile = "flex items-start gap-3 border border-kdq-rule rounded-md px-4 py-3 bg-kdq-card hover:bg-kdq-sage transition" %}
+<div class="max-w-4xl mx-auto px-1 md:px-4 space-y-6">
+  <div>
+    <h1 class="text-2xl font-bold text-irish-green">{{ _("What do you want to do?") }}</h1>
+    <p class="text-gray-600 text-sm">{{ _("Admin: pubs, people and leagues of the whole platform.") }}</p>
+  </div>
+
+  {% set points = open_points %}
+  {% if points.pubs_without_publican or points.open_invitations or points.draft_nights %}
+  <section id="open-points" class="border border-kdq-gold rounded-lg bg-kdq-card p-4">
+    <h2 class="font-bold text-irish-green mb-2"><i class="fas fa-bell mr-1"></i> {{ _("Waiting for you") }}</h2>
+    <ul class="space-y-2 text-sm">
+      {% for pub in points.pubs_without_publican %}
+      <li><a class="text-irish-green font-semibold hover:underline" href="/admin/pubs/{{ pub.id }}">{{ _("%(pub)s has no publican yet", pub=pub.name) }}</a>
+        <span class="text-gray-600">· {{ _("Invite one so the pub can run its quiz itself.") }}</span></li>
+      {% endfor %}
+      {% if points.open_invitations %}
+      <li><a class="text-irish-green font-semibold hover:underline" href="/admin/pubs">{% if points.open_invitations == 1 %}{{ _("1 invitation is still open") }}{% else %}{{ _("%(num)s invitations are still open", num=points.open_invitations) }}{% endif %}</a>
+        <span class="text-gray-600">· {{ _("Remind the people or send a new link.") }}</span></li>
+      {% endif %}
+      {% for night in points.draft_nights %}
+      <li><a class="text-irish-green font-semibold hover:underline" href="/quizmaster/events/{{ night.id }}/edit">{{ _("Draft, not published: %(night)s", night=night.name) }}</a>
+        <span class="text-gray-600">· {{ night.event_date.strftime('%d.%m.%Y') }}{% if night.location %}, {{ night.location }}{% endif %}</span></li>
+      {% endfor %}
+    </ul>
+  </section>
+  {% endif %}
+
+  <section class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+    <a class="{{ tile }}" href="/quizmaster/setup"><i class="fas fa-magic text-irish-green mt-1 w-5 text-center"></i>
+      <span><span class="block font-semibold text-irish-green">{{ _("Set up a new pub") }}</span><span class="block text-sm text-gray-600">{{ _("Pub, league, season and quiz nights, step by step.") }}</span></span></a>
+    <a class="{{ tile }}" href="/admin/pubs"><i class="fas fa-store text-irish-green mt-1 w-5 text-center"></i>
+      <span><span class="block font-semibold text-irish-green">{{ _("Pubs and publicans") }}</span><span class="block text-sm text-gray-600">{{ _("Who runs which pub, subscription, leagues of a pub.") }}</span></span></a>
+    <a class="{{ tile }}" href="/admin/user"><i class="fas fa-user text-irish-green mt-1 w-5 text-center"></i>
+      <span><span class="block font-semibold text-irish-green">{{ _("Find a person") }}</span><span class="block text-sm text-gray-600">{{ _("Search by name or e-mail, unlock or correct an account.") }}</span></span></a>
+    <a class="{{ tile }}" href="/admin/leagues"><i class="fas fa-trophy text-irish-green mt-1 w-5 text-center"></i>
+      <span><span class="block font-semibold text-irish-green">{{ _("Leagues and seasons") }}</span><span class="block text-sm text-gray-600">{{ _("Points, rounds, season dates, quizmasters.") }}</span></span></a>
+    <a class="{{ tile }}" href="/quizmaster/"><i class="fas fa-clipboard-list text-irish-green mt-1 w-5 text-center"></i>
+      <span><span class="block font-semibold text-irish-green">{{ _("Enter or correct a quiz night") }}</span><span class="block text-sm text-gray-600">{{ _("The same place the quizmasters use.") }}</span></span></a>
+    <a class="{{ tile }}" href="/admin/audit"><i class="fas fa-history text-irish-green mt-1 w-5 text-center"></i>
+      <span><span class="block font-semibold text-irish-green">{{ _("Who changed what?") }}</span><span class="block text-sm text-gray-600">{{ _("The audit log of all admin and role changes.") }}</span></span></a>
+  </section>
+
+  <section class="grid grid-cols-2 sm:grid-cols-4 gap-3 text-center">
+    <a href="/admin/pubs" class="border border-kdq-rule rounded-md py-3 bg-kdq-card hover:bg-kdq-sage"><span class="block text-2xl font-bold text-irish-green">{{ numbers.pubs }}</span><span class="text-sm text-gray-600">{{ _("Pubs") }}</span></a>
+    <a href="/admin/leagues" class="border border-kdq-rule rounded-md py-3 bg-kdq-card hover:bg-kdq-sage"><span class="block text-2xl font-bold text-irish-green">{{ numbers.leagues }}</span><span class="text-sm text-gray-600">{{ _("Leagues") }}</span></a>
+    <a href="/admin/team" class="border border-kdq-rule rounded-md py-3 bg-kdq-card hover:bg-kdq-sage"><span class="block text-2xl font-bold text-irish-green">{{ numbers.teams }}</span><span class="text-sm text-gray-600">{{ _("Teams") }}</span></a>
+    <a href="/admin/user" class="border border-kdq-rule rounded-md py-3 bg-kdq-card hover:bg-kdq-sage"><span class="block text-2xl font-bold text-irish-green">{{ numbers.users }}</span><span class="block text-sm text-gray-600">{{ _("People") }}</span>{% if numbers.new_users %}<span class="block text-xs text-gray-600">{{ _("%(num)s new this week", num=numbers.new_users) }}</span>{% endif %}</a>
+  </section>
+
+  <details id="raw-data" class="border border-kdq-rule rounded-md bg-kdq-card px-4 py-2">
+    <summary class="cursor-pointer py-2 font-semibold text-irish-green">{{ _("For professionals: raw data and statistics") }}</summary>
+    <p class="text-sm text-gray-600 mb-3">{{ _("Every table of the database, row by row. You rarely need this: the pages above do the same with guard rails.") }}</p>
+    <div class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-2 mb-3">
+      {% for model_key, display_name in models %}
+      <a href="/admin/{{ model_key }}" class="text-irish-green hover:underline py-1">{{ _(display_name) }}</a>
+      {% endfor %}
+    </div>
+    <div class="flex flex-wrap gap-4 text-sm border-t border-kdq-rule pt-3 pb-2">
+      <a href="/admin/stats" class="text-irish-green hover:underline"><i class="fas fa-chart-line mr-1"></i>{{ _("Statistics and system status") }}</a>
+      <a href="/qr" class="text-irish-green hover:underline"><i class="fas fa-qrcode mr-1"></i>{{ _("QR codes") }}</a>
+    </div>
+  </details>
+</div>
+{% endblock %}

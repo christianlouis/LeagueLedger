@@ -365,6 +365,10 @@ def resolve(request) -> Optional[PubTheme]:
         _set(request, theme)
         return theme
     session = request.scope.get("session")
+    # #336: the admin area is nobody's pub; it stays neutral (the bubble itself is kept).
+    if request.url.path == "/admin" or request.url.path.startswith("/admin/"):
+        _set(request, None)
+        return None
     if request.url.path == "/" and request.query_params.get("all") == "1":
         if session is not None:
             session.pop(SESSION_KEY, None)
