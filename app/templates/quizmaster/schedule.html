@@ -4,7 +4,7 @@
   <div>
     <a href="/quizmaster/" class="text-irish-green hover:underline text-sm"><i class="fas fa-arrow-left mr-1"></i>{{ _("Quizmaster") }}</a>
     <h1 class="text-2xl md:text-3xl font-garamond font-bold text-irish-green">{{ _("Season plan") }}</h1>
-    <p class="text-gray-600 text-sm">{{ _("Plan your quiz nights in advance. Planned nights appear on the league page, in the embed widget and in the calendar feed. When you enter the results, they are booked on the planned night.") }}</p>
+    <p class="text-gray-600 text-sm">{{ _("Planned nights show on your pub's page. After the quiz you enter the results on the night.") }}</p>
   </div>
 
   {% if message %}<div class="bg-green-100 border border-green-300 text-green-800 px-4 py-3 rounded-md"><i class="fas fa-check-circle mr-2"></i>{{ _(message, **message_params) }}</div>{% endif %}
@@ -23,13 +23,83 @@
   {% endif %}
 
   {% if scope %}
-  <div class="bg-kdq-card rounded-lg shadow-sm p-4 border border-kdq-rule text-sm">
-    <i class="fas fa-calendar-alt mr-1"></i>{{ _("Calendar feed to subscribe to:") }}
-    <a class="text-irish-green hover:underline break-all" href="{{ feed_url }}">{{ feed_url }}</a>
+  <div class="bg-kdq-card rounded-lg shadow-sm overflow-hidden border border-kdq-rule">
+    <h2 class="font-bold text-lg p-4 pb-2">{{ _("Upcoming quiz nights") }}</h2>
+    {% if nights %}
+    <ul class="divide-y divide-gray-100">
+      {% for night in nights %}
+      <li class="px-4 py-3 space-y-2 {% if night.status != status_planned %}bg-gray-50 text-gray-500{% endif %}" id="night-{{ night.id }}">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <p class="font-semibold">
+            {{ night.event_date.strftime("%d.%m.%Y") }}{% if night.event_date.strftime("%H:%M") != "00:00" %} · {{ night.event_date.strftime("%H:%M") }}{% endif %}
+            · {{ night.name }} · {{ night.location or "" }}{% if night.quizmaster_name %} · <i class="fas fa-microphone text-kdq-rust"></i> {{ night.quizmaster_name }}{% endif %}{% if night.quiz_set %} · {{ _("Set #%(set)s", set=night.quiz_set) }}{% endif %}
+            {% if night.status != status_planned %}<span class="ml-1 text-xs font-semibold uppercase bg-red-100 text-red-800 rounded px-1">{{ _("Cancelled") }}</span>{% endif %}
+          </p>
+          {% if night.status == status_planned %}
+          <a class="inline-flex items-center border border-kdq-rule rounded-md px-3 py-2 text-irish-green font-semibold hover:bg-kdq-sage text-sm" href="/quizmaster/results/new?league_id={{ night.league_id }}&amp;venue={{ (night.location or '')|urlencode }}&amp;event_date={{ night.event_date.strftime('%Y-%m-%d') }}{% if night.quiz_set %}&amp;quiz_set={{ night.quiz_set|urlencode }}{% endif %}"><i class="fas fa-pen mr-1"></i>{{ _("Enter results") }}</a>
+          {% endif %}
+        </div>
+        {% if night.status == status_planned and played_by.get(night.id) %}
+        <p class="text-xs text-kdq-rust"><i class="fas fa-triangle-exclamation mr-1"></i>{{ _("Set #%(set)s was already played by: %(teams)s", set=night.quiz_set, teams=played_by[night.id]|join(", ")) }}</p>
+        {% endif %}
+        {% if night.status == status_planned %}
+        <p class="text-sm text-gray-700"><i class="fas fa-users mr-1 text-irish-green"></i>
+          {% set signed = signups.get(night.id, []) %}
+          {% if signed %}{{ _("Probably coming (no reservation): %(teams)s", teams=signed|join(", ")) }}{% else %}{{ _("No team has said it is coming yet.") }}{% endif %}
+        </p>
+        <details class="text-sm">
+          <summary class="cursor-pointer text-irish-green font-semibold py-2"><i class="fas fa-pen mr-1"></i>{{ _("Change, message or cancel") }}</summary>
+          <p class="font-semibold mt-2"><i class="fas fa-bullhorn mr-1"></i>{{ _("Message to the teams") }}</p>
+          <form method="post" action="/quizmaster/schedule/{{ night.id }}/news" class="mt-2 space-y-2">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+            <input type="text" name="text" required maxlength="{{ news_max }}" placeholder="{{ _('e.g. Tonight starts 30 minutes later.') }}" aria-label="{{ _('Message') }}" class="w-full border border-gray-300 rounded px-2 py-1">
+            <div class="flex flex-wrap items-center gap-3">
+              <label><input type="radio" name="audience" value="signed" checked> {{ _("Teams that plan to come") }}</label>
+              <label><input type="radio" name="audience" value="league"> {{ _("All teams of the league") }}</label>
+              <button type="submit" class="text-irish-green font-semibold hover:underline">{{ _("Send") }}</button>
+            </div>
+            <p class="text-xs text-gray-500">{{ _("Shows on the teams' wallet passes with a notification and goes out as a push message to members who turned them on.") }}</p>
+          </form>
+        <p class="font-semibold mt-4">{{ _("Date, time and quizmaster") }}</p>
+        <div class="flex flex-wrap items-end gap-3 text-sm mt-1">
+          <form method="post" action="/quizmaster/schedule/{{ night.id }}/move" class="flex flex-wrap items-end gap-2">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+            <input type="date" name="date" value="{{ night.event_date.strftime('%Y-%m-%d') }}" required aria-label="{{ _('New date') }}" class="border border-gray-300 rounded px-2 py-1">
+            <input type="time" name="time" value="{{ night.event_date.strftime('%H:%M') }}" required aria-label="{{ _('New time') }}" class="border border-gray-300 rounded px-2 py-1">
+            <input type="text" name="quizmaster" value="{{ night.quizmaster_name or '' }}" maxlength="100" placeholder="{{ _('Quizmaster') }}" aria-label="{{ _('Quizmaster') }}" class="border border-gray-300 rounded px-2 py-1 w-32">
+            <input type="text" name="quiz_set" value="{{ night.quiz_set or '' }}" maxlength="40" placeholder="{{ _('Set') }}" aria-label="{{ _('Question set (optional)') }}" class="border border-gray-300 rounded px-2 py-1 w-20">
+            <button type="submit" class="text-irish-green font-semibold hover:underline">{{ _("Save") }}</button>
+          </form>
+          {% if can_print_cards.get(night.id) %}
+          <form method="post" action="/quizmaster/events/{{ night.id }}/winner-cards" target="_blank">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+            <button type="submit" class="text-irish-green font-semibold hover:underline"><i class="fas fa-print mr-1"></i>{{ _("Print winner cards") }}</button>
+          </form>
+          {% endif %}
+          <form method="post" action="/quizmaster/schedule/{{ night.id }}/cancel" data-confirm="{{ _('Cancel this quiz night? It is marked as cancelled on the public pages and in the calendar, and teams that planned to come get a message. You can restore it until its date has passed.') }}">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+            <button type="submit" class="text-red-700 font-semibold hover:underline py-2">{{ _("Cancel night") }}</button>
+          </form>
+        </div>
+        </details>
+        {% else %}
+        <form method="post" action="/quizmaster/schedule/{{ night.id }}/restore" class="text-sm">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+          <button type="submit" class="text-irish-green font-semibold hover:underline">{{ _("Restore night") }}</button>
+        </form>
+        {% endif %}
+      </li>
+      {% endfor %}
+    </ul>
+    {% else %}
+    <p class="px-4 pb-4 text-gray-600">{{ _("No quiz nights planned yet. Plan them below: one series covers the whole season.") }}</p>
+    {% endif %}
   </div>
 
-  <form method="post" action="/quizmaster/schedule/series" class="bg-kdq-card rounded-lg shadow-sm p-4 border border-kdq-rule space-y-4">
-    <h2 class="font-bold text-lg">{{ _("Plan a series") }}</h2>
+  {# #331: with nights planned the list comes first and planning more is folded #}
+  <details class="bg-kdq-card rounded-lg shadow-sm p-4 border border-kdq-rule" id="plan-series"{% if not nights or error %} open{% endif %}>
+  <summary class="font-bold text-lg cursor-pointer py-2">{% if nights %}{{ _("Plan more quiz nights") }}{% else %}{{ _("Plan your quiz nights") }}{% endif %}</summary>
+  <form method="post" action="/quizmaster/schedule/series" class="space-y-4 mt-2">
     <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
     <input type="hidden" name="league_id" value="{{ scope.league.id }}">
     <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
@@ -78,6 +148,7 @@
     <p class="text-xs text-gray-600">{{ _("If you fill in both, the series stops at whichever comes first. Days that already have a quiz night at this venue are skipped.") }}</p>
     <button type="submit" class="bg-kdq-gold text-kdq-deep font-bold px-5 py-3 rounded-md hover:bg-kdq-gold-hover transition"><i class="fas fa-calendar-plus mr-2"></i>{{ _("Plan nights") }}</button>
   </form>
+  </details>
 
   {% if league_venues and (league_venues|length > 1 or (pub_venue and league_venues[0]|lower != pub_venue|lower)) %}
   <form method="post" action="/quizmaster/schedule/rename-venue" class="bg-kdq-card rounded-lg shadow-sm p-4 border border-kdq-rule space-y-3">
@@ -101,76 +172,11 @@
   </form>
   {% endif %}
 
-  <div class="bg-kdq-card rounded-lg shadow-sm overflow-hidden border border-kdq-rule">
-    <h2 class="font-bold text-lg p-4 pb-2">{{ _("Upcoming quiz nights") }}</h2>
-    {% if nights %}
-    <ul class="divide-y divide-gray-100">
-      {% for night in nights %}
-      <li class="px-4 py-3 space-y-2 {% if night.status != status_planned %}bg-gray-50 text-gray-500{% endif %}" id="night-{{ night.id }}">
-        <div class="flex flex-wrap items-center justify-between gap-2">
-          <p class="font-semibold">
-            {{ night.event_date.strftime("%d.%m.%Y") }}{% if night.event_date.strftime("%H:%M") != "00:00" %} · {{ night.event_date.strftime("%H:%M") }}{% endif %}
-            · {{ night.name }} · {{ night.location or "" }}{% if night.quizmaster_name %} · <i class="fas fa-microphone text-kdq-rust"></i> {{ night.quizmaster_name }}{% endif %}{% if night.quiz_set %} · {{ _("Set #%(set)s", set=night.quiz_set) }}{% endif %}
-            {% if night.status != status_planned %}<span class="ml-1 text-xs font-semibold uppercase bg-red-100 text-red-800 rounded px-1">{{ _("Cancelled") }}</span>{% endif %}
-          </p>
-          {% if night.status == status_planned %}
-          <a class="text-irish-green hover:underline text-sm" href="/quizmaster/results/new?league_id={{ night.league_id }}&amp;venue={{ (night.location or '')|urlencode }}&amp;event_date={{ night.event_date.strftime('%Y-%m-%d') }}{% if night.quiz_set %}&amp;quiz_set={{ night.quiz_set|urlencode }}{% endif %}"><i class="fas fa-pen mr-1"></i>{{ _("Enter results") }}</a>
-          {% endif %}
-        </div>
-        {% if night.status == status_planned and played_by.get(night.id) %}
-        <p class="text-xs text-kdq-rust"><i class="fas fa-triangle-exclamation mr-1"></i>{{ _("Set #%(set)s was already played by: %(teams)s", set=night.quiz_set, teams=played_by[night.id]|join(", ")) }}</p>
-        {% endif %}
-        {% if night.status == status_planned %}
-        <p class="text-sm text-gray-700"><i class="fas fa-users mr-1 text-irish-green"></i>
-          {% set signed = signups.get(night.id, []) %}
-          {% if signed %}{{ _("Probably coming (no reservation): %(teams)s", teams=signed|join(", ")) }}{% else %}{{ _("No team has said it is coming yet.") }}{% endif %}
-        </p>
-        <details class="text-sm">
-          <summary class="cursor-pointer text-irish-green font-semibold"><i class="fas fa-bullhorn mr-1"></i>{{ _("Message to the teams") }}</summary>
-          <form method="post" action="/quizmaster/schedule/{{ night.id }}/news" class="mt-2 space-y-2">
-            <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
-            <input type="text" name="text" required maxlength="{{ news_max }}" placeholder="{{ _('e.g. Tonight starts 30 minutes later.') }}" aria-label="{{ _('Message') }}" class="w-full border border-gray-300 rounded px-2 py-1">
-            <div class="flex flex-wrap items-center gap-3">
-              <label><input type="radio" name="audience" value="signed" checked> {{ _("Teams that plan to come") }}</label>
-              <label><input type="radio" name="audience" value="league"> {{ _("All teams of the league") }}</label>
-              <button type="submit" class="text-irish-green font-semibold hover:underline">{{ _("Send") }}</button>
-            </div>
-            <p class="text-xs text-gray-500">{{ _("Shows on the teams' wallet passes with a notification and goes out as a push message to members who turned them on.") }}</p>
-          </form>
-        </details>
-        <div class="flex flex-wrap items-end gap-3 text-sm">
-          <form method="post" action="/quizmaster/schedule/{{ night.id }}/move" class="flex flex-wrap items-end gap-2">
-            <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
-            <input type="date" name="date" value="{{ night.event_date.strftime('%Y-%m-%d') }}" required aria-label="{{ _('New date') }}" class="border border-gray-300 rounded px-2 py-1">
-            <input type="time" name="time" value="{{ night.event_date.strftime('%H:%M') }}" required aria-label="{{ _('New time') }}" class="border border-gray-300 rounded px-2 py-1">
-            <input type="text" name="quizmaster" value="{{ night.quizmaster_name or '' }}" maxlength="100" placeholder="{{ _('Quizmaster') }}" aria-label="{{ _('Quizmaster') }}" class="border border-gray-300 rounded px-2 py-1 w-32">
-            <input type="text" name="quiz_set" value="{{ night.quiz_set or '' }}" maxlength="40" placeholder="{{ _('Set') }}" aria-label="{{ _('Question set (optional)') }}" class="border border-gray-300 rounded px-2 py-1 w-20">
-            <button type="submit" class="text-irish-green font-semibold hover:underline">{{ _("Save") }}</button>
-          </form>
-          {% if can_print_cards.get(night.id) %}
-          <form method="post" action="/quizmaster/events/{{ night.id }}/winner-cards" target="_blank">
-            <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
-            <button type="submit" class="text-irish-green font-semibold hover:underline"><i class="fas fa-print mr-1"></i>{{ _("Print winner cards") }}</button>
-          </form>
-          {% endif %}
-          <form method="post" action="/quizmaster/schedule/{{ night.id }}/cancel" data-confirm="{{ _('Cancel this quiz night? It is marked as cancelled on the public pages and in the calendar, and teams that planned to come get a message. You can restore it until its date has passed.') }}">
-            <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
-            <button type="submit" class="text-red-700 font-semibold hover:underline">{{ _("Cancel night") }}</button>
-          </form>
-        </div>
-        {% else %}
-        <form method="post" action="/quizmaster/schedule/{{ night.id }}/restore" class="text-sm">
-          <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
-          <button type="submit" class="text-irish-green font-semibold hover:underline">{{ _("Restore night") }}</button>
-        </form>
-        {% endif %}
-      </li>
-      {% endfor %}
-    </ul>
-    {% else %}
-    <p class="px-4 pb-4 text-gray-500">{{ _("No quiz nights planned yet.") }}</p>
-    {% endif %}
-  </div>
+  <details class="bg-kdq-card rounded-lg shadow-sm p-4 border border-kdq-rule text-sm">
+    <summary class="cursor-pointer font-semibold py-2"><i class="fas fa-calendar-alt mr-1"></i>{{ _("Subscribe to the dates in your calendar") }}</summary>
+    <p class="mt-2">{{ _("Calendar feed to subscribe to:") }} <a class="text-irish-green hover:underline break-all" href="{{ feed_url }}">{{ feed_url }}</a></p>
+  </details>
+
   {% endif %}
 </div>
 {% endblock %}

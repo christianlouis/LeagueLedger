@@ -264,7 +264,7 @@ def test_other_players_get_a_hint_and_nothing_is_fetched(feature_on, quizarium, 
     league, player, other = setup
     event = make_night(db_session, league, recent(), checked_in=player)
     anonymous = client.get(f"/leaderboard/nights/{event.id}/answers?lang=de")
-    assert anonymous.status_code == 200 and "Melde dich an" in anonymous.text
+    assert anonymous.status_code == 200 and "Melde Dich an" in anonymous.text
     assert "Dublin" not in anonymous.text
     login(client, other)
     page = client.get(f"/leaderboard/nights/{event.id}/answers?lang=de")

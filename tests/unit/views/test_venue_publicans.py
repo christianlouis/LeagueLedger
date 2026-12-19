@@ -76,7 +76,7 @@ def test_publican_sees_and_enters_results(client, db_session, rover):
     login(client, rover["ralf"])
     home = client.get("/quizmaster/?lang=en")
     assert home.status_code == 200
-    assert "Manage Irish Rover" in home.text
+    assert "Quizmasters and roles" in home.text and "venue=Irish%20Rover" in home.text
     assert "/quizmaster/events/" in home.text  # Dirk's night is listed and editable
 
     form = client.get("/quizmaster/results/new")

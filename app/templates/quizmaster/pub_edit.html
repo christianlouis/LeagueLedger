@@ -5,144 +5,11 @@
     <a href="/quizmaster/pubs" class="text-irish-green hover:underline text-sm"><i class="fas fa-arrow-left mr-1"></i>{{ _("My pub") }}</a>
     <h1 class="text-2xl md:text-3xl font-garamond font-bold text-irish-green">{{ _("Showcase of %(pub)s", pub=pub.name) }}</h1>
     <p class="text-gray-600 text-sm">{{ _("The public page of your quiz:") }} <a href="{{ public_url }}" class="text-irish-green hover:underline break-all" target="_blank" rel="noopener">{{ public_url }}</a></p>
-    <p class="text-sm"><a href="/quizmaster/pubs/{{ pub.id }}/bookings" class="text-irish-green hover:underline font-semibold"><i class="fas fa-chair mr-1"></i>{{ _("Table booking and seat plan") }}</a> · <a href="/quizmaster/pubs/{{ pub.id }}/webhooks" class="text-irish-green hover:underline font-semibold"><i class="fas fa-plug mr-1"></i>{{ _("Webhooks (Zapier, website)") }}</a></p>
-    <p class="text-gray-600 text-sm">{{ _("Colours and logo come from the look of your share images (venue page). Dates come from the season plan.") }}</p>
+    <p class="text-sm"><a href="/quizmaster/pubs/{{ pub.id }}/bookings" class="text-irish-green hover:underline font-semibold"><i class="fas fa-chair mr-1"></i>{{ _("Table booking and seat plan") }}</a></p>
   </div>
 
   {% if message %}<div class="bg-green-100 border border-green-300 text-green-800 px-4 py-3 rounded-md"><i class="fas fa-check-circle mr-2"></i>{{ _(message) }}</div>{% endif %}
   {% if error %}<div class="bg-red-100 border border-red-300 text-red-800 px-4 py-3 rounded-md" role="alert">{{ _(error, **error_params) }}</div>{% endif %}
-
-  <form method="post" action="/quizmaster/pubs/{{ pub.id }}/edit" class="bg-kdq-card rounded-lg shadow-sm p-4 border border-kdq-rule space-y-4">
-    <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
-    <h2 class="font-bold text-lg">{{ _("About the pub") }}</h2>
-    <label class="block">
-      <span class="text-sm font-semibold text-gray-700">{{ _("Tagline") }}</span>
-      <input type="text" name="tagline" value="{{ values.tagline }}" maxlength="{{ tagline_max }}" placeholder="{{ _('Every other Thursday, 7 pm: the friendliest quiz in town.') }}" class="mt-1 w-full border border-gray-300 rounded-md px-3 py-2">
-    </label>
-    <label class="block">
-      <span class="text-sm font-semibold text-gray-700">{{ _("About the quiz") }}</span>
-      <textarea name="description" rows="5" maxlength="{{ description_max }}" class="mt-1 w-full border border-gray-300 rounded-md px-3 py-2">{{ values.description }}</textarea>
-      <span class="text-xs text-gray-500">{{ _("Rounds, team size, prizes, how to join.") }}</span>
-    </label>
-    <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
-      <label class="block">
-        <span class="text-sm font-semibold text-gray-700">{{ _("Address") }}</span>
-        <input type="text" name="address" value="{{ values.address }}" maxlength="{{ address_max }}" placeholder="{{ _('Street 1, 20000 City') }}" class="mt-1 w-full border border-gray-300 rounded-md px-3 py-2">
-      </label>
-      <label class="block">
-        <span class="text-sm font-semibold text-gray-700">{{ _("City") }}</span>
-        <input type="text" name="city" value="{{ values.city }}" maxlength="100" class="mt-1 w-full border border-gray-300 rounded-md px-3 py-2">
-      </label>
-      <label class="block sm:col-span-2">
-        <span class="text-sm font-semibold text-gray-700">{{ _("Website") }}</span>
-        <input type="text" name="website" value="{{ values.website }}" maxlength="255" placeholder="https://" class="mt-1 w-full border border-gray-300 rounded-md px-3 py-2">
-      </label>
-    </div>
-
-    <h2 class="font-bold text-lg pt-2">{{ _("Instagram & Facebook") }}</h2>
-    <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
-      <label class="block">
-        <span class="text-sm font-semibold text-gray-700"><i class="fab fa-instagram mr-1"></i>{{ _("Instagram profile") }}</span>
-        <input type="text" name="instagram_url" value="{{ values.instagram_url }}" maxlength="255" placeholder="@irishroverhamburg" class="mt-1 w-full border border-gray-300 rounded-md px-3 py-2">
-      </label>
-      <label class="block">
-        <span class="text-sm font-semibold text-gray-700"><i class="fab fa-facebook mr-1"></i>{{ _("Facebook page") }}</span>
-        <input type="text" name="facebook_url" value="{{ values.facebook_url }}" maxlength="255" placeholder="https://www.facebook.com/..." class="mt-1 w-full border border-gray-300 rounded-md px-3 py-2">
-      </label>
-    </div>
-    <label class="flex items-start gap-2 text-sm">
-      <input type="checkbox" name="show_instagram_profile" value="1" class="mt-1" {% if values.show_instagram_profile %}checked{% endif %}>
-      <span>{{ _("Show the Instagram profile with its latest posts on the showcase (ideal for event posters)") }}
-        <span class="block text-xs text-gray-500">{{ _("Works for public profiles that allow embedding (Instagram settings → Embeds).") }}</span></span>
-    </label>
-    <label class="inline-flex items-center gap-2 text-sm">
-      <input type="checkbox" name="show_facebook_page" value="1" {% if values.show_facebook_page %}checked{% endif %}>
-      {{ _("Show the timeline of the Facebook page on the showcase") }}
-    </label>
-    <label class="block">
-      <span class="text-sm font-semibold text-gray-700">{{ _("Posts to show (links, one per line, at most %(max)s)", max=max_posts) }}</span>
-      <textarea name="feed_posts" rows="4" class="mt-1 w-full border border-gray-300 rounded-md px-3 py-2 font-mono text-sm" placeholder="https://www.instagram.com/p/...">{{ values.feed_posts }}</textarea>
-      <span class="text-xs text-gray-500">{{ _("Optional, for single posts you want to pin: copy the link of an Instagram or Facebook post (\"Share\" → \"Copy link\").") }}</span>
-    </label>
-    <p class="text-xs text-gray-500"><i class="fas fa-shield-alt mr-1"></i>{{ _("Visitors only load posts from Meta after a click (GDPR).") }}</p>
-    <label class="block">
-      <span class="text-sm font-semibold text-gray-700">{{ _("Hashtags for posts") }}</span>
-      <input type="text" name="hashtags" value="{{ values.hashtags }}" maxlength="{{ hashtags_max }}" placeholder="#pubquiz #hamburg #irishrover" class="mt-1 w-full border border-gray-300 rounded-md px-3 py-2">
-      <span class="text-xs text-gray-500">{{ _("Empty: #pubquiz #quiz, the pub's name and city.") }}</span>
-    </label>
-    <label class="block">
-      <span class="text-sm font-semibold text-gray-700">{{ _("Lead language of the quiz") }}</span>
-      <select name="lead_language" class="mt-1 w-full border border-gray-300 rounded-md px-3 py-2">
-        <option value="en" {% if values.lead_language == "en" %}selected{% endif %}>English</option>
-        <option value="de" {% if values.lead_language != "en" %}selected{% endif %}>Deutsch</option>
-      </select>
-      <span class="text-xs text-gray-500">{{ _("Your pub page and announcement images use this language unless a visitor picks another one.") }}</span>
-    </label>
-
-    <label class="flex items-start gap-2">
-      <input type="checkbox" name="qr_enabled" value="1" class="mt-1" {% if values.qr_enabled %}checked{% endif %}>
-      <span><span class="text-sm font-semibold text-gray-700">{{ _("QR codes for players") }}</span><br>
-      <span class="text-xs text-gray-500">{{ _("Scan tab, QR codes for points, check-in poster and winner cards. Off: you enter the results, players need no QR code.") }}</span></span>
-    </label>
-
-    <h2 class="font-bold text-lg pt-2">{{ _("Your app's look") }}</h2>
-    <p class="text-sm text-gray-600">{{ _("Your guests see the whole app in your pub's look: name, logo, colours and fonts. The logo comes from the venue page.") }}</p>
-    <label class="block">
-      <span class="text-sm font-semibold text-gray-700">{{ _("App name") }}</span>
-      <input type="text" name="app_name" value="{{ values.app_name }}" maxlength="40" placeholder="{{ pub.name }} Quiz" class="mt-1 w-full border border-gray-300 rounded-md px-3 py-2">
-      <span class="text-xs text-gray-500">{{ _("Shown in the header and as the name of the installed app. Empty: the pub's name.") }}</span>
-    </label>
-    <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
-      <label class="block">
-        <span class="text-sm font-semibold text-gray-700">{{ _("Header colour") }}</span>
-        <input type="color" name="theme_primary" value="{{ values.theme_primary or defaults.primary }}" class="mt-1 w-full h-10 border border-gray-300 rounded-md">
-      </label>
-      <label class="block">
-        <span class="text-sm font-semibold text-gray-700">{{ _("Button colour") }}</span>
-        <input type="color" name="theme_accent" value="{{ values.theme_accent or defaults.accent }}" class="mt-1 w-full h-10 border border-gray-300 rounded-md">
-      </label>
-      <label class="block">
-        <span class="text-sm font-semibold text-gray-700">{{ _("Background colour") }}</span>
-        <input type="color" name="theme_paper" value="{{ values.theme_paper or defaults.paper }}" class="mt-1 w-full h-10 border border-gray-300 rounded-md">
-      </label>
-    </div>
-    <label class="block">
-      <span class="text-sm font-semibold text-gray-700">{{ _("Fonts") }}</span>
-      <select name="theme_font" class="mt-1 w-full border border-gray-300 rounded-md px-3 py-2">
-        {% for key, font in font_sets.items() %}
-        <option value="{{ key }}" {% if values.theme_font == key %}selected{% endif %}>{{ font[0] }}</option>
-        {% endfor %}
-      </select>
-    </label>
-    <div class="rounded-md overflow-hidden border border-gray-300 text-sm" aria-label="{{ _("Preview") }}">
-      <div class="px-4 py-3 font-semibold" style="background: {{ preview.forest }}; color: {{ preview.paper }};">{{ values.app_name or pub.name }}</div>
-      <div class="px-4 py-3 flex items-center justify-between gap-3" style="background: {{ preview.paper }}; color: {{ preview.ink }};">
-        <span>{{ _("Colours are adjusted automatically so every text stays readable.") }}</span>
-        <span class="px-3 py-1 rounded-md font-bold" style="background: {{ preview.gold }}; color: {{ preview.deep }};">{{ _("Button") }}</span>
-      </div>
-    </div>
-
-    <h2 class="font-bold text-lg pt-2">{{ _("Own domain") }}</h2>
-    {% if user.is_admin %}
-    <label class="block">
-      <span class="text-sm font-semibold text-gray-700">{{ _("Domain, e.g. quiz.your-pub.de") }}</span>
-      <input type="text" name="custom_domain" value="{{ values.custom_domain }}" maxlength="253" placeholder="quiz.irish-rover.de" class="mt-1 w-full border border-gray-300 rounded-md px-3 py-2">
-    </label>
-    <label class="inline-flex items-center gap-2 text-sm">
-      <input type="checkbox" name="custom_domain_verified" value="1" {% if values.custom_domain_verified %}checked{% endif %}>
-      {{ _("Domain works (DNS and certificate checked): use it in links and posts") }}
-    </label>
-    {% else %}
-    <p class="text-sm">{% if values.custom_domain %}<span class="font-semibold">{{ values.custom_domain }}</span>{% if not values.custom_domain_verified %} ({{ _("being set up") }}){% endif %}{% else %}{{ _("Not set up yet.") }}{% endif %}</p>
-    {% endif %}
-    <div class="bg-kdq-sage rounded-md p-3 text-sm space-y-1">
-      <p>{{ _("Your showcase can run under your own address, e.g. quiz.your-pub.de. Set this DNS record at your domain provider:") }}</p>
-      <p class="font-mono">{{ values.custom_domain or "quiz.your-pub.de" }} &nbsp;CNAME&nbsp; {{ cname_target }}</p>
-      <p>{{ _("Then tell us the domain; we switch it on and the certificate is created automatically.") }}{% if not domains_enabled %} <span class="font-semibold">{{ _("(Own domains are not switched on on this server yet.)") }}</span>{% endif %}</p>
-    </div>
-
-    <button type="submit" class="bg-kdq-gold text-kdq-deep font-bold px-5 py-3 rounded-md hover:bg-kdq-gold-hover transition"><i class="fas fa-save mr-2"></i>{{ _("Save showcase") }}</button>
-  </form>
 
   <section id="news" class="bg-kdq-card rounded-lg shadow-sm p-4 border border-kdq-rule space-y-4">
     <h2 class="font-bold text-lg">{{ _("News") }}</h2>
@@ -188,8 +55,160 @@
     </form>
   </section>
 
-  <section id="embed" class="bg-kdq-card rounded-lg shadow-sm p-4 border border-kdq-rule space-y-3">
-    <h2 class="font-bold text-lg">{{ _("Show it on the pub's own website") }}</h2>
+  <form method="post" action="/quizmaster/pubs/{{ pub.id }}/edit" class="bg-kdq-card rounded-lg shadow-sm p-4 border border-kdq-rule space-y-4">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+    <details id="about" open>
+    <summary class="font-bold text-lg cursor-pointer py-2">{{ _("About the pub") }}</summary>
+    <div class="space-y-4 pt-1">
+    <label class="block">
+      <span class="text-sm font-semibold text-gray-700">{{ _("Tagline") }}</span>
+      <input type="text" name="tagline" value="{{ values.tagline }}" maxlength="{{ tagline_max }}" placeholder="{{ _('Every other Thursday, 7 pm: the friendliest quiz in town.') }}" class="mt-1 w-full border border-gray-300 rounded-md px-3 py-2">
+    </label>
+    <label class="block">
+      <span class="text-sm font-semibold text-gray-700">{{ _("About the quiz") }}</span>
+      <textarea name="description" rows="5" maxlength="{{ description_max }}" class="mt-1 w-full border border-gray-300 rounded-md px-3 py-2">{{ values.description }}</textarea>
+      <span class="text-xs text-gray-500">{{ _("Rounds, team size, prizes, how to join.") }}</span>
+    </label>
+    <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+      <label class="block">
+        <span class="text-sm font-semibold text-gray-700">{{ _("Address") }}</span>
+        <input type="text" name="address" value="{{ values.address }}" maxlength="{{ address_max }}" placeholder="{{ _('Street 1, 20000 City') }}" class="mt-1 w-full border border-gray-300 rounded-md px-3 py-2">
+      </label>
+      <label class="block">
+        <span class="text-sm font-semibold text-gray-700">{{ _("City") }}</span>
+        <input type="text" name="city" value="{{ values.city }}" maxlength="100" class="mt-1 w-full border border-gray-300 rounded-md px-3 py-2">
+      </label>
+      <label class="block sm:col-span-2">
+        <span class="text-sm font-semibold text-gray-700">{{ _("Website") }}</span>
+        <input type="text" name="website" value="{{ values.website }}" maxlength="255" placeholder="https://" class="mt-1 w-full border border-gray-300 rounded-md px-3 py-2">
+      </label>
+    </div>
+
+    </div></details>
+
+    <details id="social" class="border-t border-kdq-rule pt-1">
+    <summary class="font-bold text-lg cursor-pointer py-2">{{ _("Instagram & Facebook") }}</summary>
+    <div class="space-y-4 pt-1">
+    <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+      <label class="block">
+        <span class="text-sm font-semibold text-gray-700"><i class="fab fa-instagram mr-1"></i>{{ _("Instagram profile") }}</span>
+        <input type="text" name="instagram_url" value="{{ values.instagram_url }}" maxlength="255" placeholder="@irishroverhamburg" class="mt-1 w-full border border-gray-300 rounded-md px-3 py-2">
+      </label>
+      <label class="block">
+        <span class="text-sm font-semibold text-gray-700"><i class="fab fa-facebook mr-1"></i>{{ _("Facebook page") }}</span>
+        <input type="text" name="facebook_url" value="{{ values.facebook_url }}" maxlength="255" placeholder="https://www.facebook.com/..." class="mt-1 w-full border border-gray-300 rounded-md px-3 py-2">
+      </label>
+    </div>
+    <label class="flex items-start gap-2 text-sm">
+      <input type="checkbox" name="show_instagram_profile" value="1" class="mt-1" {% if values.show_instagram_profile %}checked{% endif %}>
+      <span>{{ _("Show the Instagram profile with its latest posts on the showcase (ideal for event posters)") }}
+        <span class="block text-xs text-gray-500">{{ _("Works for public profiles that allow embedding (Instagram settings → Embeds).") }}</span></span>
+    </label>
+    <label class="inline-flex items-center gap-2 text-sm">
+      <input type="checkbox" name="show_facebook_page" value="1" {% if values.show_facebook_page %}checked{% endif %}>
+      {{ _("Show the timeline of the Facebook page on the showcase") }}
+    </label>
+    <label class="block">
+      <span class="text-sm font-semibold text-gray-700">{{ _("Posts to show (links, one per line, at most %(max)s)", max=max_posts) }}</span>
+      <textarea name="feed_posts" rows="4" class="mt-1 w-full border border-gray-300 rounded-md px-3 py-2 font-mono text-sm" placeholder="https://www.instagram.com/p/...">{{ values.feed_posts }}</textarea>
+      <span class="text-xs text-gray-500">{{ _("Optional, for single posts you want to pin: copy the link of an Instagram or Facebook post (\"Share\" → \"Copy link\").") }}</span>
+    </label>
+    <p class="text-xs text-gray-500"><i class="fas fa-shield-alt mr-1"></i>{{ _("Visitors only load posts from Meta after a click (GDPR).") }}</p>
+    <label class="block">
+      <span class="text-sm font-semibold text-gray-700">{{ _("Hashtags for posts") }}</span>
+      <input type="text" name="hashtags" value="{{ values.hashtags }}" maxlength="{{ hashtags_max }}" placeholder="#pubquiz #hamburg #irishrover" class="mt-1 w-full border border-gray-300 rounded-md px-3 py-2">
+      <span class="text-xs text-gray-500">{{ _("Empty: #pubquiz #quiz, the pub's name and city.") }}</span>
+    </label>
+    <label class="block">
+      <span class="text-sm font-semibold text-gray-700">{{ _("Lead language of the quiz") }}</span>
+      <select name="lead_language" class="mt-1 w-full border border-gray-300 rounded-md px-3 py-2">
+        <option value="en" {% if values.lead_language == "en" %}selected{% endif %}>English</option>
+        <option value="de" {% if values.lead_language != "en" %}selected{% endif %}>Deutsch</option>
+      </select>
+      <span class="text-xs text-gray-500">{{ _("Your pub page and announcement images use this language unless a visitor picks another one.") }}</span>
+    </label>
+
+    <label class="flex items-start gap-2">
+      <input type="checkbox" name="qr_enabled" value="1" class="mt-1" {% if values.qr_enabled %}checked{% endif %}>
+      <span><span class="text-sm font-semibold text-gray-700">{{ _("QR codes for players") }}</span><br>
+      <span class="text-xs text-gray-500">{{ _("Scan tab, QR codes for points, check-in poster and winner cards. Off: you enter the results, players need no QR code.") }}</span></span>
+    </label>
+
+    </div></details>
+
+    <details id="look" class="border-t border-kdq-rule pt-1">
+    <summary class="font-bold text-lg cursor-pointer py-2">{{ _("Your app's look") }}</summary>
+    <div class="space-y-4 pt-1">
+    <p class="text-sm text-gray-600">{{ _("Your guests see the whole app in your pub's look: name, logo, colours and fonts. The logo comes from the venue page.") }}</p>
+    <label class="block">
+      <span class="text-sm font-semibold text-gray-700">{{ _("App name") }}</span>
+      <input type="text" name="app_name" value="{{ values.app_name }}" maxlength="40" placeholder="{{ pub.name }} Quiz" class="mt-1 w-full border border-gray-300 rounded-md px-3 py-2">
+      <span class="text-xs text-gray-500">{{ _("Shown in the header and as the name of the installed app. Empty: the pub's name.") }}</span>
+    </label>
+    <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
+      <label class="block">
+        <span class="text-sm font-semibold text-gray-700">{{ _("Header colour") }}</span>
+        <input type="color" name="theme_primary" value="{{ values.theme_primary or defaults.primary }}" class="mt-1 w-full h-10 border border-gray-300 rounded-md">
+      </label>
+      <label class="block">
+        <span class="text-sm font-semibold text-gray-700">{{ _("Button colour") }}</span>
+        <input type="color" name="theme_accent" value="{{ values.theme_accent or defaults.accent }}" class="mt-1 w-full h-10 border border-gray-300 rounded-md">
+      </label>
+      <label class="block">
+        <span class="text-sm font-semibold text-gray-700">{{ _("Background colour") }}</span>
+        <input type="color" name="theme_paper" value="{{ values.theme_paper or defaults.paper }}" class="mt-1 w-full h-10 border border-gray-300 rounded-md">
+      </label>
+    </div>
+    <label class="block">
+      <span class="text-sm font-semibold text-gray-700">{{ _("Fonts") }}</span>
+      <select name="theme_font" class="mt-1 w-full border border-gray-300 rounded-md px-3 py-2">
+        {% for key, font in font_sets.items() %}
+        <option value="{{ key }}" {% if values.theme_font == key %}selected{% endif %}>{{ font[0] }}</option>
+        {% endfor %}
+      </select>
+    </label>
+    <div class="rounded-md overflow-hidden border border-gray-300 text-sm" aria-label="{{ _("Preview") }}">
+      <div class="px-4 py-3 font-semibold" style="background: {{ preview.forest }}; color: {{ preview.paper }};">{{ values.app_name or pub.name }}</div>
+      <div class="px-4 py-3 flex items-center justify-between gap-3" style="background: {{ preview.paper }}; color: {{ preview.ink }};">
+        <span>{{ _("Colours are adjusted automatically so every text stays readable.") }}</span>
+        <span class="px-3 py-1 rounded-md font-bold" style="background: {{ preview.gold }}; color: {{ preview.deep }};">{{ _("Button") }}</span>
+      </div>
+    </div>
+
+    </div></details>
+
+    <details id="domain" class="border-t border-kdq-rule pt-1">
+    <summary class="font-bold text-lg cursor-pointer py-2">{{ _("For professionals: own domain") }}</summary>
+    <div class="space-y-4 pt-1">
+    {% if user.is_admin %}
+    <label class="block">
+      <span class="text-sm font-semibold text-gray-700">{{ _("Domain, e.g. quiz.your-pub.de") }}</span>
+      <input type="text" name="custom_domain" value="{{ values.custom_domain }}" maxlength="253" placeholder="quiz.irish-rover.de" class="mt-1 w-full border border-gray-300 rounded-md px-3 py-2">
+    </label>
+    <label class="inline-flex items-center gap-2 text-sm">
+      <input type="checkbox" name="custom_domain_verified" value="1" {% if values.custom_domain_verified %}checked{% endif %}>
+      {{ _("Domain works (DNS and certificate checked): use it in links and posts") }}
+    </label>
+    {% else %}
+    <p class="text-sm">{% if values.custom_domain %}<span class="font-semibold">{{ values.custom_domain }}</span>{% if not values.custom_domain_verified %} ({{ _("being set up") }}){% endif %}{% else %}{{ _("Not set up yet.") }}{% endif %}</p>
+    {% endif %}
+    <div class="bg-kdq-sage rounded-md p-3 text-sm space-y-1">
+      <p>{{ _("Your showcase can run under your own address, e.g. quiz.your-pub.de. Set this DNS record at your domain provider:") }}</p>
+      <p class="font-mono">{{ values.custom_domain or "quiz.your-pub.de" }} &nbsp;CNAME&nbsp; {{ cname_target }}</p>
+      <p>{{ _("Then tell us the domain; we switch it on and the certificate is created automatically.") }}{% if not domains_enabled %} <span class="font-semibold">{{ _("(Own domains are not switched on on this server yet.)") }}</span>{% endif %}</p>
+    </div>
+
+    </div></details>
+
+    <div class="sticky bottom-0 bg-kdq-card border-t border-kdq-rule -mx-4 px-4 py-3">
+      <button type="submit" class="w-full sm:w-auto bg-kdq-gold text-kdq-deep font-bold px-5 py-3 rounded-md hover:bg-kdq-gold-hover transition"><i class="fas fa-save mr-2"></i>{{ _("Save showcase") }}</button>
+    </div>
+  </form>
+
+  <details id="embed" class="bg-kdq-card rounded-lg shadow-sm p-4 border border-kdq-rule">
+    <summary class="font-bold text-lg cursor-pointer py-2">{{ _("For professionals: show it on the pub's own website") }}</summary>
+    <div class="space-y-3 pt-1">
+    <p class="text-sm"><a href="/quizmaster/pubs/{{ pub.id }}/webhooks" class="text-irish-green hover:underline font-semibold"><i class="fas fa-plug mr-1"></i>{{ _("Notify other systems (Zapier, website)") }}</a></p>
     <p class="text-sm text-gray-600">{{ _("Next dates, news, latest winners and the league table appear on the pub's website and stay up to date by themselves.") }}</p>
     <p class="text-sm"><strong>WordPress:</strong> {{ _("install the plugin and put this shortcode on a page:") }}
       <a href="/integrations/wordpress/leagueledger.zip" class="text-irish-green hover:underline"><i class="fas fa-download mr-1"></i>{{ _("Download plugin") }}</a></p>
@@ -199,6 +218,7 @@
 &lt;script&gt;window.addEventListener("message",function(e){var f=document.getElementById("leagueledger-{{ pub.slug }}");if(f&amp;&amp;e.source===f.contentWindow&amp;&amp;e.origin==="{{ main_url }}"&amp;&amp;e.data&amp;&amp;e.data.type==="leagueledger:height"){f.style.height=Math.min(parseInt(e.data.height,10)||1200,20000)+"px";}});&lt;/script&gt;</pre>
     <p class="text-xs text-gray-500">{{ _("Options: add ?hero=0 to the address to hide the pub header, ?social=1 to show the Instagram/Facebook block, ?lang=en or ?lang=de to fix the language.") }}
       <a href="/embed/pubs/{{ pub.slug }}" target="_blank" rel="noopener" class="text-irish-green hover:underline">{{ _("Preview") }}</a></p>
-  </section>
+    </div>
+  </details>
 </div>
 {% endblock %}

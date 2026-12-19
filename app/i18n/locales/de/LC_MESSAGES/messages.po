@@ -49,7 +49,7 @@ msgstr "Anmelden"
 
 #: app/templates/base.html:149
 msgid "Track your pub quiz team's progress."
-msgstr "Verfolge den Fortschritt deines Quiz-Teams."
+msgstr "Verfolge den Fortschritt Deines Quiz-Teams."
 
 #: app/templates/base.html:149
 msgid "Scan QR codes to earn points."
@@ -109,7 +109,7 @@ msgid "Quizmaster"
 msgstr "Quizmaster"
 
 msgid "Enter the results of your quiz night. Points count towards the league leaderboard."
-msgstr "Trage die Ergebnisse deines Quizabends ein. Die Punkte zählen für die Liga-Bestenliste."
+msgstr "Trage die Ergebnisse Deines Quizabends ein. Die Punkte zählen für die Ligatabelle."
 
 msgid "Enter results"
 msgstr "Ergebnisse eintragen"
@@ -118,19 +118,19 @@ msgid "Edit results"
 msgstr "Ergebnisse bearbeiten"
 
 msgid "Results saved. The leaderboard is up to date."
-msgstr "Ergebnisse gespeichert. Die Bestenliste ist aktuell."
+msgstr "Ergebnisse gespeichert. Die Tabelle ist aktuell."
 
 msgid "You are not a quizmaster yet."
 msgstr "Du bist noch kein Quizmaster."
 
 msgid "Ask a league administrator to give you the quizmaster role for your league and venue."
-msgstr "Bitte eine Liga-Administration, dir die Quizmaster-Rolle für deine Liga und Location zu geben."
+msgstr "Bitte eine Liga-Administration, Dir die Quizmaster-Rolle für Deine Liga und Location zu geben."
 
 msgid "Your leagues"
 msgstr "Deine Ligen"
 
 msgid "All venues"
-msgstr "Alle Locations"
+msgstr "Alle Pubs"
 
 msgid "Recent quiz nights"
 msgstr "Letzte Quizabende"
@@ -148,7 +148,7 @@ msgid "League"
 msgstr "Liga"
 
 msgid "Venue"
-msgstr "Location"
+msgstr "Pub"
 
 msgid "Quiz night"
 msgstr "Quizabend"
@@ -199,10 +199,10 @@ msgid "A row has points but no team name."
 msgstr "Eine Zeile hat Punkte, aber keinen Teamnamen."
 
 msgid "You are not a quizmaster for this league and venue."
-msgstr "Du bist für diese Liga und Location kein Quizmaster."
+msgstr "Du bist für diese Liga und diesen Pub kein Quizmaster."
 
 msgid "Please enter the venue."
-msgstr "Bitte die Location angeben."
+msgstr "Bitte den Pub angeben."
 
 msgid "Please give the quiz night a name."
 msgstr "Bitte dem Quizabend einen Namen geben."
@@ -211,14 +211,14 @@ msgid "Please enter a valid date."
 msgstr "Bitte ein gültiges Datum angeben."
 
 msgid "League Leaderboard"
-msgstr "Liga-Bestenliste"
+msgstr "Ligatabelle"
 
 #, python-format
 msgid "See how your team ranks in %(league)s"
-msgstr "So steht dein Team in %(league)s"
+msgstr "So steht Dein Team in %(league)s"
 
 msgid "your league"
-msgstr "deiner Liga"
+msgstr "Deiner Liga"
 
 msgid "All Time"
 msgstr "Gesamt"
@@ -246,7 +246,7 @@ msgid "Ready to join the rankings?"
 msgstr "Bereit für die Rangliste?"
 
 msgid "Create or join a team and start climbing the leaderboard today!"
-msgstr "Gründe ein Team oder tritt einem bei und klettere noch heute in der Bestenliste nach oben!"
+msgstr "Gründe ein Team oder tritt einem bei und klettere noch heute in der Tabelle nach oben!"
 
 msgid "Join a Team"
 msgstr "Team beitreten"
@@ -545,10 +545,10 @@ msgid "Your venue: add quizmasters and decide what they may do. Every quizmaster
 msgstr "Dein Laden: Leg Quizmaster an und entscheide, was sie dürfen. Jeder Quizmaster trägt die Ergebnisse seiner eigenen Abende ein."
 
 msgid "Publicans"
-msgstr "Publicans"
+msgstr "Wirte"
 
 msgid "Publicans see and correct every night here, manage quizmasters and merge duplicate teams."
-msgstr "Publicans sehen und korrigieren jeden Abend hier, verwalten die Quizmaster und führen doppelte Teams zusammen."
+msgstr "Wirte sehen und korrigieren jeden Abend hier, verwalten die Quizmaster und führen doppelte Teams zusammen."
 
 msgid "Quizmasters"
 msgstr "Quizmaster"
@@ -566,7 +566,7 @@ msgid "Remove"
 msgstr "Entfernen"
 
 msgid "all venues of the league (managed by the admins)"
-msgstr "alle Venues der Liga (verwalten die Admins)"
+msgstr "alle Pubs der Liga (verwalten die Admins)"
 
 msgid "No quizmasters yet."
 msgstr "Noch keine Quizmaster."
@@ -699,10 +699,10 @@ msgid "Already Redeemed"
 msgstr "Schon eingelöst"
 
 msgid "This code has already been redeemed by your team."
-msgstr "Diesen Code hat dein Team schon eingelöst."
+msgstr "Diesen Code hat Dein Team schon eingelöst."
 
 msgid "This code has already been redeemed by you."
-msgstr "Diesen Code hast du schon eingelöst."
+msgstr "Diesen Code hast Du schon eingelöst."
 
 msgid "Code Already Used"
 msgstr "Code schon benutzt"
@@ -723,7 +723,7 @@ msgid "Too many login attempts. Please wait a few minutes and try again."
 msgstr "Zu viele Anmeldeversuche. Warte ein paar Minuten und probier es dann nochmal."
 
 msgid "Please verify your email address before logging in"
-msgstr "Bitte bestätige zuerst deine E-Mail-Adresse, dann kannst du dich anmelden"
+msgstr "Bitte bestätige zuerst Deine E-Mail-Adresse, dann kannst Du Dich anmelden"
 
 msgid "Passwords do not match"
 msgstr "Die Passwörter stimmen nicht überein"
@@ -750,25 +750,25 @@ msgid "Username can only contain letters, numbers, underscores and hyphens"
 msgstr "Der Benutzername darf nur Buchstaben, Ziffern, Unterstriche und Bindestriche enthalten"
 
 msgid "An error occurred while updating your username"
-msgstr "Beim Ändern deines Benutzernamens ist etwas schiefgelaufen"
+msgstr "Beim Ändern Deines Benutzernamens ist etwas schiefgelaufen"
 
 msgid "New passwords do not match"
 msgstr "Die neuen Passwörter stimmen nicht überein"
 
 msgid "OAuth users cannot change passwords this way"
-msgstr "Wenn du dich über einen externen Anbieter anmeldest, kannst du hier kein Passwort ändern"
+msgstr "Wenn Du Dich über einen externen Anbieter anmeldest, kannst Du hier kein Passwort ändern"
 
 msgid "Current password is incorrect"
 msgstr "Dein aktuelles Passwort stimmt nicht"
 
 msgid "New password must be different from your current password"
-msgstr "Das neue Passwort muss sich von deinem aktuellen unterscheiden"
+msgstr "Das neue Passwort muss sich von Deinem aktuellen unterscheiden"
 
 msgid "Too many requests. Please wait a few minutes and try again."
 msgstr "Zu viele Anfragen. Warte ein paar Minuten und probier es dann nochmal."
 
 msgid "If your email is in our system, you will receive a password reset link shortly."
-msgstr "Wenn deine E-Mail-Adresse bei uns registriert ist, bekommst du gleich einen Link zum Zurücksetzen deines Passworts."
+msgstr "Wenn Deine E-Mail-Adresse bei uns registriert ist, bekommst Du gleich einen Link zum Zurücksetzen Deines Passworts."
 
 msgid "An error occurred. Please try again later."
 msgstr "Da ist etwas schiefgelaufen. Bitte probier es später nochmal."
@@ -780,19 +780,19 @@ msgid "Passwords do not match."
 msgstr "Die Passwörter stimmen nicht überein."
 
 msgid "Admin accounts cannot be deleted through this page. Please contact the system administrator."
-msgstr "Admin-Konten lassen sich hier nicht löschen. Wende dich bitte an die Systemadministration."
+msgstr "Admin-Konten lassen sich hier nicht löschen. Wende Dich bitte an die Systemadministration."
 
 msgid "An error occurred while deleting your account. Please try again later."
-msgstr "Beim Löschen deines Kontos ist etwas schiefgelaufen. Bitte probier es später nochmal."
+msgstr "Beim Löschen Deines Kontos ist etwas schiefgelaufen. Bitte probier es später nochmal."
 
 msgid "User not found"
-msgstr "Benutzer nicht gefunden"
+msgstr "Konto nicht gefunden"
 
 msgid "Your account is already verified. Please log in."
-msgstr "Dein Konto ist schon bestätigt. Du kannst dich einfach anmelden."
+msgstr "Dein Konto ist schon bestätigt. Du kannst Dich einfach anmelden."
 
 msgid "Verification email has been resent. Please check your inbox."
-msgstr "Wir haben dir die Bestätigungsmail nochmal geschickt. Schau in dein Postfach."
+msgstr "Wir haben Dir die Bestätigungsmail nochmal geschickt. Schau in Dein Postfach."
 
 msgid "Failed to send verification email. Please try again later."
 msgstr "Die Bestätigungsmail konnte nicht verschickt werden. Bitte probier es später nochmal."
@@ -825,7 +825,7 @@ msgid "Password changed successfully"
 msgstr "Passwort geändert"
 
 msgid "Your password has been reset. Please log in with your new password."
-msgstr "Dein Passwort wurde zurückgesetzt. Melde dich jetzt mit dem neuen Passwort an."
+msgstr "Dein Passwort wurde zurückgesetzt. Melde Dich jetzt mit dem neuen Passwort an."
 
 msgid "Privacy settings updated successfully"
 msgstr "Privatsphäre-Einstellungen gespeichert"
@@ -834,7 +834,7 @@ msgid "Invalid check-in code"
 msgstr "Ungültiger Check-in-Code"
 
 msgid "This check-in code is not valid. Please scan the code on your table again."
-msgstr "Dieser Check-in-Code ist ungültig. Scann bitte nochmal den Code auf deinem Tisch."
+msgstr "Dieser Check-in-Code ist ungültig. Scann bitte nochmal den Code auf Deinem Tisch."
 
 msgid "QR Code added to set"
 msgstr "QR-Code zum Set hinzugefügt"
@@ -858,7 +858,7 @@ msgid "Login Required"
 msgstr "Anmeldung nötig"
 
 msgid "You must be logged in to redeem QR codes."
-msgstr "Zum Einlösen von QR-Codes musst du angemeldet sein."
+msgstr "Zum Einlösen von QR-Codes musst Du angemeldet sein."
 
 msgid "Team Selection Required"
 msgstr "Bitte Team wählen"
@@ -879,7 +879,7 @@ msgid "Only the account configured via ADMIN_EMAIL can complete setup."
 msgstr "Nur das über ADMIN_EMAIL festgelegte Konto kann die Einrichtung abschließen."
 
 msgid "Please verify your email address first."
-msgstr "Bitte bestätige zuerst deine E-Mail-Adresse."
+msgstr "Bitte bestätige zuerst Deine E-Mail-Adresse."
 
 msgid "You have been successfully promoted to administrator"
 msgstr "Du bist jetzt Administrator"
@@ -936,7 +936,7 @@ msgid "Team Join Request - %(requester)s wants to join %(team)s"
 msgstr "Beitrittsanfrage - %(requester)s möchte zu %(team)s"
 
 msgid "Verify Your Email Address - LeagueLedger"
-msgstr "Bestätige deine E-Mail-Adresse - LeagueLedger"
+msgstr "Bestätige Deine E-Mail-Adresse - LeagueLedger"
 
 msgid "Team Join Request Approved - %(team)s"
 msgstr "Beitrittsanfrage angenommen - %(team)s"
@@ -945,7 +945,7 @@ msgid "Team Join Request Denied - %(team)s"
 msgstr "Beitrittsanfrage abgelehnt - %(team)s"
 
 msgid "Verification email was recently sent. Please wait %(minutes)s minutes before requesting another one."
-msgstr "Wir haben dir gerade erst eine Bestätigungsmail geschickt. Warte bitte noch %(minutes)s Minuten, bevor du eine neue anforderst."
+msgstr "Wir haben Dir gerade erst eine Bestätigungsmail geschickt. Warte bitte noch %(minutes)s Minuten, bevor Du eine neue anforderst."
 
 msgid "%(user)s is already a member of %(team)s"
 msgstr "%(user)s ist schon bei %(team)s"
@@ -957,19 +957,19 @@ msgid "Declined: %(user)s's request to join %(team)s"
 msgstr "Abgelehnt: die Beitrittsanfrage von %(user)s für %(team)s"
 
 msgid "LeagueLedger is your ultimate companion for tracking pub quiz team achievements. We aim to provide a fun and engaging platform for quiz enthusiasts to connect, compete, and celebrate their knowledge."
-msgstr "LeagueLedger ist dein Begleiter für alles, was dein Pubquiz-Team erreicht. Hier kommen Quizfans zusammen, treten gegeneinander an und feiern ihr Wissen."
+msgstr "LeagueLedger ist Dein Begleiter für alles, was Dein Pubquiz-Team erreicht. Hier kommen Quizfans zusammen, treten gegeneinander an und feiern ihr Wissen."
 
 msgid "As a quizmaster, you can print QR codes for your top teams, hand them out, and let the teams redeem them for points on our website."
-msgstr "Als Quizmaster druckst du QR-Codes für deine besten Teams aus, verteilst sie, und die Teams lösen sie hier gegen Punkte ein."
+msgstr "Als Quizmaster druckst Du QR-Codes für Deine besten Teams aus, verteilst sie, und die Teams lösen sie hier gegen Punkte ein."
 
 msgid "As a pub quiz team member, you can redeem QR codes, create a team name, invite other members, and use social logins for easy access."
-msgstr "Als Teammitglied löst du QR-Codes ein, gibst deinem Team einen Namen, lädst Mitspieler ein und meldest dich bequem über deinen Social-Login an."
+msgstr "Als Teammitglied löst Du QR-Codes ein, gibst Deinem Team einen Namen, lädst Mitspieler ein und meldest Dich bequem über Deinen Social-Login an."
 
 msgid "Our Mission"
 msgstr "Worum es uns geht"
 
 msgid "To enhance the pub quiz experience by providing a seamless and intuitive platform for tracking team progress, fostering friendly competition, and celebrating the spirit of trivia."
-msgstr "Wir wollen das Pubquiz noch besser machen: mit einer einfachen Plattform, die den Fortschritt deines Teams festhält, für freundschaftlichen Wettkampf sorgt und den Spaß am Quizzen feiert."
+msgstr "Wir wollen das Pubquiz noch besser machen: mit einer einfachen Plattform, die den Fortschritt Deines Teams festhält, für freundschaftlichen Wettkampf sorgt und den Spaß am Quizzen feiert."
 
 msgid "Our Team"
 msgstr "Wer dahintersteckt"
@@ -981,22 +981,22 @@ msgid "License"
 msgstr "Lizenz"
 
 msgid "LeagueLedger is licensed under the Apache License 2.0. You can find the full license in our GitHub repository or upon request."
-msgstr "LeagueLedger steht unter der Apache License 2.0. Den vollständigen Lizenztext findest du in unserem GitHub-Repository oder bekommst ihn auf Anfrage."
+msgstr "LeagueLedger steht unter der Apache License 2.0. Den vollständigen Lizenztext findest Du in unserem GitHub-Repository oder bekommst ihn auf Anfrage."
 
 msgid "Last updated: April 2025"
 msgstr "Stand: April 2025"
 
 msgid "Admin Dashboard - LeagueLedger"
-msgstr "Admin-Dashboard - LeagueLedger"
+msgstr "Admin-Start - LeagueLedger"
 
 msgid "Admin Dashboard"
-msgstr "Admin-Dashboard"
+msgstr "Admin-Start"
 
 msgid "Manage All Models"
 msgstr "Alle Daten verwalten"
 
 msgid "Users"
-msgstr "Benutzer"
+msgstr "Nutzer"
 
 msgid "Total: %(user_stats_total_users)s"
 msgstr "Gesamt: %(user_stats_total_users)s"
@@ -1014,7 +1014,7 @@ msgid "New (30d):"
 msgstr "Neu (30 T.):"
 
 msgid "Manage Users"
-msgstr "Benutzer verwalten"
+msgstr "Nutzer verwalten"
 
 msgid "Total: %(team_stats_total_teams)s"
 msgstr "Gesamt: %(team_stats_total_teams)s"
@@ -1029,7 +1029,7 @@ msgid "Manage Teams"
 msgstr "Teams verwalten"
 
 msgid "Events"
-msgstr "Events"
+msgstr "Quizabende"
 
 msgid "Total: %(event_stats_total_events)s"
 msgstr "Gesamt: %(event_stats_total_events)s"
@@ -1041,10 +1041,10 @@ msgid "Upcoming:"
 msgstr "Anstehend:"
 
 msgid "Next event:"
-msgstr "Nächstes Event:"
+msgstr "Nächster Quizabend:"
 
 msgid "Manage Events"
-msgstr "Events verwalten"
+msgstr "Quizabende verwalten"
 
 msgid "System"
 msgstr "System"
@@ -1065,7 +1065,7 @@ msgid "Team Sizes"
 msgstr "Teamgrößen"
 
 msgid "Upcoming Events"
-msgstr "Anstehende Events"
+msgstr "Anstehende Quizabende"
 
 msgid "Name"
 msgstr "Name"
@@ -1074,16 +1074,16 @@ msgid "Location"
 msgstr "Ort"
 
 msgid "No upcoming events"
-msgstr "Keine anstehenden Events"
+msgstr "Keine anstehenden Quizabende"
 
 msgid "Add Event"
-msgstr "Event hinzufügen"
+msgstr "Quizabend hinzufügen"
 
 msgid "Top Events by Attendance"
-msgstr "Events mit den meisten Gästen"
+msgstr "Quizabende mit den meisten Gästen"
 
 msgid "Event"
-msgstr "Event"
+msgstr "Quizabend"
 
 msgid "Attendees"
 msgstr "Teilnehmende"
@@ -1092,7 +1092,7 @@ msgid "No attendance data available"
 msgstr "Noch keine Teilnahmedaten"
 
 msgid "New Users"
-msgstr "Neue Benutzer"
+msgstr "Neue Nutzer"
 
 msgid "Teams by Member Count"
 msgstr "Teams nach Mitgliederzahl"
@@ -1131,13 +1131,13 @@ msgid "Back to %(display_name)s"
 msgstr "Zurück zu %(display_name)s"
 
 msgid "Back to Admin Dashboard"
-msgstr "Zurück zum Admin-Dashboard"
+msgstr "Zurück zum Admin-Start"
 
 msgid "Admin Panel"
 msgstr "Adminbereich"
 
 msgid "Statistics Dashboard"
-msgstr "Statistik-Dashboard"
+msgstr "Statistik"
 
 msgid "Manage"
 msgstr "Verwalten"
@@ -1152,7 +1152,7 @@ msgid "Manage Leagues"
 msgstr "Ligen verwalten"
 
 msgid "QR Code Dashboard"
-msgstr "QR-Code-Dashboard"
+msgstr "QR-Code-Übersicht"
 
 msgid "Generate QR Code (10 points)"
 msgstr "QR-Code erzeugen (10 Punkte)"
@@ -1167,7 +1167,7 @@ msgid "Create New"
 msgstr "Neu anlegen"
 
 msgid "Are you sure you want to delete this record?"
-msgstr "Willst du diesen Eintrag wirklich löschen?"
+msgstr "Willst Du diesen Eintrag wirklich löschen?"
 
 msgid "No records found"
 msgstr "Keine Einträge gefunden"
@@ -1200,7 +1200,7 @@ msgid "Archived"
 msgstr "Archiviert"
 
 msgid "· %(usage_teams)s teams · %(usage_events)s events · %(usage_qr_sets)s QR sets · %(usage_qr_codes)s QR codes"
-msgstr "· %(usage_teams)s Teams · %(usage_events)s Events · %(usage_qr_sets)s QR-Sets · %(usage_qr_codes)s QR-Codes"
+msgstr "· %(usage_teams)s Teams · %(usage_events)s Quizabende · %(usage_qr_sets)s QR-Sets · %(usage_qr_codes)s QR-Codes"
 
 msgid "Slug"
 msgstr "Kürzel (Slug)"
@@ -1215,7 +1215,7 @@ msgid "Publisher"
 msgstr "Veranstalter"
 
 msgid "Optional, e.g. the venue or quizmaster running this league."
-msgstr "Optional, z. B. die Location oder der Quizmaster, der die Liga ausrichtet."
+msgstr "Optional, z. B. der Pub oder der Quizmaster, der die Liga ausrichtet."
 
 msgid "Optional. With e.g. 6 the results form asks for points per round, like the paper score sheet. Empty or 0 = only a total per team."
 msgstr "Optional. Bei z. B. 6 fragt das Ergebnisformular die Punkte pro Runde ab, wie auf dem Bewertungsbogen. Leer oder 0 = nur eine Gesamtsumme pro Team."
@@ -1245,7 +1245,7 @@ msgid "Seasons"
 msgstr "Saisons"
 
 msgid "A season is a date window for the tables, e.g. 1 Jan – 31 Dec. The halfway standings count every quiz night up to the halfway date (default: end of the month around the middle, i.e. 30 June for a calendar year). Deleting a season keeps all results."
-msgstr "Eine Saison ist ein Zeitraum für die Tabellen, z. B. 1. Jan. – 31. Dez. Der Halbzeitstand zählt alle Quizabende bis zum Halbzeitdatum (Standard: Monatsende um die Mitte herum, bei einem Kalenderjahr also der 30. Juni). Wenn du eine Saison löschst, bleiben alle Ergebnisse erhalten."
+msgstr "Eine Saison ist ein Zeitraum für die Tabellen, z. B. 1. Jan. – 31. Dez. Der Halbzeitstand zählt alle Quizabende bis zum Halbzeitdatum (Standard: Monatsende um die Mitte herum, bei einem Kalenderjahr also der 30. Juni). Wenn Du eine Saison löschst, bleiben alle Ergebnisse erhalten."
 
 msgid "Start"
 msgstr "Beginn"
@@ -1284,7 +1284,7 @@ msgid "Add season"
 msgstr "Saison hinzufügen"
 
 msgid "Show the table on your website"
-msgstr "Tabelle auf deiner Website zeigen"
+msgstr "Tabelle auf Deiner Website zeigen"
 
 msgid "Paste this into any web page (WordPress: \"Custom HTML\" block), or use the"
 msgstr "Füg das in eine beliebige Webseite ein (WordPress: Block „Individuelles HTML“) oder nutz das"
@@ -1305,7 +1305,7 @@ msgid "Leagues"
 msgstr "Ligen"
 
 msgid "Create, edit and archive leagues (one per venue or quiz series)"
-msgstr "Ligen anlegen, bearbeiten und archivieren (eine pro Location oder Quizreihe)"
+msgstr "Ligen anlegen, bearbeiten und archivieren (eine pro Pub oder Quizreihe)"
 
 msgid "New League"
 msgstr "Neue Liga"
@@ -1335,7 +1335,7 @@ msgid "No leagues found"
 msgstr "Keine Ligen gefunden"
 
 msgid "Leagues with teams, events or QR codes cannot be deleted; archive them instead. The default league holds data without an explicit league and cannot be archived or deleted."
-msgstr "Ligen mit Teams, Events oder QR-Codes lassen sich nicht löschen, archivier sie stattdessen. Die Standardliga sammelt alles ohne eigene Liga und kann weder archiviert noch gelöscht werden."
+msgstr "Ligen mit Teams, Quizabende oder QR-Codes lassen sich nicht löschen, archivier sie stattdessen. Die Standardliga sammelt alles ohne eigene Liga und kann weder archiviert noch gelöscht werden."
 
 msgid "LeagueLedger Setup"
 msgstr "LeagueLedger einrichten"
@@ -1353,10 +1353,10 @@ msgid "You already have administrator privileges. You can:"
 msgstr "Du hast schon Adminrechte. Du kannst:"
 
 msgid "Go to Admin Dashboard"
-msgstr "Zum Admin-Dashboard"
+msgstr "Zum Admin-Start"
 
 msgid "This setup has already been completed by another user. Contact an administrator if you need admin access."
-msgstr "Jemand anderes hat die Einrichtung schon abgeschlossen. Wenn du Adminrechte brauchst, melde dich bei einem Administrator."
+msgstr "Jemand anderes hat die Einrichtung schon abgeschlossen. Wenn Du Adminrechte brauchst, melde Dich bei einem Administrator."
 
 msgid "Welcome,"
 msgstr "Willkommen,"
@@ -1365,13 +1365,13 @@ msgid "System Setup"
 msgstr "Systemeinrichtung"
 
 msgid "You're about to be promoted to administrator. As an administrator, you will be able to:"
-msgstr "Gleich bist du Administrator. Damit kannst du:"
+msgstr "Gleich bist Du Administrator. Damit kannst Du:"
 
 msgid "Access all administrative functions"
 msgstr "alle Adminfunktionen nutzen"
 
 msgid "Manage users and teams"
-msgstr "Benutzer und Teams verwalten"
+msgstr "Nutzer und Teams verwalten"
 
 msgid "Generate and manage QR codes"
 msgstr "QR-Codes erzeugen und verwalten"
@@ -1395,7 +1395,7 @@ msgid "Congratulations! You have been successfully promoted to administrator."
 msgstr "Glückwunsch! Du bist jetzt Administrator."
 
 msgid "You can now access all administrative functions of LeagueLedger."
-msgstr "Ab sofort kannst du alle Adminfunktionen von LeagueLedger nutzen."
+msgstr "Ab sofort kannst Du alle Adminfunktionen von LeagueLedger nutzen."
 
 msgid "Close"
 msgstr "Schließen"
@@ -1404,7 +1404,7 @@ msgid "Error"
 msgstr "Fehler"
 
 msgid "An error occurred while processing your request."
-msgstr "Bei deiner Anfrage ist etwas schiefgelaufen."
+msgstr "Bei Deiner Anfrage ist etwas schiefgelaufen."
 
 msgid "Processing..."
 msgstr "Wird bearbeitet …"
@@ -1419,10 +1419,10 @@ msgid "Account Deleted"
 msgstr "Konto gelöscht"
 
 msgid "Your account has been successfully deleted. All your personal information has been removed from our system."
-msgstr "Dein Konto ist gelöscht. Alle deine persönlichen Daten wurden aus unserem System entfernt."
+msgstr "Dein Konto ist gelöscht. Alle Deine persönlichen Daten wurden aus unserem System entfernt."
 
 msgid "We're sorry to see you go. You can always create a new account if you wish to return."
-msgstr "Schade, dass du gehst! Wenn du zurückkommen willst, kannst du jederzeit ein neues Konto anlegen."
+msgstr "Schade, dass Du gehst! Wenn Du zurückkommen willst, kannst Du jederzeit ein neues Konto anlegen."
 
 msgid "Return to Homepage"
 msgstr "Zur Startseite"
@@ -1473,13 +1473,13 @@ msgid "Confirm your new password"
 msgstr "Neues Passwort wiederholen"
 
 msgid "New password is the same as your current password. Please choose a different password."
-msgstr "Das neue Passwort ist dasselbe wie dein aktuelles. Bitte nimm ein anderes."
+msgstr "Das neue Passwort ist dasselbe wie Dein aktuelles. Bitte nimm ein anderes."
 
 msgid "New passwords do not match."
 msgstr "Die neuen Passwörter stimmen nicht überein."
 
 msgid "New password must be different from your current password."
-msgstr "Das neue Passwort muss sich von deinem aktuellen unterscheiden."
+msgstr "Das neue Passwort muss sich von Deinem aktuellen unterscheiden."
 
 msgid "Password does not meet the strength requirements."
 msgstr "Das Passwort erfüllt die Anforderungen noch nicht."
@@ -1488,7 +1488,7 @@ msgid "Reset Your Password"
 msgstr "Passwort zurücksetzen"
 
 msgid "Enter your email address and we'll send you a link to reset your password."
-msgstr "Gib deine E-Mail-Adresse ein, dann schicken wir dir einen Link zum Zurücksetzen deines Passworts."
+msgstr "Gib Deine E-Mail-Adresse ein, dann schicken wir Dir einen Link zum Zurücksetzen Deines Passworts."
 
 msgid "Email Address"
 msgstr "E-Mail-Adresse"
@@ -1518,7 +1518,7 @@ msgid "Password"
 msgstr "Passwort"
 
 msgid "Having trouble logging in? Make sure your browser accepts cookies."
-msgstr "Probleme beim Anmelden? Prüf, ob dein Browser Cookies zulässt."
+msgstr "Probleme beim Anmelden? Prüf, ob Dein Browser Cookies zulässt."
 
 msgid "Forgot Password?"
 msgstr "Passwort vergessen?"
@@ -1560,7 +1560,7 @@ msgid "Privacy Settings"
 msgstr "Privatsphäre-Einstellungen"
 
 msgid "Control who can see different parts of your profile information. Your information can be visible to everyone, only members of your teams, or kept private (visible only to you and admins)."
-msgstr "Leg fest, wer welche Teile deines Profils sehen darf: alle, nur deine Teamkollegen oder niemand außer dir (und den Admins)."
+msgstr "Leg fest, wer welche Teile Deines Profils sehen darf: alle, nur Deine Teamkollegen oder niemand außer Dir (und den Admins)."
 
 msgid "Full Name"
 msgstr "Vollständiger Name"
@@ -1569,13 +1569,13 @@ msgid "Team memberships"
 msgstr "Teammitgliedschaften"
 
 msgid "Points & Leaderboard Position"
-msgstr "Punkte & Platz in der Bestenliste"
+msgstr "Punkte & Platz in der Tabelle"
 
 msgid "Achievements"
 msgstr "Erfolge"
 
 msgid "Event Attendance"
-msgstr "Event-Teilnahmen"
+msgstr "Teilnahmen an Quizabenden"
 
 msgid "Back to Profile"
 msgstr "Zurück zum Profil"
@@ -1584,7 +1584,7 @@ msgid "Save Privacy Settings"
 msgstr "Privatsphäre-Einstellungen speichern"
 
 msgid "Note: Administrators can always view your complete profile information for support purposes."
-msgstr "Hinweis: Admins können für den Support immer dein komplettes Profil sehen."
+msgstr "Hinweis: Admins können für den Support immer Dein komplettes Profil sehen."
 
 msgid "Profile Picture"
 msgstr "Profilbild"
@@ -1605,7 +1605,7 @@ msgid "Administrator"
 msgstr "Administrator"
 
 msgid "User"
-msgstr "Benutzer"
+msgstr "Nutzer"
 
 msgid "Member Since"
 msgstr "Dabei seit"
@@ -1617,13 +1617,13 @@ msgid "Account Settings"
 msgstr "Kontoeinstellungen"
 
 msgid "Change your username (must be unique)"
-msgstr "Ändere deinen Benutzernamen (muss eindeutig sein)"
+msgstr "Ändere Deinen Benutzernamen (muss eindeutig sein)"
 
 msgid "Update your password to keep your account secure."
-msgstr "Ändere dein Passwort, damit dein Konto sicher bleibt."
+msgstr "Ändere Dein Passwort, damit Dein Konto sicher bleibt."
 
 msgid "Control who can see your profile information."
-msgstr "Leg fest, wer dein Profil sehen darf."
+msgstr "Leg fest, wer Dein Profil sehen darf."
 
 msgid "Manage Privacy Settings"
 msgstr "Privatsphäre verwalten"
@@ -1632,10 +1632,10 @@ msgid "Danger Zone"
 msgstr "Gefahrenzone"
 
 msgid "Permanently delete your account and all of your data."
-msgstr "Lösch dein Konto und alle deine Daten endgültig."
+msgstr "Lösch Dein Konto und alle Deine Daten endgültig."
 
 msgid "Are you sure you want to delete your account? This action cannot be undone."
-msgstr "Willst du dein Konto wirklich löschen? Das lässt sich nicht rückgängig machen."
+msgstr "Willst Du Dein Konto wirklich löschen? Das lässt sich nicht rückgängig machen."
 
 msgid "Delete Account"
 msgstr "Konto löschen"
@@ -1659,7 +1659,7 @@ msgid "Your account has been created successfully."
 msgstr "Dein Konto ist angelegt."
 
 msgid "Please check your email inbox to verify your email address before logging in."
-msgstr "Schau in dein Postfach und bestätige deine E-Mail-Adresse, dann kannst du dich anmelden."
+msgstr "Schau in Dein Postfach und bestätige Deine E-Mail-Adresse, dann kannst Du Dich anmelden."
 
 msgid "Set New Password"
 msgstr "Neues Passwort festlegen"
@@ -1683,10 +1683,10 @@ msgid "Verification Failed"
 msgstr "Bestätigung fehlgeschlagen"
 
 msgid "We couldn't verify your email address with the provided link."
-msgstr "Mit diesem Link konnten wir deine E-Mail-Adresse nicht bestätigen."
+msgstr "Mit diesem Link konnten wir Deine E-Mail-Adresse nicht bestätigen."
 
 msgid "If your verification link has expired, you can request a new one by logging in with your credentials."
-msgstr "Wenn dein Bestätigungslink abgelaufen ist, melde dich mit deinen Zugangsdaten an und fordere einen neuen an."
+msgstr "Wenn Dein Bestätigungslink abgelaufen ist, melde Dich mit Deinen Zugangsdaten an und fordere einen neuen an."
 
 msgid "Return to Login"
 msgstr "Zurück zur Anmeldung"
@@ -1695,7 +1695,7 @@ msgid "Email Verified!"
 msgstr "E-Mail-Adresse bestätigt!"
 
 msgid "Your email has been successfully verified. You can now log in to your account."
-msgstr "Deine E-Mail-Adresse ist bestätigt. Du kannst dich jetzt anmelden."
+msgstr "Deine E-Mail-Adresse ist bestätigt. Du kannst Dich jetzt anmelden."
 
 msgid "Profile Information"
 msgstr "Profilangaben"
@@ -1722,13 +1722,13 @@ msgid "View Team"
 msgstr "Zum Team"
 
 msgid "Achievements data will be shown here"
-msgstr "Hier erscheinen bald deine Erfolge"
+msgstr "Hier erscheinen bald Deine Erfolge"
 
 msgid "Recent Events"
-msgstr "Letzte Events"
+msgstr "Letzte Quizabende"
 
 msgid "Recent events will be shown here"
-msgstr "Hier erscheinen bald deine letzten Events"
+msgstr "Hier erscheinen bald Deine letzten Quizabende"
 
 msgid "LeagueLedger - Pub Quiz Tracking"
 msgstr "LeagueLedger - Deine Pubquiz-Liga"
@@ -1752,7 +1752,7 @@ msgid "Welcome, %(user_username)s!"
 msgstr "Hallo %(user_username)s!"
 
 msgid "Here's your quiz league status"
-msgstr "So steht's in deiner Quizliga"
+msgstr "So steht's in Deiner Quizliga"
 
 msgid "Your Teams"
 msgstr "Deine Teams"
@@ -1800,7 +1800,7 @@ msgid "Redeem Code"
 msgstr "Code einlösen"
 
 msgid "Have a QR code from your quiz master? Scan or enter it here to claim points!"
-msgstr "Du hast einen QR-Code vom Quizmaster? Scann ihn oder tipp ihn hier ein und hol dir die Punkte!"
+msgstr "Du hast einen QR-Code vom Quizmaster? Scann ihn oder tipp ihn hier ein und hol Dir die Punkte!"
 
 msgid "Or enter code manually"
 msgstr "Oder Code eintippen"
@@ -1809,13 +1809,13 @@ msgid "Submit"
 msgstr "Absenden"
 
 msgid "Leaderboard Preview"
-msgstr "Bestenliste (Vorschau)"
+msgstr "Tabelle (Vorschau)"
 
 msgid "View Full Leaderboard"
-msgstr "Ganze Bestenliste ansehen"
+msgstr "Ganze Tabelle ansehen"
 
 msgid "Verify Your Email - LeagueLedger"
-msgstr "Bestätige deine E-Mail-Adresse - LeagueLedger"
+msgstr "Bestätige Deine E-Mail-Adresse - LeagueLedger"
 
 msgid "Email Verification"
 msgstr "E-Mail-Bestätigung"
@@ -1824,37 +1824,37 @@ msgid "Hello %(username)s,"
 msgstr "Hallo %(username)s,"
 
 msgid "Thank you for creating an account with LeagueLedger, your pub quiz team tracking platform. We're excited to have you join our community!"
-msgstr "schön, dass du dich bei LeagueLedger angemeldet hast, der Plattform für dein Pubquiz-Team. Wir freuen uns, dass du dabei bist!"
+msgstr "schön, dass Du Dich bei LeagueLedger angemeldet hast, der Plattform für Dein Pubquiz-Team. Wir freuen uns, dass Du dabei bist!"
 
 msgid "To ensure account security and complete your registration, please verify your email address by clicking the button below:"
-msgstr "Damit dein Konto sicher ist und die Registrierung abgeschlossen wird, bestätige bitte deine E-Mail-Adresse mit einem Klick auf den Button:"
+msgstr "Damit Dein Konto sicher ist und die Registrierung abgeschlossen wird, bestätige bitte Deine E-Mail-Adresse mit einem Klick auf den Button:"
 
 msgid "Verify My Email"
 msgstr "E-Mail-Adresse bestätigen"
 
 msgid "If the button above doesn't work, you can copy and paste this link into your browser:"
-msgstr "Falls der Button nicht funktioniert, kopier diesen Link in deinen Browser:"
+msgstr "Falls der Button nicht funktioniert, kopier diesen Link in Deinen Browser:"
 
 msgid "Complete your verification"
 msgstr "Bestätigung abschließen"
 
 msgid "This verification step helps us keep your account secure and allows you to:"
-msgstr "Die Bestätigung hält dein Konto sicher, und danach kannst du:"
+msgstr "Die Bestätigung hält Dein Konto sicher, und danach kannst Du:"
 
 msgid "Create or join teams"
 msgstr "Teams gründen oder beitreten"
 
 msgid "Track your quiz night scores"
-msgstr "die Ergebnisse deiner Quizabende festhalten"
+msgstr "die Ergebnisse Deiner Quizabende festhalten"
 
 msgid "Earn points and achievements"
 msgstr "Punkte und Erfolge sammeln"
 
 msgid "Climb the leaderboards"
-msgstr "in den Bestenlisten nach oben klettern"
+msgstr "in den Tabellen nach oben klettern"
 
 msgid "If you did not create an account with LeagueLedger, please disregard this email."
-msgstr "Wenn du dich nicht bei LeagueLedger angemeldet hast, kannst du diese Mail einfach ignorieren."
+msgstr "Wenn Du Dich nicht bei LeagueLedger angemeldet hast, kannst Du diese Mail einfach ignorieren."
 
 msgid "Best regards,"
 msgstr "Viele Grüße"
@@ -1866,16 +1866,16 @@ msgid "© 2025 LeagueLedger. All rights reserved."
 msgstr "© 2025 LeagueLedger. Alle Rechte vorbehalten."
 
 msgid "This email was sent to verify your account registration."
-msgstr "Du bekommst diese Mail, weil mit deiner Adresse ein Konto angelegt wurde."
+msgstr "Du bekommst diese Mail, weil mit Deiner Adresse ein Konto angelegt wurde."
 
 msgid "Team Join Request Update - LeagueLedger"
-msgstr "Neuigkeiten zu deiner Beitrittsanfrage - LeagueLedger"
+msgstr "Neuigkeiten zu Deiner Beitrittsanfrage - LeagueLedger"
 
 msgid "Team Request Approved"
 msgstr "Beitrittsanfrage angenommen"
 
 msgid "Team Request Status Update"
-msgstr "Neuigkeiten zu deiner Beitrittsanfrage"
+msgstr "Neuigkeiten zu Deiner Beitrittsanfrage"
 
 msgid "Welcome to the team!"
 msgstr "Willkommen im Team!"
@@ -1887,28 +1887,28 @@ msgid "has been approved. You are now officially a member of the team."
 msgstr "wurde angenommen. Du bist jetzt offiziell im Team."
 
 msgid "As a team member, you can now:"
-msgstr "Als Teammitglied kannst du jetzt:"
+msgstr "Als Teammitglied kannst Du jetzt:"
 
 msgid "Participate in team events"
-msgstr "bei Team-Events mitmachen"
+msgstr "bei Quizabenden mitmachen"
 
 msgid "Contribute to your team's score"
-msgstr "Punkte für dein Team holen"
+msgstr "Punkte für Dein Team holen"
 
 msgid "Earn points and achievements together"
 msgstr "gemeinsam Punkte und Erfolge sammeln"
 
 msgid "Track your team's performance on the leaderboard"
-msgstr "verfolgen, wie dein Team in der Bestenliste steht"
+msgstr "verfolgen, wie Dein Team in der Tabelle steht"
 
 msgid "Visit your dashboard to see your team's upcoming events and current standings."
-msgstr "Auf deinem Dashboard siehst du die nächsten Events und den aktuellen Stand deines Teams."
+msgstr "Auf Deiner Übersicht siehst Du die nächsten Quizabende und den aktuellen Stand Deines Teams."
 
 msgid "has not been approved at this time."
 msgstr "wurde diesmal leider nicht angenommen."
 
 msgid "Don't worry - there are many teams in LeagueLedger that might be a better fit for you."
-msgstr "Kein Grund zur Sorge, bei LeagueLedger gibt es viele Teams, die vielleicht besser zu dir passen."
+msgstr "Kein Grund zur Sorge, bei LeagueLedger gibt es viele Teams, die vielleicht besser zu Dir passen."
 
 msgid "What's next?"
 msgstr "Wie geht's weiter?"
@@ -1920,19 +1920,19 @@ msgid "Request to join another team"
 msgstr "einem anderen Team beitreten"
 
 msgid "Create your own team"
-msgstr "dein eigenes Team gründen"
+msgstr "Dein eigenes Team gründen"
 
 msgid "Explore upcoming pub quiz events in your area"
-msgstr "Pubquiz-Abende in deiner Nähe entdecken"
+msgstr "Pubquiz-Abende in Deiner Nähe entdecken"
 
 msgid "Go to My Dashboard"
-msgstr "Zu meinem Dashboard"
+msgstr "Zu meiner Übersicht"
 
 msgid "Thank you for being part of the LeagueLedger community!"
-msgstr "Danke, dass du Teil der LeagueLedger-Community bist!"
+msgstr "Danke, dass Du Teil der LeagueLedger-Community bist!"
 
 msgid "This email was sent to update you about your team join request."
-msgstr "Du bekommst diese Mail wegen deiner Beitrittsanfrage."
+msgstr "Du bekommst diese Mail wegen Deiner Beitrittsanfrage."
 
 msgid "Password Reset - LeagueLedger"
 msgstr "Passwort zurücksetzen - LeagueLedger"
@@ -1941,7 +1941,7 @@ msgid "Password Reset"
 msgstr "Passwort zurücksetzen"
 
 msgid "We received a request to reset your password for your LeagueLedger account. You can set a new password by clicking the button below:"
-msgstr "Jemand möchte das Passwort für dein LeagueLedger-Konto zurücksetzen. Über den Button kannst du ein neues festlegen:"
+msgstr "Jemand möchte das Passwort für Dein LeagueLedger-Konto zurücksetzen. Über den Button kannst Du ein neues festlegen:"
 
 msgid "Reset My Password"
 msgstr "Passwort zurücksetzen"
@@ -1950,28 +1950,28 @@ msgid "Security Note:"
 msgstr "Sicherheitshinweis:"
 
 msgid "This link will expire in 24 hours for your protection. If you did not request a password reset, please disregard this email and consider reviewing your account security."
-msgstr "Zu deiner Sicherheit ist der Link nur 24 Stunden gültig. Wenn du das nicht warst, ignorier diese Mail einfach und wirf am besten einen Blick auf die Sicherheit deines Kontos."
+msgstr "Zu Deiner Sicherheit ist der Link nur 24 Stunden gültig. Wenn Du das nicht warst, ignorier diese Mail einfach und wirf am besten einen Blick auf die Sicherheit Deines Kontos."
 
 msgid "Reset your password"
 msgstr "Passwort zurücksetzen"
 
 msgid "With LeagueLedger, you can continue to:"
-msgstr "Mit LeagueLedger kannst du weiterhin:"
+msgstr "Mit LeagueLedger kannst Du weiterhin:"
 
 msgid "Track your team's progress in pub quiz events"
-msgstr "verfolgen, wie sich dein Team beim Pubquiz schlägt"
+msgstr "verfolgen, wie sich Dein Team beim Pubquiz schlägt"
 
 msgid "View your rank on the leaderboard"
-msgstr "deinen Platz in der Bestenliste sehen"
+msgstr "Deinen Platz in der Tabelle sehen"
 
 msgid "Manage your team memberships"
-msgstr "deine Teams verwalten"
+msgstr "Deine Teams verwalten"
 
 msgid "Redeem QR codes for points"
 msgstr "QR-Codes gegen Punkte einlösen"
 
 msgid "This email was sent in response to your password reset request."
-msgstr "Du bekommst diese Mail, weil das Zurücksetzen deines Passworts angefordert wurde."
+msgstr "Du bekommst diese Mail, weil das Zurücksetzen Deines Passworts angefordert wurde."
 
 msgid "Team Join Request - LeagueLedger"
 msgstr "Beitrittsanfrage - LeagueLedger"
@@ -1983,10 +1983,10 @@ msgid "Hello %(captain_name)s,"
 msgstr "Hallo %(captain_name)s,"
 
 msgid "We hope this email finds you well."
-msgstr "es gibt Neuigkeiten für dein Team:"
+msgstr "es gibt Neuigkeiten für Dein Team:"
 
 msgid "has requested to join your team"
-msgstr "möchte deinem Team"
+msgstr "möchte Deinem Team"
 
 msgid "on LeagueLedger."
 msgstr "auf LeagueLedger beitreten."
@@ -1995,7 +1995,7 @@ msgid "Message from %(requester_name)s:"
 msgstr "Nachricht von %(requester_name)s:"
 
 msgid "As the team captain, you can review this request and decide whether to approve or deny it."
-msgstr "Als Captain entscheidest du, ob du die Anfrage annimmst oder ablehnst."
+msgstr "Als Captain entscheidest Du, ob Du die Anfrage annimmst oder ablehnst."
 
 msgid "Approve Request"
 msgstr "Anfrage annehmen"
@@ -2004,7 +2004,7 @@ msgid "Decline Request"
 msgstr "Anfrage ablehnen"
 
 msgid "If the buttons above don't work, you can copy and paste one of these links into your browser:"
-msgstr "Falls die Buttons nicht funktionieren, kopier einen dieser Links in deinen Browser:"
+msgstr "Falls die Buttons nicht funktionieren, kopier einen dieser Links in Deinen Browser:"
 
 msgid "To approve:"
 msgstr "Annehmen:"
@@ -2019,10 +2019,10 @@ msgid "Decline request"
 msgstr "Anfrage ablehnen"
 
 msgid "Thank you for being an active team captain in our community!"
-msgstr "Danke, dass du so ein engagierter Captain bist!"
+msgstr "Danke, dass Du so ein engagierter Captain bist!"
 
 msgid "This message was sent regarding team management in your LeagueLedger account."
-msgstr "Du bekommst diese Mail, weil du in LeagueLedger ein Team verwaltest."
+msgstr "Du bekommst diese Mail, weil Du in LeagueLedger ein Team verwaltest."
 
 msgid "Welcome to LeagueLedger"
 msgstr "Willkommen bei LeagueLedger"
@@ -2031,55 +2031,55 @@ msgid "Welcome to LeagueLedger!"
 msgstr "Willkommen bei LeagueLedger!"
 
 msgid "Thank you for joining LeagueLedger! We're delighted to have you as part of our community of pub quiz enthusiasts."
-msgstr "Schön, dass du bei LeagueLedger dabei bist! Wir freuen uns, dass du jetzt zu unserer Pubquiz-Community gehörst."
+msgstr "Schön, dass Du bei LeagueLedger dabei bist! Wir freuen uns, dass Du jetzt zu unserer Pubquiz-Community gehörst."
 
 msgid "With your new account, you can:"
-msgstr "Mit deinem neuen Konto kannst du:"
+msgstr "Mit Deinem neuen Konto kannst Du:"
 
 msgid "Join or create teams"
 msgstr "Teams beitreten oder gründen"
 
 msgid "- Connect with friends and form your pub quiz dream team"
-msgstr "- mit Freunden dein Pubquiz-Dreamteam zusammenstellen"
+msgstr "- mit Freunden Dein Pubquiz-Dreamteam zusammenstellen"
 
 msgid "Track your progress"
 msgstr "Fortschritt verfolgen"
 
 msgid "- Keep a record of all your quiz results in one place"
-msgstr "- alle deine Quizergebnisse an einem Ort sammeln"
+msgstr "- alle Deine Quizergebnisse an einem Ort sammeln"
 
 msgid "Earn achievements"
 msgstr "Erfolge sammeln"
 
 msgid "- Get recognition for your team's accomplishments"
-msgstr "- Anerkennung für das bekommen, was dein Team leistet"
+msgstr "- Anerkennung für das bekommen, was Dein Team leistet"
 
 msgid "Compete on leaderboards"
-msgstr "In Bestenlisten antreten"
+msgstr "In Tabellen antreten"
 
 msgid "- See how your team ranks against others"
-msgstr "- sehen, wo dein Team im Vergleich steht"
+msgstr "- sehen, wo Dein Team im Vergleich steht"
 
 msgid "Scan QR codes"
 msgstr "QR-Codes scannen"
 
 msgid "- Easily record your points after quiz nights"
-msgstr "- nach dem Quizabend ganz einfach deine Punkte eintragen"
+msgstr "- nach dem Quizabend ganz einfach Deine Punkte eintragen"
 
 msgid "Getting Started"
-msgstr "So legst du los"
+msgstr "So legst Du los"
 
 msgid "The best way to begin is to either join an existing team or create your own. Visit your dashboard to get started!"
-msgstr "Am besten trittst du einem bestehenden Team bei oder gründest dein eigenes. Auf deinem Dashboard geht's los!"
+msgstr "Am besten trittst Du einem bestehenden Team bei oder gründest Dein eigenes. Auf Deiner Übersicht geht's los!"
 
 msgid "If you have any questions or need assistance, you can reply to this email or visit our help center."
-msgstr "Wenn du Fragen hast oder Hilfe brauchst, antworte einfach auf diese Mail oder schau in unsere Hilfe."
+msgstr "Wenn Du Fragen hast oder Hilfe brauchst, antworte einfach auf diese Mail oder schau in unsere Hilfe."
 
 msgid "We're excited to see you and your team climb the leaderboards!"
-msgstr "Wir sind gespannt, wie weit dein Team in der Bestenliste klettert!"
+msgstr "Wir sind gespannt, wie weit Dein Team in der Tabelle klettert!"
 
 msgid "This email was sent to welcome you to the LeagueLedger platform."
-msgstr "Du bekommst diese Mail, um dich bei LeagueLedger zu begrüßen."
+msgstr "Du bekommst diese Mail, um Dich bei LeagueLedger zu begrüßen."
 
 msgid "Debug Information:"
 msgstr "Debug-Informationen:"
@@ -2088,7 +2088,7 @@ msgid "PubQuiz League Tracker"
 msgstr "Deine Pubquiz-Liga"
 
 msgid "Track your team's triumphs across quiz nights and climb the leaderboard."
-msgstr "Halt die Erfolge deines Teams über alle Quizabende fest und kletter in der Bestenliste nach oben."
+msgstr "Halt die Erfolge Deines Teams über alle Quizabende fest und kletter in der Tabelle nach oben."
 
 msgid "My Dashboard"
 msgstr "Meine Übersicht"
@@ -2100,7 +2100,7 @@ msgid "Create or Join Teams"
 msgstr "Teams gründen oder beitreten"
 
 msgid "Join existing quiz teams or create your own to start competing."
-msgstr "Tritt einem Quizteam bei oder gründe dein eigenes und leg los."
+msgstr "Tritt einem Quizteam bei oder gründe Dein eigenes und leg los."
 
 msgid "Scan QR Codes"
 msgstr "QR-Codes scannen"
@@ -2109,16 +2109,16 @@ msgid "Earn points by scanning QR codes distributed by quiz masters."
 msgstr "Scann die QR-Codes vom Quizmaster und sammle Punkte."
 
 msgid "Climb the Leaderboard"
-msgstr "In der Bestenliste klettern"
+msgstr "In der Tabelle klettern"
 
 msgid "Track your progress and compete to be the top team in the league."
-msgstr "Verfolg deinen Fortschritt und kämpf um Platz eins in der Liga."
+msgstr "Verfolg Deinen Fortschritt und kämpf um Platz eins in der Liga."
 
 msgid "Ready to Join the League?"
 msgstr "Bereit für die Liga?"
 
 msgid "Get started now and track your pub quiz achievements!"
-msgstr "Leg jetzt los und halt fest, was dein Team beim Pubquiz reißt!"
+msgstr "Leg jetzt los und halt fest, was Dein Team beim Pubquiz reißt!"
 
 msgid "Sign Up Now"
 msgstr "Jetzt registrieren"
@@ -2142,7 +2142,7 @@ msgid "Privacy"
 msgstr "Privatsphäre"
 
 msgid "Control who can see your information"
-msgstr "Leg fest, wer deine Angaben sehen darf"
+msgstr "Leg fest, wer Deine Angaben sehen darf"
 
 msgid "Your Statistics"
 msgstr "Deine Statistik"
@@ -2169,7 +2169,7 @@ msgid "Leave All Teams"
 msgstr "Alle Teams verlassen"
 
 msgid "Link QR Codes to Event"
-msgstr "QR-Codes einem Event zuordnen"
+msgstr "QR-Codes einem Quizabend zuordnen"
 
 msgid "Administrator Access"
 msgstr "Adminzugang"
@@ -2178,19 +2178,19 @@ msgid "QR Set: %(qr_set_name)s"
 msgstr "QR-Set: %(qr_set_name)s"
 
 msgid "You are about to link all QR codes in this set to an event."
-msgstr "Du ordnest gleich alle QR-Codes dieses Sets einem Event zu."
+msgstr "Du ordnest gleich alle QR-Codes dieses Sets einem Quizabend zu."
 
 msgid "Select Existing Event"
-msgstr "Bestehendes Event wählen"
+msgstr "Bestehenden Quizabend wählen"
 
 msgid "-- Select an event --"
-msgstr "-- Event wählen --"
+msgstr "-- Quizabend wählen --"
 
 msgid "OR"
 msgstr "ODER"
 
 msgid "Create New Event"
-msgstr "Neues Event anlegen"
+msgstr "Neuen Quizabend anlegen"
 
 msgid "e.g., Irish Rover Quiz Night 2025-04-17"
 msgstr "z. B. Irish Rover Quizabend 17.04.2025"
@@ -2199,10 +2199,10 @@ msgid "What This Does"
 msgstr "Was das bringt"
 
 msgid "By linking QR codes to an event, you'll be able to track which achievements and points were earned during specific quiz nights or events."
-msgstr "Wenn du QR-Codes einem Event zuordnest, siehst du, welche Erfolge und Punkte an welchem Quizabend geholt wurden."
+msgstr "Wenn Du QR-Codes einem Quizabend zuordnest, siehst Du, welche Erfolge und Punkte an welchem Quizabend geholt wurden."
 
 msgid "This helps with reporting and allows teams to see which events they've participated in and what awards they've received at each event."
-msgstr "Das hilft bei der Auswertung, und die Teams sehen, bei welchen Events sie dabei waren und was sie dort gewonnen haben."
+msgstr "Das hilft bei der Auswertung, und die Teams sehen, bei welchen Quizabende sie dabei waren und was sie dort gewonnen haben."
 
 msgid "Note:"
 msgstr "Hinweis:"
@@ -2214,13 +2214,13 @@ msgid "QR Code Management"
 msgstr "QR-Codes verwalten"
 
 msgid "Create and manage QR code sets for your pub quiz events"
-msgstr "Leg QR-Code-Sets für deine Quizabende an und verwalte sie"
+msgstr "Leg QR-Code-Sets für Deine Quizabende an und verwalte sie"
 
 msgid "Create QR Set"
 msgstr "QR-Set anlegen"
 
 msgid "Create a new set of QR codes for your pub quiz event with points and achievements."
-msgstr "Leg ein neues Set QR-Codes mit Punkten und Erfolgen für deinen Quizabend an."
+msgstr "Leg ein neues Set QR-Codes mit Punkten und Erfolgen für Deinen Quizabend an."
 
 msgid "Set Name"
 msgstr "Name des Sets"
@@ -2238,7 +2238,7 @@ msgid "Common Templates"
 msgstr "Vorlagen"
 
 msgid "Quickly create QR code sets using these pre-defined templates"
-msgstr "Mit diesen Vorlagen hast du im Nu ein QR-Code-Set"
+msgstr "Mit diesen Vorlagen hast Du im Nu ein QR-Code-Set"
 
 msgid "Standard Pub Quiz"
 msgstr "Klassisches Pubquiz"
@@ -2259,10 +2259,10 @@ msgid "For ongoing competitions"
 msgstr "Für laufende Wettbewerbe"
 
 msgid "Click a template to pre-fill the form. You can customize it before creating."
-msgstr "Klick auf eine Vorlage, um das Formular vorzufüllen. Vor dem Anlegen kannst du alles anpassen."
+msgstr "Klick auf eine Vorlage, um das Formular vorzufüllen. Vor dem Anlegen kannst Du alles anpassen."
 
 msgid "Generate individual QR codes or access your created sets"
-msgstr "Einzelne QR-Codes erzeugen oder deine Sets öffnen"
+msgstr "Einzelne QR-Codes erzeugen oder Deine Sets öffnen"
 
 msgid "Generate Quick QR"
 msgstr "Schnell-QR erzeugen"
@@ -2298,10 +2298,10 @@ msgid "Generate PDF"
 msgstr "PDF erzeugen"
 
 msgid "You haven't created any QR sets yet. Create your first set using the form above."
-msgstr "Du hast noch keine QR-Sets. Leg dein erstes Set mit dem Formular oben an."
+msgstr "Du hast noch keine QR-Sets. Leg Dein erstes Set mit dem Formular oben an."
 
 msgid "Back to Dashboard"
-msgstr "Zurück zum Dashboard"
+msgstr "Zurück zur Übersicht"
 
 msgid "Created on %(date)s"
 msgstr "Angelegt am %(date)s"
@@ -2367,10 +2367,10 @@ msgid "Admin QR Code"
 msgstr "Admin-QR-Code"
 
 msgid "Use this special QR code to link all codes in this set to an event. Print this on each page."
-msgstr "Mit diesem besonderen QR-Code ordnest du alle Codes des Sets einem Event zu. Druck ihn auf jede Seite."
+msgstr "Mit diesem besonderen QR-Code ordnest Du alle Codes des Sets einem Quizabend zu. Druck ihn auf jede Seite."
 
 msgid "Scan to link all QR codes to an event"
-msgstr "Scannen, um alle QR-Codes einem Event zuzuordnen"
+msgstr "Scannen, um alle QR-Codes einem Quizabend zuzuordnen"
 
 msgid "These actions cannot be undone"
 msgstr "Das lässt sich nicht rückgängig machen"
@@ -2403,7 +2403,7 @@ msgid "Available"
 msgstr "Verfügbar"
 
 msgid "No QR codes in this set yet. Add your first QR code using the form."
-msgstr "In diesem Set gibt es noch keine QR-Codes. Füg mit dem Formular deinen ersten hinzu."
+msgstr "In diesem Set gibt es noch keine QR-Codes. Füg mit dem Formular Deinen ersten hinzu."
 
 msgid "Delete this set? Codes nobody has redeemed stop working. Redeemed codes and their points are kept."
 msgstr "Dieses Set löschen? Codes, die noch niemand eingelöst hat, funktionieren dann nicht mehr. Eingelöste Codes und ihre Punkte bleiben erhalten."
@@ -2415,7 +2415,7 @@ msgid "QR Code Redemption"
 msgstr "QR-Code einlösen"
 
 msgid "Collect your points from the quiz master!"
-msgstr "Hol dir deine Punkte vom Quizmaster!"
+msgstr "Hol Dir Deine Punkte vom Quizmaster!"
 
 msgid "Congratulations!"
 msgstr "Glückwunsch!"
@@ -2433,16 +2433,16 @@ msgid "Redeem Points"
 msgstr "Punkte einlösen"
 
 msgid "Scan the QR code provided by your quiz master."
-msgstr "Scann den QR-Code von deinem Quizmaster."
+msgstr "Scann den QR-Code von Deinem Quizmaster."
 
 msgid "Select Your Team"
-msgstr "Wähl dein Team"
+msgstr "Wähl Dein Team"
 
 msgid "Choose which of your teams should receive these points."
-msgstr "Welches deiner Teams soll die Punkte bekommen?"
+msgstr "Welches Deiner Teams soll die Punkte bekommen?"
 
 msgid "Watch your team rise in the rankings!"
-msgstr "Schau zu, wie dein Team in der Tabelle steigt!"
+msgstr "Schau zu, wie Dein Team in der Tabelle steigt!"
 
 msgid "Success!"
 msgstr "Geschafft!"
@@ -2463,7 +2463,7 @@ msgid "Team:"
 msgstr "Team:"
 
 msgid "Event:"
-msgstr "Event:"
+msgstr "Quizabend:"
 
 msgid "What's Next?"
 msgstr "Wie geht's weiter?"
@@ -2472,13 +2472,13 @@ msgid "View Team Profile"
 msgstr "Zum Teamprofil"
 
 msgid "Check your team's achievements and points."
-msgstr "Sieh dir die Erfolge und Punkte deines Teams an."
+msgstr "Sieh Dir die Erfolge und Punkte Deines Teams an."
 
 msgid "View Leaderboard"
-msgstr "Zur Bestenliste"
+msgstr "Zur Tabelle"
 
 msgid "See how your team ranks compared to others."
-msgstr "Schau, wo dein Team im Vergleich steht."
+msgstr "Schau, wo Dein Team im Vergleich steht."
 
 msgid "Scan Another QR Code"
 msgstr "Noch einen QR-Code scannen"
@@ -2487,7 +2487,7 @@ msgid "Find more QR codes to redeem"
 msgstr "Mehr QR-Codes einlösen"
 
 msgid "Share your achievement"
-msgstr "Teil deinen Erfolg"
+msgstr "Teil Deinen Erfolg"
 
 msgid "Position the QR code from your quiz master in the camera view"
 msgstr "Halt den QR-Code vom Quizmaster ins Kamerabild"
@@ -2541,13 +2541,13 @@ msgid "Create Team"
 msgstr "Team gründen"
 
 msgid "You need to be logged in to create a team"
-msgstr "Um ein Team zu gründen, musst du angemeldet sein"
+msgstr "Um ein Team zu gründen, musst Du angemeldet sein"
 
 msgid "About Teams"
 msgstr "Über Teams"
 
 msgid "Teams are the heart of LeagueLedger. Join an existing team or create your own to start tracking your pub quiz triumphs!"
-msgstr "Teams sind das Herz von LeagueLedger. Tritt einem Team bei oder gründe dein eigenes und halt eure Pubquiz-Erfolge fest!"
+msgstr "Teams sind das Herz von LeagueLedger. Tritt einem Team bei oder gründe Dein eigenes und halt Eure Pubquiz-Erfolge fest!"
 
 msgid "Every point counts in the journey to becoming pub quiz champions."
 msgstr "Auf dem Weg zum Pubquiz-Champion zählt jeder Punkt."
@@ -2595,13 +2595,13 @@ msgid "Join Now"
 msgstr "Jetzt beitreten"
 
 msgid "You're requesting to join %(team)s. Your request will need to be approved by a team captain."
-msgstr "Du möchtest %(team)s beitreten. Ein Captain des Teams muss deine Anfrage noch bestätigen."
+msgstr "Du möchtest %(team)s beitreten. Ein Captain des Teams muss Deine Anfrage noch bestätigen."
 
 msgid "Message (Optional)"
 msgstr "Nachricht (optional)"
 
 msgid "Tell the team why you'd like to join..."
-msgstr "Erzähl dem Team, warum du dabei sein willst …"
+msgstr "Erzähl dem Team, warum Du dabei sein willst …"
 
 msgid "Send Join Request"
 msgstr "Beitrittsanfrage schicken"
@@ -2624,7 +2624,7 @@ msgid "Pubs"
 msgstr "Pubs"
 
 msgid "Every pub runs its own league. Its publicans manage the pub's quiz nights, quizmasters and look."
-msgstr "Jeder Pub hat seine eigene Liga. Seine Publicans kümmern sich um die Quizabende, die Quizmaster und den Look des Pubs."
+msgstr "Jeder Pub hat seine eigene Liga. Seine Wirte kümmern sich um die Quizabende, die Quizmaster und den Look des Pubs."
 
 msgid "Pub groups"
 msgstr "Pub-Gruppen"
@@ -2663,16 +2663,16 @@ msgid "Create pub"
 msgstr "Pub anlegen"
 
 msgid "Publicans see and correct every quiz night of %(pub)s in the pub's leagues, enter results, add quizmasters and set the pub's look under"
-msgstr "Publicans sehen und korrigieren jeden Quizabend von %(pub)s in den Ligen des Pubs, tragen Ergebnisse ein, legen Quizmaster an und bestimmen den Look des Pubs unter"
+msgstr "Wirte sehen und korrigieren jeden Quizabend von %(pub)s in den Ligen des Pubs, tragen Ergebnisse ein, legen Quizmaster an und bestimmen den Look des Pubs unter"
 
 msgid "No publicans yet."
-msgstr "Noch keine Publicans."
+msgstr "Noch keine Wirte."
 
 msgid "Username or e-mail of an existing account"
 msgstr "Benutzername oder E-Mail eines bestehenden Kontos"
 
 msgid "Add publican"
-msgstr "Publican hinzufügen"
+msgstr "Wirt hinzufügen"
 
 msgid "Unlink"
 msgstr "Lösen"
@@ -2765,10 +2765,10 @@ msgid "The website must start with https://"
 msgstr "Die Website muss mit https:// beginnen."
 
 msgid "Pub \"%(pub)s\" created. Add its publicans and its league below."
-msgstr "Pub „%(pub)s“ angelegt. Füg unten seine Publicans und seine Liga hinzu."
+msgstr "Pub „%(pub)s“ angelegt. Füg unten seine Wirte und seine Liga hinzu."
 
 msgid "Unlink the pub's leagues before renaming it; its name is the venue of its quiz nights."
-msgstr "Löse erst die Ligen des Pubs, bevor du ihn umbenennst: Sein Name ist der Ort seiner Quizabende."
+msgstr "Löse erst die Ligen des Pubs, bevor Du ihn umbenennst: Sein Name ist der Ort seiner Quizabende."
 
 msgid "Pub saved."
 msgstr "Pub gespeichert."
@@ -2777,16 +2777,16 @@ msgid "This matches more than one account. Use the exact e-mail address instead.
 msgstr "Das passt auf mehr als ein Konto. Nimm stattdessen die genaue E-Mail-Adresse."
 
 msgid "No active account with this username or e-mail. The publican must register first."
-msgstr "Kein aktives Konto mit diesem Benutzernamen oder dieser E-Mail. Der Publican muss sich zuerst registrieren."
+msgstr "Kein aktives Konto mit diesem Benutzernamen oder dieser E-Mail. Der Wirt muss sich zuerst registrieren."
 
 msgid "%(user)s is already a publican of %(pub)s."
-msgstr "%(user)s ist schon Publican von %(pub)s."
+msgstr "%(user)s ist schon Wirt von %(pub)s."
 
 msgid "%(user)s is now a publican of %(pub)s."
-msgstr "%(user)s ist jetzt Publican von %(pub)s."
+msgstr "%(user)s ist jetzt Wirt von %(pub)s."
 
 msgid "Publican removed."
-msgstr "Publican entfernt."
+msgstr "Wirt entfernt."
 
 msgid "This league cannot be linked (it already belongs to a pub or group)."
 msgstr "Diese Liga lässt sich nicht verknüpfen (sie gehört schon zu einem Pub oder einer Gruppe)."
@@ -2846,7 +2846,7 @@ msgid "No dates planned yet."
 msgstr "Noch keine Termine geplant."
 
 msgid "No players yet. Check in with the QR code at your table and you show up here."
-msgstr "Noch keine Spieler. Check dich mit dem QR-Code am Tisch ein, dann stehst du hier."
+msgstr "Noch keine Spieler. Check Dich mit dem QR-Code am Tisch ein, dann stehst Du hier."
 
 msgid "No quiz night yet."
 msgstr "Noch kein Quizabend."
@@ -2933,7 +2933,7 @@ msgid "Team privacy"
 msgstr "Sichtbarkeit"
 
 msgid "This is a closed team. Send a request and a team captain lets you in."
-msgstr "Geschlossenes Team. Schick eine Anfrage, ein Captain lässt dich rein."
+msgstr "Geschlossenes Team. Schick eine Anfrage, ein Captain lässt Dich rein."
 
 msgid "This is an open team. You can join right away."
 msgstr "Offenes Team. Du kannst sofort einsteigen."
@@ -2953,7 +2953,7 @@ msgid "Season plan"
 msgstr "Saisonplan"
 
 msgid "Plan your quiz nights in advance. Planned nights appear on the league page, in the embed widget and in the calendar feed. When you enter the results, they are booked on the planned night."
-msgstr "Plan deine Quizabende im Voraus. Geplante Abende erscheinen auf der Ligaseite, im Widget und im Kalender-Abo. Wenn du die Ergebnisse einträgst, landen sie beim geplanten Abend."
+msgstr "Plan Deine Quizabende im Voraus. Geplante Abende erscheinen auf der Ligaseite, im Widget und im Kalender-Abo. Wenn Du die Ergebnisse einträgst, landen sie beim geplanten Abend."
 
 msgid "Show"
 msgstr "Anzeigen"
@@ -2980,7 +2980,7 @@ msgid "or number of dates"
 msgstr "oder Anzahl Termine"
 
 msgid "If you fill in both, the series stops at whichever comes first. Days that already have a quiz night at this venue are skipped."
-msgstr "Füllst du beides aus, endet die Serie bei dem, was zuerst erreicht ist. Tage, an denen es an diesem Spielort schon einen Quizabend gibt, werden übersprungen."
+msgstr "Füllst Du beides aus, endet die Serie bei dem, was zuerst erreicht ist. Tage, an denen es an diesem Spielort schon einen Quizabend gibt, werden übersprungen."
 
 msgid "Plan nights"
 msgstr "Abende planen"
@@ -3073,22 +3073,22 @@ msgid "There is already a quiz night at this venue on that day."
 msgstr "An diesem Tag gibt es an diesem Spielort schon einen Quizabend."
 
 msgid "Players have already checked in for this night, so it cannot be cancelled."
-msgstr "Für diesen Abend haben sich schon Spieler eingecheckt, deshalb kannst du ihn nicht absagen."
+msgstr "Für diesen Abend haben sich schon Spieler eingecheckt, deshalb kannst Du ihn nicht absagen."
 
 msgid "Players have already checked in for this night, so only its time can be changed, not its day."
-msgstr "Für diesen Abend haben sich schon Spieler eingecheckt, deshalb kannst du nur die Uhrzeit ändern, nicht den Tag."
+msgstr "Für diesen Abend haben sich schon Spieler eingecheckt, deshalb kannst Du nur die Uhrzeit ändern, nicht den Tag."
 
 msgid "This night is in the past and can no longer be restored."
-msgstr "Dieser Abend liegt in der Vergangenheit, du kannst ihn nicht mehr wiederherstellen."
+msgstr "Dieser Abend liegt in der Vergangenheit, Du kannst ihn nicht mehr wiederherstellen."
 # Player privacy (#215)
 msgid "Display name"
 msgstr "Anzeigename"
 
 msgid "Shown in the player table and on public pages instead of your username. Leave empty to use your username."
-msgstr "Wird in der Spielertabelle und auf öffentlichen Seiten statt deines Benutzernamens angezeigt. Leer lassen, um deinen Benutzernamen zu nutzen."
+msgstr "Wird in der Spielertabelle und auf öffentlichen Seiten statt Deines Benutzernamens angezeigt. Leer lassen, um Deinen Benutzernamen zu nutzen."
 
 msgid "You are listed in the public player table of your leagues."
-msgstr "Du stehst in der öffentlichen Spielertabelle deiner Ligen."
+msgstr "Du stehst in der öffentlichen Spielertabelle Deiner Ligen."
 
 msgid "Hide me from the player table"
 msgstr "Mich aus der Spielertabelle ausblenden"
@@ -3103,7 +3103,7 @@ msgid "Your data"
 msgstr "Deine Daten"
 
 msgid "Download everything we store about you as a JSON file: account, teams, quiz nights, results and privacy settings."
-msgstr "Lade alles, was wir über dich speichern, als JSON-Datei herunter: Konto, Teams, Quizabende, Ergebnisse und Privatsphäre-Einstellungen."
+msgstr "Lade alles, was wir über Dich speichern, als JSON-Datei herunter: Konto, Teams, Quizabende, Ergebnisse und Privatsphäre-Einstellungen."
 
 msgid "Download my data"
 msgstr "Meine Daten herunterladen"
@@ -3121,7 +3121,7 @@ msgid "This display name is not available."
 msgstr "Dieser Anzeigename ist nicht verfügbar."
 
 msgid "Display name removed. Public tables show your username again."
-msgstr "Anzeigename entfernt. Öffentliche Tabellen zeigen wieder deinen Benutzernamen."
+msgstr "Anzeigename entfernt. Öffentliche Tabellen zeigen wieder Deinen Benutzernamen."
 
 msgid "Display name saved."
 msgstr "Anzeigename gespeichert."
@@ -3137,7 +3137,7 @@ msgid "Invitation not valid"
 msgstr "Einladung ungültig"
 
 msgid "This invitation link is invalid, expired or already used. Ask whoever invited you to send a new one."
-msgstr "Dieser Einladungslink ist ungültig, abgelaufen oder schon benutzt. Bitte die Person, die dich eingeladen hat, um einen neuen."
+msgstr "Dieser Einladungslink ist ungültig, abgelaufen oder schon benutzt. Bitte die Person, die Dich eingeladen hat, um einen neuen."
 
 msgid "To the home page"
 msgstr "Zur Startseite"
@@ -3158,7 +3158,7 @@ msgid "You were already %(role)s at %(place)s."
 msgstr "Du warst schon %(role)s im %(place)s."
 
 msgid "There is already an account with %(email)s. Log in with it to accept the invitation (forgot your password? You can reset it on the login page)."
-msgstr "Es gibt schon ein Konto mit %(email)s. Melde dich damit an, um die Einladung anzunehmen (Passwort vergessen? Auf der Anmeldeseite kannst du es zurücksetzen)."
+msgstr "Es gibt schon ein Konto mit %(email)s. Melde Dich damit an, um die Einladung anzunehmen (Passwort vergessen? Auf der Anmeldeseite kannst Du es zurücksetzen)."
 
 msgid "To the quizmaster area"
 msgstr "Zum Quizmaster-Bereich"
@@ -3167,10 +3167,10 @@ msgid "You're invited!"
 msgstr "Du bist eingeladen!"
 
 msgid "%(inviter)s invites you as %(role)s for every venue of the league %(place)s."
-msgstr "%(inviter)s lädt dich als %(role)s für alle Spielorte der Liga %(place)s ein."
+msgstr "%(inviter)s lädt Dich als %(role)s für alle Spielorte der Liga %(place)s ein."
 
 msgid "%(inviter)s invites you as %(role)s at %(place)s."
-msgstr "%(inviter)s lädt dich als %(role)s im %(place)s ein."
+msgstr "%(inviter)s lädt Dich als %(role)s im %(place)s ein."
 
 msgid "You are logged in as %(username)s. The role goes to this account."
 msgstr "Du bist als %(username)s angemeldet. Die Rolle geht an dieses Konto."
@@ -3179,7 +3179,7 @@ msgid "Accept invitation"
 msgstr "Einladung annehmen"
 
 msgid "Not your account?"
-msgstr "Nicht dein Konto?"
+msgstr "Nicht Dein Konto?"
 
 msgid "Log out"
 msgstr "Abmelden"
@@ -3188,7 +3188,7 @@ msgid ", then open the link again."
 msgstr " und öffne den Link danach noch einmal."
 
 msgid "Create your account"
-msgstr "Leg dein Konto an"
+msgstr "Leg Dein Konto an"
 
 msgid "At least 8 characters with upper and lower case letters, a number and a special character."
 msgstr "Mindestens 8 Zeichen mit Groß- und Kleinbuchstaben, einer Zahl und einem Sonderzeichen."
@@ -3197,7 +3197,7 @@ msgid "Create account and accept"
 msgstr "Konto anlegen und annehmen"
 
 msgid "Already have an account, or want to sign in with Authentik or another login provider?"
-msgstr "Du hast schon ein Konto oder willst dich mit Authentik oder einem anderen Login-Anbieter anmelden?"
+msgstr "Du hast schon ein Konto oder willst Dich mit Authentik oder einem anderen Login-Anbieter anmelden?"
 
 msgid "Log in and accept"
 msgstr "Anmelden und annehmen"
@@ -3209,19 +3209,19 @@ msgid "Hi,"
 msgstr "Hallo,"
 
 msgid "%(inviter)s invites you to LeagueLedger as %(role)s for every venue of the league %(place)s."
-msgstr "%(inviter)s lädt dich zu LeagueLedger ein: als %(role)s für alle Spielorte der Liga %(place)s."
+msgstr "%(inviter)s lädt Dich zu LeagueLedger ein: als %(role)s für alle Spielorte der Liga %(place)s."
 
 msgid "%(inviter)s invites you to LeagueLedger as %(role)s at %(place)s."
-msgstr "%(inviter)s lädt dich zu LeagueLedger ein: als %(role)s im %(place)s."
+msgstr "%(inviter)s lädt Dich zu LeagueLedger ein: als %(role)s im %(place)s."
 
 msgid "With the button below you create your account (or use the one you already have) and get the role right away. As a quizmaster you enter the results of your quiz nights; as a publican you also manage your venue's quizmasters."
-msgstr "Mit dem Button unten legst du dein Konto an (oder nimmst dein bestehendes) und bekommst die Rolle sofort. Als Quizmaster trägst du die Ergebnisse deiner Quizabende ein; als Publican verwaltest du außerdem die Quizmaster deines Ladens."
+msgstr "Mit dem Button unten legst Du Dein Konto an (oder nimmst Dein bestehendes) und bekommst die Rolle sofort. Als Quizmaster trägst Du die Ergebnisse Deiner Quizabende ein; als Wirt verwaltest Du außerdem die Quizmaster Deines Ladens."
 
 msgid "The link works once and until %(date)s. If you did not expect this invitation, just ignore this e-mail."
-msgstr "Der Link funktioniert einmal und bis zum %(date)s. Wenn du mit dieser Einladung nichts anfangen kannst, ignorier diese E-Mail einfach."
+msgstr "Der Link funktioniert einmal und bis zum %(date)s. Wenn Du mit dieser Einladung nichts anfangen kannst, ignorier diese E-Mail einfach."
 
 msgid "If the button doesn't work, copy this link into your browser:"
-msgstr "Falls der Button nicht funktioniert, kopier diesen Link in deinen Browser:"
+msgstr "Falls der Button nicht funktioniert, kopier diesen Link in Deinen Browser:"
 
 msgid "You got this e-mail because someone invited this address to LeagueLedger."
 msgstr "Du bekommst diese E-Mail, weil jemand diese Adresse zu LeagueLedger eingeladen hat."
@@ -3239,7 +3239,7 @@ msgid "Role"
 msgstr "Rolle"
 
 msgid "Publican"
-msgstr "Publican"
+msgstr "Wirt"
 
 msgid "Venue (empty = every venue of the league, quizmasters only)"
 msgstr "Spielort (leer = alle Spielorte der Liga, nur für Quizmaster)"
@@ -3284,13 +3284,13 @@ msgid "Please enter a valid e-mail address."
 msgstr "Bitte gib eine gültige E-Mail-Adresse ein."
 
 msgid "You may not send this invitation."
-msgstr "Diese Einladung darfst du nicht verschicken."
+msgstr "Diese Einladung darfst Du nicht verschicken."
 
 msgid "You have sent a lot of invitations today. Please try again tomorrow."
 msgstr "Du hast heute schon sehr viele Einladungen verschickt. Versuch es morgen wieder."
 
 msgid "This address just got an invitation. Please wait a few minutes before sending it again."
-msgstr "Diese Adresse hat gerade erst eine Einladung bekommen. Warte ein paar Minuten, bevor du sie noch einmal schickst."
+msgstr "Diese Adresse hat gerade erst eine Einladung bekommen. Warte ein paar Minuten, bevor Du sie noch einmal schickst."
 
 msgid "This invitation was already accepted or revoked."
 msgstr "Diese Einladung wurde schon angenommen oder zurückgezogen."
@@ -3324,7 +3324,7 @@ msgid "If the address already has an account with a language set, that language 
 msgstr "Hat die Adresse schon ein Konto mit eingestellter Sprache, wird diese verwendet."
 
 msgid "Used for the pages and for e-mails we send you, e.g. when someone wants to join your team."
-msgstr "Gilt für die Seiten und für E-Mails an dich, z. B. wenn jemand deinem Team beitreten möchte."
+msgstr "Gilt für die Seiten und für E-Mails an Dich, z. B. wenn jemand Deinem Team beitreten möchte."
 
 msgid "Please choose a language from the list."
 msgstr "Bitte wähle eine Sprache aus der Liste."
@@ -3489,7 +3489,7 @@ msgid "The public page of your quiz:"
 msgstr "Die öffentliche Seite Deines Quiz:"
 
 msgid "Colours and logo come from the look of your share images (venue page). Dates come from the season plan."
-msgstr "Farben und Logo kommen aus dem Look Deiner Teilen-Bilder (Venue-Seite). Die Termine kommen aus dem Saisonplan."
+msgstr "Farben und Logo kommen aus dem Look Deiner Teilen-Bilder (Seite „Quizmaster und Rollen“). Die Termine kommen aus dem Saisonplan."
 
 msgid "About the pub"
 msgstr "Über den Pub"
@@ -3540,13 +3540,13 @@ msgid "Own domain"
 msgstr "Eigene Domain"
 
 msgid "Domain, e.g. quiz.your-pub.de"
-msgstr "Domain, z. B. quiz.dein-pub.de"
+msgstr "Domain, z. B. quiz.Dein-pub.de"
 
 msgid "Not set up yet."
 msgstr "Noch nicht eingerichtet."
 
 msgid "Your showcase can run under your own address, e.g. quiz.your-pub.de. Set this DNS record at your domain provider:"
-msgstr "Dein Schaufenster kann unter Deiner eigenen Adresse laufen, z. B. quiz.dein-pub.de. Leg dazu bei Deinem Domain-Anbieter diesen DNS-Eintrag an:"
+msgstr "Dein Schaufenster kann unter Deiner eigenen Adresse laufen, z. B. quiz.Dein-pub.de. Leg dazu bei Deinem Domain-Anbieter diesen DNS-Eintrag an:"
 
 msgid "Then tell us the domain; we switch it on and the certificate is created automatically."
 msgstr "Dann sag uns die Domain; wir schalten sie frei und das Zertifikat entsteht automatisch."
@@ -3630,7 +3630,7 @@ msgid "At most %(max)s posts."
 msgstr "Höchstens %(max)s Beiträge."
 
 msgid "Please enter a subdomain like quiz.your-pub.de (no https://, no path)."
-msgstr "Bitte gib eine Subdomain wie quiz.dein-pub.de an (ohne https://, ohne Pfad)."
+msgstr "Bitte gib eine Subdomain wie quiz.Dein-pub.de an (ohne https://, ohne Pfad)."
 
 msgid "This domain already belongs to another pub."
 msgstr "Diese Domain gehört schon zu einem anderen Pub."
@@ -3740,7 +3740,7 @@ msgid "Set #%(set)s"
 msgstr "Satz #%(set)s"
 
 msgid "(your team page shows the sets you already know)"
-msgstr "(auf eurer Teamseite seht ihr, welche Sätze ihr schon kennt)"
+msgstr "(auf Eurer Teamseite seht ihr, welche Sätze ihr schon kennt)"
 
 msgid "Question set #%(set)s"
 msgstr "Fragensatz #%(set)s"
@@ -3926,7 +3926,7 @@ msgid "No reservations: first come, first served."
 msgstr "Keine Reservierung: Wer zuerst kommt, sitzt zuerst."
 
 msgid "Pick your table"
-msgstr "Such dir euren Tisch aus"
+msgstr "Such Dir Euren Tisch aus"
 
 msgid "Privacy policy"
 msgstr "Datenschutzerklärung"
@@ -3935,10 +3935,10 @@ msgid "Reserve table"
 msgstr "Tisch reservieren"
 
 msgid "You buy a whole table for your team: %(price)s per table. You pay online in the next step; the table is yours once the payment is through."
-msgstr "Du kaufst einen ganzen Tisch für euer Team: %(price)s pro Tisch. Bezahlt wird im nächsten Schritt online; sobald die Zahlung durch ist, gehört der Tisch euch."
+msgstr "Du kaufst einen ganzen Tisch für Euer Team: %(price)s pro Tisch. Bezahlt wird im nächsten Schritt online; sobald die Zahlung durch ist, gehört der Tisch Euch."
 
 msgid "You reserve a whole table for your team, free of charge. Please be there on time."
-msgstr "Du reservierst einen ganzen Tisch für euer Team, kostenlos. Seid bitte pünktlich da."
+msgstr "Du reservierst einen ganzen Tisch für Euer Team, kostenlos. Seid bitte pünktlich da."
 
 msgid "Your name"
 msgstr "Dein Name"
@@ -3977,7 +3977,7 @@ msgid "Table reserved!"
 msgstr "Tisch reserviert!"
 
 msgid "This takes a moment. Reload the page in a minute; you also get an e-mail once the payment is through."
-msgstr "Das dauert einen Moment. Lade die Seite in einer Minute neu; sobald die Zahlung durch ist, bekommst du auch eine E-Mail."
+msgstr "Das dauert einen Moment. Lade die Seite in einer Minute neu; sobald die Zahlung durch ist, bekommst Du auch eine E-Mail."
 
 msgid "To the quiz page of %(pub)s"
 msgstr "Zur Quizseite von %(pub)s"
@@ -3989,7 +3989,7 @@ msgid "We refund the money. Sorry about that!"
 msgstr "Du bekommst das Geld zurück. Sorry dafür!"
 
 msgid "We sent you an e-mail with this link. You can cancel there too."
-msgstr "Wir haben dir eine E-Mail mit diesem Link geschickt. Dort kannst du auch stornieren."
+msgstr "Wir haben Dir eine E-Mail mit diesem Link geschickt. Dort kannst Du auch stornieren."
 
 msgid "Your payment came in after the table was given away"
 msgstr "Deine Zahlung kam an, nachdem der Tisch schon vergeben war"
@@ -4016,16 +4016,16 @@ msgid "Show or cancel booking"
 msgstr "Buchung ansehen oder stornieren"
 
 msgid "Stripe sends the receipt for the payment in a separate e-mail."
-msgstr "Den Beleg für die Zahlung schickt dir Stripe in einer eigenen E-Mail."
+msgstr "Den Beleg für die Zahlung schickt Dir Stripe in einer eigenen E-Mail."
 
 msgid "You got this e-mail because this address was used to book a table. We delete your details %(days)s days after the quiz."
-msgstr "Du bekommst diese E-Mail, weil mit dieser Adresse ein Tisch gebucht wurde. Wir löschen deine Daten %(days)s Tage nach dem Quiz."
+msgstr "Du bekommst diese E-Mail, weil mit dieser Adresse ein Tisch gebucht wurde. Wir löschen Deine Daten %(days)s Tage nach dem Quiz."
 
 msgid "thanks for your payment. Your team %(team)s has its own table at the quiz:"
-msgstr "danke für deine Zahlung. Dein Team %(team)s hat einen eigenen Tisch beim Quiz:"
+msgstr "danke für Deine Zahlung. Dein Team %(team)s hat einen eigenen Tisch beim Quiz:"
 
 msgid "your team %(team)s has a table at the quiz:"
-msgstr "dein Team %(team)s hat einen Tisch beim Quiz:"
+msgstr "Dein Team %(team)s hat einen Tisch beim Quiz:"
 
 msgid "Pub's share in %"
 msgstr "Anteil der Kneipe in %"
@@ -4136,7 +4136,7 @@ msgid "Somebody was faster: this table is gone. Please pick another one."
 msgstr "Jemand war schneller: Dieser Tisch ist weg. Bitte such einen anderen aus."
 
 msgid "Please enter your team name."
-msgstr "Bitte gib euren Teamnamen ein."
+msgstr "Bitte gib Euren Teamnamen ein."
 
 msgid "Please enter your name."
 msgstr "Bitte gib Deinen Namen ein."
@@ -4471,19 +4471,19 @@ msgid "Register team"
 msgstr "Team eintragen"
 
 msgid "You are the first to scan this card: pick your team or register a new one. Everyone else at your table then scans the same card and joins your team automatically."
-msgstr "Du scannst diese Karte als Erster: Wähl dein Team oder leg ein neues an. Alle anderen an deinem Tisch scannen danach dieselbe Karte und landen automatisch in deinem Team."
+msgstr "Du scannst diese Karte als Erster: Wähl Dein Team oder leg ein neues an. Alle anderen an Deinem Tisch scannen danach dieselbe Karte und landen automatisch in Deinem Team."
 
 msgid "This card belongs to team %(team)s."
 msgstr "Diese Karte gehört zum Team %(team)s."
 
 msgid "Join the team and you are on tonight's player list. The team's points are booked only once, however many of you scan."
-msgstr "Tritt dem Team bei, dann stehst du auf der Spielerliste des Abends. Die Punkte des Teams zählen nur einmal, egal wie viele von euch scannen."
+msgstr "Tritt dem Team bei, dann stehst Du auf der Spielerliste des Abends. Die Punkte des Teams zählen nur einmal, egal wie viele von Euch scannen."
 
 msgid "Join %(team)s"
 msgstr "%(team)s beitreten"
 
 msgid "Card registered for team %(team)s. Now everyone in your team scans the same card for themselves."
-msgstr "Karte für das Team %(team)s eingetragen. Jetzt scannt jeder aus deinem Team dieselbe Karte selbst."
+msgstr "Karte für das Team %(team)s eingetragen. Jetzt scannt jeder aus Deinem Team dieselbe Karte selbst."
 
 msgid "You are already in team %(team)s and on tonight's player list."
 msgstr "Du bist schon im Team %(team)s und stehst auf der Spielerliste des Abends."
@@ -4501,13 +4501,13 @@ msgid "You are already playing for team “%(team)s” tonight. One player, one 
 msgstr "Du spielst heute Abend schon für das Team „%(team)s“. Pro Abend gilt: ein Team pro Person. Sprich den Quizmaster an, falls das nicht stimmt."
 
 msgid "Joining with this card only works for one week after the quiz night. Ask your team captain for an invite, or send a join request from the team page."
-msgstr "Mit dieser Karte kannst du nur bis eine Woche nach dem Quizabend beitreten. Frag deinen Teamkapitän nach einer Einladung oder schick über die Teamseite eine Beitrittsanfrage."
+msgstr "Mit dieser Karte kannst Du nur bis eine Woche nach dem Quizabend beitreten. Frag Deinen Teamkapitän nach einer Einladung oder schick über die Teamseite eine Beitrittsanfrage."
 
 msgid "Go to the team page"
 msgstr "Zur Teamseite"
 
 msgid "This team already existed before the card was registered, so its captain confirms new members. Tap below: you are on tonight's player list right away, and the captain gets your join request."
-msgstr "Dieses Team gab es schon, bevor die Karte eingetragen wurde, deshalb bestätigt der Kapitän neue Mitglieder. Tipp unten: Du stehst sofort auf der Spielerliste des Abends und der Kapitän bekommt deine Beitrittsanfrage."
+msgstr "Dieses Team gab es schon, bevor die Karte eingetragen wurde, deshalb bestätigt der Kapitän neue Mitglieder. Tipp unten: Du stehst sofort auf der Spielerliste des Abends und der Kapitän bekommt Deine Beitrittsanfrage."
 
 msgid "Ask to join %(team)s"
 msgstr "Beitritt bei %(team)s anfragen"
@@ -4540,10 +4540,10 @@ msgid "Certificate"
 msgstr "Urkunde"
 
 msgid "Certificates for the halfway champion and the top three of the season, as a PDF to print (A4 landscape) in the look of your pub. Teams that share a place each get a certificate for that place."
-msgstr "Urkunden für den Halbzeitmeister und die ersten drei der Saison, als PDF zum Ausdrucken (A4 quer) im Look deines Pubs. Teams, die sich einen Platz teilen, bekommen jeweils eine Urkunde für diesen Platz."
+msgstr "Urkunden für den Halbzeitmeister und die ersten drei der Saison, als PDF zum Ausdrucken (A4 quer) im Look Deines Pubs. Teams, die sich einen Platz teilen, bekommen jeweils eine Urkunde für diesen Platz."
 
 msgid "This league has no seasons yet. Certificates need a season with start and end date."
-msgstr "Diese Liga hat noch keine Saison. Für Urkunden brauchst du eine Saison mit Start- und Enddatum."
+msgstr "Diese Liga hat noch keine Saison. Für Urkunden brauchst Du eine Saison mit Start- und Enddatum."
 
 msgid "Halfway champion"
 msgstr "Halbzeitmeister"
@@ -4706,7 +4706,7 @@ msgid "See you at the next quiz!"
 msgstr "Bis zum nächsten Quiz!"
 
 msgid "You get this e-mail because you switched on \"Mail after every quiz night\" and played this night."
-msgstr "Du bekommst diese Mail, weil du „Mail nach jedem Quizabend“ eingeschaltet und an diesem Abend mitgespielt hast."
+msgstr "Du bekommst diese Mail, weil Du „Mail nach jedem Quizabend“ eingeschaltet und an diesem Abend mitgespielt hast."
 
 msgid "Unsubscribe with one click"
 msgstr "Mit einem Klick abmelden"
@@ -4715,7 +4715,7 @@ msgid "This unsubscribe link is not valid."
 msgstr "Dieser Abmeldelink ist nicht gültig."
 
 msgid "Please use the link from your latest mail, or switch the mail off in your profile."
-msgstr "Nimm den Link aus deiner letzten Mail oder schalte die Mail in deinem Profil aus."
+msgstr "Nimm den Link aus Deiner letzten Mail oder schalte die Mail in Deinem Profil aus."
 
 msgid "Go to my profile"
 msgstr "Zu meinem Profil"
@@ -4724,7 +4724,7 @@ msgid "Stop the mail after every quiz night?"
 msgstr "Mail nach jedem Quizabend abbestellen?"
 
 msgid "You will no longer get your team's result and the table the morning after a quiz night."
-msgstr "Du bekommst dann am Morgen nach dem Quizabend nicht mehr das Ergebnis deines Teams und die Tabelle."
+msgstr "Du bekommst dann am Morgen nach dem Quizabend nicht mehr das Ergebnis Deines Teams und die Tabelle."
 
 msgid "Unsubscribe"
 msgstr "Abmelden"
@@ -4733,13 +4733,13 @@ msgid "You are unsubscribed."
 msgstr "Du bist abgemeldet."
 
 msgid "You won't get a mail after the quiz night anymore. You can switch it back on in your profile at any time."
-msgstr "Du bekommst keine Mail nach dem Quizabend mehr. In deinem Profil kannst du sie jederzeit wieder einschalten."
+msgstr "Du bekommst keine Mail nach dem Quizabend mehr. In Deinem Profil kannst Du sie jederzeit wieder einschalten."
 
 msgid "Mail after every quiz night"
 msgstr "Mail nach jedem Quizabend"
 
 msgid "The morning after a quiz night you played we send you your team's place, the league table and the next date. You can unsubscribe with one click in every mail."
-msgstr "Am Morgen nach einem Quizabend, bei dem du mitgespielt hast, schicken wir dir den Platz deines Teams, die Ligatabelle und den nächsten Termin. In jeder Mail kannst du dich mit einem Klick abmelden."
+msgstr "Am Morgen nach einem Quizabend, bei dem Du mitgespielt hast, schicken wir Dir den Platz Deines Teams, die Ligatabelle und den nächsten Termin. In jeder Mail kannst Du Dich mit einem Klick abmelden."
 
 msgid "Yes, send me a mail after every quiz night."
 msgstr "Ja, schickt mir nach jedem Quizabend eine Mail."
@@ -4751,7 +4751,7 @@ msgid "Your quiz night at %(night)s"
 msgstr "Dein Quizabend: %(night)s"
 
 msgid "Saved: you get a mail the morning after every quiz night you played."
-msgstr "Gespeichert: Du bekommst am Morgen nach jedem Quizabend, bei dem du mitgespielt hast, eine Mail."
+msgstr "Gespeichert: Du bekommst am Morgen nach jedem Quizabend, bei dem Du mitgespielt hast, eine Mail."
 
 msgid "Saved: you no longer get a mail after the quiz night."
 msgstr "Gespeichert: Du bekommst keine Mail nach dem Quizabend mehr."
@@ -5178,10 +5178,10 @@ msgid "Show questions and answers"
 msgstr "Fragen und Antworten ansehen"
 
 msgid "Were you there? Log in: players who checked in at this night can see its questions and answers for 14 days."
-msgstr "Warst du dabei? Melde dich an: Wer an diesem Abend eingecheckt hat, sieht 14 Tage lang die Fragen und Antworten."
+msgstr "Warst Du dabei? Melde Dich an: Wer an diesem Abend eingecheckt hat, sieht 14 Tage lang die Fragen und Antworten."
 
 msgid "Only players who checked in at this night with the QR code on the table can see its questions and answers. Next time, scan the code at your table."
-msgstr "Die Fragen und Antworten sehen nur Spieler, die an diesem Abend mit dem QR-Code am Tisch eingecheckt haben. Scann beim nächsten Mal einfach den Code an deinem Tisch."
+msgstr "Die Fragen und Antworten sehen nur Spieler, die an diesem Abend mit dem QR-Code am Tisch eingecheckt haben. Scann beim nächsten Mal einfach den Code an Deinem Tisch."
 
 msgid "The questions and answers of this night were available for 14 days and are no longer shown."
 msgstr "Die Fragen und Antworten dieses Abends waren 14 Tage lang verfügbar und werden jetzt nicht mehr angezeigt."
@@ -5519,7 +5519,7 @@ msgid "Read leagues, tables and quiz nights, like on the website, plus what you 
 msgstr "Ligen, Tabellen und Quizabende lesen, wie auf der Website, plus alles, was Du verwaltest"
 
 msgid "Change data where you are quizmaster, publican or admin (create quiz nights, enter results)"
-msgstr "Daten ändern, wo Du Quizmaster, Publican oder Admin bist (Quizabende anlegen, Ergebnisse eintragen)"
+msgstr "Daten ändern, wo Du Quizmaster, Wirt oder Admin bist (Quizabende anlegen, Ergebnisse eintragen)"
 
 msgid "You manage: %(leagues)s"
 msgstr "Du verwaltest: %(leagues)s"
@@ -5648,7 +5648,7 @@ msgid "Publishing…"
 msgstr "Wird veröffentlicht …"
 
 msgid "Teams are the heart of %(app)s. Join an existing team or create your own to start tracking your pub quiz triumphs!"
-msgstr "Teams sind das Herz von %(app)s. Tritt einem Team bei oder gründe dein eigenes und halt eure Pubquiz-Erfolge fest!"
+msgstr "Teams sind das Herz von %(app)s. Tritt einem Team bei oder gründe Dein eigenes und halt Eure Pubquiz-Erfolge fest!"
 
 msgid "This is not a code of %(app)s."
 msgstr "Das ist kein Code von %(app)s."
@@ -5663,7 +5663,7 @@ msgid "Your app's look"
 msgstr "Der Look Deiner App"
 
 msgid "Your guests see the whole app in your pub's look: name, logo, colours and fonts. The logo comes from the venue page."
-msgstr "Deine Gäste sehen die ganze App im Look Deines Pubs: Name, Logo, Farben und Schriften. Das Logo kommt von der Venue-Seite."
+msgstr "Deine Gäste sehen die ganze App im Look Deines Pubs: Name, Logo, Farben und Schriften. Das Logo kommt von der Seite „Quizmaster und Rollen“."
 
 msgid "App name"
 msgstr "App-Name"
@@ -5726,7 +5726,7 @@ msgid "Best place this season"
 msgstr "Bester Platz der Saison"
 
 msgid "No quiz night with a result for your teams yet."
-msgstr "Für deine Teams gibt es noch keinen Quizabend mit Ergebnis."
+msgstr "Für Deine Teams gibt es noch keinen Quizabend mit Ergebnis."
 
 msgid "Quiz nights played"
 msgstr "Gespielte Quizabende"
@@ -6221,3 +6221,90 @@ msgstr "Dein Team ist nicht dabei? Neues Team gründen"
 
 msgid "Use the name you write on the answer sheet. You become the captain."
 msgstr "Nimm den Namen, der auf Eurem Antwortbogen steht. Du wirst Captain."
+
+msgid "More options"
+msgstr "Weitere Angaben"
+
+msgid "Invite someone"
+msgstr "Jemanden einladen"
+
+msgid "Create a link and send it yourself, e.g. via WhatsApp. Whoever opens it first gets an account and the role. It works once, for 14 days."
+msgstr "Erstell einen Link und schick ihn selbst, zum Beispiel per WhatsApp. Wer ihn zuerst öffnet, bekommt ein Konto und die Rolle. Er gilt einmal, 14 Tage lang."
+
+msgid "We send the link to this address. It works once, for 14 days."
+msgstr "Wir schicken den Link an diese Adresse. Er gilt einmal, 14 Tage lang."
+
+msgid "Enter the results after the quiz. The table updates on its own."
+msgstr "Trag nach dem Quiz die Ergebnisse ein. Die Tabelle rechnet sich von selbst."
+
+msgid "Tonight"
+msgstr "Heute Abend"
+
+msgid "Tomorrow"
+msgstr "Morgen"
+
+msgid "Your next quiz night"
+msgstr "Dein nächster Quizabend"
+
+msgid "After the quiz: type in the points or photograph the score sheet."
+msgstr "Nach dem Quiz: Punkte eintippen oder den Bewertungsbogen fotografieren."
+
+msgid "Nothing to do until then. After the quiz you enter the results here."
+msgstr "Bis dahin ist nichts zu tun. Nach dem Quiz trägst Du hier die Ergebnisse ein."
+
+msgid "Change or cancel this night"
+msgstr "Diesen Abend ändern oder absagen"
+
+msgid "Your pub's publican or quizmaster can invite you with a link. Until then there is nothing to do here."
+msgstr "Der Wirt oder Quizmaster Deines Pubs kann Dich mit einem Link einladen. Bis dahin gibt es hier nichts zu tun."
+
+msgid "Back to my overview"
+msgstr "Zurück zu meiner Übersicht"
+
+msgid "Quizmasters and roles"
+msgstr "Quizmaster und Rollen"
+
+msgid "More: posters, certificates, TV, exports"
+msgstr "Mehr: Poster, Urkunden, Fernseher, Exporte"
+
+msgid "For professionals: connect other systems (API keys)"
+msgstr "Für Profis: andere Systeme anbinden (API-Schlüssel)"
+
+msgid "Show older quiz nights"
+msgstr "Ältere Quizabende zeigen"
+
+msgid "For professionals: own domain"
+msgstr "Für Profis: eigene Domain"
+
+msgid "For professionals: show it on the pub's own website"
+msgstr "Für Profis: auf der eigenen Website des Pubs zeigen"
+
+msgid "Notify other systems (Zapier, website)"
+msgstr "Andere Systeme benachrichtigen (Zapier, Website)"
+
+msgid "Planned nights show on your pub's page. After the quiz you enter the results on the night."
+msgstr "Geplante Abende stehen auf der Seite Deines Pubs. Nach dem Quiz trägst Du am Abend die Ergebnisse ein."
+
+msgid "Change, message or cancel"
+msgstr "Ändern, Nachricht schicken oder absagen"
+
+msgid "Date, time and quizmaster"
+msgstr "Datum, Uhrzeit und Quizmaster"
+
+msgid "No quiz nights planned yet. Plan them below: one series covers the whole season."
+msgstr "Noch keine Quizabende geplant. Plan sie unten: Eine Serie deckt die ganze Saison ab."
+
+msgid "Plan more quiz nights"
+msgstr "Weitere Quizabende planen"
+
+msgid "Plan your quiz nights"
+msgstr "Quizabende planen"
+
+msgid "Subscribe to the dates in your calendar"
+msgstr "Termine im eigenen Kalender abonnieren"
+
+msgid "Who runs the quiz here? Invite your quizmasters. Each one enters the results of their own nights."
+msgstr "Wer macht hier das Quiz? Lad Deine Quizmaster ein. Jeder trägt die Ergebnisse seiner eigenen Abende ein."
+
+msgid "They already have an account? Add them directly"
+msgstr "Die Person hat schon ein Konto? Direkt hinzufügen"

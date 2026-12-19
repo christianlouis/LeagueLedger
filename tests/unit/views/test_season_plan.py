@@ -121,6 +121,21 @@ def test_move_cancel_restore(client, db_session, setup):
     assert second.status == STATUS_PLANNED
 
 
+def test_quizmaster_start_leads_with_the_next_night(client, db_session, setup):
+    """#330: the start page shows the next planned night with the way to its results."""
+    login(client, setup["qm"])
+    assert 'id="next-night"' not in client.get("/quizmaster/").text
+    series(client, token(client), setup["rover"], count="2")
+    night = planned(db_session)[0]
+    home = client.get("/quizmaster/").text
+    card = home.split('id="next-night"')[1].split("</div>\n  ")[0]
+    assert night.event_date.strftime("%d.%m.%Y") in card
+    assert f"event_date={night.event_date.strftime('%Y-%m-%d')}" in home
+    # Somebody without a role in that league gets no card for it.
+    login(client, setup["outsider"])
+    assert night.event_date.strftime("%Y-%m-%d") not in client.get("/quizmaster/").text
+
+
 def test_outsider_cannot_touch_nights(client, db_session, setup):
     login(client, setup["qm"])
     series(client, token(client), setup["rover"], count="1")
@@ -133,7 +148,7 @@ def test_outsider_cannot_touch_nights(client, db_session, setup):
     db_session.refresh(night)
     assert night.status == STATUS_PLANNED
     # And they do not see it in their (other league's) plan.
-    assert "Irish Rover" not in client.get("/quizmaster/schedule").text.split("Nächste Quizabende")[1]
+    assert "Irish Rover" not in client.get("/quizmaster/schedule").text.split("Nächste Quizabende")[1].split('id="plan-series"')[0]
 
 
 def test_entering_results_fills_the_planned_night(client, db_session, setup):

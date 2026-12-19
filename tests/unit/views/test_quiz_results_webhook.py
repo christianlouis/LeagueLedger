@@ -212,7 +212,7 @@ def test_leaderboard_shows_combined_results(client, db_session, rover):
     assert table.index("Les Quizerables") < table.index("Quizzly Bears") < table.index("Trivia Newton John")
     assert "League points" in text and "Quiz points" in text and "Wins" in text
     assert "Recent quiz nights" in text and "Anna" in text and "Christian" in text
-    assert "Liga-Bestenliste" in client.get(f"/leaderboard/?league_id={rover.id}&lang=de").text
+    assert "Ligatabelle" in client.get(f"/leaderboard/?league_id={rover.id}&lang=de").text
 
 
 def test_sent_rank_is_ignored_and_ties_share_placement(client, db_session, rover):
