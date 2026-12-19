@@ -39,6 +39,8 @@ used. Without any secret the endpoint answers `503 webhook_disabled`.
 | `pub.name` | yes | 2–200 characters. Used only when the pub is created. |
 | `pub.city`, `pub.website` | no | Max 100 / 255 characters; `website` must start with `http://` or `https://`, otherwise it is ignored. |
 | `issued_at` | yes | ISO 8601 time the shop issued the state. Older messages than the last applied one are ignored (`stale`). |
+| `contact_email` | no | The subscriber. On `created`/`updated` of an active pub that has no publican and no open publican invitation, LeagueLedger invites this address once as the pub's publican (mail sent by the first admin account). Max 254 characters. |
+| `language` | no | `de` or `en`: language of that invitation mail (default `de`). |
 
 The body may be at most 16 KiB (`413 payload_too_large`).
 
@@ -56,7 +58,7 @@ curl -sS -X POST "$BASE/api/v1/entitlements" -H 'Content-Type: application/json'
 
 | Case | Answer |
 | --- | --- |
-| Unknown ref, pub name free | `201 created`: pub + house league "<Pub> Quiz-Liga" (slug/name get `-2`, ` 2` … on a clash) |
+| Unknown ref, pub name free | `201 created`: pub + house league "<Pub> Quiz-Liga" (slug/name get `-2`, ` 2` … on a clash) with the KDQ house points 25/20/15/10/5 for places 1–5 |
 | Known ref | `200 updated`: status, city and website updated; name and slug stay (the name is the venue of existing nights) |
 | Unknown ref with `status: frozen` | `200 stale`, nothing is created (`pub`/`league` are `null`) |
 | Same `event_id` again | `200 duplicate` |

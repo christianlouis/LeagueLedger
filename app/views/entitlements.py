@@ -7,7 +7,7 @@ import logging
 from datetime import datetime
 from typing import Literal, Optional
 
-from fastapi import APIRouter, Depends, Request
+from fastapi import APIRouter, BackgroundTasks, Depends, Request
 from fastapi.responses import JSONResponse
 from pydantic import BaseModel, Field, ValidationError
 from sqlalchemy import func
@@ -15,7 +15,7 @@ from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
 from ..db import SessionLocal
-from ..entitlements import EntitlementConflict, apply_entitlement, configured_secrets
+from ..entitlements import EntitlementConflict, apply_entitlement, configured_secrets, invite_publican
 from ..models import Pub
 from ..quiz_results import SIGNATURE_HEADER, TIMESTAMP_HEADER, verify_signature
 
@@ -48,6 +48,9 @@ class EntitlementPayload(BaseModel):
     status: Literal["active", "frozen"]
     pub: PubPayload
     issued_at: datetime
+    # The subscriber; invited once as the pub's publican (#335). Never stored elsewhere.
+    contact_email: Optional[str] = Field(default=None, max_length=254)
+    language: Optional[Literal["de", "en"]] = None
 
 
 def error(status: int, code: str, detail=None) -> JSONResponse:
@@ -66,8 +69,14 @@ def _log_conflict(db: Session, payload: EntitlementPayload) -> None:
     )
 
 
+def _inviter(db: Session, invitation):
+    from ..models import User
+    return db.get(User, invitation.invited_by)
+
+
 @router.post("/v1/entitlements")
-async def receive_entitlement(request: Request, db: Session = Depends(get_db)):
+async def receive_entitlement(request: Request, background_tasks: BackgroundTasks,
+                             db: Session = Depends(get_db)):
     secrets = configured_secrets()
     if not secrets:
         return error(503, "webhook_disabled")
@@ -122,6 +131,13 @@ async def receive_entitlement(request: Request, db: Session = Depends(get_db)):
         except EntitlementConflict as exc:
             db.rollback()
             return JSONResponse(status_code=409, content={"status": "conflict", "reason": exc.reason})
+
+    if result.state in ("created", "updated") and payload.contact_email:
+        sent = invite_publican(db, result.pub, payload.contact_email, payload.language)
+        if sent is not None:
+            db.commit()
+            from .invitations import _send_mail
+            await _send_mail(db, sent.invitation, sent.token, _inviter(db, sent.invitation), background_tasks)
 
     logger.info("Entitlement %s for pub %s: %s (%s)", payload.event_id,
                 result.pub.slug if result.pub else "-", result.state, payload.status)

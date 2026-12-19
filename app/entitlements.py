@@ -30,6 +30,8 @@ SECRET_ENV = "LEAGUELEDGER_ENTITLEMENTS_SECRET"
 PLAN_SUBSCRIPTION = "subscription"
 STATUSES = (PLAN_ACTIVE, PLAN_FROZEN)
 LEAGUE_SUFFIX = " Quiz-Liga"
+# KDQ house standard (Christian 2026-12-17, "KISS"): only the top 5 teams of a night score.
+HOUSE_PLACEMENT_POINTS = [25, 20, 15, 10, 5, 0]
 
 
 def configured_secrets() -> List[str]:
@@ -144,14 +146,51 @@ def apply_entitlement(db: Session, *, event_id: str, subscription_ref: str, stat
 def _create_house_league(db: Session, pub: Pub) -> League:
     name = _unique(db, League, League.name, (pub.name[: 100 - len(LEAGUE_SUFFIX)] + LEAGUE_SUFFIX), 100)
     slug = _unique(db, League, League.slug, pub.slug, 120)
-    league = League(name=name, slug=slug, publisher_name=pub.name[:100], is_active=True, pub_id=pub.id)
+    league = League(name=name, slug=slug, publisher_name=pub.name[:100], is_active=True, pub_id=pub.id,
+                    placement_points=list(HOUSE_PLACEMENT_POINTS))
     db.add(league)
     db.flush()
     logger.info("Created house league %s for subscribed pub %s", league.slug, pub.slug)
     return league
 
 
+def system_inviter(db: Session):
+    """The account that sends automatic invitations: the first active admin."""
+    from .models import User
+    return (db.query(User).filter(User.is_admin.is_(True), User.is_active.isnot(False))
+            .order_by(User.id).first())
+
+
+def invite_publican(db: Session, pub: Pub, email: Optional[str], language: Optional[str] = None):
+    """Invite the subscriber as the pub's publican (#335), once.
+
+    Nothing happens when the pub already has a publican or an open publican
+    invitation, when no address came along, or when there is no admin to send it.
+    Returns the SentInvitation (caller commits, then mails) or None.
+    """
+    from . import invitations as inv
+    from .models import Invitation, PubPublican
+    if not email or pub is None or pub.plan_status != PLAN_ACTIVE:
+        return None
+    if db.query(PubPublican.id).filter(PubPublican.pub_id == pub.id).first() is not None:
+        return None
+    if db.query(Invitation.id).filter(Invitation.pub_id == pub.id, Invitation.role == inv.ROLE_PUB_PUBLICAN,
+                                      Invitation.accepted_at.is_(None), Invitation.revoked_at.is_(None)).first():
+        return None
+    inviter = system_inviter(db)
+    if inviter is None:
+        logger.warning("No admin account to invite the publican of pub %s", pub.slug)
+        return None
+    try:
+        return inv.invite(db, inviter, email, inv.ROLE_PUB_PUBLICAN, pub_id=pub.id, language=language)
+    except inv.InvitationError as exc:
+        logger.warning("Publican invitation for pub %s not sent: %s", pub.slug, exc)
+        return None
+
+
 __all__ = [
+    "HOUSE_PLACEMENT_POINTS",
+    "invite_publican",
     "EntitlementConflict",
     "EntitlementResult",
     "PLAN_SUBSCRIPTION",
