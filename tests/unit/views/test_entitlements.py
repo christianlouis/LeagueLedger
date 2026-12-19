@@ -205,3 +205,49 @@ def test_quizmaster_form_refuses_and_home_shows_notice(client, db_session, froze
     }, follow_redirects=False)
     assert response.status_code == 403
     assert db_session.query(Event).count() == 0
+
+
+def test_new_house_league_uses_kiss_top5_points(api, db_session):
+    assert send(api, body()).status_code == 201
+    assert db_session.query(League).one().placement_points == [25, 20, 15, 10, 5, 0]
+
+
+def _admin(db_session):
+    admin = User(username="kdq-admin", email="admin@example.test", is_admin=True, is_active=True)
+    db_session.add(admin)
+    db_session.commit()
+    return admin
+
+
+def test_subscriber_is_invited_once_as_publican(api, db_session, monkeypatch):
+    from app.models import Invitation
+    from app.views import invitations as inv_view
+    mails = []
+
+    async def fake_send(db, invitation, token, inviter, background_tasks):
+        mails.append((invitation.email, invitation.role, inviter.username))
+
+    monkeypatch.setattr(inv_view, "_send_mail", fake_send)
+    _admin(db_session)
+    assert send(api, body(contact_email="Wirt@Crown.example", language="en")).status_code == 201
+    pub = db_session.query(Pub).one()
+    invitation = db_session.query(Invitation).one()
+    assert (invitation.email, invitation.role, invitation.pub_id, invitation.language) == (
+        "wirt@crown.example", "pub_publican", pub.id, "en")
+    assert mails == [("wirt@crown.example", "pub_publican", "kdq-admin")]
+    # A later update (new city) does not invite again while the invitation is open.
+    again = send(api, body(event_id="quizarium-ent-2", issued_at="2026-12-12T10:00:00+01:00",
+                           pub={"name": "The Crown", "city": "Hamburg"}, contact_email="wirt@crown.example"))
+    assert again.json()["status"] == "updated"
+    assert db_session.query(Invitation).count() == 1 and len(mails) == 1
+
+
+def test_no_invite_without_address_or_admin(api, db_session, monkeypatch):
+    from app.models import Invitation
+    assert send(api, body(contact_email="wirt@crown.example")).status_code == 201  # no admin yet
+    assert db_session.query(Invitation).count() == 0
+    _admin(db_session)
+    frozen = send(api, body(event_id="quizarium-ent-3", status="frozen", issued_at="2026-12-12T10:00:00+01:00",
+                            contact_email="wirt@crown.example"))
+    assert frozen.json()["status"] == "updated"
+    assert db_session.query(Invitation).count() == 0, "frozen pubs get no invitation"
