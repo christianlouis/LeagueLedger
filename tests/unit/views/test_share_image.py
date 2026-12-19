@@ -79,7 +79,7 @@ def test_publican_sets_colours_and_logo(client, db_session, rover):
     client.get(f"/_test/login/{rover['ralf'].id}")
     league_id = rover["league"].id
     page = client.get(f"/quizmaster/venue?league_id={league_id}&venue=Irish+Rover")
-    token = re.search(r'name="csrf_token" value="([^"]+)"', page.text).group(1)
+    token = re.search(r'name="csrf_token" value="([^"]+)"', page.text.split('id="share-look"')[1]).group(1)
     response = client.post("/quizmaster/venue/brand", data={
         "csrf_token": token, "league_id": league_id, "venue": "Irish Rover",
         "background_color": "#0B3D2E", "accent_color": "#e8b04a"},

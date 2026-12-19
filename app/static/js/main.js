@@ -311,3 +311,12 @@ function openDetailsForHash() {
 }
 document.addEventListener('DOMContentLoaded', openDetailsForHash);
 window.addEventListener('hashchange', openDetailsForHash);
+
+/** <button data-show-older="#list"> reveals the [data-older] entries of that list and removes itself. */
+document.addEventListener('click', (e) => {
+  const button = e.target instanceof Element ? e.target.closest('[data-show-older]') : null;
+  if (!button) return;
+  const list = document.querySelector(button.dataset.showOlder);
+  if (list) list.querySelectorAll('[data-older]').forEach((el) => { el.hidden = false; });
+  (button.closest('p') || button).remove();
+});

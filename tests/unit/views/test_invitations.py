@@ -156,7 +156,7 @@ def test_admin_invites_publican_who_registers_in_one_step(client, db, world, out
     response = send(client, page, email="Neil@Example.com ", role="pub_publican", pub_id=world["pub"])
     assert response.status_code == 303
     assert len(outbox) == 1 and outbox[0]["to"] == "neil@example.com"
-    assert outbox[0]["subject"] == "Du bist eingeladen: Publican im Irish Rover"
+    assert outbox[0]["subject"] == "Du bist eingeladen: Wirt im Irish Rover"
     token = token_from(outbox)
     assert token in outbox[0]["text"]  # plain-text part carries the link, too
     stored = db.query(Invitation).one()

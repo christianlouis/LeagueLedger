@@ -309,7 +309,7 @@ def test_review_fixes_ambiguous_publican_rename_lock_and_long_slug(client, users
     response = client.post(f"/admin/pubs/{pub.id}?lang=en", data={"name": "Rover Bar", "slug": "rover", "csrf_token": csrf})
     assert response.status_code == 400 and "before renaming it" in response.text
     response = client.post(f"/admin/pubs/{pub.id}", data={"name": "Rover Bar", "slug": "rover", "csrf_token": csrf})
-    assert response.status_code == 400 and "bevor du ihn umbenennst" in response.text  # German by default (#216)
+    assert response.status_code == 400 and "bevor Du ihn umbenennst" in response.text  # German by default (#216)
     check = session_factory()
     assert check.get(Pub, pub.id).name == "Irish Rover"
     check.close()

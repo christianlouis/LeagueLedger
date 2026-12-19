@@ -347,7 +347,8 @@ def test_venue_quizmaster_grant_and_team_merge_are_logged(client, db, people):
     login(client, people["boss"])
     league_id = people["league"]
     page = client.get(f"/quizmaster/venue?league_id={league_id}&venue=Irish%20Rover")
-    token = token_of(page)
+    # The token of the "add directly" form; the invitation form above it has its own.
+    token = re.search(r'name="csrf_token" value="([^"]+)"', page.text.split('id="add-quizmaster"')[1]).group(1)
     client.post("/quizmaster/venue/quizmasters", data={
         "csrf_token": token, "league_id": str(league_id), "venue": "Irish Rover", "account": "player",
         "can_merge_teams": "1"}, follow_redirects=False)

@@ -453,9 +453,21 @@ async def quizmaster_home(request: Request, db: Session = Depends(get_db)):
                        and can_edit_event(db, user, event)), None)
     setup_pubs = bool(user.is_admin) or bool(_setup_pubs(db, user))
     can_print = {event.id: can_print_winner_cards(db, user, event) for event in events}
+    # #330: the start page leads with the next planned night the user may enter results for.
+    from ..schedule import today_start, upcoming_nights
+    planned = []
+    for scope in scopes[:12]:
+        if league_frozen(scope.league):
+            continue
+        planned += [night for night in upcoming_nights(db, scope.league.id, limit=3)
+                    if can_enter_results(db, user, scope.league.id, night.location or "")]
+    planned.sort(key=lambda night: (night.event_date, night.id))
+    next_night = planned[0] if planned else None
     return templates.TemplateResponse(
         "quizmaster/index.html",
         {"request": request, "user": user, "scopes": scopes, "events": events,
+         "next_night": next_night,
+         "next_night_days": (next_night.event_date.date() - today_start().date()).days if next_night else None,
          "can_edit": {event.id: can_edit_event(db, user, event) for event in events},
          "can_export": {event.id: can_export_night(db, user, event) for event in events},
          "can_print_cards": can_print,
