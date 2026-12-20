@@ -66,8 +66,11 @@
     <input type="hidden" name="event_date" value="{{ values.event_date or '' }}" data-mirror="event_date">
     <input type="hidden" name="quizmaster_name" value="{{ values.quizmaster_name or '' }}" data-mirror="quizmaster_name">
     <input type="hidden" name="quiz_set" value="{{ values.quiz_set or '' }}" data-mirror="quiz_set">
+    {# Folded by default: on the phone the table is the first thing to see (UX finding 12). #}
+    <details id="scan-box" class="space-y-3"{% if scan_error %} open{% endif %}>
+    <summary class="cursor-pointer font-bold py-1"><i class="fas fa-camera mr-1"></i>{{ _("Photograph the score sheet") }}
+      <span class="block font-normal text-sm text-gray-600">{{ _("Fills in the table below for you.") }}</span></summary>
     <div>
-      <h2 class="font-bold"><i class="fas fa-camera mr-1"></i>{{ _("Photograph the score sheet") }}</h2>
       <p class="text-sm text-gray-600">{{ _("Take a photo of the paper score sheet and the table below is filled in for you. Check every row afterwards: nothing is saved or published until you press the buttons at the bottom.") }}</p>
     </div>
     <label class="block">
@@ -80,12 +83,23 @@
       <i class="fas fa-magic mr-2"></i>{{ _("Read photo") }}
     </button>
     <p class="text-xs text-gray-500">{{ _("The photo is sent to Anthropic (Claude API) to read the scores and is not stored by LeagueLedger. The rows read from it replace the rows below.") }}</p>
+    </details>
   </form>
   {% endif %}
 
   <form method="post" action="{% if event %}/quizmaster/events/{{ event.id }}/edit{% else %}/quizmaster/results/new{% endif %}" class="space-y-4" id="results-form">
     <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
-    <div class="bg-kdq-card rounded-lg shadow-sm p-4 grid grid-cols-1 sm:grid-cols-2 gap-4 border border-kdq-rule">
+    {# Prefilled night details stay folded so the score table comes first (UX finding 12). #}
+    {% set header_ready = values.venue and values.name and values.event_date and not errors %}
+    <details id="night-details" class="bg-kdq-card rounded-lg shadow-sm border border-kdq-rule"{% if not header_ready %} open{% endif %}>
+    <summary class="cursor-pointer flex items-center justify-between gap-3 p-4">
+      <span class="min-w-0">
+        <span class="font-bold">{{ values.name or _("Quiz night") }}</span>
+        <span class="block text-sm text-gray-600 truncate">{% if values.event_date %}{{ values.event_date.split("-")|reverse|join(".") }}{% endif %}{% if values.venue %} · {{ values.venue }}{% endif %}{% if selected_scope and scopes|length > 1 %} · {{ selected_scope.league.name }}{% endif %}</span>
+      </span>
+      <span class="shrink-0 text-irish-green font-semibold underline">{{ _("Change") }}</span>
+    </summary>
+    <div class="px-4 pb-4 grid grid-cols-1 sm:grid-cols-2 gap-4">
       <label class="block">
         <span class="text-sm font-semibold text-gray-700">{{ _("League") }}</span>
         <select name="league_id" {% if not event and scopes|length > 1 %}data-league-switch{% endif %} class="mt-1 w-full border border-gray-300 rounded-md px-3 py-3 bg-white focus:outline-none focus:ring-2 focus:ring-kdq-focus">
@@ -128,6 +142,7 @@
         <span class="text-xs text-gray-500">{{ _("Teams see on their page which sets they already know.") }}</span>
       </label>
     </div>
+    </details>
 
     {% if sheet_checkins %}
     <div class="bg-kdq-card rounded-lg shadow-sm p-4 border border-kdq-rule" id="sheet-checkins">
@@ -150,6 +165,7 @@
             {% for number in range(1, rounds + 1) %}<th class="pb-2 px-1 w-14">{{ _("R%(number)s", number=number) }}</th>{% endfor %}
             <th class="pb-2 px-1 w-16">{{ _("Total") }}</th>
             <th class="pb-2 px-1 w-20" title="{{ _('Deviation in the estimate question (tie-break)') }}">{{ _("Estimate ±") }}</th>
+            <th class="pb-2 w-10"><span class="sr-only">{{ _("Remove team") }}</span></th>
           </tr>
         </thead>
         <tbody id="result-rows">
@@ -181,6 +197,7 @@
             <td class="py-1 px-1"><input type="text" name="tiebreak" value="{{ row.tiebreak or '' }}" inputmode="decimal" pattern="[0-9]+([.,][0-9]+)?"
                    data-scan-flag="tiebreak"{% if 'tiebreak' in flags %} title="{{ _('Please check: hard to read on the photo') }}"{% endif %}
                    aria-label="{{ _('Estimate deviation') }}" class="{% if 'tiebreak' in flags %}scan-uncertain {% endif %}w-full border border-gray-300 rounded-md px-1 py-2 text-center focus:outline-none focus:ring-2 focus:ring-kdq-focus"></td>
+            <td class="py-1 pl-1"><button type="button" class="remove-row w-10 h-10 text-gray-500 hover:text-kdq-rust rounded-md" aria-label="{{ _('Remove team') }}" title="{{ _('Remove team') }}"><i class="fas fa-times"></i></button></td>
           </tr>
           {% endfor %}
         </tbody>
@@ -207,10 +224,11 @@
                    aria-label="{{ _('Estimate deviation') }}" class="{% if 'tiebreak' in flags %}scan-uncertain {% endif %}col-span-3 border border-gray-300 rounded-md px-2 py-3 text-right focus:outline-none focus:ring-2 focus:ring-kdq-focus">
             <input type="text" name="players" value="{{ row.players or '' }}" maxlength="1000" autocomplete="off"
                    aria-label="{{ _('Players (optional)') }}" placeholder="{{ _('Players (optional), e.g. Anna, Ben, Chris') }}"
-                   class="col-span-8 border border-gray-200 rounded-md px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-kdq-focus">
+                   class="col-span-6 border border-gray-200 rounded-md px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-kdq-focus">
             <input type="text" name="sheet_codes" value="{{ row.codes or '' }}" maxlength="40" autocomplete="off" autocapitalize="characters"
                    aria-label="{{ _('Answer-sheet code(s)') }}" placeholder="{{ _('Sheet code(s), e.g. PZX') }}"
                    class="col-span-4 border border-gray-200 rounded-md px-3 py-2 text-sm uppercase focus:outline-none focus:ring-2 focus:ring-kdq-focus">
+            <button type="button" class="remove-row col-span-2 py-2 text-gray-500 hover:text-kdq-rust rounded-md" aria-label="{{ _('Remove team') }}" title="{{ _('Remove team') }}"><i class="fas fa-times"></i></button>
             {% if 'new' in flags %}<span class="scan-new-badge col-span-12 justify-self-start text-xs font-semibold uppercase bg-yellow-100 text-yellow-800 px-2 py-1 rounded">{{ _("new team") }}</span>{% endif %}
           </div>
         {% endfor %}
@@ -233,11 +251,12 @@
       <span class="text-sm font-semibold">{{ _("Yes, these are new teams") }}</span>
     </label>
     {% endif %}
-    <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
-      <button type="submit" name="action" value="draft" data-busy-label="{{ _('Saving…') }}" class="w-full border-2 border-kdq-gold text-kdq-deep font-bold py-4 rounded-md hover:bg-yellow-50 transition">
+    {# Save bar stays in reach at the bottom of long tables (UX finding 4). #}
+    <div class="sticky bottom-0 z-20 -mx-4 px-4 py-3 bg-kdq-paper border-t border-kdq-rule grid grid-cols-3 gap-3">
+      <button type="submit" name="action" value="draft" data-busy-label="{{ _('Saving…') }}" class="w-full border-2 border-kdq-gold text-kdq-deep font-bold text-sm sm:text-base py-3 sm:py-4 rounded-md hover:bg-yellow-50 transition">
         <i class="fas fa-pen mr-2"></i>{{ _("Save as draft") }}
       </button>
-      <button type="submit" name="action" value="publish" data-busy-label="{{ _('Publishing…') }}" class="sm:col-span-2 w-full bg-kdq-gold text-kdq-deep font-bold text-lg py-4 rounded-md hover:bg-kdq-gold-hover transition">
+      <button type="submit" name="action" value="publish" data-busy-label="{{ _('Publishing…') }}" class="col-span-2 w-full bg-kdq-gold text-kdq-deep font-bold sm:text-lg py-3 sm:py-4 rounded-md hover:bg-kdq-gold-hover transition">
         <i class="fas fa-check mr-2"></i>{{ _("Publish results") }}
       </button>
     </div>

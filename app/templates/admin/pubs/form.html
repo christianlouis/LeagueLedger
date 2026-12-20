@@ -34,7 +34,7 @@
     <ul class="mb-4 divide-y">
       {% for link in pub.publicans %}
       <li class="py-2 flex justify-between items-center"><span>{{ link.user.username if link.user else "?" }}</span>
-        <form method="post" action="/admin/pubs/{{ pub.id }}/publicans/{{ link.id }}/delete"><input type="hidden" name="csrf_token" value="{{ csrf_token }}"><button class="text-sm text-red-700 hover:underline">{{ _("Remove") }}</button></form></li>
+        <form method="post" action="/admin/pubs/{{ pub.id }}/publicans/{{ link.id }}/delete" data-confirm="{{ _('Remove this publican? They can no longer manage this pub.') }}"><input type="hidden" name="csrf_token" value="{{ csrf_token }}"><button class="text-sm text-red-700 hover:underline">{{ _("Remove") }}</button></form></li>
       {% else %}<li class="py-2 text-gray-500">{{ _("No publicans yet.") }}</li>{% endfor %}
     </ul>
     <form method="post" action="/admin/pubs/{{ pub.id }}/publicans" class="flex gap-2">
@@ -51,7 +51,7 @@
     <ul class="mb-4 divide-y">
       {% for league in pub.leagues %}
       <li class="py-2 flex justify-between items-center"><a class="text-irish-green hover:underline" href="/admin/leagues/{{ league.id }}">{{ league.name }}</a>
-        <form method="post" action="/admin/pubs/{{ pub.id }}/leagues/{{ league.id }}/unlink"><input type="hidden" name="csrf_token" value="{{ csrf_token }}"><button class="text-sm text-red-700 hover:underline">{{ _("Unlink") }}</button></form></li>
+        <form method="post" action="/admin/pubs/{{ pub.id }}/leagues/{{ league.id }}/unlink" data-confirm="{{ _('Unlink this league from the pub? Its nights and table stay, but the pub no longer manages it.') }}"><input type="hidden" name="csrf_token" value="{{ csrf_token }}"><button class="text-sm text-red-700 hover:underline">{{ _("Unlink") }}</button></form></li>
       {% else %}<li class="py-2 text-gray-500">{{ _("This pub has no league yet.") }}</li>{% endfor %}
     </ul>
     <div class="flex flex-col md:flex-row gap-2">

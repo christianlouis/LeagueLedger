@@ -22,7 +22,7 @@
     <ul class="mb-4 divide-y">
       {% for pub in members %}
       <li class="py-2 flex justify-between"><span>{{ pub.name }}</span>
-        <form method="post" action="/admin/pub-groups/{{ group.id }}/members/{{ pub.id }}/delete"><input type="hidden" name="csrf_token" value="{{ csrf_token }}"><button class="text-sm text-red-700 hover:underline">{{ _("Remove") }}</button></form></li>
+        <form method="post" action="/admin/pub-groups/{{ group.id }}/members/{{ pub.id }}/delete" data-confirm="{{ _('Remove this pub from the group?') }}"><input type="hidden" name="csrf_token" value="{{ csrf_token }}"><button class="text-sm text-red-700 hover:underline">{{ _("Remove") }}</button></form></li>
       {% else %}<li class="py-2 text-gray-500">{{ _("No member pubs yet.") }}</li>{% endfor %}
     </ul>
     {% if candidates %}

@@ -30,7 +30,17 @@
   {% elif saved %}
     <div class="bg-green-100 border border-green-300 text-green-800 px-4 py-3 rounded-md flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2" role="status">
       <span><i class="fas fa-check-circle mr-2"></i>{{ _("Results are published. The league table is up to date.") }}</span>
-      {% if saved_event %}<a href="/leaderboard/nights/{{ saved_event.id }}" class="shrink-0 whitespace-nowrap font-bold underline py-1">{{ _("Share the night") }} <i class="fas fa-arrow-right ml-1"></i></a>{% endif %}
+      {% if saved_event %}
+      <span class="flex flex-wrap items-center gap-x-4 gap-y-1 shrink-0">
+        <a href="/leaderboard/nights/{{ saved_event.id }}" class="whitespace-nowrap font-bold underline py-2">{{ _("Share the night") }} <i class="fas fa-arrow-right ml-1"></i></a>
+        {% if can_print_cards.get(saved_event.id) and (not saved_event.league or not saved_event.league.pub or saved_event.league.pub.qr_enabled is not false) %}
+        <form method="post" action="/quizmaster/events/{{ saved_event.id }}/winner-cards" target="_blank" id="saved-winner-cards">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+          <button type="submit" class="whitespace-nowrap font-bold underline py-2"><i class="fas fa-print mr-1"></i>{{ _("Print winner cards") }}</button>
+        </form>
+        {% endif %}
+      </span>
+      {% endif %}
     </div>
   {% endif %}
 

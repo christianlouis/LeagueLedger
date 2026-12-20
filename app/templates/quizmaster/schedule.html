@@ -151,7 +151,7 @@
   </details>
 
   {% if league_venues and (league_venues|length > 1 or (pub_venue and league_venues[0]|lower != pub_venue|lower)) %}
-  <form method="post" action="/quizmaster/schedule/rename-venue" class="bg-kdq-card rounded-lg shadow-sm p-4 border border-kdq-rule space-y-3">
+  <form method="post" action="/quizmaster/schedule/rename-venue" data-confirm="{{ _('Rename the venue on all nights of this league?') }}" class="bg-kdq-card rounded-lg shadow-sm p-4 border border-kdq-rule space-y-3">
     <h2 class="font-bold text-lg">{{ _("Rename venue") }}</h2>
     <p class="text-sm text-gray-600">{{ _("Nights only show on the pub's page, poster and share images when the venue is exactly the pub's name. Fix a typo or an address in the venue here for all nights of this league.") }}</p>
     <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
