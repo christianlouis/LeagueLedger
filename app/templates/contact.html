@@ -1,48 +1,48 @@
 {% extends "base.html" %}
 {% block content %}
 <div class="container mx-auto p-4">
-    <h1 class="text-2xl font-bold text-irish-green mb-4">Kontakt</h1>
+    <h1 class="text-2xl font-bold text-irish-green mb-4">{{ _("Contact") }}</h1>
     <p class="mb-4">
-        Haben Sie Fragen, Anregungen oder Feedback? Wir freuen uns, von Ihnen zu hören!
+        {{ _("Questions, ideas or feedback? We look forward to hearing from you!") }}
     </p>
     <div class="mb-6">
-        <h2 class="text-xl font-semibold text-irish-green mt-6 mb-2">Kontaktinformationen</h2>
+        <h2 class="text-xl font-semibold text-irish-green mt-6 mb-2">{{ _("Contact details") }}</h2>
         <p><strong>Christian Louis IT Beratung</strong></p>
         <p>Alter Steinweg 3</p>
         <p>20459 Hamburg</p>
-        <p>Deutschland</p>
-        <p><strong>Telefon:</strong> +49 179 1759001</p>
-        <p><strong>E-Mail:</strong> <span class="email-protection" data-email="leagueledger@kaufdeinquiz.com">leagueledger [at] kaufdeinquiz.com</span></p>
-        <p><strong>Fax:</strong> +49 40 97074609</p>
+        <p>{{ _("Germany") }}</p>
+        <p><strong>{{ _("Phone:") }}</strong> +49 179 1759001</p>
+        <p><strong>{{ _("E-mail:") }}</strong> <span class="email-protection" data-email="leagueledger@kaufdeinquiz.com">leagueledger [at] kaufdeinquiz.com</span></p>
+        <p><strong>{{ _("Fax:") }}</strong> +49 40 97074609</p>
     </div>
     <div>
-        <h2 class="text-xl font-semibold text-irish-green mt-6 mb-2">Verbinden Sie sich mit uns</h2>
-        <p>Dieses Projekt ist Teil der KaufDeinQuiz-Plattform und wird als Open-Source-Initiative betrieben. Lizenziert unter der Apache License 2.0.</p>
+        <h2 class="text-xl font-semibold text-irish-green mt-6 mb-2">{{ _("About this project") }}</h2>
+        <p>{{ _("This project is part of the KaufDeinQuiz platform and is run as an open-source initiative, licensed under the Apache License 2.0.") }}</p>
     </div>
     <div class="mt-6">
-        <h2 class="text-xl font-semibold text-irish-green mb-2">Verantwortlicher gemäß § 5 TMG</h2>
+        <h2 class="text-xl font-semibold text-irish-green mb-2">{{ _("Responsible according to § 5 TMG") }}</h2>
         <p>Christian Krakau-Louis</p>
         <p>Christian Louis IT Beratung und Medienproduktion</p>
         <p>Alter Steinweg 3</p>
         <p>20459 Hamburg</p>
     </div>
     <div class="mt-6">
-        <h2 class="text-xl font-semibold text-irish-green mb-2">Umsatzsteuer-ID</h2>
-        <p>Umsatzsteuer-Identifikationsnummer gemäß §27a Umsatzsteuergesetz:</p>
+        <h2 class="text-xl font-semibold text-irish-green mb-2">{{ _("VAT ID") }}</h2>
+        <p>{{ _("VAT identification number according to § 27a of the German VAT Act:") }}</p>
         <p>DE202899017</p>
     </div>
     <div class="mt-6">
-        <h2 class="text-xl font-semibold text-irish-green mb-2">Steuernummer</h2>
+        <h2 class="text-xl font-semibold text-irish-green mb-2">{{ _("Tax number") }}</h2>
         <p>48/148/00526</p>
     </div>
     <div class="mt-6">
-        <h2 class="text-xl font-semibold text-irish-green mb-2">Streitschlichtung</h2>
-        <p>Die Europäische Kommission stellt eine Plattform zur Online-Streitbeilegung (OS) bereit: <a href="https://ec.europa.eu/consumers/odr/" target="_blank" class="text-irish-green hover:underline">https://ec.europa.eu/consumers/odr/</a></p>
-        <p>Wir sind nicht bereit oder verpflichtet, an Streitbeilegungsverfahren vor einer Verbraucherschlichtungsstelle teilzunehmen.</p>
+        <h2 class="text-xl font-semibold text-irish-green mb-2">{{ _("Dispute resolution") }}</h2>
+        <p>{{ _("The European Commission provides a platform for online dispute resolution (ODR):") }} <a href="https://ec.europa.eu/consumers/odr/" target="_blank" rel="noopener" class="text-irish-green hover:underline">https://ec.europa.eu/consumers/odr/</a></p>
+        <p>{{ _("We are neither willing nor obliged to take part in dispute resolution proceedings before a consumer arbitration board.") }}</p>
     </div>
     
     <p class="mt-8 text-sm text-gray-600">
-        Letzte Aktualisierung: April 2025
+        {{ _("Last updated: December 2026") }}
     </p>
 </div>
 {% endblock %}

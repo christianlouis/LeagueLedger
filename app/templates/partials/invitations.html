@@ -95,7 +95,7 @@
           <input type="hidden" name="return_to" value="{{ p.return_to }}">
           <button type="submit" class="text-irish-green font-semibold hover:underline">{% if item.is_link %}{{ _("New link") }}{% else %}{{ _("Resend") }}{% endif %}</button>
         </form>
-        <form method="post" action="/invitations/{{ item.id }}/revoke">
+        <form method="post" action="/invitations/{{ item.id }}/revoke" data-confirm="{{ _('Revoke this invitation? The link stops working at once.') }}">
           <input type="hidden" name="csrf_token" value="{{ p.csrf_token }}">
           <input type="hidden" name="return_to" value="{{ p.return_to }}">
           <button type="submit" class="text-red-700 hover:underline">{{ _("Revoke") }}</button>

@@ -23,6 +23,7 @@ from starlette.background import BackgroundTask
 from .. import admin_audit, localtime, night_signups
 from ..calendar_feed import public_base_url
 from ..db import SessionLocal
+from ..i18n import request_language, translate
 from ..models import Event, League
 from ..quiz_results import STATUS_PLANNED, can_enter_results, quizmaster_scopes
 from ..schedule import (
@@ -160,12 +161,12 @@ def _league_venues(db: Session, scope) -> List[str]:
     return sorted(by_key.values(), key=str.casefold)
 
 
-def _default_values(db: Session, scope) -> dict:
+def _default_values(db: Session, scope, lang: str = "de") -> dict:
     season = current_season(db, scope.league.id) if scope else None
     until = season.end_date if season is not None and season.end_date >= localtime.local_today() else None
     return {
         "venue": _pub_venue(scope) or (scope.venues[0] if scope and scope.venues else ""),
-        "name": "Pub Quiz",
+        "name": translate("Quiz night", lang),
         "start_date": localtime.local_today().isoformat(),
         "start_time": DEFAULT_START_TIME.strftime("%H:%M"),
         "interval_days": str(DEFAULT_INTERVAL_DAYS),
@@ -198,7 +199,7 @@ def _page(request: Request, db: Session, user, scopes, league_id: Optional[int],
             "scope": scope,
             "nights": nights,
             "played_by": {key: value for key, value in played_by.items() if value},
-            "values": values or _default_values(db, scope),
+            "values": values or _default_values(db, scope, request_language(request)),
             "message": message,
             "message_params": message_params,
             "error": error,

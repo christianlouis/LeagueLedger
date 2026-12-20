@@ -23,7 +23,7 @@
       <summary class="cursor-pointer text-sm text-irish-green font-semibold">{{ _("More: setup and interfaces") }}</summary>
       <div class="mt-2 grid grid-cols-1 sm:grid-cols-2 gap-2">
         {% if pub.id in setup_ids %}<a class="{{ tile }}" href="/quizmaster/setup/{{ pub.id }}"><i class="fas fa-magic w-5 text-center"></i>{{ _("Set up league and season") }}</a>{% endif %}
-        {% if pub.id in editable %}<a class="{{ tile }}" href="/quizmaster/pubs/{{ pub.id }}/webhooks"><i class="fas fa-plug w-5 text-center"></i>{{ _("Webhooks") }}</a>{% endif %}
+        {% if pub.id in editable %}<a class="{{ tile }}" href="/quizmaster/pubs/{{ pub.id }}/webhooks"><i class="fas fa-plug w-5 text-center"></i>{{ _("Notify other systems (Zapier, website)") }}</a>{% endif %}
       </div>
     </details>
     {% endif %}

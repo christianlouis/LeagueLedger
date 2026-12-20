@@ -369,3 +369,61 @@ def test_sending_the_same_results_twice_keeps_one_night(client, db_session, setu
                         follow_redirects=False)
     assert other.status_code == 303 and other.headers["location"] != first.headers["location"]
     assert db_session.query(Event).count() == 2
+
+
+def test_publish_after_draft_of_the_same_form_publishes_that_draft(client, db_session, setup):
+    """Draft first, then "Publish" on the same data: one night, and it really is published."""
+    login(client, setup["qm"])
+    token, _ = form_token(client)
+    draft = client.post("/quizmaster/results/new",
+                        data=submission(token, setup["rover"], action="draft", confirm_new="1"),
+                        follow_redirects=False)
+    assert draft.status_code == 303
+    assert db_session.query(Event).one().status == "draft"
+    published = client.post("/quizmaster/results/new",
+                            data=submission(token, setup["rover"], action="publish", confirm_new="1"),
+                            follow_redirects=False)
+    assert published.status_code == 303
+    assert published.headers["location"] == draft.headers["location"]
+    db_session.expire_all()
+    night = db_session.query(Event).one()
+    assert night.status == "published"
+    assert db_session.query(EventResult).count() == 2
+    # A repeated "Draft" tap after publishing does not take the night back.
+    again = client.post("/quizmaster/results/new",
+                        data=submission(token, setup["rover"], action="draft", confirm_new="1"),
+                        follow_redirects=False)
+    assert again.status_code == 303
+    db_session.expire_all()
+    assert db_session.query(Event).one().status == "published"
+
+
+def test_results_form_puts_the_table_first_on_the_phone(client, setup):
+    """UX findings 4 and 12: details folded once filled, a way to drop a row, a save bar in reach."""
+    login(client, setup["qm"])
+    _, page = form_token(client)
+    assert 'name="name" value="Quizabend"' in page.text  # German default name, not "Pub Quiz"
+    assert re.search(r'<details id="night-details"[^>]*>', page.text).group(0).find(" open") == -1
+    assert 'class="remove-row' in page.text and "Team entfernen" in page.text
+    assert "sticky bottom-0" in page.text
+    _, english = form_token(client, "/quizmaster/results/new?lang=en")
+    assert 'name="name" value="Quiz night"' in english.text
+
+
+def test_results_form_opens_the_details_when_something_is_missing(client, setup):
+    login(client, setup["qm"])
+    token, _ = form_token(client)
+    response = client.post("/quizmaster/results/new", data=submission(token, setup["rover"], name=""))
+    assert response.status_code == 400
+    assert re.search(r'<details id="night-details"[^>]*\bopen\b', response.text)
+
+
+def test_after_publishing_the_next_steps_are_share_and_winner_cards(client, db_session, setup):
+    login(client, setup["qm"])
+    token, _ = form_token(client)
+    response = client.post("/quizmaster/results/new", data=submission(token, setup["rover"], confirm_new="1"),
+                           follow_redirects=False)
+    page = client.get(response.headers["location"])
+    assert "Abend teilen" in page.text
+    night = db_session.query(Event).one()
+    assert f'action="/quizmaster/events/{night.id}/winner-cards" target="_blank" id="saved-winner-cards"' in page.text

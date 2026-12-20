@@ -46,7 +46,7 @@
                                 {% endif %}
                                 {% if user.is_admin %}
                                     <a href="/admin" class="block px-4 py-2 text-sm text-kdq-ink hover:bg-kdq-sage">
-                                        <i class="fas fa-cog mr-2"></i> Admin
+                                        <i class="fas fa-cog mr-2"></i> {{ _("Admin") }}
                                     </a>
                                     <a href="/admin/pubs" class="block px-4 py-2 text-sm text-kdq-ink hover:bg-kdq-sage">
                                         <i class="fas fa-beer mr-2"></i> {{ _("Pubs") }}
@@ -90,7 +90,7 @@
                         <a href="/auth/profile" class="hover:text-golden-ale transition py-2">{{ _("Profile") }}</a>
                         <a href="/dashboard" class="hover:text-golden-ale transition py-2">{{ _("Dashboard") }}</a>
                         {% if user.is_admin %}
-                            <a href="/admin" class="hover:text-golden-ale transition py-2">Admin</a>
+                            <a href="/admin" class="hover:text-golden-ale transition py-2">{{ _("Admin") }}</a>
                             <a href="/admin/pubs" class="hover:text-golden-ale transition py-2">{{ _("Pubs") }}</a>
                             <a href="/admin/audit" class="hover:text-golden-ale transition py-2">{{ _("Audit log") }}</a>
                         {% endif %}

@@ -82,7 +82,7 @@
           <td class="py-1 pr-2 text-xs">{% if booking.status == "paid" %}<span class="text-green-700 font-semibold">{{ _("paid") }}</span>{% elif booking.status == "pending" %}{{ _("payment pending") }}{% else %}{{ _("reserved") }}{% endif %}</td>
           <td class="py-1 text-right">
             {% if can_settings and (booking.status != "paid" or (user.is_admin and not booking.paid_out_at)) %}
-            <form method="post" action="/quizmaster/pubs/{{ pub.id }}/bookings/{{ booking.id }}/cancel">
+            <form method="post" action="/quizmaster/pubs/{{ pub.id }}/bookings/{{ booking.id }}/cancel" data-confirm="{{ _('Cancel this booking? The table becomes free again.') }}">
               <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
               <button type="submit" class="text-red-700 hover:underline text-xs">{{ _("Cancel") }}</button>
             </form>

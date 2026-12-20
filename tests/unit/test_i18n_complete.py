@@ -132,3 +132,15 @@ def test_catalogs_have_no_merge_conflict_markers(lang):
         if line.startswith(("<<<<<<< ", ">>>>>>> ")) or line == "======="
     ]
     assert not markers, f"merge conflict markers in {lang}/messages.po on lines {markers}"
+
+
+@pytest.mark.parametrize("path", ["/contact", "/privacy", "/terms"])
+def test_legal_pages_speak_du(client, path):
+    page = client.get(path)
+    assert page.status_code == 200
+    assert not FORMAL.search(page.text.split("<main", 1)[-1]), path
+
+
+def test_contact_page_is_translated(client):
+    assert "Wir freuen uns, von Dir zu hören" in client.get("/contact").text
+    assert "We look forward to hearing from you" in client.get("/contact?lang=en").text

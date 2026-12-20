@@ -391,7 +391,8 @@ def _night_of_form(db: Session, user: User, scope, values: dict) -> Optional[Eve
     return find_quiz_night(db, scope.league.id, values["venue"], day, manual_only=False)
 
 
-def _default_values(user: User, scopes, league_id: Optional[int], db: Optional[Session] = None) -> dict:
+def _default_values(user: User, scopes, league_id: Optional[int], db: Optional[Session] = None,
+                    lang: str = "de") -> dict:
     """Start values of an empty results form: straight to typing points.
 
     Without an explicit league the form opens on the league of the user's last
@@ -421,7 +422,7 @@ def _default_values(user: User, scopes, league_id: Optional[int], db: Optional[S
     return {
         "league_id": scope.league.id if scope else None,
         "venue": venue,
-        "name": "Pub Quiz",
+        "name": translate("Quiz night", lang),
         "event_date": date.today().isoformat(),
         "quizmaster_name": " ".join(filter(None, [user.first_name, user.last_name])) or user.username,
     }
@@ -502,7 +503,7 @@ async def new_results_form(request: Request, league_id: Optional[int] = None, ve
     scopes = quizmaster_scopes(db, user)
     if not scopes:
         return RedirectResponse(url="/quizmaster/", status_code=303)
-    values = _default_values(user, scopes, league_id, db)
+    values = _default_values(user, scopes, league_id, db, request_language(request))
     # Prefill from the season plan ("Enter results" on a planned night).
     venue = " ".join((venue or "").split())[:200]
     if venue and values["league_id"] and can_enter_results(db, user, values["league_id"], venue):
@@ -651,11 +652,15 @@ async def create_results(request: Request, db: Session = Depends(get_db)):
         # until the first one is saved and then finds its night below.
         db.query(League.id).filter(League.id == values["league_id"]).with_for_update().first()
         twin = _already_saved_night(db, values, rows)
-        if twin is not None:
+        # "Save as draft", then "Publish" on the same form: publish that draft instead of
+        # silently keeping it a draft (or starting a second night).
+        publish_twin = (twin is not None and values["publish"] and twin.status == STATUS_DRAFT
+                        and can_edit_event(db, user, twin))
+        if twin is not None and not publish_twin:
             return RedirectResponse(url=f"/quizmaster/?saved={twin.id}", status_code=303)
         # Reuse the night that player check-ins already opened, if any.
-        event = find_quiz_night(db, values["league_id"], values["venue"], values["_date"].date(),
-                                only_without_results=True)
+        event = twin if publish_twin else find_quiz_night(db, values["league_id"], values["venue"],
+                                                          values["_date"].date(), only_without_results=True)
         if league_frozen(db.get(League, values["league_id"])):
             errors.append("frozen")
             event = None
@@ -791,7 +796,8 @@ async def _scan(request: Request, db: Session, event: Optional[Event] = None):
             status_code=SCAN_STATUS.get(code, 200),
         )
 
-    fallback = _event_values(event) if event is not None else _default_values(user, scopes, None, db)
+    fallback = (_event_values(event) if event is not None
+                else _default_values(user, scopes, None, db, request_language(request)))
     if not score_sheet_scan.scan_enabled():
         return page(fallback, code="disabled")
     # Before the form is parsed: Starlette would spool a chunked upload of any size.
